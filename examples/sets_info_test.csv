@@ -1,0 +1,7 @@
+Site ID,Region,Country,Lat,Lon,Platform,Sensor,Level,Processor,Processor_version/AC,Collection,Resolution,path_to_PDU,path_to_minifiles,path_to_EDB
+Perth,Perth,Australia,-31.97475,115.3875,S3A,OLCI,L2,IPF,07.01,OL_L2M.003.01,RR,/full/path/to/PDUs1,/full/path/to/MINIFILES2,/full/path/to/EDB1
+Perth,Perth,Australia,-31.97475,115.3875,S3B,OLCI,L2,IPF,07.01,OL_L2M.003.01,RR,/full/path/to/PDUs2,/full/path/to/MINIFILES3,/full/path/to/EDB2
+Perth,Perth,Australia,-31.97475,115.3875,S3A,OLCI,L1,IPF,06.09,NA,RR,/full/path/to/PDUs3,/full/path/to/MINIFILES3,/full/path/to/EDB3
+Perth,Perth,Australia,-31.97475,115.3875,S3B,OLCI,L1,IPF,06.09,NA,RR,/full/path/to/PDUs4,/full/path/to/MINIFILES4,/full/path/to/EDB4
+El-Hierro,Canarias,Spain,27.6,-18.13,Aqua,MODIS,L2,SeaDAS,NA,NA,NA,/full/path/to/PDUs5,/full/path/to/MINIFILES5,/full/path/to/EDB5
+El-Hierro,Canarias,Spain,27.6,-18.13,Suomi-NPP,VIIRS,L2,SeaDAS,NA,NA,NA,/full/path/to/PDUs6,/full/path/to/MINIFILES6,/full/path/to/EDB6
