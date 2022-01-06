@@ -1,0 +1,577 @@
+#!/usr/bin/env python
+# coding: utf-8
+# %%
+import os
+import pandas as pd
+import numpy as np
+import argparse
+import xarray as xr
+
+import PDU2EDB_common as P2E
+
+import operator
+
+'''
+Extraction Data Base (EDB) file creation from minifiles
+
+Purpose of this script: create EDBs from minifiles (created from PDU - Product Dissemination Unit - by PDU2minifile).
+
+Currently operational for the following combinations of:
+
+platform/sensors-processor-level:
+
+S3x/OLCI-IPF-L1 [x=A,B,C,D]
+S3x/OLCI-IPF-L2 [x=A,B,C,D]
+Aqua/MODIS-SeaDAS-L2
+x/VIIRS-SeaDAS-L2 [x=Suomi-NPP,NOAA20]
+
+author: Juan Ignacio Gossn (EUMETSAT)
+'''
+
+# Dictionary with operators to be used
+ops = {'+' : operator.add,
+       '-' : operator.sub,
+       '*' : operator.mul,
+       '/' : operator.truediv,
+       '>' : operator.gt,
+       '>=': operator.ge,
+       '=' : operator.eq,
+       '<=': operator.le,
+       '<' : operator.lt,
+       '!=': operator.ne}
+
+
+stats_main_0 = ['central', 'dispersion', 'percentual-dispersion'] # e.g. mean, standard deviation and CV.
+
+# Statistics of the products in the macropixel, according to stages:
+#   1) BFOR (Before Flag and Outlier Removal)
+#   2) BOR (Before Outlier Removal)
+#   3) final
+
+stats_stages = ['final','BOR','BFOR']
+
+########### AUXILIARY FUNCTIONS ###########
+
+def replace_str_index(text,index,replacement):
+    '''
+    Purpose of this function: replace character in position 'index' of string 'text' by a string 'replacement'
+
+    :param text: a string, to be modified by this function
+    :param index: an integer
+    :param replacement: a string to replace character placed at position 'index' in 'text'
+    :return: modified string 'text'
+    '''
+    return '%s%s%s'%(text[:index],replacement,text[index+1:])
+
+def prod_specs(EPS,prod,attribute,mandatory=False):
+    '''
+    Purpose of this function: Extract values of an 'attribute' of a product 'prod' detailed in the Extraction Protocol
+    Specifications. These values will concatenate both the global and specific values of the specific attribute.
+
+    e.g. in protocol SVC_VIS_PP, for IPF_L2_S3A_OLCI:
+
+    global_flags-exclude: CLOUD, CLOUD_AMBIGUOUS, and others ...
+    chl_flags-exclude: OC4ME_FAIL
+
+    then
+        prod_specs(EPS,'chl','flags-exclude') --> values = ['OC4ME_FAIL', 'CLOUD', 'CLOUD_AMBIGUOUS', ... ]
+
+    NB: These values must be COMMA+SPACE separated in the Extraction Protocol File.
+
+    :param EPS: a dictionary, 'Extraction Protocol Specifications', obtained from parsing extraction protocol file.
+    :param prod: a string, the name of a product (e.g. 'rhow')
+    :param attribute: an attribute of the product (e.g. 'bands')
+    :param mandatory: bool (default is False), if True it means that this attribute must be specified in EPS,
+        if not found an error will be raised.
+    :return:
+        values: a list, of extracted values.
+    '''
+
+    values = []
+
+    if 'global_%s' % (attribute,) in EPS:
+        values = P2E.splitS(EPS['global_%s' % (attribute,)])
+    if '%s_%s' % (prod, attribute) in EPS:
+        values += P2E.splitS(EPS['%s_%s' % (prod,attribute)])
+    if not values and mandatory:
+        raise ValueError('%s must be specified for %s' % (attribute, prod))
+
+    return values
+
+########### MAIN FUNCTION ###########
+
+def minifile2EDB_main(options):
+    '''
+    Purpose of this function: Generates EDB (Extraction Data Base) files.
+    These are netCDF files containing the statistics obtained from the extractions of a set of minifiles
+    (specified in 'setsCSV' in config file). An EDB file is obtained per:
+        i)   Each extraction set (each entry in the setsCSV file specified in the config file)
+        ii)  Each extraction protocol (of the corresponding product level, either L1 or L2), specified in config file
+        iii) Each window size specified in config file (not minifile window size!).
+
+    All the details of the protocol, window size, etc., are provided as global attributes in the EDB file.
+
+    An example:
+
+    Global attributes
+
+    Eprotocol: SVC_VIS_PP
+    winSize: 3
+    products_level: L2
+    products_spectral: rhow, aot
+    products_nonSpectral: chl
+    products_ancillary: lat, lon, sza, oza, flags
+    rhow_bands: 400, 412, 443, 490, 510, 560, 620, 665, 674, 681, 709, 754, 779, 865, 885, 1016
+    aot_bands: 865
+    global_flags-exclude: nonOp_sza_>_70, nonOp_oza_>_56, CLOUD, CLOUD_AMBIGUOUS, CLOUD_MARGIN, INVALID, COSMETIC, SATURATED, SUSPECT, HISOLZEN, MEGLINT, HIGHGLINT, SNOW_ICE, WHITECAPS, ANNOT_ABSO_D, ANNOT_MIXR1, ANNOT_TAU06
+    chl_flags-exclude: OC4ME_FAIL
+    global_outliers: above_mean_1.5_std, below_mean_1.5_std
+    global_stats: mean, median, std, iqr, cv, qcd, N, N_flagged, N_outliers
+    global_stats_central: median
+    global_stats_dispersion: std
+    global_stats_percentual-dispersion: cv
+    macropixel-screening: rhow:flag-free-fraction:<_1, rhow:cv:412:>_15, rhow:cv:443:>_15, rhow:cv:490:>_15, rhow:cv:510:>_15, rhow:cv:560:>_15, chl:median:>_0.2, aot:median:865:>_0.15
+    rhow_central: median
+    rhow_dispersion: std
+    rhow_percentual-dispersion: cv
+    aot_central: median
+    aot_dispersion: std
+    aot_percentual-dispersion: cv
+    chl_central: median
+    chl_dispersion: std
+    chl_percentual-dispersion: cv
+
+    Dimensions
+
+    dimensions(sizes): extractions(116), ancillary_set(7), rows(3), columns(3), rhow_bands(16), stats_stages(3), aot_bands(1)
+
+    Variables
+
+    variables(dimensions): <class 'str'> extractions(extractions), <class 'str'> ancillary_set(ancillary_set), float64 ancillary_info(extractions, ancillary_set), <class 'str'> acquisition_time(extractions), uint32 flags_macropixel(extractions), int64 rows(rows), int64 columns(columns), <class 'str'> rhow_bands(rhow_bands), float64 rhow(extractions, rows, columns, rhow_bands), <class 'str'> stats_stages(stats_stages), float64 rhow_mean(extractions, stats_stages, rhow_bands), float64 rhow_median(extractions, stats_stages, rhow_bands), float64 rhow_std(extractions, stats_stages, rhow_bands), float64 rhow_iqr(extractions, stats_stages, rhow_bands), float64 rhow_cv(extractions, stats_stages, rhow_bands), float64 rhow_qcd(extractions, stats_stages, rhow_bands), float64 rhow_N(extractions, stats_stages, rhow_bands), float64 rhow_N_flagged(extractions, stats_stages, rhow_bands), uint32 rhow_N_outliers(extractions, stats_stages, rhow_bands), uint32 rhow_flags(extractions, rows, columns), uint32 rhow_outliers(extractions, rows, columns, rhow_bands), <class 'str'> aot_bands(aot_bands), float64 aot(extractions, rows, columns, aot_bands), float64 aot_mean(extractions, stats_stages, aot_bands), float64 aot_median(extractions, stats_stages, aot_bands), float64 aot_std(extractions, stats_stages, aot_bands), float64 aot_iqr(extractions, stats_stages, aot_bands), float64 aot_cv(extractions, stats_stages, aot_bands), float64 aot_qcd(extractions, stats_stages, aot_bands), float64 aot_N(extractions, stats_stages, aot_bands), float64 aot_N_flagged(extractions, stats_stages, aot_bands), uint32 aot_N_outliers(extractions, stats_stages, aot_bands), uint32 aot_flags(extractions, rows, columns), uint32 aot_outliers(extractions, rows, columns, aot_bands), float64 chl(extractions, rows, columns), float64 chl_mean(extractions, stats_stages), float64 chl_median(extractions, stats_stages), float64 chl_std(extractions, stats_stages), float64 chl_iqr(extractions, stats_stages), float64 chl_cv(extractions, stats_stages), float64 chl_qcd(extractions, stats_stages), float64 chl_N(extractions, stats_stages), float64 chl_N_flagged(extractions, stats_stages), uint32 chl_N_outliers(extractions, stats_stages), uint32 chl_flags(extractions, rows, columns), uint32 chl_outliers(extractions, rows, columns), float64 lat(extractions, rows, columns), float64 lon(extractions, rows, columns), float64 sza(extractions, rows, columns), float64 oza(extractions, rows, columns), uint32 flags(extractions, rows, columns)
+
+    EDB file naming convention:
+
+        EDB_(Satellite)Platform_(Satellite)Sensor_Level_Processor_ProcessorVersion_Collection_Resolution_ExtractionProtocol_WinSizexWinSize_SiteID.nc
+
+        e.g.
+        EDB_S3A_OLCI_L2_IPF_07.01_OL_L2M.003.01_RR_SVC_VIS_PP_3x3_Perth.nc
+
+
+
+    :param options: dictionary, resulting from the parsing of the options specified in the config file.
+    :return: (nothing)
+    '''
+
+    sets        = pd.read_csv(options['setsCSV'],header=0, dtype=str).fillna('NA')
+    winSizes    = [int(w) for w in P2E.splitS(options['winSizes'])]
+
+    # Loop over the different sets (entries or rows of the setsCSV file).
+    for _,setInfo in sets.iterrows():
+
+        path_CODE_HOME    = options['path_CODE_HOME']
+
+        FS = P2E.fileStruct(setInfo,options)
+
+        siteID    = setInfo['Site ID']
+        latIS     = setInfo['Lat']
+        lonIS     = setInfo['Lon']
+        platform  = setInfo['Platform']
+        sensor    = setInfo['Sensor']
+        level     = setInfo['Level']
+        processor = setInfo['Processor']
+        ac        = setInfo['Processor_version/AC']
+        coll      = setInfo['Collection']
+        res       = setInfo['Resolution']
+
+        Eprotocols = P2E.splitS(options['Eprotocols_%s' % level])
+
+        # Loop over the extraction protocols specified in config file (associated to the correpsonding product level
+        # defined for the current set, setInfo['Level'])
+        for Eprotocol in Eprotocols:
+            # Extraction Protocol Specifications (EPS)
+            EPS_file = os.path.join(path_CODE_HOME, 'protocols', '%s_%s_%s_%s' % (processor,level,platform,sensor), Eprotocol)
+            EPS = P2E.config2options(EPS_file)
+
+            spectral    = P2E.splitS(EPS['products_spectral'   ])
+            nonSpectral = P2E.splitS(EPS['products_nonSpectral'])
+            ancillary   = P2E.splitS(EPS['products_ancillary'  ])
+
+            products = spectral + nonSpectral + ancillary
+
+            # EDB_coordinates: The coordinates (dimensions + values taken) of the EDB file. This includes
+            # extractions: length = # of extractions of the set
+            # ancillary_set, containing lat,lon and values of ancillary products at the centroid pixel.
+            # rows: length = window size
+            # columns: length = window size
+            # prod_bands: length = # of bands for the product (specified in the extraction protocol file, see CODE_HOME/protocols)
+            # stats_stages: length = 3 = BFOR(Before Flag and Outlier Removal) + BOR(Before Outlier Removal) + final
+
+            EDB_coordinates = {}
+
+            EDB_coordinates['stats_stages' ] = stats_stages
+            EDB_coordinates['ancillary_set'] = ['lat site','lon site'] + [anc + '_centroid' for anc in ancillary]
+
+            # Macropixel screening criteria
+            macro_cond = P2E.splitS(EPS['macropixel-screening'])
+
+            # stats_main: specifying which statistic is selected as the
+            # i)   central               value (typically the mean                     of the valid pixels),
+            # ii)  dipsersion            value (typically the standard deviation       of the valid pixels), and
+            # iii) porcentual dispersion value (typically the coefficient of variation of the valid pixels)
+            # ... of a certain product (e.g. rhow)
+            stats_main = {}
+
+            for prod in spectral + nonSpectral:
+                # bands
+                if prod in spectral:
+                    bands = prod_specs(EPS, prod, 'bands', mandatory=True)
+                    EDB_coordinates['%s_bands' % prod] = bands
+
+                stats_prod = prod_specs(EPS, prod, 'stats', mandatory=True)
+
+                for stat in stats_main_0:
+                    stat_val = prod_specs(EPS, prod, 'stats_%s' % stat, mandatory=True)
+
+                    # Must be length 1
+                    try:
+                        assert(len(stat_val) == 1)
+                    except:
+                        raise IOError('%s should be a single statistic specified in %s' % (stat_val,EPS_file))
+
+                    # Must belong to the stats
+                    try:
+                        assert(stat_val[0] in stats_prod)
+                    except:
+                        raise IOError('%s should be either in global_stats or in %s_stats in %s' % (prod,EPS_file))
+
+
+                    stats_main['%s_%s' % (prod, stat)]  = stat_val[0]
+
+            # Loop over winSizes specified in config file (an EDB per set, extraction protocol and winSize will be produced)
+            for winSize in winSizes:
+                # Find all the minifiles associated to this set
+                extractions_setID, extractions = P2E.imgSeries(setInfo, FS, options, winSize=winSize, product_stage='minifiles', Eprotocol=Eprotocol)
+
+                if not os.path.exists(setInfo['path_to_EDB']):
+                    os.makedirs(setInfo['path_to_EDB'])
+                pathEDB = os.path.join(setInfo['path_to_EDB'], extractions_setID + '.nc')
+                print(extractions_setID)
+
+                # If EDB exists, skip the process
+                if os.path.exists(pathEDB):
+                    print('File already exists!')
+                    continue
+
+                # Add global attributes to EDB
+
+                EDB_coordinates['rows']        = list(range(winSize))
+                EDB_coordinates['columns']     = list(range(winSize))
+                EDB_coordinates['extractions'] = list(extractions.keys())
+
+                EDB = xr.Dataset()
+                EDB.attrs['Eprotocol'] = Eprotocol
+                EDB.attrs['winSize'   ] = winSize
+                for key,val in EPS.items():
+                    EDB.attrs[key] = val
+                for key,val in stats_main.items():
+                    EDB.attrs[key] = val
+
+                # Defining data array dimensions to be stored in EDB
+                data_arrays_dims = {'ancillary_info'   : ['extractions','ancillary_set'],
+                                    'acquisition_time' : ['extractions'],
+                                    'flags_macropixel' : ['extractions']}
+                for prod in products:
+                    data_arrays_dims[prod] = ['extractions', 'rows', 'columns']
+                    if prod in spectral + nonSpectral:
+                        stats_prod = prod_specs(EPS, prod, 'stats', mandatory=False)
+                        for stat in stats_prod:
+                            data_arrays_dims['%s_%s' % (prod,stat)] = ['extractions', 'stats_stages']
+                        data_arrays_dims['%s_flags'    % prod] = ['extractions', 'rows', 'columns']
+                        data_arrays_dims['%s_outliers' % prod] = ['extractions', 'rows', 'columns']
+                    if prod in spectral:
+                        data_arrays_dims[prod].append('%s_bands' % prod)
+                        data_arrays_dims['%s_outliers' % prod].append('%s_bands' % prod)
+                        for stat in stats_prod:
+                            data_arrays_dims['%s_%s' % (prod,stat)].append('%s_bands' % prod)
+
+                # Initialize the data arrays in EDB according to the dimensions specified above
+                for da,dims in data_arrays_dims.items():
+                    da_coords = {dim:EDB_coordinates[dim] for dim in dims}
+                    da_coords_lengths = tuple([len(val) for key,val in da_coords.items()])
+                    da_vals = np.empty(da_coords_lengths); da_vals[:] = 0
+
+                    EDB[da] = xr.DataArray(da_vals,dims=dims,coords=da_coords)
+                    if da == 'acquisition_time':
+                        EDB[da] = EDB[da].astype(str)
+
+                ### FILL EDB RAW PRODUCTS FROM MINIFILES (before flags, outliers, statistics, macropixel screening)
+                for extrID,imgPath in extractions.items():
+
+
+                    # minifile in its original size
+                    minifile0 = xr.open_dataset(imgPath, engine='netcdf4') # pre-sliced minifile
+                    # Minifile metadata (xarray does not support groups in netcfd4)
+                    # minifile0_metadata = xr.open_dataset(imgPath, group='/Source', engine='netcdf4')
+
+                    # Slice minifile0 according to winSize
+                    # some checks
+                    if len(minifile0.rows) != len(minifile0.columns):
+                        ValueError('Minifile rows and columns should be the same!')
+                    elif len(minifile0.rows)<winSize:
+                        ValueError('Minifile window size is smaller than %i!' % winSize)
+
+                    winSizeMF = len(minifile0.rows)
+
+                    win = slice(winSizeMF//2-winSize//2,winSizeMF//2+winSize//2+1)
+
+                    # Minifile sliced to the required window size
+                    minifile = minifile0.sel(rows=win,columns=win)
+
+                    # Fill EDB with data...
+                    # 0) Ancillary info
+                    # 0.1) Acquisition time
+                    EDB['acquisition_time'].loc[{'extractions': extrID}] = P2E.dateUTC(os.path.basename(imgPath), FS, product_stage='minifiles')
+                    # 0.2) lat, lon as reported in the 'sets_info' file
+                    EDB['ancillary_info'].loc[{'extractions': extrID, 'ancillary_set': 'lat site'}] = float(latIS)
+                    EDB['ancillary_info'].loc[{'extractions': extrID, 'ancillary_set': 'lon site'}] = float(lonIS)
+
+                    # 0.3) values of all ancillary products at the centroid of the macropixel
+                    for prod in ancillary:
+                        centroid_value = minifile[FS['%s_name' % (prod)]].values[winSize//2,winSize//2]
+                        EDB['ancillary_info'].loc[{'extractions': extrID, 'ancillary_set': '%s_centroid' % prod}] = centroid_value
+
+                    # 1) Add products in raw as they are in the minifiles (eventually apply correponding gain, offset and scale transformation).
+                    for prod in products:
+                        if prod in spectral:
+                            # bands
+                            bands = prod_specs(EPS, prod, 'bands', mandatory=False)
+                            for band in bands:
+                                EDB[prod].loc[{'extractions': extrID,'%s_bands' % prod: band}] = minifile[FS['%s_%s_name' % (prod,band)]].values
+                        else:
+                            EDB[prod].loc[{'extractions': extrID}] = minifile[FS['%s_name' % (prod)]].values
+
+                # Apply scale/gain/offset transformation over raw products (NB: SCALE is applied first! Check/change if necessary)
+                for prod in products:
+                    if '%s_scale' % prod in FS:
+                        if FS['%s_scale' % prod] == 'log-10':
+                            EDB[prod] = 10 ** EDB[prod]
+                        else:
+                            raise ValueError('Scale transformation %s still not implemented' % FS['%s_scale' % prod])
+                    if '%s_gain' % prod in FS:
+                        if FS['%s_gain' % prod].isdigit():
+                            gain = float(FS['%s_gain' % prod])
+                        elif FS['%s_gain' % prod] == 'pi':
+                            gain = np.pi
+                        else:
+                            raise ValueError('Check gain for %s: %s' % (prod, FS['%s_gain' % prod]))
+                        EDB[prod] = gain * EDB[prod]
+                    if '%s_offset' % prod in FS:
+                        if FS['%s_offset' % prod].isdigit():
+                            offset = float(FS['%s_gain' % prod])
+                        else:
+                            raise ValueError('Check offset for %s: %s' % (prod, FS['%s_offset' % prod]))
+                        EDB[prod] = EDB[prod] + offset
+
+                # Add definition and units of products as attributes
+                for prod in products:
+                    try:
+                        EDB[prod].attrs['units'        ] = FS['%s_units'         % prod]
+                        EDB[prod].attrs['standard-name'] = FS['%s_standard-name' % prod]
+                    except:
+                        raise ValueError('Standard name and/or units not defined for %s in config file (in %s/fileStructConfigFiles)!' % (prod,options['path_CODE_HOME']))
+
+                # FLAGS, OUTLIERS AND STATS
+                flag_attrs = False
+                for extrID, imgPath in extractions.items():
+
+
+                    # 2) Flags
+                    # NB: pixel-by-pixel flags of product are assumed non spectral!!!
+                    flags         = minifile[FS['flags_name']]
+
+                    # 2.1) Fill EDB 'flags' data array with flags following the minifile's original flag convention
+                    EDB['flags'].loc[{'extractions': extrID}] = minifile[FS['flags_name']]
+                    if not flag_attrs:
+                        flag_meanings = flags.flag_meanings
+                        flag_masks = flags.flag_masks
+                        EDB['flags'].attrs['flag_meanings'] = flag_meanings
+                        EDB['flags'].attrs['flag_masks'   ] = flag_masks
+
+                    for prod in spectral + nonSpectral:
+                        flags_prod = prod_specs(EPS, prod, 'flags-exclude', mandatory=False)
+                        if not flag_attrs:
+                            EDB['%s_flags' % prod].attrs['flag_meanings'] = ''
+                            EDB['%s_flags' % prod].attrs['flag_masks'   ] = []
+
+                        for bit,flag in enumerate(flags_prod):
+                            if flag.startswith('nonOp'):
+                                flagCond0     = flag.split('_')
+                                flagCondProd0 = flagCond0[1] # the product over which the condition is expressed (e.g. 'sza' for sza>70)
+                                flagCondComp  = ops[flagCond0[2]]
+                                flagThresh    = float(flagCond0[3])
+                                assert(flagCondProd0 in spectral + nonSpectral + ancillary)
+                                if flagCondProd0 in nonSpectral + ancillary:
+                                    flagCondProd = EDB[flagCondProd0].sel({'extractions': extrID}).values
+                                    flagged      = flagCondComp(flagCondProd,flagThresh)
+                                else:
+                                    raise ValueError('Flag condition with spectral product (%s) still not implemented' % flagCondProd0)
+                            else:
+                                flagged,_ = P2E.flag_data(flags,[flag],flag_meanings=flag_meanings,flag_masks=flag_masks)
+                            if not flag_attrs:
+                                EDB['%s_flags' % prod].attrs['flag_meanings'] += ' %s' % flag
+                                EDB['%s_flags' % prod].attrs['flag_masks'   ] += [2**bit]
+                            EDB['%s_flags' % prod].loc[{'extractions': extrID}] += (2**bit)*flagged
+
+                        if not flag_attrs:
+                            # Supress first space from flag meanings
+                            EDB['%s_flags' % prod].attrs['flag_meanings'] = EDB['%s_flags' % prod].attrs['flag_meanings'][1:]
+
+                    # 3) Stats and outliers
+
+                    # extraction_slices: Slice by particular extraction and, if product is spectral, by band.
+                    extraction_slices = {}
+
+                    spectral    = P2E.splitS(EPS['products_spectral'])
+                    nonSpectral = P2E.splitS(EPS['products_nonSpectral'])
+                    for prod in spectral:
+                        bands = prod_specs(EPS, prod, 'bands', mandatory=False)
+                        for band in bands:
+                            extraction_slices['%s_%s' % (prod, band)] = {'extractions': extrID, '%s_bands' % prod: band}
+                    for prod in nonSpectral:
+                        extraction_slices[prod] = {'extractions': extrID}
+
+                    for prod_band,extraction_slice in extraction_slices.items():
+
+                        prod = prod_band.split('_')[0]
+
+                        data = EDB[prod].sel(extraction_slice).values
+                        mask = EDB['%s_flags' % prod].sel({'extractions': extrID}).values > 0
+                        stats_set   = prod_specs(EPS, prod, 'stats'   , mandatory=False)
+                        outlierCond = prod_specs(EPS, prod, 'outliers', mandatory=False)
+
+                        try:
+                            band = prod_band.split('_')[1]
+                        except:
+                            band = None
+
+                        for stage in stats_stages:
+                            if stage == 'BFOR':
+                                maskInp     = False
+                                outlierInp  = None
+                            if stage == 'BOR':
+                                maskInp     = mask
+                                outlierInp  = None
+                            if stage == 'final':
+                                maskInp     = mask
+                                outlierInp  = outlierCond
+
+                            stats_data,_ = P2E.statsArray(data,
+                                                       mask=maskInp,
+                                                       stats_set=stats_set,
+                                                       outliercond=outlierInp,
+                                                       ignore_nan=True)
+                            if stage == 'final':
+                                EDB['%s_outliers' % prod].loc[extraction_slice] = _
+                            for stat in stats_set:
+                                statSlice = {}
+                                statSlice.update(extraction_slice)
+                                statSlice.update({'stats_stages': stage})
+                                if prod in spectral:
+                                    statSlice.update({'%s_bands' % prod: band})
+                                EDB['%s_%s' % (prod,stat)].loc[statSlice] = stats_data[stat]
+
+                    # 4) Macropixel flagging
+                    if not flag_attrs:
+                        EDB['flags_macropixel'].attrs['flag_meanings'] = ''
+                        EDB['flags_macropixel'].attrs['flag_masks'] = []
+
+                    for bit,flag in enumerate(macro_cond):
+                        cond0 = flag.split(':')
+                        prod  = cond0[0]
+                        stat  = cond0[1]
+                        if stat == 'flag-free-fraction':
+                            flags = EDB['%s_flags' % prod].sel({'extractions': extrID}).values
+                            flagIndex = np.sum(flags == 0)/np.size(flags)
+                        else:
+                            stat = cond0[1]
+                            statSlice = {'extractions': extrID, 'stats_stages': 'final'}
+                            if prod in spectral:
+                                band = cond0[2]
+                                try:
+                                    assert(int(band)>0)
+                                except:
+                                    raise IOError('%s should be an integer. Check macropixel-screeing criterion %s in %s' % (band,flag,EPS_file))
+
+                                statSlice.update({'%s_bands' % prod: band})
+                            flagIndex = EDB['%s_%s' % (prod,stat)].sel(statSlice).values[()]
+
+                        flagOP = cond0[-1].split('_')[0]
+                        try:
+                            assert(flagOP in ops)
+                        except:
+                            raise IOError('%s should be a comparison operator (<, >, =, etc.).'
+                                          ' Check macropixel-screeing criterion %s in %s' % (flagOP, flag, EPS_file))
+
+                        flagThresh = cond0[-1].split('_')[1]
+                        try:
+                            flagThresh = float(flagThresh)
+                        except:
+                            raise IOError('%s should be a float. Check macropixel-screeing criterion %s in %s' % (flagThresh, flag, EPS_file))
+
+                        flagged = ops[flagOP](flagIndex,flagThresh)
+                        if not flag_attrs:
+                            EDB['flags_macropixel'].attrs['flag_meanings'] += ' %s' % flag
+                            EDB['flags_macropixel'].attrs['flag_masks'] += [2 ** bit]
+                        EDB['flags_macropixel'].loc[{'extractions': extrID}] += (2 ** bit) * flagged
+                    # Supress first space from flag meanings string
+                    if not flag_attrs:
+                        EDB['flags_macropixel'].attrs['flag_meanings'] = EDB['flags_macropixel'].attrs['flag_meanings'][1:]
+                        flag_attrs = True
+
+                # 5) Set flags and outliers as uint32
+                for da in EDB.keys():
+                    if ('flags' in da) or ('outliers' in da):
+                        EDB[da] = EDB[da].astype('uint32')
+
+                # Store EDB in netcdf4
+                EDB.to_netcdf(path=pathEDB,mode='w',engine='netcdf4')
+
+if __name__ == '__main__':
+    ############################################# CONFIG FILE #################################################
+    '''
+    # Config file must contain
+    [global]
+    path_CODE_HOME: path to EDB workflow code
+
+    [sets]
+    setsCSV: /full/path/to/CSVfile containing all the required filed for each of the set entries.
+
+    [minifiles]
+    path_BRDF_ADF: /full/path/to/BRDF_ADF file (in case of IPF_OLCI)
+    miniFile_winSize: odd integer specifying the miniFile_winSize.
+
+    [EDB]
+    Eprotocols_L1: a list of ', ' (COMMA+SPACE) separated protocol names for L1 (whose attributes are detailed in path_CODE_HOME/protocols)
+    Eprotocols_L2: a list of ', ' (COMMA+SPACE) separated protocol names for L2 (whose attributes are detailed in path_CODE_HOME/protocols)
+    winSizes:      a list of ', ' (COMMA+SPACE) separated odd integers (smaller or equal than miniFile_winSize)
+
+    NB: could contain other additional fields, but not mandatory at this stage
+    '''
+
+    parser = argparse.ArgumentParser(description="Perform extractions for matchups. Provide statistics.")
+    parser.add_argument('-cf', '--config_file',
+                        action='store',
+                        dest='config_file',
+                        metavar='CONFIG_FILE',
+                        help='full path to config file')
+
+    config_file = parser.parse_args()
+
+    # Manual test
+    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/ipf_val/ol_l2m.003.01/ANTOINE/config_extractions_Antoine_test.ini'
+
+    ####################################################################################################################
+
+    options = P2E.config2options(config_file.config_file)
+
+    minifile2EDB_main(options)

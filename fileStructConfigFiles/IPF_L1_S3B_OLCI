@@ -1,0 +1,91 @@
+[PDU]
+PDU_name_format: S3B_OL_1_E?R____????????T??????_????????T??????_????????T??????_*.SEN3
+PDU_name_check: Resolution_10:12
+PDU_name_time: %%Y%%m%%d%%H%%M%%S, 16:24, 25:31
+PDU_single_netcdf: False
+PDU_latitude: geo_coordinates.nc:/latitude
+PDU_longitude: geo_coordinates.nc:/longitude
+
+[minfiles]
+minifiles_name_format: S3B_OL_1_E?R____????????T??????_????????T??????_????????T??????_*.SEN3.?????????????_*x*.nc
+minifiles_name_check: Resolution_10:12
+minifiles_name_time: %%Y%%m%%d%%H%%M%%S, 16:24, 25:31
+minifiles_except-files: tie_geo_coordinates.nc, time_coordinates.nc, xfdumanifest.xml
+minifiles_except-variables:
+minifiles_apply_tie-point-regridding: True
+minifile_dimension_replace: tie_rows:rows, tie_columns:columns
+minifiles_apply_BRDF: False
+minifiles_comment: Original S3B-OLCI L1 products imported and subset to a small grid, with tie_point data interpolated to nominal resolution, and compiled into a single file.
+minifiles_institution: European Organisation for the Exploitation of Meteorological Satellites (EUMETSAT).
+minifiles_centre: basename:_-4
+minifiles_source-attribute-list: absolute_orbit_number, ac_subsampling_factor, al_subsampling_factor, history, netCDF_version, product_name, references, resolution, source, start_time, stop_time
+
+[bands]
+bands: 400, 412, 443, 490, 510, 560, 620, 665, 674, 681, 709, 754, 761, 765, 768, 779, 865, 885, 900, 940, 1016
+
+[ltoa]
+ltoa_400_name: Oa01_radiance
+ltoa_412_name: Oa02_radiance
+ltoa_443_name: Oa03_radiance
+ltoa_490_name: Oa04_radiance
+ltoa_510_name: Oa05_radiance
+ltoa_560_name: Oa06_radiance
+ltoa_620_name: Oa07_radiance
+ltoa_665_name: Oa08_radiance
+ltoa_674_name: Oa09_radiance
+ltoa_681_name: Oa10_radiance
+ltoa_709_name: Oa11_radiance
+ltoa_754_name: Oa12_radiance
+ltoa_761_name: Oa13_radiance
+ltoa_765_name: Oa14_radiance
+ltoa_768_name: Oa15_radiance
+ltoa_779_name: Oa16_radiance
+ltoa_865_name: Oa17_radiance
+ltoa_885_name: Oa18_radiance
+ltoa_900_name: Oa19_radiance
+ltoa_940_name: Oa20_radiance
+ltoa_1016_name: Oa21_radiance
+ltoa_units: Top-of-atmosphere upwelling spectral radiance
+ltoa_standard-name: mW.m-2.sr-1.nm-1
+
+[sza]
+sza_name: SZA
+sza_units: degrees
+sza_standard-name: Sun Zenith Angle
+
+[oza]
+oza_name: OZA
+oza_units: degrees
+oza_standard-name: Observation (Viewing) Zenith Angle
+
+[saa]
+saa_name: SAA
+saa_units: degrees
+saa_standard-name: Sun Azimuth Angle
+
+[oaa]
+oaa_name: OAA
+oaa_units: degrees
+oaa_standard-name: Observation (Viewing) Azimuth Angle
+
+[lat]
+lat_name: latitude
+lat_units: degrees
+lat_standard-name: DEM-corrected latitude
+
+[lon]
+lon_name: longitude
+lon_units: degrees
+lon_standard-name: DEM-corrected longitude
+
+[alt]
+alt_name: altitude
+alt_units: m
+alt_standard-name: DEM-corrected altitude
+
+[flags]
+flags_name: quality_flags
+flag_meanings: standard
+flag_masks: standard
+flags_units: unitless
+flags_standard-name: Standard quality flags

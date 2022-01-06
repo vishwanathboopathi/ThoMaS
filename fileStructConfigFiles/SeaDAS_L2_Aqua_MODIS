@@ -1,0 +1,76 @@
+[PDU]
+PDU_name_format: A?????????????.L2*OC*.nc
+PDU_name_check: 
+PDU_name_time: %%Y%%j%%H%%M%%S, 1:14
+PDU_single_netcdf: True
+PDU_latitude: /navigation_data/latitude
+PDU_longitude: /navigation_data/longitude
+
+[minfiles]
+minifiles_name_format: A?????????????.L2*OC*.nc.?????????????_*x*.nc
+minifiles_name_check: 
+minifiles_name_time: %%Y%%j%%H%%M%%S, 1:14
+minifiles_except-files: 
+minifiles_except-variables:
+minifiles_apply_tie-point-regridding: False
+minifile_dimension_replace: number_of_lines:rows, pixels_per_line:columns, pixel_control_points:columns
+minifiles_apply_BRDF: False
+minifiles_comment: Original Aqua-MODIS L2 products imported and subset to a small grid, with tie_point data interpolated to nominal resolution, and compiled into a single file.
+minifiles_institution: Goddard Space Flight Centre
+minifiles_centre: Goddard Space Flight Centre
+minifiles_source-attribute-list: 
+
+[bands]
+bands: 412, 443, 469, 488, 531, 547, 555, 645, 667, 678, 869
+
+[rhow]
+rhow_412_name: Rrs_412
+rhow_443_name: Rrs_443
+rhow_469_name: Rrs_469
+rhow_488_name: Rrs_488
+rhow_531_name: Rrs_531
+rhow_547_name: Rrs_547
+rhow_555_name: Rrs_555
+rhow_645_name: Rrs_645
+rhow_667_name: Rrs_667
+rhow_678_name: Rrs_678
+rhow_gain: pi
+rhow_units: unitless
+rhow_standard-name: Spectral water-leaving radiance reflectance
+
+[chl]
+chl_name: chlor_a
+chl_units: mg.m-3
+chl_standard-name: Chlorophyll-a mass-to-volume concentration
+
+[aot]
+aot_869_name: aot_869
+aot_units: unitless
+aot_standard-name: Aerosol Optical Thickness
+
+[ang]
+ang_869_name: angstrom
+ang_units: untiless
+ang_standard-name: Angstrom Aerosol exponent
+
+[lat]
+lat_name: latitude
+lat_units: degrees
+lat_standard-name: DEM-corrected latitude
+
+[lon]
+lon_name: longitude
+lon_units: degrees
+lon_standard-name: DEM-corrected longitude
+
+[alt]
+alt_name: altitude
+alt_units: m
+alt_standard-name: DEM-corrected altitude
+
+[flags]
+flags_name: l2_flags
+flag_meanings: standard
+flag_masks: standard
+flags_units: unitless
+flags_standard-name: Standard quality flags

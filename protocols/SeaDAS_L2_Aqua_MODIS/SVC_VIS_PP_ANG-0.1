@@ -1,0 +1,22 @@
+[products]
+products_level: L2
+products_spectral: rhow, aot, ang
+products_nonSpectral: chl
+products_ancillary: lat, lon, flags
+
+[products_bands]
+rhow_bands: 412, 443, 469, 488, 531, 547, 555, 645, 667, 678
+aot_bands: 869
+
+[pixel-by-pixel-screening]
+global_flags-exclude: ATMFAIL, LAND, PRODWARN, HIGLINT, HILT, HISATZEN, COASTZ, SPARE, STRAYLIGHT, CLDICE, COCCOLITH, TURBIDW, HISOLZEN, SPARE, LOWLW, CHLFAIL, NAVWARN, ABSAER, SPARE, MAXAERITER, MODGLINT, CHLWARN, ATMWARN, SPARE, SEAICE, NAVFAIL, FILTER, SPARE, BOWTIEDEL, HIPOL, PRODFAIL, SPARE
+global_outliers: above_mean_1.5_std, below_mean_1.5_std
+
+[stats]
+global_stats: mean, median, std, iqr, cv, qcd, N, N_flagged, N_outliers
+global_stats_central: median
+global_stats_dispersion: std
+global_stats_percentual-dispersion: cv
+
+[macropixel-screening]
+macropixel-screening: rhow:flag-free-fraction:<_1, rhow:cv:412:>_15, rhow:cv:443:>_15, rhow:cv:469:>_15, rhow:cv:488:>_15, rhow:cv:531:>_15, rhow:cv:547:>_15, rhow:cv:555:>_15, chl:median:>_0.2, aot:median:869:>_0.15, ang:median:869>_1

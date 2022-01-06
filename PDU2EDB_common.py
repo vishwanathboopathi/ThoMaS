@@ -1,0 +1,341 @@
+#!/usr/bin/env python
+# coding: utf-8
+#%%
+
+import numpy as np
+np.warnings.filterwarnings('ignore')
+import glob
+import datetime
+import configparser
+import os
+
+'''
+This script contains all the 'common' functions used by more than one routine inside the EDB worflow code.
+
+author: Juan Ignacio Gossn (EUMETSAT)
+'''
+
+def splitS(string):
+    '''
+    Purpose of this function: Split using COMMA+SPACE as separator. If no COMMA+SPACE is found, return empty list [].
+    :param string:
+    :return: a, a list
+    '''
+    a = string.split(', ')
+    if a == ['']:
+        a = []
+    return a
+
+def config2options(path_to_config):
+    '''
+    Purpose of this function: Parse config file (located in path_to_config) to a dictionary (options)
+
+    :param path_to_config: a string, /full/path/to/configFile
+    :return: options, a dictionary (containing all the options defined in the config file).
+    '''
+    Config = configparser.ConfigParser()
+    Config.optionxform = str
+    Config.read(path_to_config)
+
+    options = {}
+
+    for section in Config.sections():
+        options_section = Config.options(section)
+        for option in options_section:
+            options[option] = Config.get(section, option)
+
+            if options[option] == 'True':
+                options[option] = True
+            if options[option] == 'False':
+                options[option] = False
+
+    if not options:
+        raise IOError('No (or empty) config file found in %s' % path_to_config)
+
+    return options
+
+def MFsuffix(stationLon, stationLat, miniFile_winSize):
+    '''
+    Purpose of this function: Add minifile suffix, indicating station lat/lon and window size
+
+    e.g. of suffix: '.W018130N27600_5x5.nc'
+
+    indicating that:
+        i)   the station longitude is -18.13,
+        ii)  the station latitude is 27.600, and
+        iii) the minifile window size is 5x5
+
+    :param stationLon: a float, station longitude
+    :param stationLat: a float, station latitude
+    :param miniFile_winSize: an (odd) integer, indicating minifile window size
+    :return:
+        suffix, a string
+    '''
+    suffix = '.%s%06d%s%05d_%ix%i.nc' % (
+    str(int(np.sign(stationLon))).replace('-1', 'W').replace('1', 'E'), np.abs(stationLon * 1000),
+    str(int(np.sign(stationLat))).replace('-1', 'S').replace('1', 'N'), np.abs(stationLat * 1000),
+    miniFile_winSize, miniFile_winSize)
+    return suffix
+
+def dateUTC(img,FS,product_stage='minifiles'):
+    '''
+    Purpose of this function: return date string, extracted from PDU/minifile name
+    :param img: a string, minifile basename (not full path)
+    :param FS: a dictionary, File Structure (depends on Satellite platform, Satellite sensor, Processor, and Level)
+        This will indicate how to extract the time string from the image name.
+    :param product_stage: a string, either 'minifiles' or 'PDU' (default is 'minifiles').
+    :return:
+        dateUTC: a string, containing the date. format: yyyy-mm-dd hh:mm:ss
+    '''
+    try:
+        timeFormat0 = splitS(FS['%s_name_time' % product_stage])
+        assert (len(timeFormat0) >= 2)
+        timeFormat = timeFormat0[0]
+        timeImg = ''
+        for timeStr in timeFormat0[1:]:
+            assert (len(timeStr.split(':')) == 2)
+            start = int(timeStr.split(':')[0])
+            end = int(timeStr.split(':')[1])
+            timeImg += img[start:end]
+        dateUTC = str(datetime.datetime.strptime(timeImg, timeFormat))
+    except:
+        raise IOError(
+            'Check %s_name_time entry in config file' % (product_stage))
+
+    return dateUTC
+
+
+def imgSeries(setInfo,FS,options,winSize=5,product_stage='minifiles',Eprotocol='EUMETSAT'):
+    '''
+    Purpose of this function: Obtain which is the PDU/minifile dataset according to the specifications in setInfo
+
+    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of PDUs/minifiles.
+    :param FS: dictionary, containing info on PDU and minifile file structure.
+    :param options: dictionary, containing the info of the config file.
+    :param winSize: an integer, size of the window or macropixel (not the size of the minifile window!)
+    :param product_stage: a string, either 'minifiles' or 'PDU' (default is 'minifiles').
+    :param Eprotocol: a string, defining an extraction protocol (default is 'EUMETSAT'). Check CODE_HOME/protocols
+    :return:
+    extractions_setID: a string, an ID for the extraction set
+        naming convention:
+            for EDB:
+                EDB_Platform_Sensor_Level_Processor_ProcessorVersion_Collection_Resolution_Eprotocol_WinSizexWinSize_siteID
+    extractions: a dictionary, whose keys are the extraction IDs and whose values are the /full/paths/to/each/PDU-or-minifile
+        naming convention: extractions_setID_yyyy_mm_dd_hh_mm_ss
+    '''
+
+    siteID    = setInfo['Site ID']
+    platform  = setInfo['Platform']
+    sensor    = setInfo['Sensor']
+    level     = setInfo['Level']
+    processor = setInfo['Processor']
+    ac        = setInfo['Processor_version/AC']
+    coll      = setInfo['Collection']
+    res       = setInfo['Resolution']
+    latIS     = setInfo['Lat']
+    lonIS     = setInfo['Lon']
+
+    winStr = '%sx%s' % (str(winSize), str(winSize))
+
+    if product_stage == 'minifiles':
+        extractions_setID = '_'.join(['EDB',platform,sensor,level,processor,ac,coll,res,Eprotocol,winStr,siteID])
+    elif product_stage == 'PDU':
+        extractions_setID = '_'.join([platform,sensor,level,processor,ac,coll,res,winStr,siteID])
+
+    imgTag    = FS['%s_name_format' % product_stage]
+
+    if product_stage == 'minifiles':
+        miniFile_winSize = int(options['miniFile_winSize'])
+        minifiles_suffix = MFsuffix(float(lonIS), float(latIS), miniFile_winSize)
+        imgTag = imgTag.replace('.?????????????_*x*.nc',minifiles_suffix)
+
+    pathDB = setInfo['path_to_%s' % product_stage]
+
+    imgDir   = os.path.join(pathDB)
+    imgPaths = glob.glob(os.path.join(pathDB,imgTag))
+
+    if len(imgPaths) == 0:
+        print('No %s available in %s' % (product_stage,imgDir))
+
+    extractions = {}
+
+    for imgPath in imgPaths:
+        img        = os.path.basename(imgPath)
+        # Name checks
+        if '%s_name_check' % product_stage in FS.keys():
+            # Check properties in name
+            checks = splitS(FS['%s_name_check' % product_stage])
+            status = True
+            for check in checks:
+                try:
+                    property = check.split('_')[0]
+                    start    = int(check.split('_')[1].split(':')[0])
+                    end      = int(check.split('_')[1].split(':')[1])
+                    if not setInfo[property] == img[start:end]:
+                        status = False
+                except:
+                    raise IOError('Check %s_name_check entry in %s_%s_%s_%s config file' % (product_stage,processor,level,platform,sensor))
+            # If any of the checks fails, drop file
+            if not status:
+                continue
+
+        imgTime    = dateUTC(img,FS,product_stage=product_stage).replace(':','_').replace('-','_').replace(' ','_')
+
+        extrID     = '_'.join([extractions_setID,imgTime])
+        extractions[extrID] = imgPath
+
+    return extractions_setID,extractions
+
+def fileStruct(setInfo,options):
+    '''
+    Purpose of this function: Parse file structure file (see CODE_HOME/fileStructConfigFiles)
+    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of PDUs/minifiles.
+    :param options: dictionary, containing the info of the config file.
+    :return:
+        FS: a dictionary, containing info on PDU and minifile file structure.
+    '''
+
+    platform  = setInfo['Platform']
+    sensor    = setInfo['Sensor']
+    processor = setInfo['Processor']
+    level     = setInfo['Level']
+    res       = setInfo['Resolution']
+
+    miniFile_winSize = options['miniFile_winSize']
+    path_CODE_HOME   = options['path_CODE_HOME']
+
+    fileStructConfigFile = os.path.join(path_CODE_HOME,'fileStructConfigFiles','%s_%s_%s_%s' % (processor,level,platform,sensor))
+    FS = config2options(fileStructConfigFile)
+    if not FS:
+        raise IOError('Minifile/EDB creation not supported for processor %s, level %s, platform %s, sensor %s' % (processor,level,platform,sensor))
+    FS['minifiles_name_format'] = FS['minifiles_name_format'].replace('_?x?.', '_%sx%s.' % (miniFile_winSize,miniFile_winSize))
+
+    return FS
+
+def flag_data(flags,flags_we_want,flag_meanings='standard',flag_masks='standard'):
+    '''
+    Purpose of this function:
+
+    :param flags: a numpy array, containing the flag-to-bit mapping
+        e.g. if a certain pixel/element is 21, then flags associated to bits 1, 4 and 16 are turned on for that pixel/element (1+4+16=21)
+    :param flags_we_want: a string of "flag meanings" or "flag names" separated by spaces
+        e.g. 'COAST CLOUD LAND'
+    :param flag_meanings: list of flag meanings (if 'standard', taken from the homonymous attribute of the "flags" data array)
+    :param flag_masks: list of bits assigned to each flag in flag_meanings (if 'standard', taken from the homonymous attribute of the "flags" data array)
+    :return:
+        flag_mask: a numpy array of booleans, indicating whether the set of flags in flags_we_want is or not activated for each pixel.
+            In other words: if a certain element/pixel in flag_mask is 1, this means that
+            one or more of the flags listed in 'flags_we_want' is turned on for that element/pixel
+        flag_info: a dictionary, containing the meanings and associated bits of the input set of flags 'flag_meanings'.
+    '''
+
+
+    if flag_meanings == 'standard':
+        flag_meanings  = flags.flag_meanings
+    if flag_masks    == 'standard':
+        flag_masks     = flags.flag_masks
+
+    flag_meanings = flag_meanings.split(' ')
+
+    assert(len(flag_meanings) == len(flag_masks))
+
+    flag_bits   = np.uint32()
+    flag_data   = flags[:,:]
+
+
+    for flag in flags_we_want:
+        try:
+            flag_bits = flag_bits | flag_masks[flag_meanings.index(flag)]
+        except:
+            raise ValueError(flag + " not present")
+    flag_mask = (flag_data & flag_bits) > 0
+    flag_mask = np.ma.getdata(flag_mask)
+
+    flag_info   = dict(zip(flag_meanings, flag_masks))
+
+    return flag_mask, flag_info
+
+def statsArray(data,mask=False,stats_set=['mean', 'std', 'cv'],outliercond=None,ignore_nan=True):
+    '''
+    Purpose of this function: Compute statistics listed in 'stats_set' over 'data'.
+    Masked data ('mask') will be excluded, as well as outliers detected by 'outliercond'
+
+    :param data: a numpy.array. These data will be flattened (i.e. the result will be independent on the shape of 'data')
+    :param mask: a numpy array of booleans. Pixels/elements marked as True (1) won't be considered for the statistics.
+    :param stats_set: a list of strings, containing the statistics that you wish to calculate.
+        Default stats are mean, standard deviation and coefficient of variation.
+    :param outliercond: a list of strings, indicating a criterion to exclude outliers. If None, no criterion is applied
+        e.g. outliercond = ['below_q1_1.5_iqr','above_q3_1.5_iqr']
+    :param ignore_nan: a boolean (default True). If True, NaNs won't be considered in the statistics calculation.
+        If False, statistics will retrieve NaN in case a NaN is found among the non-masked set of data.
+    :return:
+        stats: a dictionary, containing the values of the desired stats (specified in 'stats_set').
+            Additionally, it retrieves:
+                i)   N ----------> Number of elements in 'data'.
+                ii)  N_flagged --> Number of 'flagged' or non-valid elements in 'data'
+                iii) N_outliers -> Number of outliers detected
+
+        outlierFlag: a numpy array of booleans, the same shape as 'data', indicating where outliers where detected.
+    '''
+
+
+
+    if ignore_nan:
+        nanCond = 'ignore-nan'
+    else:
+        nanCond = 'keep-nan'
+
+    op = {'keep-nan':{},'ignore-nan':{}}
+    op['keep-nan'  ]['mean'  ] = lambda x: np.mean(   x.compressed())
+    op['ignore-nan']['mean'  ] = lambda x: np.nanmean(x.compressed())
+    op['keep-nan'  ]['median'] = lambda x: np.median(   x.compressed())
+    op['ignore-nan']['median'] = lambda x: np.nanmedian(x.compressed())
+    op['keep-nan'  ]['std'   ] = lambda x: np.std(    x.compressed())
+    op['ignore-nan']['std'   ] = lambda x: np.nanstd( x.compressed())
+    op['keep-nan'  ]['iqr'   ] = lambda x: np.percentile(   x.compressed(),75) - np.percentile(   x.compressed(),25)
+    op['ignore-nan']['iqr'   ] = lambda x: np.nanpercentile(x.compressed(),75) - np.nanpercentile(x.compressed(),25)
+    op['keep-nan'  ]['cv'    ] = lambda x: 100*np.std(   x.compressed())/np.abs(np.mean(   x.compressed()))
+    op['ignore-nan']['cv'    ] = lambda x: 100*np.nanstd(x.compressed())/np.abs(np.nanmean(x.compressed()))
+    op['keep-nan'  ]['qcd'   ] = lambda x: 100*(np.percentile(   x.compressed(),75) - np.percentile(   x.compressed(),25))/np.abs(np.percentile(   x.compressed(),75) + np.percentile(   x.compressed(),25))
+    op['ignore-nan']['qcd'   ] = lambda x: 100*(np.nanpercentile(x.compressed(),75) - np.nanpercentile(x.compressed(),25))/np.abs(np.nanpercentile(x.compressed(),75) + np.nanpercentile(x.compressed(),25))
+    op['keep-nan'  ]['q1'    ] = lambda x: np.percentile(   x.compressed(),25)
+    op['ignore-nan']['q1'    ] = lambda x: np.nanpercentile(x.compressed(),25)
+    op['keep-nan'  ]['q3'    ] = lambda x: np.percentile(   x.compressed(),75)
+    op['ignore-nan']['q3'    ] = lambda x: np.nanpercentile(x.compressed(),75)
+
+    data_masked = np.ma.array(data, mask=mask)
+
+    stats_BOR = {key:val(data_masked) for key,val in op[nanCond].items() if key in stats_set}
+
+    # Outlier removal
+    outlierFlag = np.zeros(np.shape(data_masked),dtype=bool)
+
+    if not outliercond:
+        pass
+    else:
+        for outC in outliercond:
+            outlierFlagCond = np.zeros(np.shape(data))
+            # e.g. outC = above_mean_1.5_std
+            cond0 = outC.split('_')
+            assert(len(cond0) == 4)
+            # NB: performed over "data", i.e., not masked... then outlier mask is corrected for this.
+            if cond0[0] == 'above':
+                outlierFlagCond = data > stats_BOR[cond0[1]] + float(cond0[2])*stats_BOR[cond0[3]]
+            elif cond0[0] == 'below':
+                outlierFlagCond = data < stats_BOR[cond0[1]] - float(cond0[2])*stats_BOR[cond0[3]]
+
+            outlierFlagCond = (outlierFlagCond) & (~ mask)
+
+            outlierFlag = (outlierFlag) | (outlierFlagCond)
+
+    data_masked = np.ma.array(data, mask=(mask) | (outlierFlag))
+
+    stats = {key:val(data_masked) for key,val in op[nanCond].items() if key in stats_set}
+
+    stats['N'         ] = np.size(data)
+    stats['N_flagged' ] = np.sum(mask)
+    stats['N_outliers'] = np.sum(outlierFlag)
+
+    return stats, outlierFlag
+
+########## END ##########
