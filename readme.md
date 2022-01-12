@@ -4,6 +4,36 @@ Extraction Data Base workflow
 
 Designed to calculate statistics to compare performance of various potential SVC location sites under various extraction protocols, with S3x/OLCI (IPF), Aqua/MODIS (SeaDAS-l2gen), and Suomi-NPP/VIIRS (SeaDAS-l2gen).
 
+################################ RUN THE CODE #################################################
+
+1) You need a Linux environment likely (it should work for Mac or Windows, but I haven’t checked)
+2) You need the following modules installed in your Python/conda environment: 
+	a. os [should be installed by default]
+	b. sys [should be installed by default]
+	c. glob [should be installed by default]
+	d. datetime [should be installed by default]
+	e. math [should be installed by default]
+	f. argparse [should be installed by default]
+	g. confiparser [should be installed by default]
+	h. numpy
+	i. scipy
+	j. netCDF4
+	k. pandas
+	l. xarray
+3) Clone the repo to a local directory.
+4) Set the paths in sets_info.csv (e.g. in /EDB/examples):
+	a. PDUs: where the original L2 files are located for each set (they should be placed in principle in different locations for each set you are interested in running).
+	b. Minifiles: where you wish to place the minifiles (these are intermediate products, they can be located in a unique directory or in separate directories according to the different sites).
+	c. EDBs: where you wish to place the EDB netcdf files  the final output of the code, where all the statistics are computed. Same as b.
+5) Set the paths in the config_extractions.ini (path to the local repo, path to the sets_info.csv, path to BRDF ADF for OLCI e.g. in /EDB/examples).
+	NB: If you wish, the minifiles window size can be set to 5 pixels, this should make it run faster, but not smaller than that.
+6) To execute the code:
+	cd /path/to/EDB/local/repo
+	conda activate your_environment (or similar)
+	python main.py cf /path/to/config_file.ini
+
+################################################################################################
+
 The EDB workflow is divided into two main steps:
 
      (1)            (2)
