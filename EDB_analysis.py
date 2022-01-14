@@ -37,6 +37,40 @@ def EDBs2groups(EDBs, EDBsMeta, grouping, index):
 
     return groupsEDB
 
+def macropixelFlagNames(flag):
+    spectral = ['rhow', 'aot', 'ang']
+
+    nonSpectral = ['chl', 'tsm', 'sza', 'oza', 'lat', 'lon', 'alt']
+    mathCompInverse = {'>': '<', '<': '>'}
+    flagNames = []
+    flag0    = flag.split(':')
+    flagProd = flag0[0]
+    flagMag  = flag0[1]
+    bandSpec = len(flag0) == 4
+    if bandSpec:
+        flagBand = flag0[2]
+    flagComp   = flag0[2 + bandSpec].split('_')[0]
+    flagThresh = flag0[2 + bandSpec].split('_')[1]
+
+    sign = mathCompInverse[flagComp]
+    if flagMag == 'flag-free-fraction':
+        flagThresh = str(100 * int(flagThresh))
+        if flagThresh == '100':
+            sign = '='
+        flagName = 'Nvalid%s%s%%' % (sign, flagThresh)
+    elif flagMag == 'cv' and flagProd == 'rhow':
+        flagName = 'CV[%s]%s%s%%' % (flagBand, sign, flagThresh)
+    elif flagMag == 'median':
+        if bandSpec:
+            bandStr = '[%s]' % flagBand
+        else:
+            bandStr = ''
+        flagName = '%s%s%s%s' % (flagProd, bandStr, sign, flagThresh)
+    else:
+        raise IOError('Not supported for this flag: %s' % flag)
+
+    return flagName
+
 def EDBgraphs(options):
 
     sets = pd.read_csv(options['setsCSV'],header=0, dtype=str).fillna('NA')
@@ -67,10 +101,6 @@ def EDBgraphs(options):
                 EDBs[EDBidx] = xr.open_dataset(os.path.join(pathEDBs,EDB_ID) + '.nc', engine='netcdf4')
 
     # BAR PLOTS
-    flags = ['rhow:flag-free-fraction:<_1', 'rhow:cv:412:>_15', 'rhow:cv:443:>_15', 'rhow:cv:490:>_15', 'rhow:cv:510:>_15', 'rhow:cv:560:>_15', 'chl:median:>_0.3', 'aot:median:865:>_0.15']
-    for flag in flags:
-        flag
-
 
     grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Processor_version/AC', 'Collection', 'Resolution', 'winSize', 'Eprotocol']
     index    = 'Site ID'
