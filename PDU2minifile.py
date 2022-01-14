@@ -719,7 +719,7 @@ if __name__ == '__main__':
     config_file = parser.parse_args()
 
     # Manual test
-    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/ipf_val/ol_l2m.003.01/ANTOINE/config_extractions_Antoine_test.ini'
+    # config_file.config_file = '/path/to/config_file.ini'
 
 
     ####################################################################################################################

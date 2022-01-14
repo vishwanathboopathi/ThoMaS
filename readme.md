@@ -30,7 +30,7 @@ Designed to calculate statistics to compare performance of various potential SVC
 6) To execute the code:
 	cd /path/to/EDB/local/repo
 	conda activate your_environment (or similar)
-	python main.py cf /path/to/config_file.ini
+	python main.py -cf /path/to/config_file.ini
 
 ################################################################################################
 

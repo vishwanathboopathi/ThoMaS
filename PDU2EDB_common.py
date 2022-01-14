@@ -141,48 +141,52 @@ def imgSeries(setInfo,FS,options,winSize=5,product_stage='minifiles',Eprotocol='
         extractions_setID = '_'.join(['EDB',platform,sensor,level,processor,ac,coll,res,Eprotocol,winStr,siteID])
     elif product_stage == 'PDU':
         extractions_setID = '_'.join([platform,sensor,level,processor,ac,coll,res,winStr,siteID])
+    elif product_stage == 'EDB':
+        extractions_setID = '_'.join(['EDB',platform,sensor,level,processor,ac,coll,res,Eprotocol,winStr,siteID])
+        extractions = False
 
-    imgTag    = FS['%s_name_format' % product_stage]
+    if product_stage != 'EDB':
+        imgTag    = FS['%s_name_format' % product_stage]
 
-    if product_stage == 'minifiles':
-        miniFile_winSize = int(options['miniFile_winSize'])
-        minifiles_suffix = MFsuffix(float(lonIS), float(latIS), miniFile_winSize)
-        imgTag = imgTag.replace('.?????????????_*x*.nc',minifiles_suffix)
+        if product_stage == 'minifiles':
+            miniFile_winSize = int(options['miniFile_winSize'])
+            minifiles_suffix = MFsuffix(float(lonIS), float(latIS), miniFile_winSize)
+            imgTag = imgTag.replace('.?????????????_*x*.nc',minifiles_suffix)
 
-    pathDB = setInfo['path_to_%s' % product_stage]
+        pathDB = setInfo['path_to_%s' % product_stage]
 
-    imgDir   = os.path.join(pathDB)
-    imgPaths = glob.glob(os.path.join(pathDB,imgTag))
+        imgDir   = os.path.join(pathDB)
+        imgPaths = glob.glob(os.path.join(pathDB,imgTag))
 
-    if len(imgPaths) == 0:
-        print('No %s available in %s' % (product_stage,imgDir))
+        if len(imgPaths) == 0:
+            print('No %s available in %s' % (product_stage,imgDir))
 
-    extractions = {}
+        extractions = {}
 
-    for imgPath in imgPaths:
-        img        = os.path.basename(imgPath)
-        # Name checks
-        if '%s_name_check' % product_stage in FS.keys():
-            # Check properties in name
-            checks = splitS(FS['%s_name_check' % product_stage])
-            status = True
-            for check in checks:
-                try:
-                    property = check.split('_')[0]
-                    start    = int(check.split('_')[1].split(':')[0])
-                    end      = int(check.split('_')[1].split(':')[1])
-                    if not setInfo[property] == img[start:end]:
-                        status = False
-                except:
-                    raise IOError('Check %s_name_check entry in %s_%s_%s_%s config file' % (product_stage,processor,level,platform,sensor))
-            # If any of the checks fails, drop file
-            if not status:
-                continue
+        for imgPath in imgPaths:
+            img        = os.path.basename(imgPath)
+            # Name checks
+            if '%s_name_check' % product_stage in FS.keys():
+                # Check properties in name
+                checks = splitS(FS['%s_name_check' % product_stage])
+                status = True
+                for check in checks:
+                    try:
+                        property = check.split('_')[0]
+                        start    = int(check.split('_')[1].split(':')[0])
+                        end      = int(check.split('_')[1].split(':')[1])
+                        if not setInfo[property] == img[start:end]:
+                            status = False
+                    except:
+                        raise IOError('Check %s_name_check entry in %s_%s_%s_%s config file' % (product_stage,processor,level,platform,sensor))
+                # If any of the checks fails, drop file
+                if not status:
+                    continue
 
-        imgTime    = dateUTC(img,FS,product_stage=product_stage).replace(':','_').replace('-','_').replace(' ','_')
+            imgTime    = dateUTC(img,FS,product_stage=product_stage).replace(':','_').replace('-','_').replace(' ','_')
 
-        extrID     = '_'.join([extractions_setID,imgTime])
-        extractions[extrID] = imgPath
+            extrID     = '_'.join([extractions_setID,imgTime])
+            extractions[extrID] = imgPath
 
     return extractions_setID,extractions
 

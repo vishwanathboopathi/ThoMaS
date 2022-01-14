@@ -3,10 +3,10 @@
   <component name="ChangeListManager">
     <list default="true" id="299c5018-a55b-46ae-ba2e-a0919513891c" name="Default Changelist" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_ANG-1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_ANG-1" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_ANG-1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_ANG-1" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/SeaDAS_L2_Aqua_MODIS/SVC_VIS_PP_ANG-0.1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/SeaDAS_L2_Aqua_MODIS/SVC_VIS_PP_ANG-0.1" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/SeaDAS_L2_Suomi-NPP_VIIRS/SVC_VIS_PP_ANG-0.1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/SeaDAS_L2_Suomi-NPP_VIIRS/SVC_VIS_PP_ANG-0.1" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/PDU2EDB_common.py" beforeDir="false" afterPath="$PROJECT_DIR$/PDU2EDB_common.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/PDU2minifile.py" beforeDir="false" afterPath="$PROJECT_DIR$/PDU2minifile.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/minifile2EDB.py" beforeDir="false" afterPath="$PROJECT_DIR$/minifile2EDB.py" afterDir="false" />
     </list>
     <option name="EXCLUDED_CONVERTED_TO_IGNORED" value="true" />
     <option name="SHOW_DIALOG" value="false" />
@@ -16,11 +16,23 @@
   </component>
   <component name="FileEditorManager">
     <leaf SIDE_TABS_SIZE_LIMIT_KEY="300">
+      <file pinned="false" current-in-tab="true">
+        <entry file="file://$PROJECT_DIR$/EDB_analysis.py">
+          <provider selected="true" editor-type-id="text-editor">
+            <state relative-caret-position="210">
+              <caret line="73" lean-forward="true" selection-start-line="73" selection-end-line="73" />
+              <folding>
+                <element signature="e#0#17#0" expanded="true" />
+              </folding>
+            </state>
+          </provider>
+        </entry>
+      </file>
       <file pinned="false" current-in-tab="false">
         <entry file="file://$PROJECT_DIR$/main.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="703">
-              <caret line="40" selection-start-line="40" selection-end-line="40" />
+            <state relative-caret-position="466">
+              <caret line="52" selection-start-line="52" selection-end-line="52" />
               <folding>
                 <element signature="e#0#15#0" expanded="true" />
               </folding>
@@ -31,27 +43,47 @@
       <file pinned="false" current-in-tab="false">
         <entry file="file://$PROJECT_DIR$/minifile2EDB.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="10393">
-              <caret line="555" column="111" selection-start-line="552" selection-end-line="555" selection-end-column="111" />
+            <state relative-caret-position="194">
+              <caret line="311" column="35" lean-forward="true" selection-start-line="311" selection-start-column="35" selection-end-line="311" selection-end-column="74" />
             </state>
           </provider>
         </entry>
       </file>
       <file pinned="false" current-in-tab="false">
         <entry file="file://$PROJECT_DIR$/PDU2EDB_common.py">
-          <provider selected="true" editor-type-id="text-editor" />
+          <provider selected="true" editor-type-id="text-editor">
+            <state relative-caret-position="274">
+              <caret line="140" column="16" lean-forward="true" selection-start-line="140" selection-start-column="16" selection-end-line="140" selection-end-column="16" />
+            </state>
+          </provider>
         </entry>
       </file>
-      <file pinned="false" current-in-tab="true">
+      <file pinned="false" current-in-tab="false">
         <entry file="file://$PROJECT_DIR$/PDU2minifile.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="190">
-              <caret line="698" column="12" selection-start-line="698" selection-start-column="12" selection-end-line="698" selection-end-column="12" />
+            <state relative-caret-position="102">
+              <caret line="659" lean-forward="true" selection-start-line="659" selection-end-line="662" selection-end-column="37" />
             </state>
           </provider>
         </entry>
       </file>
     </leaf>
+  </component>
+  <component name="FileTemplateManagerImpl">
+    <option name="RECENT_TEMPLATES">
+      <list>
+        <option value="Python Script" />
+      </list>
+    </option>
+  </component>
+  <component name="FindInProjectRecents">
+    <findStrings>
+      <find>setInfo</find>
+      <find>setInfo</find>
+      <find>pathEDB</find>
+      <find>extractions</find>
+      <find>Dataset</find>
+    </findStrings>
   </component>
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
@@ -59,23 +91,27 @@
   <component name="IdeDocumentHistory">
     <option name="CHANGED_PATHS">
       <list>
-        <option value="$PROJECT_DIR$/main.py" />
-        <option value="$PROJECT_DIR$/PDU2minifile.py" />
         <option value="$PROJECT_DIR$/readme.md" />
+        <option value="$PROJECT_DIR$/main.py" />
+        <option value="$PROJECT_DIR$/minifile2EDB.py" />
+        <option value="$PROJECT_DIR$/PDU2minifile.py" />
+        <option value="$PROJECT_DIR$/PDU2EDB_common.py" />
+        <option value="$PROJECT_DIR$/EDB_analysis.py" />
       </list>
     </option>
   </component>
   <component name="ProjectFrameBounds">
     <option name="x" value="8" />
-    <option name="y" value="31" />
-    <option name="width" value="1920" />
-    <option name="height" value="1017" />
+    <option name="y" value="1111" />
+    <option name="width" value="1280" />
+    <option name="height" value="657" />
   </component>
   <component name="ProjectView">
     <navigator proportions="" version="1">
       <foldersAlwaysOnTop value="true" />
     </navigator>
     <panes>
+      <pane id="Scope" />
       <pane id="ProjectPane">
         <subPane>
           <expand>
@@ -87,11 +123,10 @@
           <select />
         </subPane>
       </pane>
-      <pane id="Scope" />
     </panes>
   </component>
   <component name="PropertiesComponent">
-    <property name="last_opened_file_path" value="$USER_HOME$/Documents/TESTS" />
+    <property name="last_opened_file_path" value="$PROJECT_DIR$" />
     <property name="settings.editor.selected.configurable" value="com.jetbrains.python.configuration.PyActiveSdkModuleConfigurable" />
   </component>
   <component name="RunDashboard">
@@ -106,7 +141,28 @@
       </list>
     </option>
   </component>
-  <component name="RunManager">
+  <component name="RunManager" selected="Python.EDB_analysis">
+    <configuration name="EDB_analysis" type="PythonConfigurationType" factoryName="Python" temporary="true">
+      <module name="EDB" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/EDB_analysis.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
     <configuration name="main" type="PythonConfigurationType" factoryName="Python" temporary="true">
       <module name="EDB" />
       <option name="INTERPRETER_OPTIONS" value="" />
@@ -130,6 +186,7 @@
     </configuration>
     <recent_temporary>
       <list>
+        <item itemvalue="Python.EDB_analysis" />
         <item itemvalue="Python.main" />
       </list>
     </recent_temporary>
@@ -148,16 +205,16 @@
     <servers />
   </component>
   <component name="ToolWindowManager">
-    <frame x="8" y="31" width="1920" height="1017" extended-state="0" />
+    <frame x="8" y="1111" width="1280" height="657" extended-state="0" />
     <editor active="true" />
     <layout>
-      <window_info active="true" content_ui="combo" id="Project" order="0" visible="true" weight="0.10795155" />
+      <window_info content_ui="combo" id="Project" order="0" visible="true" weight="0.16282764" />
       <window_info id="Structure" order="1" side_tool="true" weight="0.25" />
       <window_info id="Favorites" order="2" side_tool="true" />
       <window_info anchor="bottom" id="Message" order="0" />
       <window_info anchor="bottom" id="Find" order="1" />
-      <window_info anchor="bottom" id="Run" order="2" />
-      <window_info anchor="bottom" id="Debug" order="3" weight="0.3997833" />
+      <window_info anchor="bottom" id="Run" order="2" weight="0.32936078" />
+      <window_info active="true" anchor="bottom" id="Debug" order="3" visible="true" weight="0.30195382" />
       <window_info anchor="bottom" id="Cvs" order="4" weight="0.25" />
       <window_info anchor="bottom" id="Inspection" order="5" weight="0.4" />
       <window_info anchor="bottom" id="TODO" order="6" />
@@ -172,6 +229,13 @@
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
+      <breakpoints>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/EDB_analysis.py</url>
+          <line>92</line>
+          <option name="timeStamp" value="3" />
+        </line-breakpoint>
+      </breakpoints>
       <default-breakpoints>
         <breakpoint type="python-exception">
           <properties notifyOnTerminate="true" exception="BaseException">
@@ -201,28 +265,42 @@
     </entry>
     <entry file="file://$PROJECT_DIR$/main.py">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="703">
-          <caret line="40" selection-start-line="40" selection-end-line="40" />
+        <state relative-caret-position="466">
+          <caret line="52" selection-start-line="52" selection-end-line="52" />
           <folding>
             <element signature="e#0#15#0" expanded="true" />
           </folding>
         </state>
       </provider>
     </entry>
-    <entry file="file://$PROJECT_DIR$/minifile2EDB.py">
+    <entry file="file://$PROJECT_DIR$/PDU2minifile.py">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="10393">
-          <caret line="555" column="111" selection-start-line="552" selection-end-line="555" selection-end-column="111" />
+        <state relative-caret-position="102">
+          <caret line="659" lean-forward="true" selection-start-line="659" selection-end-line="662" selection-end-column="37" />
         </state>
       </provider>
     </entry>
     <entry file="file://$PROJECT_DIR$/PDU2EDB_common.py">
-      <provider selected="true" editor-type-id="text-editor" />
-    </entry>
-    <entry file="file://$PROJECT_DIR$/PDU2minifile.py">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="190">
-          <caret line="698" column="12" selection-start-line="698" selection-start-column="12" selection-end-line="698" selection-end-column="12" />
+        <state relative-caret-position="274">
+          <caret line="140" column="16" lean-forward="true" selection-start-line="140" selection-start-column="16" selection-end-line="140" selection-end-column="16" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/minifile2EDB.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="194">
+          <caret line="311" column="35" lean-forward="true" selection-start-line="311" selection-start-column="35" selection-end-line="311" selection-end-column="74" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/EDB_analysis.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="210">
+          <caret line="73" lean-forward="true" selection-start-line="73" selection-end-line="73" />
+          <folding>
+            <element signature="e#0#17#0" expanded="true" />
+          </folding>
         </state>
       </provider>
     </entry>

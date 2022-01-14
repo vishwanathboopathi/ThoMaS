@@ -1,0 +1,134 @@
+import matplotlib
+from matplotlib import cm
+import matplotlib.pyplot as plt
+import numpy as np
+import colorsys
+import os
+import pandas as pd
+import collections
+import matplotlib.dates as mdates
+from scipy.stats import kurtosis
+from scipy.stats import skew
+# from matplotlib_venn import venn3_unweighted
+import copy
+import xarray as xr
+import sys
+import argparse
+import PDU2EDB_common as P2E
+
+# pathEDB = '/tcenas/s3optcal/workdata/ocean_colour/SVC_sites_extractions/EDB'
+#
+# EDB = xr.open_dataset(os.path.join(pathEDB,), engine='netcdf4')
+
+def EDBs2groups(EDBs, EDBsMeta, grouping, index):
+    groups0 = list(EDBsMeta.groupby(grouping))
+
+    groupsEDB = {}
+    for group0 in groups0:
+        idx = '_'.join(group0[0])
+        groupsEDB[idx] = {}
+        for EDBidx, EDBMeta in group0[1].iterrows():
+            if type(index) == str:
+                groupIndex = EDBMeta[index]
+            elif type(index) == list:
+                groupIndex = ':'.join(EDBMeta[index].to_list())
+
+            groupsEDB[idx][groupIndex] = EDBs[EDBidx]
+
+    return groupsEDB
+
+def EDBgraphs(options):
+
+    sets = pd.read_csv(options['setsCSV'],header=0, dtype=str).fillna('NA')
+
+    EDBsMeta = pd.DataFrame(columns=list(sets.columns)+['winSize','Eprotocol'])
+
+    miniFile_winSize = int(options['miniFile_winSize'])
+    winSizes   = P2E.splitS(options['winSizes'])
+
+    EDBidx = -1
+    EDBs = {}
+
+    for _,setInfo in sets.iterrows():
+        pathEDBs = setInfo['path_to_EDB']
+
+        Eprotocols = P2E.splitS(options['Eprotocols_%s' % setInfo['Level']])
+
+        for Eprotocol in Eprotocols:
+            for winSize in winSizes:
+                EDBidx += 1
+                EDBsMeta = EDBsMeta.append(pd.Series(), ignore_index = True)
+                EDBsMeta.loc[EDBidx,sets.columns] = pd.Series(setInfo)
+                EDBsMeta.loc[EDBidx, 'winSize'  ] = winSize
+                EDBsMeta.loc[EDBidx, 'Eprotocol'] = Eprotocol
+                print(setInfo['Site ID'],setInfo['Platform'],winSize,Eprotocol)
+
+                EDB_ID,_  = P2E.imgSeries(setInfo, None, options, winSize=winSize, product_stage='EDB',Eprotocol=Eprotocol)
+                EDBs[EDBidx] = xr.open_dataset(os.path.join(pathEDBs,EDB_ID) + '.nc', engine='netcdf4')
+
+    # BAR PLOTS
+    flags = ['rhow:flag-free-fraction:<_1', 'rhow:cv:412:>_15', 'rhow:cv:443:>_15', 'rhow:cv:490:>_15', 'rhow:cv:510:>_15', 'rhow:cv:560:>_15', 'chl:median:>_0.3', 'aot:median:865:>_0.15']
+    for flag in flags:
+        flag
+
+
+    grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Processor_version/AC', 'Collection', 'Resolution', 'winSize', 'Eprotocol']
+    index    = 'Site ID'
+    groupsEDB = EDBs2groups(EDBs,EDBsMeta,grouping,index)
+
+    groupsDF = {}
+
+    for groupEDBidx,groupEDB in groupsEDB.items():
+        groupsDF[groupEDBidx] = {}
+        for EDBidx,EDB in groupEDB.items():
+            flagsMacroPixel = EDB['flags_macropixel']
+            flagsMacroPixelMeanings = EDB['flags_macropixel'].flag_meanings.split(' ')
+            print(EDB['flags_macropixel'].flag_meanings)
+
+
+
+
+
+
+    print('Done')
+
+if __name__ == '__main__':
+    ############################################# CONFIG FILE #################################################
+    '''
+    # Config file must contain
+    [global]
+    path_CODE_HOME: path to EDB workflow code
+
+    [sets]
+    setsCSV: /full/path/to/CSVfile containing all the required filed for each of the set entries.
+
+    [minifiles]
+    path_BRDF_ADF: /full/path/to/BRDF_ADF file (in case of IPF_OLCI)
+    miniFile_winSize: odd integer specifying the miniFile_winSize.
+
+    [EDB]
+    Eprotocols_L1: a list of ', ' (COMMA+SPACE) separated protocol names for L1 (whose attributes are detailed in path_CODE_HOME/protocols)
+    Eprotocols_L2: a list of ', ' (COMMA+SPACE) separated protocol names for L2 (whose attributes are detailed in path_CODE_HOME/protocols)
+    winSizes:      a list of ', ' (COMMA+SPACE) separated odd integers (smaller or equal than miniFile_winSize)
+
+    [workflow]
+    workflow: minifiles, EDB
+    '''
+
+    parser = argparse.ArgumentParser(description="Perform extractions for matchups. Provide statistics.")
+    parser.add_argument('-cf', '--config_file',
+                        action='store',
+                        dest='config_file',
+                        metavar='CONFIG_FILE',
+                        help='full path to config file')
+
+    config_file = parser.parse_args()
+
+    # Manual test
+    config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/SVC_sites_extractions/EDB/config_extractions.ini'
+
+    ####################################################################################################################
+
+    options = P2E.config2options(config_file.config_file)
+
+    EDBgraphs(options)

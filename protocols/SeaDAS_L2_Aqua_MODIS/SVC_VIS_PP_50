@@ -19,4 +19,4 @@ global_stats_dispersion: std
 global_stats_percentual-dispersion: cv
 
 [macropixel-screening]
-macropixel-screening: rhow:flag-free-fraction:<_0.5, rhow:cv:412:>_15, rhow:cv:443:>_15, rhow:cv:469:>_15, rhow:cv:488:>_15, rhow:cv:531:>_15, rhow:cv:547:>_15, rhow:cv:555:>_15, chl:median:>_0.2, aot:median:869:>_0.15
+macropixel-screening: rhow:flag-free-fraction:<_0.5, rhow:cv:412:>_15, rhow:cv:443:>_15, rhow:cv:488:>_15, rhow:cv:531:>_15, rhow:cv:547:>_15, chl:median:>_0.2, aot:median:869:>_0.15
