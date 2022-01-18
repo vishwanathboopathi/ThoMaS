@@ -2,6 +2,7 @@ import argparse
 import PDU2EDB_common as P2E
 import PDU2minifile as P2M
 import minifile2EDB as M2E
+import EDB2plot as E2P
 
 
 if __name__ == '__main__':
@@ -67,5 +68,8 @@ if __name__ == '__main__':
         print('Creating minifiles!')
         P2M.PDU2minifile_batch(options)
     if 'EDB' in workflow:
-        print('Creating EDBs!')
+        print('Creating EDB!')
         M2E.minifile2EDB_main(options)
+    if 'plots' in workflow:
+        print('Creating plots!')
+        E2P.EDB2plot_main(options)

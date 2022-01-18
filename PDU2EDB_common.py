@@ -192,7 +192,7 @@ def imgSeries(setInfo,FS,options,winSize=5,product_stage='minifiles',Eprotocol='
 
 def fileStruct(setInfo,options):
     '''
-    Purpose of this function: Parse file structure file (see CODE_HOME/fileStructConfigFiles)
+    Purpose of this function: Parse file structure file (see CODE_HOME/PDU_minifile_config)
     :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of PDUs/minifiles.
     :param options: dictionary, containing the info of the config file.
     :return:
@@ -208,7 +208,7 @@ def fileStruct(setInfo,options):
     miniFile_winSize = options['miniFile_winSize']
     path_CODE_HOME   = options['path_CODE_HOME']
 
-    fileStructConfigFile = os.path.join(path_CODE_HOME,'fileStructConfigFiles','%s_%s_%s_%s' % (processor,level,platform,sensor))
+    fileStructConfigFile = os.path.join(path_CODE_HOME,'PDU_minifile_config','%s_%s_%s_%s' % (processor,level,platform,sensor))
     FS = config2options(fileStructConfigFile)
     if not FS:
         raise IOError('Minifile/EDB creation not supported for processor %s, level %s, platform %s, sensor %s' % (processor,level,platform,sensor))
@@ -244,7 +244,7 @@ def flag_data(flags,flags_we_want,flag_meanings='standard',flag_masks='standard'
     assert(len(flag_meanings) == len(flag_masks))
 
     flag_bits   = np.uint32()
-    flag_data   = flags[:,:]
+    flag_data   = flags[:]
 
 
     for flag in flags_we_want:

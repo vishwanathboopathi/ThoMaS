@@ -161,7 +161,7 @@ EDB_S3A_OLCI_L2_IPF_07.01_OL_L2M.003.01_RR_SVC_VIS_PP_3x3_Perth.nc
 This step can be executed with your python interpreter as follows:
 
 ```bash
-python ./PDU2minifile.py -cf /full/path/to/config_file.ini
+python ./minifile2EDB.py -cf /full/path/to/config_file.ini
 ```
 
 An example of the config file appears under the examples folder

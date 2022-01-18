@@ -16,6 +16,21 @@ import sys
 import argparse
 import PDU2EDB_common as P2E
 
+colors = np.array([[178,69,124],
+                    [155,178,64],
+                    [186,71,88],
+                    [71,187,138],
+                    [90,56,138],
+                    [99,180,97],
+                    [109,128,216],
+                    [186,87,56],
+                    [51,212,209],
+                    [202,146,54],
+                    [199,114,197],
+                    [129,130,55]])/255
+
+filled_markers = ('o', 'v', '^', '<', '>', '8', 's', 'p', '*', 'h', 'H', 'D', 'd', 'P', 'X')
+
 # pathEDB = '/tcenas/s3optcal/workdata/ocean_colour/SVC_sites_extractions/EDB'
 #
 # EDB = xr.open_dataset(os.path.join(pathEDB,), engine='netcdf4')
@@ -38,13 +53,20 @@ def EDBs2groups(EDBs, EDBsMeta, grouping, index):
     return groupsEDB
 
 def macropixelFlagNames(flag):
-    spectral = ['rhow', 'aot', 'ang']
-
-    nonSpectral = ['chl', 'tsm', 'sza', 'oza', 'lat', 'lon', 'alt']
+    prodName = {'rhow':'Rhow',
+                'aot' :'AOT' ,
+                'ang' :'ANG',
+                'chl':'CHL',
+                'tsm':'TSM',
+                'sza':'SZA',
+                'oza':'OZA',
+                'lat':'Lat',
+                'lon':'Lon',
+                'alt':'Alt'}
     mathCompInverse = {'>': '<', '<': '>'}
     flagNames = []
     flag0    = flag.split(':')
-    flagProd = flag0[0]
+    flagProd = prodName[flag0[0]]
     flagMag  = flag0[1]
     bandSpec = len(flag0) == 4
     if bandSpec:
@@ -54,11 +76,11 @@ def macropixelFlagNames(flag):
 
     sign = mathCompInverse[flagComp]
     if flagMag == 'flag-free-fraction':
-        flagThresh = str(100 * int(flagThresh))
+        flagThresh = str(100 * float(flagThresh))
         if flagThresh == '100':
             sign = '='
-        flagName = 'Nvalid%s%s%%' % (sign, flagThresh)
-    elif flagMag == 'cv' and flagProd == 'rhow':
+        flagName = 'Valid Pixels%s%s%%' % (sign, flagThresh)
+    elif flagMag == 'cv' and flagProd == 'Rhow':
         flagName = 'CV[%s]%s%s%%' % (flagBand, sign, flagThresh)
     elif flagMag == 'median':
         if bandSpec:
@@ -109,14 +131,36 @@ def EDBgraphs(options):
     groupsDF = {}
 
     for groupEDBidx,groupEDB in groupsEDB.items():
-        groupsDF[groupEDBidx] = {}
+        print(groupEDBidx)
+        DFinit = False
         for EDBidx,EDB in groupEDB.items():
             flagsMacroPixel = EDB['flags_macropixel']
-            flagsMacroPixelMeanings = EDB['flags_macropixel'].flag_meanings.split(' ')
-            print(EDB['flags_macropixel'].flag_meanings)
+            flagsMacroPixelMeanings  = EDB['flags_macropixel'].flag_meanings
+            flagsMacroPixelMeanings1 = [macropixelFlagNames(flag) for flag in flagsMacroPixelMeanings.split(' ')]
+            flagsMacroPixelMasks     = EDB['flags_macropixel'].flag_masks
+            if not DFinit:
+                groupsDF[groupEDBidx] = pd.DataFrame(index = groupEDB.keys(), columns = ['Total Overpasses'] + flagsMacroPixelMeanings.split(' ') + ['Valid Matchups'])
+                DFinit = True
+            groupsDF[groupEDBidx].loc[EDBidx,'Total Overpasses'] = len(flagsMacroPixel)
+            groupsDF[groupEDBidx].loc[EDBidx,'Valid Matchups'] = float(np.sum(flagsMacroPixel[:] == 0))
+            for flag in flagsMacroPixelMeanings.split(' '):
+                flagged, _ = P2E.flag_data(flagsMacroPixel, [flag])
+                groupsDF[groupEDBidx].loc[EDBidx, flag] = np.sum(flagged)
+                print(flag,np.sum(flagged))
 
 
 
+        fig = plt.figure(figsize=(10, 6), dpi=300)
+        dataBarPlot = D[QCmode][sensor]['General'].copy()
+        validPDUs   = dataBarPlot['Valid PDUs']
+        dataBarPlot.drop(labels=['Valid PDUs'], axis=1, inplace=True)
+        dataBarPlot.insert(0, 'Valid PDUs', validPDUs)
+        dataBarPlot = dataBarPlot.drop('PDUs', axis=1)
+        dataBarPlot.T.plot.barh(color=colors)
+        plt.gca().invert_yaxis()
+        plt.xlabel('Number of extractions')
+        plt.savefig(os.path.join(pathDB, 'Analysis_20211021', 'BarPlot_%s_%s.png' % (QCmode,sensor)),dpi=fig.dpi)
+        plt.close('all')
 
 
 
@@ -155,7 +199,7 @@ if __name__ == '__main__':
     config_file = parser.parse_args()
 
     # Manual test
-    config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/SVC_sites_extractions/EDB/config_extractions.ini'
+    config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/SVC_sites_extractions/EDB/config/config_extractions.ini'
 
     ####################################################################################################################
 

@@ -305,6 +305,7 @@ def minifile2EDB_main(options):
                         EDB[da] = EDB[da].astype(str)
 
                 ### FILL EDB RAW PRODUCTS FROM MINIFILES (before flags, outliers, statistics, macropixel screening)
+                flag_attrs = False
                 for extrID,imgPath in extractions.items():
 
 
@@ -350,6 +351,44 @@ def minifile2EDB_main(options):
                         else:
                             EDB[prod].loc[{'extractions': extrID}] = minifile[FS['%s_name' % (prod)]].values
 
+                    # 2) Fill EDB 'flags' data array with flags following the minifile's original flag convention
+                    flags = minifile[FS['flags_name']]
+
+                    if not flag_attrs:
+                        flag_meanings = minifile[FS['flags_name']].flag_meanings
+                        flag_masks    = minifile[FS['flags_name']].flag_masks
+                        EDB['flags'].attrs['flag_meanings'] = flag_meanings
+                        EDB['flags'].attrs['flag_masks'   ] = flag_masks
+
+                    for prod in spectral + nonSpectral:
+                        flags_prod = prod_specs(EPS, prod, 'flags-exclude', mandatory=False)
+                        if not flag_attrs:
+                            EDB['%s_flags' % prod].attrs['flag_meanings'] = ''
+                            EDB['%s_flags' % prod].attrs['flag_masks'   ] = []
+
+                        for bit,flag in enumerate(flags_prod):
+                            if flag.startswith('nonOp'):
+                                flagCond0     = flag.split('_')
+                                flagCondProd0 = flagCond0[1] # the product over which the condition is expressed (e.g. 'sza' for sza>70)
+                                flagCondComp  = ops[flagCond0[2]]
+                                flagThresh    = float(flagCond0[3])
+                                assert(flagCondProd0 in spectral + nonSpectral + ancillary)
+                                if flagCondProd0 in nonSpectral + ancillary:
+                                    flagCondProd = EDB[flagCondProd0].sel({'extractions': extrID}).values
+                                    flagged      = flagCondComp(flagCondProd,flagThresh)
+                                else:
+                                    raise ValueError('Flag condition with spectral product (%s) still not implemented' % flagCondProd0)
+                            else:
+                                flagged,_ = P2E.flag_data(flags,[flag],flag_meanings=flag_meanings,flag_masks=flag_masks)
+                            if not flag_attrs:
+                                EDB['%s_flags' % prod].attrs['flag_meanings'] += ' %s' % flag
+                                EDB['%s_flags' % prod].attrs['flag_masks'   ] += [2**bit]
+                            EDB['%s_flags' % prod].loc[{'extractions': extrID}] += (2**bit)*flagged
+                        if not flag_attrs:
+                            # Supress first space from flag meanings
+                            EDB['%s_flags' % prod].attrs['flag_meanings'] = EDB['%s_flags' % prod].attrs['flag_meanings'][1:]
+                        flag_attrs = False
+
                 # Apply scale/gain/offset transformation over raw products (NB: SCALE is applied first! Check/change if necessary)
                 for prod in products:
                     if '%s_scale' % prod in FS:
@@ -378,53 +417,11 @@ def minifile2EDB_main(options):
                         EDB[prod].attrs['units'        ] = FS['%s_units'         % prod]
                         EDB[prod].attrs['standard-name'] = FS['%s_standard-name' % prod]
                     except:
-                        raise ValueError('Standard name and/or units not defined for %s in config file (in %s/fileStructConfigFiles)!' % (prod,options['path_CODE_HOME']))
+                        raise ValueError('Standard name and/or units not defined for %s in config file (in %s/PDU_minifile_config)!' % (prod,options['path_CODE_HOME']))
 
-                # FLAGS, OUTLIERS AND STATS
+                # OUTLIERS AND STATS
                 flag_attrs = False
                 for extrID, imgPath in extractions.items():
-
-
-                    # 2) Flags
-                    # NB: pixel-by-pixel flags of product are assumed non spectral!!!
-                    flags         = minifile[FS['flags_name']]
-
-                    # 2.1) Fill EDB 'flags' data array with flags following the minifile's original flag convention
-                    EDB['flags'].loc[{'extractions': extrID}] = minifile[FS['flags_name']]
-                    if not flag_attrs:
-                        flag_meanings = flags.flag_meanings
-                        flag_masks = flags.flag_masks
-                        EDB['flags'].attrs['flag_meanings'] = flag_meanings
-                        EDB['flags'].attrs['flag_masks'   ] = flag_masks
-
-                    for prod in spectral + nonSpectral:
-                        flags_prod = prod_specs(EPS, prod, 'flags-exclude', mandatory=False)
-                        if not flag_attrs:
-                            EDB['%s_flags' % prod].attrs['flag_meanings'] = ''
-                            EDB['%s_flags' % prod].attrs['flag_masks'   ] = []
-
-                        for bit,flag in enumerate(flags_prod):
-                            if flag.startswith('nonOp'):
-                                flagCond0     = flag.split('_')
-                                flagCondProd0 = flagCond0[1] # the product over which the condition is expressed (e.g. 'sza' for sza>70)
-                                flagCondComp  = ops[flagCond0[2]]
-                                flagThresh    = float(flagCond0[3])
-                                assert(flagCondProd0 in spectral + nonSpectral + ancillary)
-                                if flagCondProd0 in nonSpectral + ancillary:
-                                    flagCondProd = EDB[flagCondProd0].sel({'extractions': extrID}).values
-                                    flagged      = flagCondComp(flagCondProd,flagThresh)
-                                else:
-                                    raise ValueError('Flag condition with spectral product (%s) still not implemented' % flagCondProd0)
-                            else:
-                                flagged,_ = P2E.flag_data(flags,[flag],flag_meanings=flag_meanings,flag_masks=flag_masks)
-                            if not flag_attrs:
-                                EDB['%s_flags' % prod].attrs['flag_meanings'] += ' %s' % flag
-                                EDB['%s_flags' % prod].attrs['flag_masks'   ] += [2**bit]
-                            EDB['%s_flags' % prod].loc[{'extractions': extrID}] += (2**bit)*flagged
-
-                        if not flag_attrs:
-                            # Supress first space from flag meanings
-                            EDB['%s_flags' % prod].attrs['flag_meanings'] = EDB['%s_flags' % prod].attrs['flag_meanings'][1:]
 
                     # 3) Stats and outliers
 
@@ -518,7 +515,7 @@ def minifile2EDB_main(options):
                         except:
                             raise IOError('%s should be a float. Check macropixel-screeing criterion %s in %s' % (flagThresh, flag, EPS_file))
 
-                        flagged = ops[flagOP](flagIndex,flagThresh)
+                        flagged = ops[flagOP](flagIndex,flagThresh) or np.isnan(flagIndex)
                         if not flag_attrs:
                             EDB['flags_macropixel'].attrs['flag_meanings'] += ' %s' % flag
                             EDB['flags_macropixel'].attrs['flag_masks'] += [2 ** bit]
@@ -528,10 +525,10 @@ def minifile2EDB_main(options):
                         EDB['flags_macropixel'].attrs['flag_meanings'] = EDB['flags_macropixel'].attrs['flag_meanings'][1:]
                         flag_attrs = True
 
-                # 5) Set flags and outliers as uint32
+                # 5) Set flags and outliers as uint64
                 for da in EDB.keys():
                     if ('flags' in da) or ('outliers' in da):
-                        EDB[da] = EDB[da].astype('uint32')
+                        EDB[da] = EDB[da].astype('uint64')
 
                 # Store EDB in netcdf4
                 EDB.to_netcdf(path=pathEDB,mode='w',engine='netcdf4')
@@ -569,8 +566,6 @@ if __name__ == '__main__':
 
     # Manual test
     # config_file.config_file = '/path/to/config_file.ini'
-
-    ####################################################################################################################
 
     options = P2E.config2options(config_file.config_file)
 
