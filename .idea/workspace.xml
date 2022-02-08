@@ -2,17 +2,24 @@
 <project version="4">
   <component name="ChangeListManager">
     <list default="true" id="299c5018-a55b-46ae-ba2e-a0919513891c" name="Default Changelist" comment="">
-      <change beforePath="$PROJECT_DIR$/EDB_analysis.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/PDU2EDB_common.py" beforeDir="false" afterPath="$PROJECT_DIR$/PDU2EDB_common.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/fileStructConfigFiles/IPF_L1_S3A_OLCI" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/fileStructConfigFiles/IPF_L1_S3B_OLCI" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/fileStructConfigFiles/IPF_L2_S3A_OLCI" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/fileStructConfigFiles/IPF_L2_S3B_OLCI" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/fileStructConfigFiles/SeaDAS_L2_Aqua_MODIS" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/fileStructConfigFiles/SeaDAS_L2_Suomi-NPP_VIIRS" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/minifile2EDB.py" beforeDir="false" afterPath="$PROJECT_DIR$/minifile2EDB.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/readme.md" beforeDir="false" afterPath="$PROJECT_DIR$/readme.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/EDB2plot.py" beforeDir="false" afterPath="$PROJECT_DIR$/EDB2plot.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/IPF_L2_S3A_OLCI" beforeDir="false" afterPath="$PROJECT_DIR$/PDU_minifile_config/IPF_L2_S3A_OLCI" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/IPF_L2_S3B_OLCI" beforeDir="false" afterPath="$PROJECT_DIR$/PDU_minifile_config/IPF_L2_S3B_OLCI" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/SeaDAS_L2_Aqua_MODIS" beforeDir="false" afterPath="$PROJECT_DIR$/PDU_minifile_config/SeaDAS_L2_Aqua_MODIS" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/SeaDAS_L2_Suomi-NPP_VIIRS" beforeDir="false" afterPath="$PROJECT_DIR$/PDU_minifile_config/SeaDAS_L2_Suomi-NPP_VIIRS" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/SeaDAS_L2_Aqua_MODIS/SVC_VIS_PP" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/SeaDAS_L2_Aqua_MODIS/SVC_VIS_PP" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/SeaDAS_L2_Aqua_MODIS/SVC_VIS_PP_50" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/SeaDAS_L2_Aqua_MODIS/SVC_VIS_PP_50" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/SeaDAS_L2_Aqua_MODIS/SVC_VIS_PP_ANG-0.1" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/SeaDAS_L2_Aqua_MODIS/SVC_VIS_PP_AOTNIR-0.1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/SeaDAS_L2_Aqua_MODIS/SVC_VIS_PP_AOTNIR-0.1" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/SeaDAS_L2_Aqua_MODIS/SVC_VIS_PP_CHL-0.1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/SeaDAS_L2_Aqua_MODIS/SVC_VIS_PP_CHL-0.1" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/SeaDAS_L2_Aqua_MODIS/SVC_VIS_PP_CHL-0.3" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/SeaDAS_L2_Aqua_MODIS/SVC_VIS_PP_CHL-0.3" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/SeaDAS_L2_Suomi-NPP_VIIRS/SVC_VIS_PP" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/SeaDAS_L2_Suomi-NPP_VIIRS/SVC_VIS_PP" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/SeaDAS_L2_Suomi-NPP_VIIRS/SVC_VIS_PP_50" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/SeaDAS_L2_Suomi-NPP_VIIRS/SVC_VIS_PP_50" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/SeaDAS_L2_Suomi-NPP_VIIRS/SVC_VIS_PP_ANG-0.1" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/SeaDAS_L2_Suomi-NPP_VIIRS/SVC_VIS_PP_AOTNIR-0.1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/SeaDAS_L2_Suomi-NPP_VIIRS/SVC_VIS_PP_AOTNIR-0.1" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/SeaDAS_L2_Suomi-NPP_VIIRS/SVC_VIS_PP_CHL-0.1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/SeaDAS_L2_Suomi-NPP_VIIRS/SVC_VIS_PP_CHL-0.1" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/SeaDAS_L2_Suomi-NPP_VIIRS/SVC_VIS_PP_CHL-0.3" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/SeaDAS_L2_Suomi-NPP_VIIRS/SVC_VIS_PP_CHL-0.3" afterDir="false" />
     </list>
     <option name="EXCLUDED_CONVERTED_TO_IGNORED" value="true" />
     <option name="SHOW_DIALOG" value="false" />
@@ -23,10 +30,19 @@
   <component name="FileEditorManager">
     <leaf SIDE_TABS_SIZE_LIMIT_KEY="300">
       <file pinned="false" current-in-tab="false">
+        <entry file="file://$APPLICATION_HOME_DIR$/helpers/pydev/_pydev_imps/_pydev_execfile.py">
+          <provider selected="true" editor-type-id="text-editor">
+            <state relative-caret-position="323">
+              <caret line="17" selection-start-line="17" selection-end-line="17" />
+            </state>
+          </provider>
+        </entry>
+      </file>
+      <file pinned="false" current-in-tab="true">
         <entry file="file://$PROJECT_DIR$/EDB2plot.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="240">
-              <caret line="142" column="29" lean-forward="true" selection-start-line="142" selection-start-column="29" selection-end-line="142" selection-end-column="29" />
+            <state relative-caret-position="716">
+              <caret line="1071" column="22" lean-forward="true" selection-start-line="1071" selection-start-column="22" selection-end-line="1071" selection-end-column="22" />
               <folding>
                 <element signature="e#0#17#0" expanded="true" />
               </folding>
@@ -35,10 +51,19 @@
         </entry>
       </file>
       <file pinned="false" current-in-tab="false">
+        <entry file="file://$PROJECT_DIR$/../../../../../../proj/ocean/color/conda/miniconda3/envs/omaps/lib/python3.8/site-packages/pandas/core/generic.py">
+          <provider selected="true" editor-type-id="text-editor">
+            <state relative-caret-position="178">
+              <caret line="3760" selection-start-line="3760" selection-end-line="3760" />
+            </state>
+          </provider>
+        </entry>
+      </file>
+      <file pinned="false" current-in-tab="false">
         <entry file="file://$PROJECT_DIR$/main.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="863">
-              <caret line="74" column="34" lean-forward="true" selection-start-line="74" selection-start-column="34" selection-end-line="74" selection-end-column="34" />
+            <state relative-caret-position="1330">
+              <caret line="74" column="34" selection-start-line="74" selection-start-column="34" selection-end-line="74" selection-end-column="34" />
               <folding>
                 <element signature="e#0#15#0" expanded="true" />
               </folding>
@@ -49,8 +74,8 @@
       <file pinned="false" current-in-tab="false">
         <entry file="file://$PROJECT_DIR$/minifile2EDB.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="394">
-              <caret line="568" selection-start-line="568" selection-end-line="568" />
+            <state relative-caret-position="115">
+              <caret line="192" column="46" selection-start-line="191" selection-end-line="192" selection-end-column="46" />
             </state>
           </provider>
         </entry>
@@ -58,8 +83,8 @@
       <file pinned="false" current-in-tab="false">
         <entry file="file://$PROJECT_DIR$/PDU2EDB_common.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="186">
-              <caret line="249" column="29" selection-start-line="249" selection-start-column="16" selection-end-line="249" selection-end-column="29" />
+            <state relative-caret-position="5567">
+              <caret line="293" column="14" selection-start-line="293" selection-start-column="14" selection-end-line="293" selection-end-column="14" />
             </state>
           </provider>
         </entry>
@@ -67,19 +92,40 @@
       <file pinned="false" current-in-tab="false">
         <entry file="file://$PROJECT_DIR$/PDU2minifile.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="180">
+            <state relative-caret-position="13091">
               <caret line="699" column="18" selection-start-line="699" selection-start-column="18" selection-end-line="699" selection-end-column="18" />
             </state>
           </provider>
         </entry>
       </file>
-      <file pinned="false" current-in-tab="true">
+      <file pinned="false" current-in-tab="false">
+        <entry file="file://$APPLICATION_HOME_DIR$/helpers/pydev/pydevd.py">
+          <provider selected="true" editor-type-id="text-editor">
+            <state relative-caret-position="21546">
+              <caret line="1134" selection-start-line="1134" selection-end-line="1134" />
+            </state>
+          </provider>
+        </entry>
+      </file>
+      <file pinned="false" current-in-tab="false">
         <entry file="file://$APPLICATION_CONFIG_DIR$/scratches/scratch_10.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="513">
-              <caret line="27" selection-start-line="27" selection-end-line="27" />
+            <state>
+              <caret lean-forward="true" />
               <folding>
-                <element signature="e#148#154#0" expanded="true" />
+                <element signature="e#0#31#0" expanded="true" />
+              </folding>
+            </state>
+          </provider>
+        </entry>
+      </file>
+      <file pinned="false" current-in-tab="false">
+        <entry file="file://$APPLICATION_CONFIG_DIR$/scratches/scratch_12.py">
+          <provider selected="true" editor-type-id="text-editor">
+            <state relative-caret-position="152">
+              <caret line="8" selection-start-line="8" selection-end-line="8" />
+              <folding>
+                <element signature="e#0#31#0" expanded="true" />
               </folding>
             </state>
           </provider>
@@ -96,26 +142,44 @@
   </component>
   <component name="FindInProjectRecents">
     <findStrings>
-      <find>setInfo</find>
-      <find>pathEDB</find>
-      <find>extractions</find>
-      <find>Dataset</find>
-      <find>fileStruct</find>
-      <find>flag</find>
-      <find>flag_attrs</find>
-      <find>ops</find>
+      <find>complement=</find>
+      <find>venn</find>
+      <find>venn3</find>
+      <find>venn_3</find>
+      <find>EP</find>
+      <find>colors</find>
+      <find>screened</find>
+      <find>pathOut</find>
+      <find>Monthly</find>
+      <find>invert_</find>
+      <find>inver</find>
+      <find>print</find>
+      <find>onthly</find>
+      <find>adar</find>
+      <find>radarGraph</find>
+      <find>Spectra,</find>
+      <find>plt.text</find>
+      <find>ha='</find>
+      <find>titStr</find>
+      <find>seasons</find>
+      <find>Histograms</find>
+      <find>plt.gca().a</find>
+      <find>plt.gca.</find>
+      <find>supt</find>
+      <find>MONTH</find>
+      <find>protocol !=</find>
+      <find>Sensor</find>
+      <find>savef</find>
+      <find>matplotlib</find>
       <find>/</find>
-      <find>bit</find>
-      <find>minifile</find>
-      <find>uint</find>
-      <find>flags</find>
-      <find>products</find>
-      <find>MEGLINT</find>
-      <find>myfunc2</find>
-      <find>EDB['flags']</find>
     </findStrings>
     <replaceStrings>
       <replace>/</replace>
+      <replace>','</replace>
+      <replace>flagGroups</replace>
+      <replace>)</replace>
+      <replace>}; combs['</replace>
+      <replace>round(100*combs[</replace>
     </replaceStrings>
   </component>
   <component name="Git.Settings">
@@ -129,16 +193,18 @@
         <option value="$PROJECT_DIR$/EDB_analysis.py" />
         <option value="$PROJECT_DIR$/main.py" />
         <option value="$PROJECT_DIR$/PDU2EDB_common.py" />
-        <option value="$PROJECT_DIR$/EDB2plot.py" />
         <option value="$PROJECT_DIR$/minifile2EDB.py" />
         <option value="$APPLICATION_CONFIG_DIR$/scratches/scratch_10.py" />
+        <option value="$APPLICATION_CONFIG_DIR$/scratches/scratch_12.py" />
+        <option value="$PROJECT_DIR$/EDB2plot.py" />
       </list>
     </option>
   </component>
   <component name="ProjectFrameBounds">
-    <option name="y" value="23" />
-    <option name="width" value="1920" />
-    <option name="height" value="1017" />
+    <option name="x" value="1" />
+    <option name="y" value="31" />
+    <option name="width" value="1916" />
+    <option name="height" value="988" />
   </component>
   <component name="ProjectView">
     <navigator proportions="" version="1">
@@ -161,7 +227,7 @@
   </component>
   <component name="PropertiesComponent">
     <property name="com.intellij.ide.scratch.LRUPopupBuilder$1/New Scratch File" value="Python" />
-    <property name="last_opened_file_path" value="$PROJECT_DIR$/../../../SVC_sites_extractions" />
+    <property name="last_opened_file_path" value="$PROJECT_DIR$" />
     <property name="settings.editor.selected.configurable" value="com.jetbrains.python.configuration.PyActiveSdkModuleConfigurable" />
   </component>
   <component name="RunDashboard">
@@ -176,7 +242,7 @@
       </list>
     </option>
   </component>
-  <component name="RunManager" selected="Python.minifile2EDB">
+  <component name="RunManager" selected="Python.EDB2plot">
     <configuration name="EDB2plot" type="PythonConfigurationType" factoryName="Python" temporary="true">
       <module name="EDB" />
       <option name="INTERPRETER_OPTIONS" value="" />
@@ -219,27 +285,6 @@
       <option name="INPUT_FILE" value="" />
       <method v="2" />
     </configuration>
-    <configuration name="main" type="PythonConfigurationType" factoryName="Python" temporary="true">
-      <module name="EDB" />
-      <option name="INTERPRETER_OPTIONS" value="" />
-      <option name="PARENT_ENVS" value="true" />
-      <envs>
-        <env name="PYTHONUNBUFFERED" value="1" />
-      </envs>
-      <option name="SDK_HOME" value="$PROJECT_DIR$/../../../../../../proj/ocean/color/conda/miniconda3/envs/omaps/bin/python" />
-      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
-      <option name="IS_MODULE_SDK" value="false" />
-      <option name="ADD_CONTENT_ROOTS" value="true" />
-      <option name="ADD_SOURCE_ROOTS" value="true" />
-      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/main.py" />
-      <option name="PARAMETERS" value="" />
-      <option name="SHOW_COMMAND_LINE" value="false" />
-      <option name="EMULATE_TERMINAL" value="false" />
-      <option name="MODULE_MODE" value="false" />
-      <option name="REDIRECT_INPUT" value="false" />
-      <option name="INPUT_FILE" value="" />
-      <method v="2" />
-    </configuration>
     <configuration name="minifile2EDB" type="PythonConfigurationType" factoryName="Python" temporary="true">
       <module name="EDB" />
       <option name="INTERPRETER_OPTIONS" value="" />
@@ -261,12 +306,55 @@
       <option name="INPUT_FILE" value="" />
       <method v="2" />
     </configuration>
+    <configuration name="scratch_10" type="PythonConfigurationType" factoryName="Python" temporary="true">
+      <module name="EDB" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$APPLICATION_CONFIG_DIR$/scratches" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="SCRIPT_NAME" value="$APPLICATION_CONFIG_DIR$/scratches/scratch_10.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="scratch_12" type="PythonConfigurationType" factoryName="Python" temporary="true">
+      <module name="EDB" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$APPLICATION_CONFIG_DIR$/scratches" />
+      <option name="IS_MODULE_SDK" value="false" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="SCRIPT_NAME" value="$APPLICATION_CONFIG_DIR$/scratches/scratch_12.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
     <recent_temporary>
       <list>
-        <item itemvalue="Python.minifile2EDB" />
         <item itemvalue="Python.EDB2plot" />
+        <item itemvalue="Python.scratch_12" />
+        <item itemvalue="Python.scratch_10" />
+        <item itemvalue="Python.minifile2EDB" />
         <item itemvalue="Python.EDB_analysis" />
-        <item itemvalue="Python.main" />
       </list>
     </recent_temporary>
   </component>
@@ -284,23 +372,23 @@
     <servers />
   </component>
   <component name="ToolWindowManager">
-    <frame x="0" y="23" width="1920" height="1017" extended-state="0" />
+    <frame x="1" y="31" width="1916" height="988" extended-state="0" />
     <editor active="true" />
     <layout>
-      <window_info content_ui="combo" id="Project" order="0" visible="true" weight="0.10795155" />
+      <window_info content_ui="combo" id="Project" order="0" visible="true" weight="0.10817942" />
       <window_info id="Structure" order="1" side_tool="true" weight="0.25" />
       <window_info id="Favorites" order="2" side_tool="true" />
       <window_info anchor="bottom" id="Message" order="0" />
       <window_info anchor="bottom" id="Find" order="1" weight="0.32936078" />
-      <window_info anchor="bottom" id="Run" order="2" weight="0.32936078" />
-      <window_info active="true" anchor="bottom" id="Debug" order="3" visible="true" weight="0.31852654" />
+      <window_info anchor="bottom" id="Run" order="2" weight="0.46695557" />
+      <window_info anchor="bottom" id="Debug" order="3" weight="0.2181208" />
       <window_info anchor="bottom" id="Cvs" order="4" weight="0.25" />
       <window_info anchor="bottom" id="Inspection" order="5" weight="0.4" />
       <window_info anchor="bottom" id="TODO" order="6" />
       <window_info anchor="bottom" id="Version Control" order="7" />
       <window_info anchor="bottom" id="Terminal" order="8" />
       <window_info anchor="bottom" id="Event Log" order="9" side_tool="true" />
-      <window_info anchor="bottom" id="Python Console" order="10" />
+      <window_info anchor="bottom" id="Python Console" order="10" weight="0.496208" />
       <window_info anchor="right" id="Commander" internal_type="SLIDING" order="0" type="SLIDING" weight="0.4" />
       <window_info anchor="right" id="Ant Build" order="1" weight="0.25" />
       <window_info anchor="right" content_ui="combo" id="Hierarchy" order="2" weight="0.25" />
@@ -309,20 +397,20 @@
   <component name="XDebuggerManager">
     <breakpoint-manager>
       <breakpoints>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/EDB2plot.py</url>
-          <line>148</line>
-          <option name="timeStamp" value="7" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/EDB2plot.py</url>
-          <line>130</line>
-          <option name="timeStamp" value="8" />
+        <line-breakpoint suspend="THREAD" type="python-line">
+          <url>file://$APPLICATION_CONFIG_DIR$/scratches/scratch_10.py</url>
+          <line>229</line>
+          <option name="timeStamp" value="27" />
         </line-breakpoint>
         <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
           <url>file://$APPLICATION_CONFIG_DIR$/scratches/scratch_10.py</url>
-          <line>59</line>
-          <option name="timeStamp" value="27" />
+          <line>169</line>
+          <option name="timeStamp" value="49" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$APPLICATION_CONFIG_DIR$/scratches/scratch_10.py</url>
+          <line>2</line>
+          <option name="timeStamp" value="52" />
         </line-breakpoint>
       </breakpoints>
       <default-breakpoints>
@@ -352,63 +440,85 @@
         </state>
       </provider>
     </entry>
-    <entry file="file://$PROJECT_DIR$/EDB_analysis.py">
+    <entry file="file://$PROJECT_DIR$/EDB_analysis.py" />
+    <entry file="file://$APPLICATION_HOME_DIR$/helpers/pydev/_pydev_imps/_pydev_execfile.py">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="969">
-          <caret line="73" column="23" selection-start-line="73" selection-start-column="23" selection-end-line="73" selection-end-column="23" />
-          <folding>
-            <element signature="e#0#17#0" expanded="true" />
-          </folding>
-        </state>
-      </provider>
-    </entry>
-    <entry file="file://$PROJECT_DIR$/PDU2minifile.py">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="180">
-          <caret line="699" column="18" selection-start-line="699" selection-start-column="18" selection-end-line="699" selection-end-column="18" />
-        </state>
-      </provider>
-    </entry>
-    <entry file="file://$PROJECT_DIR$/PDU2EDB_common.py">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="186">
-          <caret line="249" column="29" selection-start-line="249" selection-start-column="16" selection-end-line="249" selection-end-column="29" />
-        </state>
-      </provider>
-    </entry>
-    <entry file="file://$PROJECT_DIR$/EDB2plot.py">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="240">
-          <caret line="142" column="29" lean-forward="true" selection-start-line="142" selection-start-column="29" selection-end-line="142" selection-end-column="29" />
-          <folding>
-            <element signature="e#0#17#0" expanded="true" />
-          </folding>
+        <state relative-caret-position="323">
+          <caret line="17" selection-start-line="17" selection-end-line="17" />
         </state>
       </provider>
     </entry>
     <entry file="file://$PROJECT_DIR$/main.py">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="863">
-          <caret line="74" column="34" lean-forward="true" selection-start-line="74" selection-start-column="34" selection-end-line="74" selection-end-column="34" />
+        <state relative-caret-position="1330">
+          <caret line="74" column="34" selection-start-line="74" selection-start-column="34" selection-end-line="74" selection-end-column="34" />
           <folding>
             <element signature="e#0#15#0" expanded="true" />
           </folding>
         </state>
       </provider>
     </entry>
-    <entry file="file://$PROJECT_DIR$/minifile2EDB.py">
+    <entry file="file://$PROJECT_DIR$/PDU2EDB_common.py">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="394">
-          <caret line="568" selection-start-line="568" selection-end-line="568" />
+        <state relative-caret-position="5567">
+          <caret line="293" column="14" selection-start-line="293" selection-start-column="14" selection-end-line="293" selection-end-column="14" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/PDU2minifile.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="13091">
+          <caret line="699" column="18" selection-start-line="699" selection-start-column="18" selection-end-line="699" selection-end-column="18" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$APPLICATION_HOME_DIR$/helpers/pydev/pydevd.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="21546">
+          <caret line="1134" selection-start-line="1134" selection-end-line="1134" />
         </state>
       </provider>
     </entry>
     <entry file="file://$APPLICATION_CONFIG_DIR$/scratches/scratch_10.py">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="513">
-          <caret line="27" selection-start-line="27" selection-end-line="27" />
+        <state>
+          <caret lean-forward="true" />
           <folding>
-            <element signature="e#148#154#0" expanded="true" />
+            <element signature="e#0#31#0" expanded="true" />
+          </folding>
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/../../../../../../proj/ocean/color/conda/miniconda3/envs/omaps/lib/python3.8/site-packages/pandas/core/generic.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="178">
+          <caret line="3760" selection-start-line="3760" selection-end-line="3760" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$APPLICATION_CONFIG_DIR$/scratches/scratch_12.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="152">
+          <caret line="8" selection-start-line="8" selection-end-line="8" />
+          <folding>
+            <element signature="e#0#31#0" expanded="true" />
+          </folding>
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/minifile2EDB.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="115">
+          <caret line="192" column="46" selection-start-line="191" selection-end-line="192" selection-end-column="46" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/EDB2plot.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="716">
+          <caret line="1071" column="22" lean-forward="true" selection-start-line="1071" selection-start-column="22" selection-end-line="1071" selection-end-column="22" />
+          <folding>
+            <element signature="e#0#17#0" expanded="true" />
           </folding>
         </state>
       </provider>

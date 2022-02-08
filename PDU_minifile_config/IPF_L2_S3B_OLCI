@@ -106,3 +106,9 @@ flag_meanings: standard
 flag_masks: standard
 flags_units: unitless
 flags_standard-name: Standard quality flags
+flags_groups_HI-SZA: nonOp_sza
+flags_groups_HI-OZA: nonOp_oza
+flags_groups_CLOUD: CLOUD, CLOUD_AMBIGUOUS, CLOUD_MARGIN
+flags_groups_GLINT: MEGLINT, HIGHGLINT
+flags_groups_CHL-FAIL: OC4ME_FAIL
+flags_groups_ABS-AER: ANNOT_ABSO_D

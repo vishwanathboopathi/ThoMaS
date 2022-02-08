@@ -10,7 +10,7 @@ aot_bands: 869
 ang_bands: 869
 
 [pixel-by-pixel-screening]
-global_flags-exclude: ATMFAIL, LAND, PRODWARN, HIGLINT, HILT, HISATZEN, COASTZ, SPARE, STRAYLIGHT, CLDICE, COCCOLITH, TURBIDW, HISOLZEN, SPARE, LOWLW, CHLFAIL, NAVWARN, ABSAER, SPARE, MAXAERITER, MODGLINT, CHLWARN, ATMWARN, SPARE, SEAICE, NAVFAIL, FILTER, SPARE, BOWTIEDEL, HIPOL, PRODFAIL, SPARE
+global_flags-exclude: ATMFAIL, LAND, HIGLINT, HILT, HISATZEN, STRAYLIGHT, CLDICE, COCCOLITH, HISOLZEN, LOWLW, CHLFAIL, NAVWARN, MAXAERITER, CHLWARN, ATMWARN, SEAICE, NAVFAIL, ABSAER, MODGLINT
 global_outliers: above_mean_1.5_std, below_mean_1.5_std
 
 [stats]
@@ -20,4 +20,4 @@ global_stats_dispersion: std
 global_stats_percentual-dispersion: cv
 
 [macropixel-screening]
-macropixel-screening: rhow:flag-free-fraction:<_1, rhow:cv:412:>_15, rhow:cv:443:>_15, rhow:cv:488:>_15, rhow:cv:531:>_15, rhow:cv:547:>_15, chl:median:>_0.2, aot:median:869:>_0.15, ang:median:869>_1
+macropixel-screening: rhow:flag-free-fraction:<_1, rhow:cv:412:>_15, rhow:cv:443:>_15, rhow:cv:488:>_15, rhow:cv:531:>_15, rhow:cv:547:>_15, chl:median:>_0.2, aot:median:869:>_0.15, ang:median:869:>_1
