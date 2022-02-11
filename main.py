@@ -44,7 +44,7 @@ if __name__ == '__main__':
 
     options = P2E.config2options(config_file.config_file)
 
-    workflow_full = ['minifiles', 'EDB']
+    workflow_full = ['minifiles', 'EDB', 'plots']
 
     if 'workflow' not in options:
         raise IOError('workflow should be defined! '

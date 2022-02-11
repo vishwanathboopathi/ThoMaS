@@ -216,7 +216,7 @@ def fileStruct(setInfo,options):
 
     return FS
 
-def flag_data(flags,flags_we_want,flag_meanings='standard',flag_masks='standard'):
+def flag_data(flags,flags_we_want,flag_meanings='standard',flag_masks='standard',ignore_flag_missing=False):
     '''
     Purpose of this function:
 
@@ -226,6 +226,7 @@ def flag_data(flags,flags_we_want,flag_meanings='standard',flag_masks='standard'
         e.g. 'COAST CLOUD LAND'
     :param flag_meanings: list of flag meanings (if 'standard', taken from the homonymous attribute of the "flags" data array)
     :param flag_masks: list of bits assigned to each flag in flag_meanings (if 'standard', taken from the homonymous attribute of the "flags" data array)
+    :param ignore_flag_missing if True, simply skip this flag if missing from the list of flags, otherwise raise error!
     :return:
         flag_mask: a numpy array of booleans, indicating whether the set of flags in flags_we_want is or not activated for each pixel.
             In other words: if a certain element/pixel in flag_mask is 1, this means that
@@ -251,7 +252,10 @@ def flag_data(flags,flags_we_want,flag_meanings='standard',flag_masks='standard'
         try:
             flag_bits = flag_bits | flag_masks[flag_meanings.index(flag)]
         except:
-            raise ValueError(flag + " not present")
+            if ignore_flag_missing:
+                continue
+            else:
+                raise ValueError(flag + " not present")
     flag_mask = (flag_data & flag_bits) > 0
     flag_mask = np.ma.getdata(flag_mask)
 

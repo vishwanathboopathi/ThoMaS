@@ -66,14 +66,24 @@ def radarGraph(pathOut,data,title,vertexLabel,dataLabel,colors,markers):
     for vertex,angle in zip(vertexLabel,angles):
         xv = circlesT[-1]*np.cos(angle)
         yv = circlesT[-1]*np.sin(angle)
-        if xv>=0:
+
+        if xv>0:
             ha = 'left'
-        else:
+        elif xv==0:
+            ha = 'center'
+        elif xv < 0:
             ha = 'right'
+        else:
+            raise ValueError('xv must be numeric!')
+
         if yv>=0:
             va = 'bottom'
-        else:
+        elif yv == 0:
+            va = 'center'
+        elif yv < 0:
             va = 'top'
+        else:
+            raise ValueError('yv must be numeric!')
 
         plt.text(xv,yv,vertex,horizontalalignment=ha,verticalalignment=va,fontsize=18)
 
@@ -280,7 +290,7 @@ def EDB2DF(EDB,FS):
     except:
         raise ValueError('Not implemented for EDBs without chl product')
     for flag_group,flagset in flag_groups.items():
-        flagged, _ = P2E.flag_data(flags,flagset)
+        flagged, _ = P2E.flag_data(flags,flagset,ignore_flag_missing=True)
         flagged = np.sum(flagged,axis=(1,2))/np.shape(flagged)[1]/np.shape(flagged)[2] > 1-float(FFF_thresh)/100
         DF[flag_group] = (~ flagged).astype(int)
 
@@ -343,7 +353,7 @@ def DFs2groups(DFs, EDBsMeta, grouping, index):
 
     return groupsDF
 
-def EDB2plots(options):
+def EDB2plot_main(options):
     colors = np.array([[178, 69, 124],
                        [155, 178, 64],
                        [186, 71, 88],
@@ -1063,10 +1073,10 @@ if __name__ == '__main__':
     config_file = parser.parse_args()
 
     # Manual test
-    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/SVC_sites_extractions/EDB/config/config_extractions_test.ini'
+    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/SVC_sites_extractions/EDB/config/config_extractions.ini'
 
     ####################################################################################################################
 
     options = P2E.config2options(config_file.config_file)
 
-    EDB2plots(options)
+    EDB2plot_main(options)
