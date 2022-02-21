@@ -13,6 +13,11 @@ import PDU2EDB_common as P2E
 This script is still not in fully developed status
 '''
 
+def daysPeriod():
+    daysMonths  = {'Jan':31, 'Feb':28.25, 'Mar':31, 'Apr':30, 'May':31, 'Jun':30, 'Jul':31, 'Aug':31, 'Sep':30, 'Oct':31, 'Nov':30, 'Dec':31}
+    daysSeasons = {'DJF':90.25,'MAM':92,'JJA':92,'SON':91}
+    daysYear    = 365.25
+    return daysMonths, daysSeasons, daysYear
 
 def sarlesCoefficient(data, axis=None):
     N     = len(data)
@@ -176,9 +181,10 @@ def seasons_months(timeStamps):
     # timeStamps = np.array(DF.index)
     quarters = {1: 'DJF', 2: 'DJF', 3: 'MAM', 4: 'MAM', 5: 'MAM', 6: 'JJA', 7: 'JJA', 8: 'JJA', 9: 'SON', 10: 'SON',
                11: 'SON', 12: 'DJF'}
-    seasons = np.array([quarters[int(ts.split('-')[1])] for ts in timeStamps])
-    months  = np.array(['%s-%s' % (ts.split('-')[0],ts.split('-')[1]) for ts in timeStamps])
-    return seasons,months
+    seasons      = np.array([quarters[int(ts.split('-')[1])] for ts in timeStamps])
+    months       = np.array(['%s-%s' % (ts.split('-')[0],ts.split('-')[1]) for ts in timeStamps])
+    monthsNoYear = np.array([ts.split('-')[1] for ts in timeStamps])
+    return seasons,months,monthsNoYear
 
 def macropixelFlagGroups(flagMeanings):
     prodName = {'rhow':'Rhow',
@@ -368,9 +374,11 @@ def EDB2plot_main(options):
                        [129, 130, 55]]) / 255
 
     filled_markers = ('o', 'v', '^', '<', '>', '8', 's', 'p', '*', 'h', 'H', 'D', 'd', 'P', 'X')
-
+    seasonsLabels = {'DJF':'r', 'MAM':'g', 'JJA':'b', 'SON':'m', 'Combined':'k'}
+    PlatformNums = {'S3A':1,'S3B':2,'Aqua':3,'Suomi-NPP':4}
 
     pathOut = options['plots_outdir']
+    plotOptions = P2E.splitS(options['plots_options'])
 
     if not os.path.exists(pathOut):
         os.mkdir(pathOut)
@@ -382,90 +390,799 @@ def EDB2plot_main(options):
     #
     DFs,EDBsMeta = EDBsDFs(options)
 
-    # Store DFs with main information from EDBs, but in CSV format
-    print('Storing main statistics in %s' % os.path.join(pathOut,'CSV'))
-    for idx,DF in DFs.items():
-        DF.to_csv(os.path.join(pathOut,'CSV','%s.csv' % EDBsMeta.loc[idx,'EDB_ID']))
+    if 'CSV' in plotOptions:
+        # Store DFs with main information from EDBs, but in CSV format
+        print('Storing main statistics in %s' % os.path.join(pathOut,'CSV'))
+        for idx,DF in DFs.items():
+            DF.to_csv(os.path.join(pathOut,'CSV','%s.csv' % EDBsMeta.loc[idx,'EDB_ID']))
 
-    # OVERALL RESULTS: TABLES and BARPLOTS
+    if 'overall_barplots' in plotOptions:
+        # OVERALL RESULTS: TABLES and BARPLOTS
+        print('Overall results: barplots and tables')
 
-    print('Overall results: barplots and tables')
+        grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Processor_version/AC', 'Collection', 'Resolution', 'winSize', 'Eprotocol']
+        index    = 'Site ID'
+        groupsDF = DFs2groups(DFs,EDBsMeta,grouping,index)
 
-    grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Processor_version/AC', 'Collection', 'Resolution', 'winSize', 'Eprotocol']
-    index    = 'Site ID'
-    groupsDF = DFs2groups(DFs,EDBsMeta,grouping,index)
-
-    for groupIdx, groupDF in groupsDF.items():
-        tableFlag = True
-        for siteID,DF in groupDF.items():
-            if tableFlag:
-                flags_exclude = ['not CLOUD', 'not HI-OZA', 'not GLINT', 'not CHL-FAIL', 'not ABS-AER']
-                prods_exclude = ['rhow_','chl_','aot_','ang_']
-                columns0 = DF.columns
-                columns = ['Total Overpasses']
-                for column0 in columns0:
-                    if column0.startswith(tuple(flags_exclude + prods_exclude)):
-                        continue
+        for groupIdx, groupDF in groupsDF.items():
+            tableFlag = True
+            for siteID,DF in groupDF.items():
+                if tableFlag:
+                    flags_exclude = ['not CLOUD', 'not HI-OZA', 'not GLINT', 'not CHL-FAIL', 'not ABS-AER']
+                    prods_exclude = ['rhow_','chl_','aot_','ang_']
+                    columns0 = DF.columns
+                    columns = ['Total Overpasses']
+                    for column0 in columns0:
+                        if column0.startswith(tuple(flags_exclude + prods_exclude)):
+                            continue
+                        else:
+                            columns += [column0]
+                    table = pd.DataFrame(index=groupDF.keys(),columns=columns)
+                    table.index.name = 'SiteID'
+                    tableFlag = False
+                years = (np.max(pd.to_datetime(DF.index))-np.min(pd.to_datetime(DF.index)))/np.timedelta64(1, 'Y')
+                for column in columns:
+                    if column == 'Total Overpasses':
+                        table.loc[siteID,column] = len(DF.index)
                     else:
-                        columns += [column0]
-                table = pd.DataFrame(index=groupDF.keys(),columns=columns)
-                table.index.name = 'SiteID'
-                tableFlag = False
-            for column in columns:
-                if column == 'Total Overpasses':
-                    table.loc[siteID,column] = len(DF.index)
+                        table.loc[siteID, column] = np.sum(DF[column])
+                table.loc[siteID,:] = table.loc[siteID,:]/years
+            table['Ranking'] = table['Valid Extraction (all crit.)'].rank(ascending=False).astype(int)
+
+            # Save Overall results
+            table.to_csv(os.path.join(pathOut,'CSV','Overall_Results_%s.csv' % groupIdx))
+
+            fig = plt.figure(figsize=(10, 6), dpi=300)
+            table.loc[:,table.columns != 'Ranking'].T.plot.barh(color=colors)
+            plt.gca().invert_yaxis()
+            plt.xlabel('Number of extractions per year')
+            plt.title(groupIdx)
+            plt.savefig(os.path.join(pathOut,'PNG','Overall_Results_%s.png' % groupIdx),dpi=fig.dpi,bbox_inches='tight')
+            plt.close('all')
+
+    if 'overall_radar' in plotOptions:
+        # OVERALL RESULTS: RADAR GRAPHS
+
+        print('Overall results: radar graphs')
+
+        grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Processor_version/AC', 'Collection', 'Resolution', 'winSize']
+        index    = ['Site ID','Eprotocol']
+        groupsDF = DFs2groups(DFs,EDBsMeta,grouping,index)
+
+        for groupIdx, groupDF in groupsDF.items():
+
+            rows_columns = groupDF.keys()
+            sitesID = sorted(list(set([rc.split('_')[0] for rc in rows_columns])),key=str.casefold)
+            protocols = sorted(list(set(['_'.join(rc.split('_')[1:]) for rc in rows_columns])),key=str.casefold)
+            table = pd.DataFrame(index=sitesID, columns=protocols)
+            table.index.name = 'SiteID'
+
+            for siteID in sitesID:
+                for protocol in protocols:
+                    DFkey = '_'.join([siteID,protocol])
+                    table.loc[siteID, protocol] = np.sum(groupsDF[groupIdx][DFkey]['Valid Extraction (all crit.)'])
+            for protocol in table.columns:
+                table[protocol] = table[protocol].rank(ascending=False).astype(int)
+
+            # Save Overall results
+            table.to_csv(os.path.join(pathOut,'CSV','Rankings_%s.csv' % groupIdx))
+
+            pathRadar = os.path.join(pathOut,'PNG','Radar_%s.png' % groupIdx)
+
+
+            radarGraph(pathRadar,
+                       table.apply(lambda x: 1 - (x -1) / len(sitesID)).values,
+                       ', '.join(groupIdx.split('_')[:2]),
+                       np.array(table.columns),
+                       np.array(table.index),
+                       colors[:len(sitesID)],
+                       np.array(filled_markers)[:len(sitesID)])
+
+    if 'seasons_tables' in plotOptions:
+        # SEASONS: TABLES
+        print('Seasons, tables')
+
+        seasonsLabels = {'DJF':'r', 'MAM':'g', 'JJA':'b', 'SON':'m', 'Combined':'k'}
+
+        grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Processor_version/AC', 'Collection', 'Resolution', 'winSize', 'Eprotocol']
+        index    = 'Site ID'
+        groupsDF = DFs2groups(DFs,EDBsMeta,grouping,index)
+
+
+        for groupIdx, groupDF in groupsDF.items():
+            tableFlag = True
+            sitesID = groupDF.keys()
+            for siteID,DF in groupDF.items():
+                seasons,_,_ = seasons_months(np.array(DF.index))
+                DF['Seasons'] = seasons
+                if tableFlag:
+                    table = pd.DataFrame(index=sitesID,columns=list(seasonsLabels.keys()))
+                    table.index.name = 'SiteID'
+                    tableFlag = False
+                years = (np.max(pd.to_datetime(DF.index))-np.min(pd.to_datetime(DF.index)))/np.timedelta64(1, 'Y')
+                for season in table.columns:
+                    if season == 'Combined':
+                        table.loc[siteID,season] = np.sum(DF['Valid Extraction (all crit.)'])
+                    else:
+                        table.loc[siteID,season] = np.sum(DF.loc[DF['Seasons'] == season,'Valid Extraction (all crit.)'])
+                table.loc[siteID,:] = table.loc[siteID,:]/years
+            # Save Overall results
+            table.to_csv(os.path.join(pathOut,'CSV','Seasons_Results_%s.csv' % groupIdx))
+
+    if 'seasons_histograms' in plotOptions:
+
+        rgb2bands = {'MODIS': {'b': 443, 'g': 555, 'r': 645},
+                     'VIIRS': {'b': 443, 'g': 551, 'r': 671},
+                     'OLCI' : {'b': 443, 'g': 560, 'r': 620}}
+
+        bandsHistogram = {'rhow_median_b': {'min': -0.00200, 'max': 0.04400, 'N': 40},
+                          'rhow_median_g': {'min': -0.00500, 'max': 0.01000, 'N': 40},
+                          'rhow_median_r': {'min': -0.00220, 'max': 0.00210, 'N': 40},
+                          'chl_median'   : {'min':  0.00000, 'max': 1.00000, 'N': 40}}
+
+        # SEASONS: Histograms
+        print('Seasons, histograms')
+
+        fontSize = 8
+        font = {'size': fontSize}
+        matplotlib.rc('font', **font)
+
+
+        for idx,DF in DFs.items():
+            Platform = EDBsMeta.loc[idx,'Platform']
+            PlatformNum = PlatformNums[Platform]
+            siteID = EDBsMeta.loc[idx,'Site ID']
+            if EDBsMeta.loc[idx,'Eprotocol'] != 'SVC_VIS_PP':
+                continue
+            seasons,_,_ = seasons_months(np.array(DF.index))
+            DF['Seasons'] = seasons
+            DF['Extraction'] = True
+
+            for screenset in ['screened','screened_unscreened']:
+                if screenset == 'screened':
+                    screen0 = [True]
                 else:
-                    table.loc[siteID, column] = np.sum(DF[column])
-        table['Ranking'] = table['Valid Extraction (all crit.)'].rank(ascending=False).astype(int)
+                    screen0 = [False, True]
+                fig = plt.figure(figsize=(10, 6), dpi=300)
+                c0 = 0
+                Sensor = EDBsMeta.loc[idx,'Sensor']
+                titStr = '%s, %s/%s (Protocol: %s)' % tuple(EDBsMeta.loc[idx,['Site ID','Platform','Sensor','Eprotocol']].values)
+                for season, color in seasonsLabels.items():
+                    for prod, bandProp in bandsHistogram.items():
+                        binEdges = np.linspace(bandProp['min'], bandProp['max'], bandProp['N'])
+                        binWidth = binEdges[1] - binEdges[0]
+                        bins = binEdges[:-1] + binWidth / 2
+                        c0 += 1
+                        plt.subplot(5, len(bandsHistogram), c0)
+                        for q0, QC in enumerate(screen0):
+                            if QC:
+                                condQC = DF['Valid Extraction (all crit.)']
+                                labelStr = 'Valid extractions'
+                                markerStyle = '.-'
+                            else:
+                                condQC = DF['Extraction']
+                                labelStr = 'Number of extractions'
+                                markerStyle = '-.'
 
-        # Save Overall results
-        table.to_csv(os.path.join(pathOut,'CSV','Overall_Results_%s.csv' % groupIdx))
+                            if season == 'Combined':
+                                condSeason = True
+                            else:
+                                condSeason = DF['Seasons'] == season
 
-        fig = plt.figure(figsize=(10, 6), dpi=300)
-        table.loc[:,table.columns != 'Ranking'].T.plot.barh(color=colors)
-        plt.gca().invert_yaxis()
-        plt.xlabel('Number of extractions')
-        plt.title(groupIdx)
-        plt.savefig(os.path.join(pathOut,'PNG','Overall_Results_%s.png' % groupIdx),dpi=fig.dpi,bbox_inches='tight')
+                            cond = condSeason & condQC
+
+                            if prod.startswith('rhow_'):
+                                bandTag = prod.split('_')[2]
+                                band = rgb2bands[Sensor][bandTag]
+                                prodID = prod.replace('_%s' % bandTag,'_%s' % band)
+                            else:
+                                prodID = prod
+
+                            data = DF.loc[cond, prodID].copy()
+
+                            # Eliminate Nans in the case the whole set of PDUs is used
+                            data = data[~ data.isna()]
+
+                            N = len(data)
+                            if N == 0:
+                                mdn = np.nan; IQR = np.nan; sarle = np.nan
+                            else:
+                                mdn = np.median(data)
+                                IQR = np.quantile(data, 0.75) - np.quantile(data, 0.25)
+                                sarle = sarlesCoefficient(data)
+
+                            counts, _ = np.histogram(data, bins=binEdges)
+                            ax = plt.plot(bins, counts, markerStyle,
+                                          markersize=6,
+                                          linewidth=1,
+                                          color=color,
+                                          label='S=%.2f, N=%i' % (sarle, N))
+                            if prod == 'chl_median':
+                                plt.axvline(0.1,color=[1  ,1  ,0],linewidth=0.5)
+                                plt.axvline(0.2,color=[0.8,0.8,0],linewidth=0.5)
+                                plt.axvline(0.3,color=[0.6,0.6,0],linewidth=0.5)
+
+                        plt.xticks(rotation=20)
+                        plt.legend(fontsize=6, edgecolor=None,loc='upper left')
+                        if prod == 'rhow_median_b':
+                            plt.ylabel(season)
+                        if season == 'Combined':
+                            if prod.startswith('rhow'):
+                                plt.xlabel(r'$\rho_{w}(%i)$' % band)
+                            elif prod.startswith('chl'):
+                                plt.xlabel(r'$CHL[mg/m^3]$')
+                        else:
+                            plt.gca().axes.xaxis.set_ticklabels([])
+                plt.suptitle(titStr)
+                plt.savefig(os.path.join(pathOut, 'PNG','Hist_%s_%s_%s_%s_%s.png' % (screenset,siteID,PlatformNum,Platform,EDBsMeta.loc[idx,'EDB_ID'])), dpi=fig.dpi,bbox_inches='tight')
+                plt.close('all')
+
+    if 'seasons_spectra' in plotOptions:
+
+        # SEASONS: Spectra
+        print('Seasons, spectra')
+
+        fontSize = 24
+        font = {'size': fontSize}
+        matplotlib.rc('font', **font)
+
+        grey = 0.3
+
+        for idx,DF in DFs.items():
+            Platform = EDBsMeta.loc[idx,'Platform']
+            PlatformNum = PlatformNums[Platform]
+            siteID = EDBsMeta.loc[idx,'Site ID']
+            if EDBsMeta.loc[idx,'Eprotocol'] != 'SVC_VIS_PP':
+                continue
+            seasons,_,_ = seasons_months(np.array(DF.index))
+            DF['Seasons'] = seasons
+            DF['Extraction'] = True
+
+            rhowCols = [col for col in DF.columns if col.startswith('rhow_median')]
+            bands = [int(col.split('_')[-1]) for col in rhowCols]
+
+            visnirWave = [b for b in bands if b < 700]
+            rhowCols = [r for r in rhowCols if int(r.split('_')[-1]) < 700]
+
+
+            for screenset in ['screened_unscreened']:
+                if screenset == 'screened':
+                    screen0 = [True]
+                else:
+                    screen0 = [False, True]
+
+                fig = plt.figure(figsize=(14, 14), dpi=300)
+                c0 = 0
+                ylim = [np.nan, np.nan]
+                titStr = '%s, %s/%s (Protocol: %s)' % tuple(EDBsMeta.loc[idx, ['Site ID', 'Platform', 'Sensor', 'Eprotocol']].values)
+                for season, color in seasonsLabels.items():
+                    for q0, QC in enumerate(screen0):
+                        c0 += 1
+                        plt.subplot(5, 2, c0)
+                        if QC:
+                            condQC = DF['Valid Extraction (all crit.)']
+                            labelStr = 'Valid extractions'
+                        else:
+                            condQC = DF['Extraction']
+                            labelStr = 'Number of extractions'
+
+                        if season == 'Combined':
+                            condSeason = True
+                        else:
+                            condSeason = DF['Seasons'] == season
+
+                        cond = condSeason & condQC
+                        data = DF.loc[cond, rhowCols].copy()
+
+                        # Eliminate Nans in the case the whole set of PDUs is used
+                        data = data.loc[~ data.isna().any(axis=1), :]
+
+                        N = len(data.index)
+                        if N != 0:
+                            mdn = np.median(data, axis=0)
+                            Q1 = np.quantile(data, 0.25, axis=0)
+                            Q3 = np.quantile(data, 0.75, axis=0)
+                            Sarle = sarlesCoefficient(data, axis=0)
+
+                            plt.plot(visnirWave, data.T, '-',
+                                     markersize=6,
+                                     linewidth=1,
+                                     alpha=0.4,
+                                     color=color,
+                                     label='_')
+
+                            if QC:
+                                str0 = 'Screened'
+                            else:
+                                str0 = 'All spectra'
+                            plt.plot(np.nan, np.nan, '-',
+                                     markersize=6,
+                                     linewidth=0.5,
+                                     color=color,
+                                     label='Spectra')
+
+                            plt.plot(visnirWave, mdn, '--',
+                                     markersize=3,
+                                     linewidth=2,
+                                     color=grey*np.array([1,1,1]),
+                                     label='Percentiles 25/50/75')
+                            plt.plot(visnirWave, Q1, '--',
+                                     markersize=3,
+                                     linewidth=2,
+                                     color=grey*np.array([1,1,1]),
+                                     label='_')
+                            plt.plot(visnirWave, Q3, '--',
+                                     markersize=3,
+                                     linewidth=2,
+                                     color=grey*np.array([1,1,1]),
+                                     label='_')
+                            if season == 'Combined':
+                                plt.plot(visnirWave, Sarle / 10, '--.',
+                                         markersize=3,
+                                         linewidth=1,
+                                         color=[0.1, 0.8, 0.3],
+                                         label=r'0.1 $\times$ Sarle')
+                                plt.axhline(0.055, color=[0.1, 0.9, 0.3])
+                        plt.xticks(rotation=20)
+                        plt.text(1,1,'N=%i' % N,ha='right',va='top',fontsize=fontSize,transform = plt.gca().transAxes)
+                        # plt.ylim(0,70)
+                        if season == 'Combined' and QC:
+                            plt.legend(fontsize=fontSize, edgecolor=None, loc=(1.04, 0))
+                        if season == 'DJF':
+                            plt.title(str0, fontsize=fontSize)
+                        ylim[0] = np.nanmin([ylim[0], plt.gca().axes.get_ylim()[0]])
+                        ylim[1] = np.nanmax([ylim[1], plt.gca().axes.get_ylim()[1]])
+                        if not QC:
+                            plt.ylabel(season,fontsize=fontSize)
+                        if season == 'Combined':
+                            plt.xlabel('Wavelength [nm]',fontsize=fontSize)
+                        else:
+                            plt.gca().axes.xaxis.set_ticklabels([])
+                c0 = 0
+                ylim[0] = np.max([ylim[0], -.005])
+                for s0, season in enumerate(seasonsLabels.keys()):
+                    for q0, QC in enumerate([False, True]):
+                        c0 += 1
+                        plt.subplot(5, 2, c0)
+                        plt.ylim([-.005, 0.07])
+                plt.suptitle(titStr,fontsize=fontSize)
+                plt.savefig(os.path.join(pathOut, 'PNG', 'Spectra_%s_%s_%s_%s_%s.png' % (screenset,siteID,PlatformNum,Platform,EDBsMeta.loc[idx,'EDB_ID'])), bbox_inches='tight', dpi=fig.dpi)
+                plt.close('all')
+
+    if 'monthly_fractions' in plotOptions:
+        # MONTHLY, ALL PLATFORMS, one site, multiple criteria (in two sets)
+
+        print('Monthly series, ALL PLATFORMS, one site, multiple criteria')
+
+        group0 = ['not CLOUD', 'not GLINT', 'not HI-SZA']
+
+        sitesID = sorted(list(set(EDBsMeta['Site ID'])), key=str.casefold)
+        for siteID in sitesID:
+            for g0,group in enumerate(['Pix_by_Pix', 'MacroPixel']):
+                yMax = 0
+                fig = plt.figure(figsize=(12, 6), dpi=300)
+                for platform, platNum in PlatformNums.items():
+                    plt.subplot(2, 2, platNum)
+                    cond = (EDBsMeta['Site ID'] == siteID) & (EDBsMeta['Eprotocol'] == 'SVC_VIS_PP') & (
+                                EDBsMeta['Platform'] == platform)
+                    idx = EDBsMeta.loc[cond, :].index[0]
+
+                    DF = DFs[idx]
+
+                    if group == 'Pix_by_Pix':
+                        DF = DF[group0 + ['Valid Pixels=100%', 'Valid Extraction (all crit.)']]
+                    elif group == 'MacroPixel':
+                        products_exclude = ('rhow_', 'ang_', 'chl_', 'aot_')
+                        products_exclude = [col for col in DF.columns if (
+                                    col.startswith(products_exclude) or (col in group0) or (
+                                        col in ['not ABS-AER', 'not CHL-FAIL', 'not HI-OZA']))]
+                        # cond0 = DF['Valid Pixels=100%'].values.astype(bool)
+                        DF = DF[[col for col in DF.columns if col not in products_exclude]]
+
+                    _, _, DF['Months'] = seasons_months(DF.index)
+                    DF = DF.groupby('Months').mean()
+                    yMax = np.max([yMax, np.max(DF.values.flatten())])
+                    flags = DF.columns
+                    for c0, flag in enumerate(flags):
+                        if flag == 'Valid Pixels=100%':
+                            c0 = -1
+                        elif flag == 'Valid Extraction (all crit.)':
+                            c0 = -2
+                        plt.plot(DF.index, DF[flag], marker=filled_markers[c0], color=colors[c0, :], linewidth=1,
+                                 label=flag)
+                        # yMax = np.max(yMax,np.max(DF[flag].values.flatten()))
+                    if platNum > 2:
+                        plt.xlabel('Month', fontsize=16)
+                    else:
+                        plt.gca().axes.xaxis.set_ticklabels([])
+                    if platNum % 2 == 1:
+                        plt.ylabel('Fraction of \n valid overpasses', fontsize=16)
+                    if platNum == 4:
+                        plt.legend(fontsize=16, loc=(1.04, 0))
+                    plt.title(platform, fontsize=16)
+                for platform, platNum in PlatformNums.items():
+                    plt.subplot(2, 2, platNum)
+                    plt.ylim(0, yMax * 1.05)
+                plt.suptitle(siteID, fontsize=16)
+                plt.savefig(os.path.join(pathOut, 'PNG', 'MonthlyAllPlatforms_%s_%s_%s.png' % (siteID, g0, group)),
+                            dpi=fig.dpi, bbox_inches='tight')
+                plt.close('all')
+
+    if 'monthly_fractions_per-criterion' in plotOptions:
+        # MONTHLY, ALL PLATFORMS, all sites, one criterion
+        print('Monthly series, per screening criterion')
+
+        group0 = ['not CLOUD', 'not GLINT', 'not HI-SZA', 'Valid Pixels=100%', 'CV<15%', 'AOT[NIR]<0.15', 'CHL<0.2',
+                  'Valid Extraction (all crit.)']
+        sitesID = sorted(list(set(EDBsMeta['Site ID'])), key=str.casefold)
+        for flag in group0:
+            yMax = 0
+            fig = plt.figure(flag, figsize=(12, 6), dpi=300)
+
+            for sp, siteID in enumerate(sitesID):
+
+                plt.subplot(4, 3, sp + 1)
+
+                for platform, platNum in PlatformNums.items():
+
+                    cond = (EDBsMeta['Site ID'] == siteID) & (EDBsMeta['Eprotocol'] == 'SVC_VIS_PP') & (
+                            EDBsMeta['Platform'] == platform)
+                    idx = EDBsMeta.loc[cond, :].index[0]
+                    DF = DFs[idx]
+                    _, _, DF['Months'] = seasons_months(DF.index)
+                    DF = DF.groupby('Months').mean()
+                    flags = list(DF.columns)
+                    if flag == 'CV<15%':
+                        flag0 = [f for f in flags if f.startswith('CV[')][0]
+                    elif flag == 'AOT[NIR]<0.15':
+                        flag0 = [f for f in flags if f.startswith('AOT[')][0]
+                    else:
+                        flag0 = flag
+                    flagValues = DF[flag0].values
+                    yMax = np.max([yMax, np.max(flagValues)])
+
+                    plt.plot(DF.index, flagValues, marker=filled_markers[platNum], color=colors[platNum, :],
+                             linewidth=1, label=platform)
+                    # yMax = np.max(yMax,np.max(DF[flag].values.flatten()))
+                if sp > 8:
+                    plt.xlabel('Month', fontsize=16)
+                else:
+                    plt.gca().axes.xaxis.set_ticklabels([])
+
+                if sp % 3 != 0:
+                    plt.gca().axes.yaxis.set_ticklabels([])
+
+                if sp == 6:
+                    plt.ylabel('Fraction of valid overpasses', fontsize=16)
+                if sp == 11:
+                    plt.legend(fontsize=16, loc=(1.04, 0))
+                plt.title(siteID, fontsize=12)
+            for sp, siteID in enumerate(sitesID):
+                plt.subplot(4, 3, sp + 1)
+                plt.ylim(0, yMax * 1.05)
+            plt.suptitle(flag, fontsize=16)
+            plt.savefig(os.path.join(pathOut, 'PNG', 'MonthlyAllPlatformsAllSites_%s.png' % (flag)), dpi=fig.dpi,
+                        bbox_inches='tight')
+            plt.close('all')
+
+    if 'monthly_average' in plotOptions:
+        # MONTHLY, ALL PLATFORMS, all sites, one criterion
+        print('Monthly series, per screening criterion')
+
+        sitesID = sorted(list(set(EDBsMeta['Site ID'])), key=str.casefold)
+        yMax = 0
+        fig = plt.figure(figsize=(12, 6), dpi=300)
+
+        for sp, siteID in enumerate(sitesID):
+
+            plt.subplot(4, 3, sp + 1)
+
+            for platform, platNum in PlatformNums.items():
+
+                cond = (EDBsMeta['Site ID'] == siteID) & (EDBsMeta['Eprotocol'] == 'SVC_VIS_PP') & (
+                        EDBsMeta['Platform'] == platform)
+                idx = EDBsMeta.loc[cond, :].index[0]
+                DF = DFs[idx]
+                _, _, DF['Months'] = seasons_months(DF.index)
+                DF = DF.groupby('Months').mean()
+                # Average number of extractions per month: multiply by num of days in the month
+                _,daysMonths,_ = daysPeriod()
+                flagValues = DF['Valid Extraction (all crit.)'].values * np.array(list(daysMonths.values()))
+                yMax = np.max([yMax, np.max(flagValues)])
+
+                plt.plot(DF.index, flagValues, marker=filled_markers[platNum], color=colors[platNum, :],
+                         linewidth=1, label=platform)
+            if sp > 8:
+                plt.xlabel('Month', fontsize=16)
+            else:
+                plt.gca().axes.xaxis.set_ticklabels([])
+            if sp % 3 != 0:
+                plt.gca().axes.yaxis.set_ticklabels([])
+
+            if sp == 6:
+                plt.ylabel('Average overpasses per month', fontsize=16)
+            if sp == 11:
+                plt.legend(fontsize=16, loc=(1.04, 0))
+            plt.title(siteID, fontsize=12)
+        for sp, siteID in enumerate(sitesID):
+            plt.subplot(4, 3, sp + 1)
+            plt.ylim(0, yMax * 1.05)
+        plt.suptitle('Valid Extraction (all criteria cumulatively)', fontsize=16)
+        plt.savefig(os.path.join(pathOut, 'PNG', 'MonthlyAllPlatformsAllSitesAverage.png'), dpi=fig.dpi,
+                    bbox_inches='tight')
         plt.close('all')
 
-    # OVERALL RESULTS: RADAR GRAPHS
+    if 'venn' in plotOptions:
+        # VENN: Flags
+        print('Venn diagrams: Flags and screening criteria')
 
-    print('Overall results: radar graphs')
+        grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Processor_version/AC', 'Collection', 'Resolution',
+                    'winSize', 'Eprotocol']
+        index = 'Site ID'
+        groupsDF = DFs2groups(DFs, EDBsMeta, grouping, index)
 
-    grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Processor_version/AC', 'Collection', 'Resolution', 'winSize']
-    index    = ['Site ID','Eprotocol']
-    groupsDF = DFs2groups(DFs,EDBsMeta,grouping,index)
+        for groupIdx, groupDF in groupsDF.items():
+            protocol = groupIdx[groupIdx.index('SVC_VIS_PP'):]
+            if protocol != 'SVC_VIS_PP':
+                continue
 
-    for groupIdx, groupDF in groupsDF.items():
+            sitesID = list(groupDF.keys())
 
-        rows_columns = groupDF.keys()
-        sitesID = sorted(list(set([rc.split('_')[0] for rc in rows_columns])),key=str.casefold)
-        protocols = sorted(list(set(['_'.join(rc.split('_')[1:]) for rc in rows_columns])),key=str.casefold)
-        table = pd.DataFrame(index=sitesID, columns=protocols)
-        table.index.name = 'SiteID'
+            pathVenn = os.path.join(pathOut, 'PNG', 'Venn_Cloud_Glint_AbsAer_%s.png' % groupIdx)
 
-        for siteID in sitesID:
-            for protocol in protocols:
-                DFkey = '_'.join([siteID,protocol])
-                table.loc[siteID, protocol] = np.sum(groupsDF[groupIdx][DFkey]['Valid Extraction (all crit.)'])
-        for protocol in table.columns:
-            table[protocol] = table[protocol].rank(ascending=False).astype(int)
+            fig = plt.figure(figsize=(10, 8), dpi=300)
 
-        # Save Overall results
-        table.to_csv(os.path.join(pathOut,'CSV','Rankings_%s.csv' % groupIdx))
+            for s0,siteID in enumerate(sitesID):
+                DF = groupDF[siteID]
 
-        pathRadar = os.path.join(pathOut,'PNG','Radar_%s.png' % groupIdx)
+                title = siteID
+
+                sets = {}
+                sets['A'] = {'tit': 'With glint'        , 'val': ~ DF['not GLINT'  ].values.astype(bool)}
+                sets['B'] = {'tit': 'Cloudy'            , 'val': ~ DF['not CLOUD'  ].values.astype(bool)}
+                sets['C'] = {'tit': 'Absorbing aerosols', 'val': ~ DF['not ABS-AER'].values.astype(bool)}
 
 
-        radarGraph(pathRadar,
-                   table.apply(lambda x: 1 - (x -1) / len(sitesID)).values,
-                   ', '.join(groupIdx.split('_')[:2]),
-                   np.array(table.columns),
-                   np.array(table.index),
-                   colors[:len(sitesID)],
-                   np.array(filled_markers)[:len(sitesID)])
+                plt.subplot(4,3,s0+1)
+                venn_3(title, sets, FS=9,complement='Other',fraction=True)
 
+            plt.savefig(pathVenn,dpi=fig.dpi, bbox_inches='tight')
+            plt.close('all')
+
+            ####################################
+
+            pathVenn = os.path.join(pathOut, 'PNG', 'Venn_CV_CHL_AOT_%s.png' % groupIdx)
+
+            fig = plt.figure(figsize=(10, 8), dpi=300)
+
+            flagsVenn = {}; flag0 = []; flag1 = []
+            flagIdentifiers = ['CV','AOT','CHL']
+
+            for flagId in flagIdentifiers:
+                flag0 = [flag for flag in list(DF.keys()) if flag.startswith(flagId)][0]
+                flag1 = flag0.replace('<','>')
+                flagsVenn[flag0] = flag1
+
+            for s0,siteID in enumerate(sitesID):
+                DF = groupDF[siteID]
+                FFF = [flag for flag in list(DF.keys()) if flag.startswith('Valid Pixels')][0]
+                title = siteID
+
+                sets = {}
+                for set0,tit,flagSet in zip(list('ABC'),flagsVenn.values(),flagsVenn.keys()):
+                    sets[set0] = {'tit': tit, 'val': ~ DF.loc[DF[FFF].values.astype(bool),flagSet].values.astype(bool)}
+
+
+                plt.subplot(4,3,s0+1)
+                venn_3(title, sets, FS=9,complement='Valid',fraction=False,specialAnnot='*')
+
+            plt.savefig(pathVenn,dpi=fig.dpi,bbox_inches='tight')
+            plt.close('all')
+
+    if 'summary_spectra' in plotOptions:
+        ############ Spectra: Summary
+        print('Spectra: Summary')
+
+        fontSize = 12
+        font = {'size': fontSize}
+        matplotlib.rc('font', **font)
+
+        grey = 0.5
+
+        grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Processor_version/AC', 'Collection', 'Resolution',
+                    'winSize', 'Eprotocol']
+        index = 'Site ID'
+        groupsDF = DFs2groups(DFs, EDBsMeta, grouping, index)
+
+        for groupIdx, groupDF in groupsDF.items():
+            protocol = groupIdx[groupIdx.index('SVC_VIS_PP'):]
+            if protocol != 'SVC_VIS_PP':
+                continue
+            sitesID = list(groupDF.keys())
+
+            pathSpectraSummary = os.path.join(pathOut, 'PNG', 'SpectraSummary_%s.png' % groupIdx)
+
+            fig = plt.figure(figsize=(10, 8), dpi=300)
+
+
+            for s0,siteID in enumerate(sitesID):
+                DF = groupDF[siteID]
+
+                rhowCols = [col for col in DF.columns if col.startswith('rhow_median')]
+                bands = [int(col.split('_')[-1]) for col in rhowCols]
+
+                visnirWave = [b for b in bands if b < 700]
+                rhowCols = [r for r in rhowCols if int(r.split('_')[-1]) < 700]
+
+                plt.subplot(4,3,s0+1)
+
+                condQC = DF['Valid Extraction (all crit.)']
+
+                data = DF.loc[condQC.values.astype(bool), rhowCols].copy()
+
+                # Eliminate Nans in the case the whole set of PDUs is used
+                data = data.loc[~ data.isna().any(axis=1), :]
+
+                N = len(data.index)
+                if N != 0:
+                    mdn = np.median(data, axis=0)
+                    Q1 = np.quantile(data, 0.25, axis=0)
+                    Q3 = np.quantile(data, 0.75, axis=0)
+                    Sarle = sarlesCoefficient(data, axis=0)
+
+                    plt.plot(visnirWave, data.T, '-',
+                             markersize=6,
+                             linewidth=1,
+                             alpha=0.4,
+                             color='k',
+                             label='_')
+
+                    str0 = 'Screened'
+
+                    plt.plot(np.nan, np.nan, '-',
+                             markersize=6,
+                             linewidth=0.5,
+                             color='k',
+                             label='Spectra')
+
+                    plt.plot(visnirWave, mdn, '--',
+                             markersize=3,
+                             linewidth=2,
+                             color=grey*np.array([1,1,1]),
+                             label='Percentiles 25/50/75')
+                    plt.plot(visnirWave, Q1, '--',
+                             markersize=3,
+                             linewidth=2,
+                             color=grey*np.array([1,1,1]),
+                             label='_')
+                    plt.plot(visnirWave, Q3, '--',
+                             markersize=3,
+                             linewidth=2,
+                             color=grey*np.array([1,1,1]),
+                             label='_')
+                    plt.plot(visnirWave, Sarle / 10, '--.',
+                             markersize=3,
+                             linewidth=1,
+                             color=[0.1, 0.8, 0.3],
+                             label=r'0.1 $\times$ Sarle')
+                    plt.axhline(0.055, color=[0.1, 0.9, 0.3])
+                plt.xticks(rotation=20)
+                plt.text(1,1,'%s, N=%i' % (siteID,N),ha='right',va='top',fontsize=fontSize,transform = plt.gca().transAxes)
+                # plt.ylim(0,70)
+                if s0 == 11:
+                    plt.legend(fontsize=fontSize, edgecolor=None, loc=(1.04, 0))
+                plt.ylim([-.005, 0.07])
+                if s0%3==0:
+                    plt.ylabel(r'$\rho_{w}$',fontsize=fontSize)
+                else:
+                    plt.gca().axes.yaxis.set_ticklabels([])
+                if s0>8:
+                    plt.xlabel('Wavelength [nm]',fontsize=fontSize)
+                else:
+                    plt.gca().axes.xaxis.set_ticklabels([])
+
+            plt.suptitle(groupIdx,fontsize=fontSize)
+            plt.savefig(os.path.join(pathOut, 'PNG', 'SpectraSummary_%s.png' % (groupIdx)), bbox_inches='tight', dpi=fig.dpi)
+            plt.close('all')
+
+    if 'summary_histograms' in plotOptions:
+        ############# Histograms: Summary
+        print('Histograms: Summary')
+
+
+        rgb2bands = {'MODIS':{'b':443,'g':555,'r':645},
+                     'VIIRS':{'b':443,'g':551,'r':671},
+                     'OLCI' :{'b':443,'g':560,'r':620}}
+
+        bandsHistogram = {'rhow_median_b': {'min': -0.00200, 'max': 0.04400, 'N': 40},
+                          'rhow_median_g': {'min': -0.00500, 'max': 0.01000, 'N': 40},
+                          'rhow_median_r': {'min': -0.00220, 'max': 0.00210, 'N': 40},
+                          'chl_median'   : {'min':  0.00000, 'max': 1.00000, 'N': 40}}
+
+        grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Processor_version/AC', 'Collection', 'Resolution',
+                    'winSize', 'Eprotocol']
+        index = 'Site ID'
+        groupsDF = DFs2groups(DFs, EDBsMeta, grouping, index)
+
+        fontSize = 12
+        font = {'size': fontSize}
+        matplotlib.rc('font', **font)
+
+        for groupIdx, groupDF in groupsDF.items():
+            protocol = groupIdx[groupIdx.index('SVC_VIS_PP'):]
+            if protocol != 'SVC_VIS_PP':
+                continue
+
+            Sensor = groupIdx.split('_')[1]
+            Platform = groupIdx.split('_')[0]
+
+            sitesID = list(groupDF.keys())
+
+            for prod in bandsHistogram.keys():
+                fig = plt.figure(figsize=(10, 8), dpi=300)
+
+                binEdges = np.linspace(bandsHistogram[prod]['min'], bandsHistogram[prod]['max'], bandsHistogram[prod]['N'])
+                binWidth = binEdges[1] - binEdges[0]
+                bins = binEdges[:-1] + binWidth / 2
+                for s0,siteID in enumerate(sitesID):
+                    DF = groupDF[siteID]
+
+                    plt.subplot(4, 3, s0 + 1)
+
+                    labelStr = 'Valid extractions'
+                    markerStyle = '.-'
+                    if prod.startswith('rhow_'):
+                        bandTag = prod.split('_')[2]
+                        band = rgb2bands[Sensor][bandTag]
+                        prodID = prod.replace('_%s' % bandTag,'_%s' % band)
+                    else:
+                        prodID = prod
+
+                    condQC = DF['Valid Extraction (all crit.)'].values.astype(bool)
+                    data = DF.loc[condQC, prodID].copy()
+
+                    # Eliminate Nans in the case the whole set of PDUs is used
+                    data = data[~ data.isna()]
+
+                    N = len(data)
+                    if N == 0:
+                        mdn = np.nan; IQR = np.nan; sarle = np.nan
+                    else:
+                        mdn = np.median(data)
+                        IQR = np.quantile(data, 0.75) - np.quantile(data, 0.25)
+                        sarle = sarlesCoefficient(data)
+
+                    counts, _ = np.histogram(data, bins=binEdges)
+                    ax = plt.plot(bins, counts, markerStyle,
+                                  markersize=6,
+                                  linewidth=1,
+                                  color='k',
+                                  label='_')
+                    plt.title(siteID,fontsize=fontSize)
+                    plt.xticks(rotation=20)
+                    if prod.startswith('rhow_'):
+                        plt.text(0,1,'mdn=%.3f\nIQR=%.3f\nS=%.2f\nN=%i' % (mdn, IQR, sarle, N),ha='left',va='top',transform = plt.gca().transAxes)
+                    else:
+                        plt.text(1,1,'mdn=%.3f\nIQR=%.3f\nS=%.2f\nN=%i' % (mdn, IQR, sarle, N),ha='right',va='top',transform = plt.gca().transAxes)
+                    # plt.legend(fontsize=int(np.round(fontSize*0.75)), edgecolor=None,loc='upper left')
+
+                    if s0%3 == 0:
+                        plt.ylabel('Occurrences',fontsize=fontSize)
+                    # else:
+                        # plt.gca().axes.yaxis.set_ticklabels([])
+
+                    if s0>8:
+                        if prod.startswith('rhow_'):
+                            plt.xlabel(r'$\rho_{w}(%i)$' % band,fontsize=fontSize)
+                        elif prod.startswith('chl_'):
+                            plt.xlabel(r'$CHL[mg/m^3]$',fontsize=fontSize)
+                    else:
+                        plt.gca().axes.xaxis.set_ticklabels([])
+                plt.suptitle('%s_%s_%s' % (Platform,Sensor,protocol),fontsize=fontSize)
+                plt.savefig(os.path.join(pathOut, 'PNG','HistSummary_%s_%s.png' % (prod,groupIdx)), dpi=fig.dpi, bbox_inches='tight')
+                plt.close('all')
+
+    '''
     # MONTHLY
 
     print('Monthly series, per screening criterion')
@@ -481,7 +1198,7 @@ def EDB2plot_main(options):
         tableFlag = True
         M = {}
         for siteID,DF in groupDF.items():
-            _,DF['Months'] = seasons_months(DF.index)
+            _,DF['Months'],_ = seasons_months(DF.index)
             products_exclude = ('rhow_','ang_','chl_','aot_')
             products_exclude = [col for col in DF.columns if col.startswith(products_exclude)]
 
@@ -508,537 +1225,7 @@ def EDB2plot_main(options):
             flagStr = flag.replace('<', '-').replace('>', '-').replace('=', '-').replace('%', '').replace('.', '').replace(' ', '_')
             plt.savefig(os.path.join(pathOut,'PNG','Monthly_%s_%s.png' % (groupIdx, flagStr)),dpi=fig.dpi,bbox_inches='tight')
             plt.close('all')
-
-
-    # SEASONS: TABLES
-    print('Seasons, tables')
-
-    seasonsLabels = {'DJF':'r', 'MAM':'g', 'JJA':'b', 'SON':'m', 'Combined':'k'}
-
-    grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Processor_version/AC', 'Collection', 'Resolution', 'winSize', 'Eprotocol']
-    index    = 'Site ID'
-    groupsDF = DFs2groups(DFs,EDBsMeta,grouping,index)
-
-
-    for groupIdx, groupDF in groupsDF.items():
-        tableFlag = True
-        sitesID = groupDF.keys()
-        for siteID,DF in groupDF.items():
-            seasons,_ = seasons_months(np.array(DF.index))
-            DF['Seasons'] = seasons
-            if tableFlag:
-                table = pd.DataFrame(index=sitesID,columns=list(seasonsLabels.keys()))
-                table.index.name = 'SiteID'
-                tableFlag = False
-            for season in table.columns:
-                if season == 'Combined':
-                    table.loc[siteID,season] = np.sum(DF['Valid Extraction (all crit.)'])
-                else:
-                    table.loc[siteID,season] = np.sum(DF.loc[DF['Seasons'] == season,'Valid Extraction (all crit.)'])
-
-        # Save Overall results
-        table.to_csv(os.path.join(pathOut,'CSV','Seasons_Results_%s.csv' % groupIdx))
-
-    # SEASONS: Histograms
-    print('Seasons, histograms')
-
-    seasonsLabels = {'DJF':'r', 'MAM':'g', 'JJA':'b', 'SON':'m', 'Combined':'k'}
-
-    fontSize = 8
-    font = {'size': fontSize}
-    matplotlib.rc('font', **font)
-
-    rgb2bands = {'MODIS':{'b':443,'g':555,'r':645},
-                 'VIIRS':{'b':443,'g':551,'r':671},
-                 'OLCI' :{'b':443,'g':560,'r':620}}
-
-    bandsHistogram = {'rhow_median_b': {'min': -0.00200, 'max': 0.04400, 'N': 40},
-                      'rhow_median_g': {'min': -0.00500, 'max': 0.01000, 'N': 40},
-                      'rhow_median_r': {'min': -0.00220, 'max': 0.00210, 'N': 40},
-                      'chl_median'   : {'min':  0.00000, 'max': 1.00000, 'N': 40}}
-
-
-    for idx,DF in DFs.items():
-        if EDBsMeta.loc[idx,'Eprotocol'] != 'SVC_VIS_PP':
-            continue
-        seasons,_ = seasons_months(np.array(DF.index))
-        DF['Seasons'] = seasons
-        DF['Extraction'] = True
-
-        for screenset in ['screened','screened_unscreened']:
-            if screenset == 'screened':
-                screen0 = [True]
-            else:
-                screen0 = [False, True]
-            fig = plt.figure(figsize=(10, 6), dpi=300)
-            c0 = 0
-            Sensor = EDBsMeta.loc[idx,'Sensor']
-            titStr = '%s, %s/%s (Protocol: %s)' % tuple(EDBsMeta.loc[idx,['Site ID','Platform','Sensor','Eprotocol']].values)
-            for season, color in seasonsLabels.items():
-                for prod, bandProp in bandsHistogram.items():
-                    binEdges = np.linspace(bandProp['min'], bandProp['max'], bandProp['N'])
-                    binWidth = binEdges[1] - binEdges[0]
-                    bins = binEdges[:-1] + binWidth / 2
-                    c0 += 1
-                    plt.subplot(5, len(bandsHistogram), c0)
-                    for q0, QC in enumerate(screen0):
-                        if QC:
-                            condQC = DF['Valid Extraction (all crit.)']
-                            labelStr = 'Valid extractions'
-                            markerStyle = '.-'
-                        else:
-                            condQC = DF['Extraction']
-                            labelStr = 'Number of extractions'
-                            markerStyle = '-.'
-
-                        if season == 'Combined':
-                            condSeason = True
-                        else:
-                            condSeason = DF['Seasons'] == season
-
-                        cond = condSeason & condQC
-
-                        if prod.startswith('rhow_'):
-                            bandTag = prod.split('_')[2]
-                            band = rgb2bands[Sensor][bandTag]
-                            prodID = prod.replace('_%s' % bandTag,'_%s' % band)
-                        else:
-                            prodID = prod
-
-                        data = DF.loc[cond, prodID].copy()
-
-                        # Eliminate Nans in the case the whole set of PDUs is used
-                        data = data[~ data.isna()]
-
-                        N = len(data)
-                        if N == 0:
-                            mdn = np.nan; IQR = np.nan; sarle = np.nan
-                        else:
-                            mdn = np.median(data)
-                            IQR = np.quantile(data, 0.75) - np.quantile(data, 0.25)
-                            sarle = sarlesCoefficient(data)
-
-                        counts, _ = np.histogram(data, bins=binEdges)
-                        ax = plt.plot(bins, counts, markerStyle,
-                                      markersize=6,
-                                      linewidth=1,
-                                      color=color,
-                                      label='S=%.2f, N=%i' % (sarle, N))
-                        if prod == 'chl_median':
-                            plt.axvline(0.1,color=[1  ,1  ,0],linewidth=0.5)
-                            plt.axvline(0.2,color=[0.8,0.8,0],linewidth=0.5)
-                            plt.axvline(0.3,color=[0.6,0.6,0],linewidth=0.5)
-
-                    plt.xticks(rotation=20)
-                    plt.legend(fontsize=6, edgecolor=None,loc='upper left')
-                    if prod == 'rhow_median_b':
-                        plt.ylabel(season)
-                    if season == 'Combined':
-                        if prod.startswith('rhow'):
-                            plt.xlabel(r'$\rho_{w}(%i)$' % band)
-                        elif prod.startswith('chl'):
-                            plt.xlabel(r'$CHL[mg/m^3]$')
-                    else:
-                        plt.gca().axes.xaxis.set_ticklabels([])
-            plt.suptitle(titStr)
-            plt.savefig(os.path.join(pathOut, 'PNG','Hist_%s_%s.png' % (screenset,EDBsMeta.loc[idx,'EDB_ID'])), dpi=fig.dpi,bbox_inches='tight')
-            plt.close('all')
-
-    # SEASONS: Spectra
-    print('Seasons, spectra')
-
-    fontSize = 24
-    font = {'size': fontSize}
-    matplotlib.rc('font', **font)
-
-    grey = 0.3
-
-    for idx,DF in DFs.items():
-        if EDBsMeta.loc[idx,'Eprotocol'] != 'SVC_VIS_PP':
-            continue
-        seasons,_ = seasons_months(np.array(DF.index))
-        DF['Seasons'] = seasons
-        DF['Extraction'] = True
-
-        rhowCols = [col for col in DF.columns if col.startswith('rhow_median')]
-        bands = [int(col.split('_')[-1]) for col in rhowCols]
-
-        visnirWave = [b for b in bands if b < 700]
-        rhowCols = [r for r in rhowCols if int(r.split('_')[-1]) < 700]
-
-
-        for screenset in ['screened_unscreened']:
-            if screenset == 'screened':
-                screen0 = [True]
-            else:
-                screen0 = [False, True]
-
-            fig = plt.figure(figsize=(14, 14), dpi=300)
-            c0 = 0
-            ylim = [np.nan, np.nan]
-            titStr = '%s, %s/%s (Protocol: %s)' % tuple(EDBsMeta.loc[idx, ['Site ID', 'Platform', 'Sensor', 'Eprotocol']].values)
-            for season, color in seasonsLabels.items():
-                for q0, QC in enumerate(screen0):
-                    c0 += 1
-                    plt.subplot(5, 2, c0)
-                    if QC:
-                        condQC = DF['Valid Extraction (all crit.)']
-                        labelStr = 'Valid extractions'
-                    else:
-                        condQC = DF['Extraction']
-                        labelStr = 'Number of extractions'
-
-                    if season == 'Combined':
-                        condSeason = True
-                    else:
-                        condSeason = DF['Seasons'] == season
-
-                    cond = condSeason & condQC
-                    data = DF.loc[cond, rhowCols].copy()
-
-                    # Eliminate Nans in the case the whole set of PDUs is used
-                    data = data.loc[~ data.isna().any(axis=1), :]
-
-                    N = len(data.index)
-                    if N != 0:
-                        mdn = np.median(data, axis=0)
-                        Q1 = np.quantile(data, 0.25, axis=0)
-                        Q3 = np.quantile(data, 0.75, axis=0)
-                        Sarle = sarlesCoefficient(data, axis=0)
-
-                        plt.plot(visnirWave, data.T, '-',
-                                 markersize=6,
-                                 linewidth=1,
-                                 alpha=0.4,
-                                 color=color,
-                                 label='_')
-
-                        if QC:
-                            str0 = 'Screened'
-                        else:
-                            str0 = 'All spectra'
-                        plt.plot(np.nan, np.nan, '-',
-                                 markersize=6,
-                                 linewidth=0.5,
-                                 color=color,
-                                 label='Spectra')
-
-                        plt.plot(visnirWave, mdn, '--',
-                                 markersize=3,
-                                 linewidth=2,
-                                 color=grey*np.array([1,1,1]),
-                                 label='Percentiles 25/50/75')
-                        plt.plot(visnirWave, Q1, '--',
-                                 markersize=3,
-                                 linewidth=2,
-                                 color=grey*np.array([1,1,1]),
-                                 label='_')
-                        plt.plot(visnirWave, Q3, '--',
-                                 markersize=3,
-                                 linewidth=2,
-                                 color=grey*np.array([1,1,1]),
-                                 label='_')
-                        if season == 'Combined':
-                            plt.plot(visnirWave, Sarle / 10, '--.',
-                                     markersize=3,
-                                     linewidth=1,
-                                     color=[0.1, 0.8, 0.3],
-                                     label=r'0.1 $\times$ Sarle')
-                            plt.axhline(0.055, color=[0.1, 0.9, 0.3])
-                    plt.xticks(rotation=20)
-                    plt.text(1,1,'N=%i' % N,ha='right',va='top',fontsize=fontSize,transform = plt.gca().transAxes)
-                    # plt.ylim(0,70)
-                    if season == 'Combined' and QC:
-                        plt.legend(fontsize=fontSize, edgecolor=None, loc=(1.04, 0))
-                    if season == 'DJF':
-                        plt.title(str0, fontsize=fontSize)
-                    ylim[0] = np.nanmin([ylim[0], plt.gca().axes.get_ylim()[0]])
-                    ylim[1] = np.nanmax([ylim[1], plt.gca().axes.get_ylim()[1]])
-                    if not QC:
-                        plt.ylabel(season,fontsize=fontSize)
-                    if season == 'Combined':
-                        plt.xlabel('Wavelength [nm]',fontsize=fontSize)
-                    else:
-                        plt.gca().axes.xaxis.set_ticklabels([])
-            c0 = 0
-            ylim[0] = np.max([ylim[0], -.005])
-            for s0, season in enumerate(seasonsLabels.keys()):
-                for q0, QC in enumerate([False, True]):
-                    c0 += 1
-                    plt.subplot(5, 2, c0)
-                    plt.ylim([-.005, 0.07])
-            plt.suptitle(titStr,fontsize=fontSize)
-            plt.savefig(os.path.join(pathOut, 'PNG', 'Spectra_%s_%s.png' % (screenset,EDBsMeta.loc[idx,'EDB_ID'])), bbox_inches='tight', dpi=fig.dpi)
-            plt.close('all')
-
-
-    # VENN: Flags
-    print('Venn diagrams: Flags and screening criteria')
-
-    grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Processor_version/AC', 'Collection', 'Resolution',
-                'winSize', 'Eprotocol']
-    index = 'Site ID'
-    groupsDF = DFs2groups(DFs, EDBsMeta, grouping, index)
-
-    for groupIdx, groupDF in groupsDF.items():
-        protocol = groupIdx[groupIdx.index('SVC_VIS_PP'):]
-        if protocol != 'SVC_VIS_PP':
-            continue
-
-        sitesID = list(groupDF.keys())
-
-        pathVenn = os.path.join(pathOut, 'PNG', 'Venn_Cloud_Glint_AbsAer_%s.png' % groupIdx)
-
-        fig = plt.figure(figsize=(10, 8), dpi=300)
-
-        for s0,siteID in enumerate(sitesID):
-            DF = groupDF[siteID]
-
-            title = siteID
-
-            sets = {}
-            sets['A'] = {'tit': 'With glint'        , 'val': ~ DF['not GLINT'  ].values.astype(bool)}
-            sets['B'] = {'tit': 'Cloudy'            , 'val': ~ DF['not CLOUD'  ].values.astype(bool)}
-            sets['C'] = {'tit': 'Absorbing aerosols', 'val': ~ DF['not ABS-AER'].values.astype(bool)}
-
-
-            plt.subplot(4,3,s0+1)
-            venn_3(title, sets, FS=9,complement='Other',fraction=True)
-
-        plt.savefig(pathVenn,dpi=fig.dpi, bbox_inches='tight')
-        plt.close('all')
-
-        ####################################
-
-        pathVenn = os.path.join(pathOut, 'PNG', 'Venn_CV_CHL_AOT_%s.png' % groupIdx)
-
-        fig = plt.figure(figsize=(10, 8), dpi=300)
-
-        flagsVenn = {}; flag0 = []; flag1 = []
-        flagIdentifiers = ['CV','AOT','CHL']
-
-        for flagId in flagIdentifiers:
-            flag0 = [flag for flag in list(DF.keys()) if flag.startswith(flagId)][0]
-            flag1 = flag0.replace('<','>')
-            flagsVenn[flag0] = flag1
-
-        for s0,siteID in enumerate(sitesID):
-            DF = groupDF[siteID]
-            FFF = [flag for flag in list(DF.keys()) if flag.startswith('Valid Pixels')][0]
-            title = siteID
-
-            sets = {}
-            for set0,tit,flagSet in zip(list('ABC'),flagsVenn.values(),flagsVenn.keys()):
-                sets[set0] = {'tit': tit, 'val': ~ DF.loc[DF[FFF].values.astype(bool),flagSet].values.astype(bool)}
-
-
-            plt.subplot(4,3,s0+1)
-            venn_3(title, sets, FS=9,complement='Valid',fraction=False,specialAnnot='*')
-
-        plt.savefig(pathVenn,dpi=fig.dpi,bbox_inches='tight')
-        plt.close('all')
-
-
-    ############ Spectra: Summary
-    print('Spectra: Summary')
-
-    fontSize = 12
-    font = {'size': fontSize}
-    matplotlib.rc('font', **font)
-
-    grey = 0.5
-
-    grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Processor_version/AC', 'Collection', 'Resolution',
-                'winSize', 'Eprotocol']
-    index = 'Site ID'
-    groupsDF = DFs2groups(DFs, EDBsMeta, grouping, index)
-
-    for groupIdx, groupDF in groupsDF.items():
-        protocol = groupIdx[groupIdx.index('SVC_VIS_PP'):]
-        if protocol != 'SVC_VIS_PP':
-            continue
-        sitesID = list(groupDF.keys())
-
-        pathSpectraSummary = os.path.join(pathOut, 'PNG', 'SpectraSummary_%s.png' % groupIdx)
-
-        fig = plt.figure(figsize=(10, 8), dpi=300)
-
-
-        for s0,siteID in enumerate(sitesID):
-            DF = groupDF[siteID]
-
-            rhowCols = [col for col in DF.columns if col.startswith('rhow_median')]
-            bands = [int(col.split('_')[-1]) for col in rhowCols]
-
-            visnirWave = [b for b in bands if b < 700]
-            rhowCols = [r for r in rhowCols if int(r.split('_')[-1]) < 700]
-
-            plt.subplot(4,3,s0+1)
-
-            condQC = DF['Valid Extraction (all crit.)']
-
-            data = DF.loc[condQC.values.astype(bool), rhowCols].copy()
-
-            # Eliminate Nans in the case the whole set of PDUs is used
-            data = data.loc[~ data.isna().any(axis=1), :]
-
-            N = len(data.index)
-            if N != 0:
-                mdn = np.median(data, axis=0)
-                Q1 = np.quantile(data, 0.25, axis=0)
-                Q3 = np.quantile(data, 0.75, axis=0)
-                Sarle = sarlesCoefficient(data, axis=0)
-
-                plt.plot(visnirWave, data.T, '-',
-                         markersize=6,
-                         linewidth=1,
-                         alpha=0.4,
-                         color='k',
-                         label='_')
-
-                str0 = 'Screened'
-
-                plt.plot(np.nan, np.nan, '-',
-                         markersize=6,
-                         linewidth=0.5,
-                         color='k',
-                         label='Spectra')
-
-                plt.plot(visnirWave, mdn, '--',
-                         markersize=3,
-                         linewidth=2,
-                         color=grey*np.array([1,1,1]),
-                         label='Percentiles 25/50/75')
-                plt.plot(visnirWave, Q1, '--',
-                         markersize=3,
-                         linewidth=2,
-                         color=grey*np.array([1,1,1]),
-                         label='_')
-                plt.plot(visnirWave, Q3, '--',
-                         markersize=3,
-                         linewidth=2,
-                         color=grey*np.array([1,1,1]),
-                         label='_')
-                plt.plot(visnirWave, Sarle / 10, '--.',
-                         markersize=3,
-                         linewidth=1,
-                         color=[0.1, 0.8, 0.3],
-                         label=r'0.1 $\times$ Sarle')
-                plt.axhline(0.055, color=[0.1, 0.9, 0.3])
-            plt.xticks(rotation=20)
-            plt.text(1,1,'%s, N=%i' % (siteID,N),ha='right',va='top',fontsize=fontSize,transform = plt.gca().transAxes)
-            # plt.ylim(0,70)
-            if s0 == 11:
-                plt.legend(fontsize=fontSize, edgecolor=None, loc=(1.04, 0))
-            plt.ylim([-.005, 0.07])
-            if s0%3==0:
-                plt.ylabel(r'$\rho_{w}$',fontsize=fontSize)
-            else:
-                plt.gca().axes.yaxis.set_ticklabels([])
-            if s0>8:
-                plt.xlabel('Wavelength [nm]',fontsize=fontSize)
-            else:
-                plt.gca().axes.xaxis.set_ticklabels([])
-
-        plt.suptitle(groupIdx,fontsize=fontSize)
-        plt.savefig(os.path.join(pathOut, 'PNG', 'SpectraSummary_%s.png' % (groupIdx)), bbox_inches='tight', dpi=fig.dpi)
-        plt.close('all')
-
-
-    ############# Histograms: Summary
-    print('Histograms: Summary')
-
-
-    rgb2bands = {'MODIS':{'b':443,'g':555,'r':645},
-                 'VIIRS':{'b':443,'g':551,'r':671},
-                 'OLCI' :{'b':443,'g':560,'r':620}}
-
-    bandsHistogram = {'rhow_median_b': {'min': -0.00200, 'max': 0.04400, 'N': 40},
-                      'rhow_median_g': {'min': -0.00500, 'max': 0.01000, 'N': 40},
-                      'rhow_median_r': {'min': -0.00220, 'max': 0.00210, 'N': 40},
-                      'chl_median'   : {'min':  0.00000, 'max': 1.00000, 'N': 40}}
-
-    grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Processor_version/AC', 'Collection', 'Resolution',
-                'winSize', 'Eprotocol']
-    index = 'Site ID'
-    groupsDF = DFs2groups(DFs, EDBsMeta, grouping, index)
-
-    fontSize = 12
-    font = {'size': fontSize}
-    matplotlib.rc('font', **font)
-
-    for groupIdx, groupDF in groupsDF.items():
-        protocol = groupIdx[groupIdx.index('SVC_VIS_PP'):]
-        if protocol != 'SVC_VIS_PP':
-            continue
-
-        Sensor = groupIdx.split('_')[1]
-
-        sitesID = list(groupDF.keys())
-
-        for prod in bandsHistogram.keys():
-            fig = plt.figure(figsize=(10, 8), dpi=300)
-
-            binEdges = np.linspace(bandsHistogram[prod]['min'], bandsHistogram[prod]['max'], bandsHistogram[prod]['N'])
-            binWidth = binEdges[1] - binEdges[0]
-            bins = binEdges[:-1] + binWidth / 2
-            for s0,siteID in enumerate(sitesID):
-                DF = groupDF[siteID]
-
-                plt.subplot(4, 3, s0 + 1)
-
-                labelStr = 'Valid extractions'
-                markerStyle = '.-'
-                if prod.startswith('rhow_'):
-                    bandTag = prod.split('_')[2]
-                    band = rgb2bands[Sensor][bandTag]
-                    prodID = prod.replace('_%s' % bandTag,'_%s' % band)
-                else:
-                    prodID = prod
-
-                condQC = DF['Valid Extraction (all crit.)'].values.astype(bool)
-                data = DF.loc[condQC, prodID].copy()
-
-                # Eliminate Nans in the case the whole set of PDUs is used
-                data = data[~ data.isna()]
-
-                N = len(data)
-                if N == 0:
-                    mdn = np.nan; IQR = np.nan; sarle = np.nan
-                else:
-                    mdn = np.median(data)
-                    IQR = np.quantile(data, 0.75) - np.quantile(data, 0.25)
-                    sarle = sarlesCoefficient(data)
-
-                counts, _ = np.histogram(data, bins=binEdges)
-                ax = plt.plot(bins, counts, markerStyle,
-                              markersize=6,
-                              linewidth=1,
-                              color='k',
-                              label='_')
-                plt.title(siteID,fontsize=fontSize)
-                plt.xticks(rotation=20)
-                if prod.startswith('rhow_'):
-                    plt.text(0,1,'mdn=%.3f\nIQR=%.3f\nS=%.2f\nN=%i' % (mdn, IQR, sarle, N),ha='left',va='top',transform = plt.gca().transAxes)
-                else:
-                    plt.text(1,1,'mdn=%.3f\nIQR=%.3f\nS=%.2f\nN=%i' % (mdn, IQR, sarle, N),ha='right',va='top',transform = plt.gca().transAxes)
-                # plt.legend(fontsize=int(np.round(fontSize*0.75)), edgecolor=None,loc='upper left')
-
-                if s0%3 == 0:
-                    plt.ylabel('Occurrences',fontsize=fontSize)
-                # else:
-                    # plt.gca().axes.yaxis.set_ticklabels([])
-
-                if s0>8:
-                    if prod.startswith('rhow_'):
-                        plt.xlabel(r'$\rho_{w}(%i)$' % band,fontsize=fontSize)
-                    elif prod.startswith('chl_'):
-                        plt.xlabel(r'$CHL[mg/m^3]$',fontsize=fontSize)
-                else:
-                    plt.gca().axes.xaxis.set_ticklabels([])
-
-            plt.savefig(os.path.join(pathOut, 'PNG','HistSummary_%s_%s.png' % (prod,groupIdx)), dpi=fig.dpi, bbox_inches='tight')
-            plt.close('all')
+    '''
 
 if __name__ == '__main__':
     ############################################# CONFIG FILE #################################################

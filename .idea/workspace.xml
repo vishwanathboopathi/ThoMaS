@@ -3,10 +3,6 @@
   <component name="ChangeListManager">
     <list default="true" id="299c5018-a55b-46ae-ba2e-a0919513891c" name="Default Changelist" comment="">
       <change beforePath="$PROJECT_DIR$/EDB2plot.py" beforeDir="false" afterPath="$PROJECT_DIR$/EDB2plot.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/PDU2EDB_common.py" beforeDir="false" afterPath="$PROJECT_DIR$/PDU2EDB_common.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/minifile2EDB.py" beforeDir="false" afterPath="$PROJECT_DIR$/minifile2EDB.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/SeaDAS_L2_Suomi-NPP_VIIRS/.nfs000000014ba474e200000318" beforeDir="false" />
     </list>
     <option name="EXCLUDED_CONVERTED_TO_IGNORED" value="true" />
     <option name="SHOW_DIALOG" value="false" />
@@ -28,8 +24,8 @@
       <file pinned="false" current-in-tab="true">
         <entry file="file://$PROJECT_DIR$/EDB2plot.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="615">
-              <caret line="1076" lean-forward="true" selection-start-line="1076" selection-end-line="1076" />
+            <state relative-caret-position="67">
+              <caret line="386" column="6" selection-start-line="386" selection-start-column="6" selection-end-line="386" selection-end-column="6" />
               <folding>
                 <element signature="e#0#17#0" expanded="true" />
               </folding>
@@ -61,7 +57,7 @@
       <file pinned="false" current-in-tab="false">
         <entry file="file://$PROJECT_DIR$/minifile2EDB.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="115">
+            <state relative-caret-position="3496">
               <caret line="192" column="46" selection-start-line="191" selection-end-line="192" selection-end-column="46" />
             </state>
           </provider>
@@ -70,7 +66,7 @@
       <file pinned="false" current-in-tab="false">
         <entry file="file://$PROJECT_DIR$/PDU2EDB_common.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="208">
+            <state relative-caret-position="4883">
               <caret line="257" column="4" selection-start-line="257" selection-start-column="4" selection-end-line="257" selection-end-column="4" />
             </state>
           </provider>
@@ -128,36 +124,36 @@
   </component>
   <component name="FindInProjectRecents">
     <findStrings>
-      <find>venn3</find>
-      <find>venn_3</find>
-      <find>EP</find>
-      <find>colors</find>
-      <find>screened</find>
-      <find>pathOut</find>
+      <find>VSNPP</find>
+      <find>:1,</find>
+      <find>'Cont</find>
+      <find>PlatformNums</find>
+      <find>Histogram</find>
+      <find>Histog</find>
+      <find>PlatformNum</find>
       <find>Monthly</find>
-      <find>invert_</find>
-      <find>inver</find>
-      <find>print</find>
-      <find>onthly</find>
-      <find>adar</find>
-      <find>radarGraph</find>
-      <find>Spectra,</find>
-      <find>plt.text</find>
-      <find>ha='</find>
-      <find>titStr</find>
-      <find>seasons</find>
-      <find>Histograms</find>
-      <find>plt.gca().a</find>
-      <find>plt.gca.</find>
-      <find>supt</find>
-      <find>MONTH</find>
-      <find>protocol !=</find>
-      <find>Sensor</find>
-      <find>savef</find>
-      <find>matplotlib</find>
-      <find>/</find>
-      <find>flag</find>
-      <find>radar</find>
+      <find>subplot</find>
+      <find>seasons_months</find>
+      <find>sorted</find>
+      <find>DFs2groups</find>
+      <find>platforms</find>
+      <find>tableFlag</find>
+      <find>exclude</find>
+      <find>Seasons</find>
+      <find>month</find>
+      <find>group0</find>
+      <find>EDBsMeta.loc[idx,'EDB_ID']</find>
+      <find>print('C</find>
+      <find>MONTHLY</find>
+      <find>plotOp`</find>
+      <find>fontSize</find>
+      <find>avera</find>
+      <find>plt.suptitle(flag, fontsize=16)</find>
+      <find>28.25</find>
+      <find>daysMon</find>
+      <find>Overall</find>
+      <find>/years</find>
+      <find>Number of extract</find>
     </findStrings>
     <replaceStrings>
       <replace>/</replace>
@@ -189,14 +185,15 @@
   <component name="ProjectFrameBounds">
     <option name="x" value="8" />
     <option name="y" value="31" />
-    <option name="width" value="1916" />
-    <option name="height" value="1001" />
+    <option name="width" value="1920" />
+    <option name="height" value="1017" />
   </component>
   <component name="ProjectView">
     <navigator proportions="" version="1">
       <foldersAlwaysOnTop value="true" />
     </navigator>
     <panes>
+      <pane id="Scope" />
       <pane id="ProjectPane">
         <subPane>
           <expand>
@@ -208,7 +205,6 @@
           <select />
         </subPane>
       </pane>
-      <pane id="Scope" />
     </panes>
   </component>
   <component name="PropertiesComponent">
@@ -358,22 +354,23 @@
     <servers />
   </component>
   <component name="ToolWindowManager">
-    <frame x="8" y="31" width="1916" height="1001" extended-state="0" />
+    <frame x="8" y="31" width="1920" height="1017" extended-state="0" />
+    <editor active="true" />
     <layout>
-      <window_info content_ui="combo" id="Project" order="0" visible="true" weight="0.10817942" />
+      <window_info content_ui="combo" id="Project" order="0" visible="true" weight="0.057925224" />
       <window_info id="Structure" order="1" side_tool="true" weight="0.25" />
       <window_info id="Favorites" order="2" side_tool="true" />
       <window_info anchor="bottom" id="Message" order="0" />
       <window_info anchor="bottom" id="Find" order="1" weight="0.32936078" />
-      <window_info anchor="bottom" id="Run" order="2" weight="0.46695557" />
-      <window_info anchor="bottom" id="Debug" order="3" weight="0.42888644" />
+      <window_info anchor="bottom" id="Run" order="2" weight="0.18959913" />
+      <window_info active="true" anchor="bottom" id="Debug" order="3" visible="true" weight="0.41495124" />
       <window_info anchor="bottom" id="Cvs" order="4" weight="0.25" />
       <window_info anchor="bottom" id="Inspection" order="5" weight="0.4" />
       <window_info anchor="bottom" id="TODO" order="6" />
       <window_info anchor="bottom" id="Version Control" order="7" />
       <window_info anchor="bottom" id="Terminal" order="8" weight="0.32997763" />
       <window_info anchor="bottom" id="Event Log" order="9" side_tool="true" />
-      <window_info anchor="bottom" id="Python Console" order="10" weight="0.496208" />
+      <window_info anchor="bottom" id="Python Console" order="10" weight="0.49614114" />
       <window_info anchor="right" id="Commander" internal_type="SLIDING" order="0" type="SLIDING" weight="0.4" />
       <window_info anchor="right" id="Ant Build" order="1" weight="0.25" />
       <window_info anchor="right" content_ui="combo" id="Hierarchy" order="2" weight="0.25" />
@@ -450,6 +447,20 @@
         </state>
       </provider>
     </entry>
+    <entry file="file://$PROJECT_DIR$/minifile2EDB.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="3496">
+          <caret line="192" column="46" selection-start-line="191" selection-end-line="192" selection-end-column="46" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/PDU2EDB_common.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="4883">
+          <caret line="257" column="4" selection-start-line="257" selection-start-column="4" selection-end-line="257" selection-end-column="4" />
+        </state>
+      </provider>
+    </entry>
     <entry file="file://$PROJECT_DIR$/PDU2minifile.py">
       <provider selected="true" editor-type-id="text-editor">
         <state relative-caret-position="13091">
@@ -483,24 +494,10 @@
         </state>
       </provider>
     </entry>
-    <entry file="file://$PROJECT_DIR$/minifile2EDB.py">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="115">
-          <caret line="192" column="46" selection-start-line="191" selection-end-line="192" selection-end-column="46" />
-        </state>
-      </provider>
-    </entry>
-    <entry file="file://$PROJECT_DIR$/PDU2EDB_common.py">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="208">
-          <caret line="257" column="4" selection-start-line="257" selection-start-column="4" selection-end-line="257" selection-end-column="4" />
-        </state>
-      </provider>
-    </entry>
     <entry file="file://$PROJECT_DIR$/EDB2plot.py">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="615">
-          <caret line="1076" lean-forward="true" selection-start-line="1076" selection-end-line="1076" />
+        <state relative-caret-position="67">
+          <caret line="386" column="6" selection-start-line="386" selection-start-column="6" selection-end-line="386" selection-end-column="6" />
           <folding>
             <element signature="e#0#17#0" expanded="true" />
           </folding>
