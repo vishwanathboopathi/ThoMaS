@@ -15,6 +15,47 @@ This script contains all the 'common' functions used by more than one routine in
 author: Juan Ignacio Gossn (EUMETSAT)
 '''
 
+def listlog(pathFile,logfileName,fileName):
+    '''
+    Purpose of this function:
+    If the log "/pathFile/logfileName" exists, it checks whether fileName is among the lines of the log.
+    If it does not exist, it creates it and returns fileInList=False.
+
+    :param pathFile: string, path to log file
+    :param logfileName: string, name of log file
+    :param fileName: string, name of PDU
+    :return: bool, fileInList, True if /pathFile/logfileName exists and fileName is among its lines, False otherwise.
+    '''
+
+    file0 = os.path.join(pathFile, logfileName)
+    if not os.path.exists(file0):
+        open(file0, 'a').close()
+        fileInList = False
+    else:
+        with open(file0) as f:
+            fileList = f.readlines()
+            fileList = [o.replace('\n', '') for o in fileList]
+
+        fileInList = fileName in fileList
+
+    return fileInList
+
+def append2listlog(pathFile,logfileName,fileName):
+    '''
+    Purpose of this function:
+    Appends line 'fileName' to 'logfileName' in 'pathFile'.
+    Asssumes /pathFile/logfileName exists.
+
+    :param pathFile: string, path to log file
+    :param logfileName: string, name of log file
+    :param fileName: string, name of PDU to be appended as a new line to logfileName.
+    :return: (nothing)
+    '''
+
+    file0 = os.path.join(pathFile, logfileName)
+    with open(file0, 'a') as f:
+        f.write('\n' + fileName)
+
 def splitS(string):
     '''
     Purpose of this function: Split using COMMA+SPACE as separator. If no COMMA+SPACE is found, return empty list [].

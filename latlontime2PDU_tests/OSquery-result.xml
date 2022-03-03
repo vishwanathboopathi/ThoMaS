@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?><feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns="http://www.w3.org/2005/Atom">
+<title>EUMETSAT User Helpdesk search results for:  platformname:Sentinel-3 AND  instrumentshortname:OLCI AND  producttype:OL_2_WFR___ AND  beginPosition:[2021-04-27T21:00:00.000Z TO 2021-04-28T00:00:00.000Z]  </title>
+<subtitle>Displaying 0 to 1 of 60 total results. Request done in 0.003 seconds.</subtitle>
+<updated>2022-03-03T09:48:23.843Z</updated>
+<author>
+<name>EUMETSAT User Helpdesk</name>
+</author>
+<id>http://coda.eumetsat.int/search?q= platformname:Sentinel-3 AND  instrumentshortname:OLCI AND  producttype:OL_2_WFR___ AND  beginPosition:[2021-04-27T21:00:00.000Z TO 2021-04-28T00:00:00.000Z]  </id>
+<opensearch:totalResults>60</opensearch:totalResults>
+<opensearch:startIndex>0</opensearch:startIndex>
+<opensearch:itemsPerPage>2</opensearch:itemsPerPage>
+<opensearch:Query role="request" searchTerms=" platformname:Sentinel-3 AND  instrumentshortname:OLCI AND  producttype:OL_2_WFR___ AND  beginPosition:[2021-04-27T21:00:00.000Z TO 2021-04-28T00:00:00.000Z]  " startPage="1"/>
+<link rel="self" type="application/atom+xml" href="http://coda.eumetsat.int/search?q= platformname:Sentinel-3 AND  instrumentshortname:OLCI AND  producttype:OL_2_WFR___ AND  beginPosition:[2021-04-27T21:00:00.000Z TO 2021-04-28T00:00:00.000Z]  &amp;start=0&amp;rows=2"/>
+<link rel="first" type="application/atom+xml" href="http://coda.eumetsat.int/search?q= platformname:Sentinel-3 AND  instrumentshortname:OLCI AND  producttype:OL_2_WFR___ AND  beginPosition:[2021-04-27T21:00:00.000Z TO 2021-04-28T00:00:00.000Z]  &amp;start=0&amp;rows=2"/>
+<link rel="next" type="application/atom+xml" href="http://coda.eumetsat.int/search?q= platformname:Sentinel-3 AND  instrumentshortname:OLCI AND  producttype:OL_2_WFR___ AND  beginPosition:[2021-04-27T21:00:00.000Z TO 2021-04-28T00:00:00.000Z]  &amp;start=2&amp;rows=2"/>
+<link rel="last" type="application/atom+xml" href="http://coda.eumetsat.int/search?q= platformname:Sentinel-3 AND  instrumentshortname:OLCI AND  producttype:OL_2_WFR___ AND  beginPosition:[2021-04-27T21:00:00.000Z TO 2021-04-28T00:00:00.000Z]  &amp;start=59&amp;rows=2"/>
+<link rel="search" type="application/opensearchdescription+xml" href="opensearch_description.xml"/>
+<entry>
+<title>S3B_OL_2_WFR____20210427T233136_20210427T233229_20210429T140706_0053_051_372_3960_MAR_O_NT_003</title>
+<link href="http://coda.eumetsat.int/odata/v1/Products('caf64806-514a-4abd-92b5-73a80e289998')/$value"/>
+<link rel="alternative" href="http://coda.eumetsat.int/odata/v1/Products('caf64806-514a-4abd-92b5-73a80e289998')/"/>
+<link rel="icon" href="http://coda.eumetsat.int/odata/v1/Products('caf64806-514a-4abd-92b5-73a80e289998')/Products('Quicklook')/$value"/>
+<id>caf64806-514a-4abd-92b5-73a80e289998</id>
+<summary>Date: 2021-04-27T23:31:36.323Z, Instrument: OLCI, Mode: , Satellite: Sentinel-3, Size: 93.07 MB</summary>
+<date name="ingestiondate">2021-04-29T14:19:06.374Z</date>
+<date name="beginposition">2021-04-27T23:31:36.323Z</date>
+<date name="endposition">2021-04-27T23:32:29.427Z</date>
+<int name="orbitnumber">15659</int>
+<int name="relativeorbitnumber">372</int>
+<str name="ecmwf">ANALYSIS</str>
+<str name="filename">S3B_OL_2_WFR____20210427T233136_20210427T233229_20210429T140706_0053_051_372_3960_MAR_O_NT_003.SEN3</str>
+<str name="gmlfootprint">&lt;gml:Polygon srsName="http://www.opengis.net/gml/srs/epsg.xml#4326" xmlns:gml="http://www.opengis.net/gml"&gt;
+   &lt;gml:outerBoundaryIs&gt;
+      &lt;gml:LinearRing&gt;
+         &lt;gml:coordinates&gt;-54.1109,128.79 -54.4097,129.701 -54.7132,130.64 -55.0057,131.582 -55.2941,132.548 -55.5742,133.527 -55.8445,134.513 -56.1123,135.531 -56.3649,136.55 -56.6102,137.576 -56.8526,138.604 -57.0816,139.662 -57.3015,140.731 -57.5142,141.833 -57.7153,142.928 -57.9064,144.032 -58.0839,145.136 -58.2558,146.265 -58.4149,147.403 -58.5678,148.557 -55.5024,149.891 -55.3566,148.829 -55.2047,147.773 -55.0418,146.729 -54.8735,145.702 -54.6933,144.677 -54.5033,143.655 -54.3035,142.629 -54.0972,141.631 -53.8826,140.642 -53.6551,139.679 -53.4244,138.711 -53.1882,137.751 -52.9377,136.791 -52.685,135.858 -52.4231,134.93 -52.1534,134.011 -51.8799,133.115 -51.5961,132.218 -51.3176,131.347 -54.1109,128.79&lt;/gml:coordinates&gt;
+      &lt;/gml:LinearRing&gt;
+   &lt;/gml:outerBoundaryIs&gt;
+&lt;/gml:Polygon&gt;</str>
+<str name="format">SAFE</str>
+<str name="identifier">S3B_OL_2_WFR____20210427T233136_20210427T233229_20210429T140706_0053_051_372_3960_MAR_O_NT_003</str>
+<str name="instrumentshortname">OLCI</str>
+<str name="sensoroperationalmode">Earth Observation</str>
+<str name="instrumentname">Ocean Land Colour Instrument</str>
+<str name="footprint">POLYGON ((128.79 -54.1109,129.701 -54.4097,130.64 -54.7132,131.582 -55.0057,132.548 -55.2941,133.527 -55.5742,134.513 -55.8445,135.531 -56.1123,136.55 -56.3649,137.576 -56.6102,138.604 -56.8526,139.662 -57.0816,140.731 -57.3015,141.833 -57.5142,142.928 -57.7153,144.032 -57.9064,145.136 -58.0839,146.265 -58.2558,147.403 -58.4149,148.557 -58.5678,149.891 -55.5024,148.829 -55.3566,147.773 -55.2047,146.729 -55.0418,145.702 -54.8735,144.677 -54.6933,143.655 -54.5033,142.629 -54.3035,141.631 -54.0972,140.642 -53.8826,139.679 -53.6551,138.711 -53.4244,137.751 -53.1882,136.791 -52.9377,135.858 -52.685,134.93 -52.4231,134.011 -52.1534,133.115 -51.8799,132.218 -51.5961,131.347 -51.3176,128.79 -54.1109))</str>
+<str name="mode">EO</str>
+<str name="platformidentifier">2018-039A</str>
+<str name="onlinequalitycheck">PASSED</str>
+<str name="orbitdirection">descending</str>
+<str name="pdualongtrackcoord">3960</str>
+<str name="pduduration">53</str>
+<str name="passnumber">31317</str>
+<str name="passdirection">descending</str>
+<str name="procfacilityname">Marine Processing and Archiving Centre [MAR]</str>
+<str name="procfacilityorg">European Organisation for the Exploitation of Meteorological Satellites</str>
+<str name="processinglevel">2</str>
+<str name="processingname">Data Processing</str>
+<str name="productlevel">L2</str>
+<str name="producttype">OL_2_WFR___</str>
+<str name="relorbitdir">descending</str>
+<str name="relpassnumber">743</str>
+<str name="relpassdirection">descending</str>
+<str name="platformname">Sentinel-3</str>
+<str name="size">93.07 MB</str>
+<str name="timeliness">Non Time Critical</str>
+<str name="uuid">caf64806-514a-4abd-92b5-73a80e289998</str>
+</entry>
+<entry>
+<title>S3B_OL_2_WFR____20210427T215037_20210427T215130_20210429T122608_0053_051_371_3960_MAR_O_NT_003</title>
+<link href="http://coda.eumetsat.int/odata/v1/Products('38a220d9-dda1-4bbc-a11c-f399789b7689')/$value"/>
+<link rel="alternative" href="http://coda.eumetsat.int/odata/v1/Products('38a220d9-dda1-4bbc-a11c-f399789b7689')/"/>
+<link rel="icon" href="http://coda.eumetsat.int/odata/v1/Products('38a220d9-dda1-4bbc-a11c-f399789b7689')/Products('Quicklook')/$value"/>
+<id>38a220d9-dda1-4bbc-a11c-f399789b7689</id>
+<summary>Date: 2021-04-27T21:50:37.161Z, Instrument: OLCI, Mode: , Satellite: Sentinel-3, Size: 105.55 MB</summary>
+<date name="ingestiondate">2021-04-29T12:46:05.797Z</date>
+<date name="beginposition">2021-04-27T21:50:37.161Z</date>
+<date name="endposition">2021-04-27T21:51:30.362Z</date>
+<int name="orbitnumber">15658</int>
+<int name="relativeorbitnumber">371</int>
+<str name="ecmwf">ANALYSIS</str>
+<str name="filename">S3B_OL_2_WFR____20210427T215037_20210427T215130_20210429T122608_0053_051_371_3960_MAR_O_NT_003.SEN3</str>
+<str name="gmlfootprint">&lt;gml:Polygon srsName="http://www.opengis.net/gml/srs/epsg.xml#4326" xmlns:gml="http://www.opengis.net/gml"&gt;
+   &lt;gml:outerBoundaryIs&gt;
+      &lt;gml:LinearRing&gt;
+         &lt;gml:coordinates&gt;-54.1146,154.033 -54.4135,154.945 -54.7142,155.875 -55.0095,156.825 -55.298,157.792 -55.5761,158.764 -55.8483,159.757 -56.1161,160.774 -56.3688,161.794 -56.614,162.819 -56.8565,163.848 -57.0855,164.905 -57.3054,165.975 -57.5181,167.077 -57.7192,168.172 -57.9103,169.276 -58.0878,170.38 -58.2597,171.509 -58.4188,172.647 -58.5717,173.802 -55.5011,175.138 -55.3552,174.076 -55.2034,173.02 -55.0405,171.976 -54.8722,170.949 -54.692,169.924 -54.5021,168.902 -54.3023,167.876 -54.096,166.878 -53.8814,165.89 -53.654,164.926 -53.4233,163.958 -53.1871,162.998 -52.9366,162.038 -52.6839,161.106 -52.4221,160.178 -52.1524,159.259 -51.8789,158.362 -51.5952,157.466 -51.3165,156.595 -54.1146,154.033&lt;/gml:coordinates&gt;
+      &lt;/gml:LinearRing&gt;
+   &lt;/gml:outerBoundaryIs&gt;
+&lt;/gml:Polygon&gt;</str>
+<str name="format">SAFE</str>
+<str name="identifier">S3B_OL_2_WFR____20210427T215037_20210427T215130_20210429T122608_0053_051_371_3960_MAR_O_NT_003</str>
+<str name="instrumentshortname">OLCI</str>
+<str name="sensoroperationalmode">Earth Observation</str>
+<str name="instrumentname">Ocean Land Colour Instrument</str>
+<str name="footprint">POLYGON ((154.033 -54.1146,154.945 -54.4135,155.875 -54.7142,156.825 -55.0095,157.792 -55.298,158.764 -55.5761,159.757 -55.8483,160.774 -56.1161,161.794 -56.3688,162.819 -56.614,163.848 -56.8565,164.905 -57.0855,165.975 -57.3054,167.077 -57.5181,168.172 -57.7192,169.276 -57.9103,170.38 -58.0878,171.509 -58.2597,172.647 -58.4188,173.802 -58.5717,175.138 -55.5011,174.076 -55.3552,173.02 -55.2034,171.976 -55.0405,170.949 -54.8722,169.924 -54.692,168.902 -54.5021,167.876 -54.3023,166.878 -54.096,165.89 -53.8814,164.926 -53.654,163.958 -53.4233,162.998 -53.1871,162.038 -52.9366,161.106 -52.6839,160.178 -52.4221,159.259 -52.1524,158.362 -51.8789,157.466 -51.5952,156.595 -51.3165,154.033 -54.1146))</str>
+<str name="mode">EO</str>
+<str name="platformidentifier">2018-039A</str>
+<str name="onlinequalitycheck">PASSED</str>
+<str name="orbitdirection">descending</str>
+<str name="pdualongtrackcoord">3960</str>
+<str name="pduduration">53</str>
+<str name="passnumber">31315</str>
+<str name="passdirection">descending</str>
+<str name="procfacilityname">Marine Processing and Archiving Centre [MAR]</str>
+<str name="procfacilityorg">European Organisation for the Exploitation of Meteorological Satellites</str>
+<str name="processinglevel">2</str>
+<str name="processingname">Data Processing</str>
+<str name="productlevel">L2</str>
+<str name="producttype">OL_2_WFR___</str>
+<str name="relorbitdir">descending</str>
+<str name="relpassnumber">741</str>
+<str name="relpassdirection">descending</str>
+<str name="platformname">Sentinel-3</str>
+<str name="size">105.55 MB</str>
+<str name="timeliness">Non Time Critical</str>
+<str name="uuid">38a220d9-dda1-4bbc-a11c-f399789b7689</str>
+</entry>
+</feed>

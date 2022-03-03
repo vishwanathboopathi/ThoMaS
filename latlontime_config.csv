@@ -1,0 +1,3 @@
+Platform,Sensor,Level,Processor,Resolution,path_to_lltdir,path_to_PDUvertices
+S3A,OLCI,L2,IPF,FR,/DSNNAS/Repro/processing/olci/level2x_bc003/data/S3A/level2x/OL_2_WFR/safe,/tcenas/s3optcal/workdata/ocean_colour/mdb/PDUvertices/S3A
+S3B,OLCI,L2,IPF,FR,/DSNNAS/Repro/processing/olci/level2x_bc003/data/S3B/level2x/OL_2_WFR/safe,/tcenas/s3optcal/workdata/ocean_colour/mdb/PDUvertices/S3B

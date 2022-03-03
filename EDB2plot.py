@@ -306,6 +306,7 @@ def EDB2DF(EDB,FS):
         DF[flag], _ = P2E.flag_data(flagsMacroPixel, flags0)
         DF[flag] = (~ DF[flag]).astype(int)
     DF['Valid Extraction (all crit.)'] = (flagsMacroPixel[:] == 0).astype(int)
+    DF = DF.sort_index()
     return DF
 
 def EDBsDFs(options):
@@ -886,7 +887,7 @@ def EDB2plot_main(options):
                 _, _, DF['Months'] = seasons_months(DF.index)
                 DF = DF.groupby('Months').mean()
                 # Average number of extractions per month: multiply by num of days in the month
-                _,daysMonths,_ = daysPeriod()
+                daysMonths,_,_ = daysPeriod()
                 flagValues = DF['Valid Extraction (all crit.)'].values * np.array(list(daysMonths.values()))
                 yMax = np.max([yMax, np.max(flagValues)])
 
@@ -907,6 +908,7 @@ def EDB2plot_main(options):
         for sp, siteID in enumerate(sitesID):
             plt.subplot(4, 3, sp + 1)
             plt.ylim(0, yMax * 1.05)
+            plt.yticks(np.array([0,5,10,15]))
         plt.suptitle('Valid Extraction (all criteria cumulatively)', fontsize=16)
         plt.savefig(os.path.join(pathOut, 'PNG', 'MonthlyAllPlatformsAllSitesAverage.png'), dpi=fig.dpi,
                     bbox_inches='tight')
@@ -1260,7 +1262,7 @@ if __name__ == '__main__':
     config_file = parser.parse_args()
 
     # Manual test
-    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/SVC_sites_extractions/EDB/config/config_extractions.ini'
+    config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/SVC_sites_extractions/EDB/config/config_extractions.ini'
 
     ####################################################################################################################
 

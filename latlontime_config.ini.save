@@ -1,0 +1,10 @@
+platforms: S3A, S3B
+
+S3A_path_lltdir: /DSNNAS/Repro/processing/olci/level2x_bc003/data/S3A/level2x/OL_2_WFR/safe
+S3A_mission_start_date: 
+
+[S3B]
+S3B_path_lltdir: /DSNNAS/Repro/processing/olci/level2x_bc003/data/S3B/level2x/OL_2_WFR/safe
+
+[Out]
+path_vertices: /tcenas/s3optcal/workdata/ocean_colour/mdb/latlontime2PDU

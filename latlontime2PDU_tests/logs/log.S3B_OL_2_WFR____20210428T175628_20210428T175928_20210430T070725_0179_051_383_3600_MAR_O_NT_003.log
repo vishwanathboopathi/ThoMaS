@@ -1,0 +1,15 @@
+--2022-03-03 09:09:21--  https://coda.eumetsat.int//odata/v1/Products('91696337-36ff-4068-8186-aa9c7db08f62')/$value
+Resolving coda.eumetsat.int (coda.eumetsat.int)... 10.90.24.30
+Connecting to coda.eumetsat.int (coda.eumetsat.int)|10.90.24.30|:443... connected.
+HTTP request sent, awaiting response... 401 Unauthorized
+Authentication selected: Basic realm="OData service"
+Reusing existing connection to coda.eumetsat.int:443.
+HTTP request sent, awaiting response... 200 OK
+Length: 376730043 (359M) [application/octet-stream]
+Saving to: ‘/tcenas/s3optcal/workdata/ocean_colour/mdb/MDBOCDB_tools/EDB/latlontime2PDU_tests/tmp/S3B_OL_2_WFR____20210428T175628_20210428T175928_20210430T070725_0179_051_383_3600_MAR_O_NT_003.zip’
+
+     0K .......... .......... .......... .....                100%  140M=2.6s
+
+Last-modified header invalid -- time-stamp ignored.
+2022-03-03 09:09:24 (140 MB/s) - ‘/tcenas/s3optcal/workdata/ocean_colour/mdb/MDBOCDB_tools/EDB/latlontime2PDU_tests/tmp/S3B_OL_2_WFR____20210428T175628_20210428T175928_20210430T070725_0179_051_383_3600_MAR_O_NT_003.zip’ saved [376730043/376730043]
+

@@ -1,0 +1,9 @@
+--2022-03-03 07:34:34--  https://coda.eumetsat.int//odata/v1/Products('')/$value
+Resolving coda.eumetsat.int (coda.eumetsat.int)... 10.90.24.30
+Connecting to coda.eumetsat.int (coda.eumetsat.int)|10.90.24.30|:443... connected.
+HTTP request sent, awaiting response... 401 Unauthorized
+Authentication selected: Basic realm="OData service"
+Reusing existing connection to coda.eumetsat.int:443.
+HTTP request sent, awaiting response... 500 Internal Server Error
+2022-03-03 07:34:34 ERROR 500: Internal Server Error.
+

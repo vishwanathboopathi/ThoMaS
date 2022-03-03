@@ -33,47 +33,6 @@ author: Juan Ignacio Gossn (EUMETSAT)
 ############# AUXILIARY FUNCTIONS #############
 # NB: To be used only as auxiliary functions to PDU2minifile_main
 
-def listlog(pathFile,logfileName,fileName):
-    '''
-    Purpose of this function:
-    If the log "/pathFile/logfileName" exists, it checks whether fileName is among the lines of the log.
-    If it does not exist, it creates it and returns fileInList=False.
-
-    :param pathFile: string, path to log file
-    :param logfileName: string, name of log file
-    :param fileName: string, name of PDU
-    :return: bool, fileInList, True if /pathFile/logfileName exists and fileName is among its lines, False otherwise.
-    '''
-
-    file0 = os.path.join(pathFile, logfileName)
-    if not os.path.exists(file0):
-        open(file0, 'a').close()
-        fileInList = False
-    else:
-        with open(file0) as f:
-            fileList = f.readlines()
-            fileList = [o.replace('\n', '') for o in fileList]
-
-        fileInList = fileName in fileList
-
-    return fileInList
-
-def append2listlog(pathFile,logfileName,fileName):
-    '''
-    Purpose of this function:
-    Appends line 'fileName' to 'logfileName' in 'pathFile'.
-    Asssumes /pathFile/logfileName exists.
-
-    :param pathFile: string, path to log file
-    :param logfileName: string, name of log file
-    :param fileName: string, name of PDU to be appended as a new line to logfileName.
-    :return: (nothing)
-    '''
-
-    file0 = os.path.join(pathFile, logfileName)
-    with open(file0, 'a') as f:
-        f.write('\n' + fileName)
-
 def unnest_netcdf4_variables(nc,ncVars={},varGroup=[]):
     '''
     Purpose of this function:
@@ -672,8 +631,8 @@ def PDU2minifile_batch(options):
 
         for _,PDU in PDUs.items():
             print(os.path.basename(PDU))
-            outOfScene = listlog(pathOut, 'outOfSceneLog', PDU)
-            errorScene = listlog(pathOut, 'errorSceneLog', PDU)
+            outOfScene = P2E.listlog(pathOut, 'outOfSceneLog', PDU)
+            errorScene = P2E.listlog(pathOut, 'errorSceneLog', PDU)
 
             if outOfScene:
                 print('ROI out of PDU')
@@ -686,10 +645,10 @@ def PDU2minifile_batch(options):
                 status = PDU2minifile_main(PDU, setInfo, FS, options)
                 if status == 'outOfScene':
                     print('ROI out of PDU')
-                    append2listlog(pathOut, 'outOfSceneLog', PDU)
+                    P2E.append2listlog(pathOut, 'outOfSceneLog', PDU)
             except:
                 print('Problem processing minifile')
-                append2listlog(pathOut, 'errorSceneLog', PDU)
+                P2E.append2listlog(pathOut, 'errorSceneLog', PDU)
                 continue
 
 if __name__ == '__main__':
