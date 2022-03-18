@@ -5,6 +5,7 @@ PDU_name_time: %%Y%%m%%d%%H%%M%%S, 16:24, 25:31
 PDU_single_netcdf: False
 PDU_latitude: geo_coordinates.nc:/latitude
 PDU_longitude: geo_coordinates.nc:/longitude
+PDU_expected-files: Oa01_radiance.nc, Oa02_radiance.nc, Oa03_radiance.nc, Oa04_radiance.nc, Oa05_radiance.nc, Oa06_radiance.nc, Oa07_radiance.nc, Oa08_radiance.nc, Oa09_radiance.nc, Oa10_radiance.nc, Oa11_radiance.nc, Oa12_radiance.nc, Oa13_radiance.nc, Oa14_radiance.nc, Oa15_radiance.nc, Oa16_radiance.nc, Oa17_radiance.nc, Oa18_radiance.nc, Oa19_radiance.nc, Oa20_radiance.nc, Oa21_radiance.nc, geo_coordinates.nc, instrument_data.nc, qualityFlags.nc, removed_pixels.nc, tie_geo_coordinates.nc, tie_geometries.nc, tie_meteo.nc, time_coordinates.nc, xfdumanifest.xml
 
 [minfiles]
 minifiles_name_format: S3B_OL_1_E?R____????????T??????_????????T??????_????????T??????_*.SEN3.?????????????_*x*.nc

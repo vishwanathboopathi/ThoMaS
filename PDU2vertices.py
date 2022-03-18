@@ -1,21 +1,27 @@
 #!/usr/bin/env python
 # coding: utf-8
-# %%
-
-import matplotlib
-import matplotlib.pyplot as plt
+#%%
 import numpy as np
 import os
 import pandas as pd
-from scipy.stats import kurtosis
-from scipy.stats import skew
 import xarray as xr
 import glob
 import argparse
 import PDU2EDB_common as P2E
 import math
 
+'''
+ALGO
+'''
+
+############# AUXILIARY FUNCTIONS #############
+
 def PDUvertices_update(options):
+    '''
+
+    :param options:
+    :return:
+    '''
     llt_sets = pd.read_csv(os.path.join(options['path_CODE_HOME'],'latlontime_config.csv'),header=0, dtype=str).fillna('NA')
     for _,llt_set in llt_sets.iterrows():
         FS = P2E.fileStruct(llt_set, options)
@@ -86,6 +92,12 @@ def PDUvertices_date(FS,llt_set,date=None):
                 vertices.to_csv(fileOut)
 
 def latlon2sphereR1(lat, lon):
+    '''
+
+    :param lat:
+    :param lon:
+    :return:
+    '''
     x = np.cos(lon * np.pi / 180) * np.cos(lat * np.pi / 180)
     y = np.sin(lon * np.pi / 180) * np.cos(lat * np.pi / 180)
     z = np.sin(lat * np.pi / 180)
@@ -205,19 +217,19 @@ if __name__ == '__main__':
 
     config_file = parser.parse_args()
 
-    config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/SVC_sites_extractions/EDB/config/config_extractions.ini'
+    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/SVC_sites_extractions/EDB/config/config_extractions.ini'
 
     ####################################################################################################################
 
     options = P2E.config2options(config_file.config_file)
     # Manual test
-    time_start = '2013-01-01 14:06:00'
-    time_stop = '2020-12-31 14:36:00'
-    path_to_vertices = '/tcenas/s3optcal/workdata/ocean_colour/mdb/PDUvertices/S3A'
-
-    pd.set_option('display.max_rows', None)
-    pd.set_option('display.max_columns', None)
-
-    lon = -18.1573
-    lat = 27.5876
-    llt2PDU(lat,lon,time_start,time_stop,path_to_vertices)
+    # time_start = '2013-01-01 14:06:00'
+    # time_stop = '2020-12-31 14:36:00'
+    # path_to_vertices = '/tcenas/s3optcal/workdata/ocean_colour/mdb/PDUvertices/S3A'
+    #
+    # pd.set_option('display.max_rows', None)
+    # pd.set_option('display.max_columns', None)
+    #
+    # lon = -18.1573
+    # lat = 27.5876
+    # llt2PDU(lat,lon,time_start,time_stop,path_to_vertices)

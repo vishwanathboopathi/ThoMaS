@@ -244,9 +244,12 @@ def fileStruct(setInfo,options):
     sensor    = setInfo['Sensor']
     processor = setInfo['Processor']
     level     = setInfo['Level']
-    res       = setInfo['Resolution']
 
-    miniFile_winSize = options['miniFile_winSize']
+    try:
+        miniFile_winSize = options['miniFile_winSize']
+    except:
+        miniFile_winSize = '?'
+
     path_CODE_HOME   = options['path_CODE_HOME']
 
     fileStructConfigFile = os.path.join(path_CODE_HOME,'PDU_minifile_config','%s_%s_%s_%s' % (processor,level,platform,sensor))

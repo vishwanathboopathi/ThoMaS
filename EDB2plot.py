@@ -391,13 +391,13 @@ def EDB2plot_main(options):
     #
     DFs,EDBsMeta = EDBsDFs(options)
 
-    if 'CSV' in plotOptions:
+    if ('CSV' in plotOptions) or ('all' in plotOptions):
         # Store DFs with main information from EDBs, but in CSV format
         print('Storing main statistics in %s' % os.path.join(pathOut,'CSV'))
         for idx,DF in DFs.items():
             DF.to_csv(os.path.join(pathOut,'CSV','%s.csv' % EDBsMeta.loc[idx,'EDB_ID']))
 
-    if 'overall_barplots' in plotOptions:
+    if ('overall_barplots' in plotOptions) or ('all' in plotOptions):
         # OVERALL RESULTS: TABLES and BARPLOTS
         print('Overall results: barplots and tables')
 
@@ -441,7 +441,7 @@ def EDB2plot_main(options):
             plt.savefig(os.path.join(pathOut,'PNG','Overall_Results_%s.png' % groupIdx),dpi=fig.dpi,bbox_inches='tight')
             plt.close('all')
 
-    if 'overall_radar' in plotOptions:
+    if ('overall_radar' in plotOptions) or ('all' in plotOptions):
         # OVERALL RESULTS: RADAR GRAPHS
 
         print('Overall results: radar graphs')
@@ -479,7 +479,7 @@ def EDB2plot_main(options):
                        colors[:len(sitesID)],
                        np.array(filled_markers)[:len(sitesID)])
 
-    if 'seasons_tables' in plotOptions:
+    if ('seasons_tables' in plotOptions) or ('all' in plotOptions):
         # SEASONS: TABLES
         print('Seasons, tables')
 
@@ -510,7 +510,7 @@ def EDB2plot_main(options):
             # Save Overall results
             table.to_csv(os.path.join(pathOut,'CSV','Seasons_Results_%s.csv' % groupIdx))
 
-    if 'seasons_histograms' in plotOptions:
+    if ('seasons_histograms' in plotOptions) or ('all' in plotOptions):
 
         rgb2bands = {'MODIS': {'b': 443, 'g': 555, 'r': 645},
                      'VIIRS': {'b': 443, 'g': 551, 'r': 671},
@@ -618,7 +618,7 @@ def EDB2plot_main(options):
                 plt.savefig(os.path.join(pathOut, 'PNG','Hist_%s_%s_%s_%s_%s.png' % (screenset,siteID,PlatformNum,Platform,EDBsMeta.loc[idx,'EDB_ID'])), dpi=fig.dpi,bbox_inches='tight')
                 plt.close('all')
 
-    if 'seasons_spectra' in plotOptions:
+    if ('seasons_spectra' in plotOptions) or ('all' in plotOptions):
 
         # SEASONS: Spectra
         print('Seasons, spectra')
@@ -750,8 +750,12 @@ def EDB2plot_main(options):
                 plt.savefig(os.path.join(pathOut, 'PNG', 'Spectra_%s_%s_%s_%s_%s.png' % (screenset,siteID,PlatformNum,Platform,EDBsMeta.loc[idx,'EDB_ID'])), bbox_inches='tight', dpi=fig.dpi)
                 plt.close('all')
 
-    if 'monthly_fractions' in plotOptions:
+    if ('monthly_fractions' in plotOptions) or ('all' in plotOptions):
         # MONTHLY, ALL PLATFORMS, one site, multiple criteria (in two sets)
+
+        fontSize = 12
+        font = {'size': fontSize}
+        matplotlib.rc('font', **font)
 
         print('Monthly series, ALL PLATFORMS, one site, multiple criteria')
 
@@ -809,9 +813,13 @@ def EDB2plot_main(options):
                             dpi=fig.dpi, bbox_inches='tight')
                 plt.close('all')
 
-    if 'monthly_fractions_per-criterion' in plotOptions:
+    if ('monthly_fractions_per-criterion' in plotOptions) or ('all' in plotOptions):
         # MONTHLY, ALL PLATFORMS, all sites, one criterion
         print('Monthly series, per screening criterion')
+
+        fontSize = 12
+        font = {'size': fontSize}
+        matplotlib.rc('font', **font)
 
         group0 = ['not CLOUD', 'not GLINT', 'not HI-SZA', 'Valid Pixels=100%', 'CV<15%', 'AOT[NIR]<0.15', 'CHL<0.2',
                   'Valid Extraction (all crit.)']
@@ -866,9 +874,13 @@ def EDB2plot_main(options):
                         bbox_inches='tight')
             plt.close('all')
 
-    if 'monthly_average' in plotOptions:
+    if ('monthly_average' in plotOptions) or ('all' in plotOptions):
         # MONTHLY, ALL PLATFORMS, all sites, one criterion
         print('Monthly series, per screening criterion')
+
+        fontSize = 12
+        font = {'size': fontSize}
+        matplotlib.rc('font', **font)
 
         sitesID = sorted(list(set(EDBsMeta['Site ID'])), key=str.casefold)
         yMax = 0
@@ -897,24 +909,25 @@ def EDB2plot_main(options):
                 plt.xlabel('Month', fontsize=16)
             else:
                 plt.gca().axes.xaxis.set_ticklabels([])
-            if sp % 3 != 0:
-                plt.gca().axes.yaxis.set_ticklabels([])
+            # if sp % 3 != 0:
+            #     plt.gca().axes.yaxis.set_ticklabels([])
 
             if sp == 6:
-                plt.ylabel('Average overpasses per month', fontsize=16)
+                plt.ylabel('Average valid extractions per month', fontsize=16)
             if sp == 11:
                 plt.legend(fontsize=16, loc=(1.04, 0))
             plt.title(siteID, fontsize=12)
         for sp, siteID in enumerate(sitesID):
             plt.subplot(4, 3, sp + 1)
             plt.ylim(0, yMax * 1.05)
-            plt.yticks(np.array([0,5,10,15]))
+            plt.yticks(np.array([0,3,6,9,12,15]))
+            plt.grid(True,linewidth=0.1)
         plt.suptitle('Valid Extraction (all criteria cumulatively)', fontsize=16)
         plt.savefig(os.path.join(pathOut, 'PNG', 'MonthlyAllPlatformsAllSitesAverage.png'), dpi=fig.dpi,
                     bbox_inches='tight')
         plt.close('all')
 
-    if 'venn' in plotOptions:
+    if ('venn' in plotOptions) or ('all' in plotOptions):
         # VENN: Flags
         print('Venn diagrams: Flags and screening criteria')
 
@@ -981,7 +994,7 @@ def EDB2plot_main(options):
             plt.savefig(pathVenn,dpi=fig.dpi,bbox_inches='tight')
             plt.close('all')
 
-    if 'summary_spectra' in plotOptions:
+    if ('summary_spectra' in plotOptions) or ('all' in plotOptions):
         ############ Spectra: Summary
         print('Spectra: Summary')
 
@@ -1087,7 +1100,7 @@ def EDB2plot_main(options):
             plt.savefig(os.path.join(pathOut, 'PNG', 'SpectraSummary_%s.png' % (groupIdx)), bbox_inches='tight', dpi=fig.dpi)
             plt.close('all')
 
-    if 'summary_histograms' in plotOptions:
+    if ('summary_histograms' in plotOptions) or ('all' in plotOptions):
         ############# Histograms: Summary
         print('Histograms: Summary')
 

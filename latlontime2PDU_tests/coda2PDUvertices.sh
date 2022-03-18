@@ -8,7 +8,7 @@ do
     esac
 done
 
-./dhusget.sh -m Sentinel-3 -i OLCI -u juanchit -p toletole -S $START -E $END -l 2 -T OL_2_WFR___ -o product -O $OUTPUT
+./dhusget.sh -m Sentinel-3 -i OLCI -u juanchit -p toletole -S $START -E $END -l 100 -T OL_2_WFR___ -o product -O $OUTPUT
 cd $OUTPUT
 for d in *.zip
 do

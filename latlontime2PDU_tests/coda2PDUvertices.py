@@ -4,19 +4,25 @@ import os
 import glob
 from pathlib import Path
 import pandas as pd
-import PDUvertices as vrt
+
+import PDU2vertices as P2V
 import PDU2EDB_common as P2E
-import minifile2EDB as M2E
-import shutil
+
+
+file_path = os.path.realpath(__file__)
+dhusget = os.path.join(os.path.dirname(file_path),'dhusget_tmp')
+if os.path.exists(dhusget):
+    errStr = 'Please remove the following directory and re-run: %s' % dhusget
+    raise ValueError(dhusget)
 
 path_CODE_HOME = '/tcenas/s3optcal/workdata/ocean_colour/mdb/MDBOCDB_tools/EDB'
 
 llt_sets = pd.read_csv(os.path.join(path_CODE_HOME,'latlontime_config.csv'),header=0, dtype=str).fillna('NA')
 
-pathOut = '/tcenas/s3optcal/workdata/ocean_colour/mdb/MDBOCDB_tools/EDB/latlontime2PDU_tests/tmp'
+pathOut = '/tcenas/s3optcal/workdata/ocean_colour/mdb/PDUvertices/tmp'
 
-if os.path.exists(pathOut):
-    shutil.rmtree(pathOut)
+# if os.path.exists(pathOut):
+#     shutil.rmtree(pathOut)
 
 platforms = ['S3A','S3B']
 
@@ -24,8 +30,8 @@ platforms = ['S3A','S3B']
 # startDate = datetime(2021, 4, 27)
 # endDate   = datetime(2022, 3, 1)
 
-startDate = datetime(2021, 4, 27)
-endDate   = datetime(2021, 4, 28)
+startDate = datetime(2022, 1, 26)
+endDate   = datetime(2022, 2, 15)
 
 # stores 31 days that can be added
 addDays = timedelta(days=1)
@@ -44,7 +50,7 @@ while startDate <= endDate:
         startTime = '%i-%02d-%02dT%02d:00:00.000Z' % (startTime.year,startTime.month,startTime.day,startTime.hour)
         endTime   = '%i-%02d-%02dT%02d:00:00.000Z' % (endTime.year  ,endTime.month  ,endTime.day  ,endTime.hour  )
 
-        os.system('./coda2PDUvertices.sh -s %s -e %s -o %s' % (startTime,endTime,pathOut))
+        os.system('bash /tcenas/s3optcal/workdata/ocean_colour/mdb/MDBOCDB_tools/EDB/latlontime2PDU_tests/coda2PDUvertices.sh -s %s -e %s -o %s' % (startTime,endTime,pathOut))
 
     for platform in ['S3A','S3B']:
         pathDay   = os.path.join(pathOut, platform, str(year), '%02d' % month, '%02d' % day)
@@ -70,9 +76,9 @@ while startDate <= endDate:
 
         FS = P2E.fileStruct(setInfo,options)
 
-        llt_set = llt_sets.loc[llt_sets.Platform == platform, :]
-
-        vrt.PDUvertices_date(FS, llt_set, date=date)
+        llt_set = llt_sets.loc[llt_sets.Platform == platform,:].squeeze()
+        llt_set['path_to_lltdir'] = os.path.join(pathOut,platform)
+        P2V.PDUvertices_date(FS, llt_set, date=date)
 
     # add a month
     startDate += addDays
