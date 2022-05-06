@@ -211,14 +211,12 @@ def sliceTie2minifileWindow(PDU, dimCrop, setInfo, FS, options):
             # then slice in that dimension in the same way as the original lat and lon rasters.
 
             if al_subsampling_factor == 1:
-                alTie = [dimCrop['rows'][0], dimCrop['rows'][1]]
-                alTie = [np.int(a) for a in alTie]
+                alTie = [np.int(dimCrop['rows'][0]), np.int(dimCrop['rows'][1])]
             else:
                 alTie = [None, None]
 
             if ac_subsampling_factor == 1:
-                acTie = [dimCrop['columns'][0], dimCrop['columns'][1]]
-                acTie = [np.int(a) for a in acTie]
+                acTie = [np.int(dimCrop['columns'][0]), np.int(dimCrop['columns'][1])]
             else:
                 acTie = [None, None]
 
@@ -266,7 +264,9 @@ def regridTie2Full(PDUncfile,variable,varRaster,lat,lon,latTie,lonTie,setInfo,FS
             if ('tie_rows' in variable.dimensions) and ('tie_columns' in variable.dimensions) and os.path.basename(PDUncfile).startswith('tie_'):
                 if len(np.shape(varRaster))>2: # 3D variable (e.g. winds, tie_meteo.nc)
                     Z = np.shape(varRaster)[2]
-                    varRaster_regridded = np.ma.zeros((miniFile_winSize, miniFile_winSize, Z))
+                    #CH
+                    # varRaster_regridded = np.ma.zeros((miniFile_winSize, miniFile_winSize, Z))
+                    varRaster_regridded = np.ma.zeros((miniFile_winSize+2, miniFile_winSize+2, Z))
                     for z in range(Z):
                         varRaster_interp = griddata(np.transpose((latTie.ravel(), lonTie.ravel())), varRaster[:,:,z].ravel(),
                                            np.transpose((lat.ravel()   , lon.ravel())   ), method='linear')
@@ -274,6 +274,10 @@ def regridTie2Full(PDUncfile,variable,varRaster,lat,lon,latTie,lonTie,setInfo,FS
                 else:
                     varRaster_interp = griddata(np.transpose((latTie.ravel(), lonTie.ravel())), varRaster.ravel(),
                                                 np.transpose((lat.ravel()   , lon.ravel()   )), method='linear')
+                    # if np.any(np.isnan(varRaster_interp)):
+                    #     varRaster_interp_nearest = griddata(np.transpose((latTie.ravel(), lonTie.ravel())), varRaster.ravel(),
+                    #                             np.transpose((lat.ravel()   , lon.ravel()   )), method='nearest')
+                    #     varRaster_interp[np.isnan(varRaster_interp)] = varRaster_interp_nearest[np.isnan(varRaster_interp)]
                     varRaster_regridded = np.reshape(varRaster_interp, np.shape(lat))
             else:
                 varRaster_regridded = varRaster.copy()
@@ -411,7 +415,10 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
                  'Latitude' : float(setInfo['Lat'    ]),
                  'Longitude': float(setInfo['Lon'    ])}
 
-    winSizeHalf = miniFile_winSize//2
+    # CH
+    # winSizeHalf = miniFile_winSize//2
+    winSizeHalf = miniFile_winSize//2 + 1 # Initially, keep an extra edge of one pixel width to avoid problems with
+    # interpolation of tie-points to full grid
 
     dimCrop = {}
 
@@ -423,8 +430,11 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
     lat = lat[dimCrop['rows'][0]:dimCrop['rows'][1],dimCrop['columns'][0]:dimCrop['columns'][1]]
 
     # if centroid of the window falls too close (less than miniFile_winSize//2) to the edge of the PDU raster, then the extraction is considered out of scene.
-    if np.shape(lat) != (miniFile_winSize,miniFile_winSize):
+    # CH
+    if np.shape(lat) != (miniFile_winSize+2, miniFile_winSize+2):
+    # if np.shape(lat) != (miniFile_winSize,miniFile_winSize):
         status = 'outOfScene'
+        print(status)
         return status
 
     MF = Dataset(minifile, 'w') # the output netCDF
@@ -484,7 +494,7 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
                 sizeDim = miniFile_winSize
             MF.createDimension(dim, (sizeDim if not dimension.isunlimited() else None))
 
-        # Iterate over all variables inside the netcdf (inclding those nested in groups)...
+        # Iterate over all variables inside the netcdf (including those nested in groups)...
         ncVariables = unnest_netcdf4_variables(PDU0,ncVars={},varGroup=[])
         for name, variable in ncVariables.items():
 
@@ -517,11 +527,17 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
                     slices += [slice(None,None,None)]
 
             varRaster = varRaster[tuple(slices)] # if slices not modified during above for loop, varRaster_regridded remains the same
-
             varRaster_regridded = regridTie2Full(PDUncfile,variable,varRaster,lat,lon,latTie,lonTie,setInfo, FS, options)
 
-            MF[nameDst][:] = varRaster_regridded
+            # CH
+            # Crop edge to recover the original size of the window:
+            indx = [slice(None)] * variable[:].ndim
+            for v0,varDim in enumerate(variable.dimensions):
+                if varDim in dimCrop.keys():
+                    indx[v0] = slice(1,-1)
+            varRaster_regridded = varRaster_regridded[indx]
 
+            MF[nameDst][:] = varRaster_regridded
         # Create Extraction group with details of the slicing performed to obtain the minifile
         if Extraction_flag:
             Extraction = MF.createGroup("Extraction")
@@ -617,19 +633,23 @@ def PDU2minifile_batch(options):
     :return: (nothing)
     '''
     sets = pd.read_csv(options['setsCSV'],header=0, dtype=str).fillna('NA')
-    miniFile_winSize = int(options['miniFile_winSize'])
+    path_to_PDUlists = os.path.split(options['setsCSV'])[0]
 
     for _,setInfo in sets.iterrows():
+        FS = P2E.fileStruct(setInfo,options)
 
         pathOut = setInfo['path_to_minifiles']
         if not os.path.exists(pathOut):
             os.makedirs(pathOut)
 
-        FS = P2E.fileStruct(setInfo,options)
+        setID = '_'.join([setInfo['Platform'],setInfo['Sensor'],setInfo['Level'],setInfo['Processor'],setInfo['Processor_version/AC'],setInfo['Collection'],setInfo['Resolution'],setInfo['Site ID']])
+        path_to_PDUlist = os.path.join(path_to_PDUlists,'PDUlist_' + setID)
 
-        _, PDUs = P2E.imgSeries(setInfo, FS, options, winSize=miniFile_winSize, product_stage='PDU')
+        PDUs = [PDU.replace('\n','') for PDU in open(path_to_PDUlist, 'r').readlines()]
+        if not PDUs:
+            print('No PDUs found for %s!' % setID)
 
-        for _,PDU in PDUs.items():
+        for PDU in PDUs:
             print(os.path.basename(PDU))
             outOfScene = P2E.listlog(pathOut, 'outOfSceneLog', PDU)
             errorScene = P2E.listlog(pathOut, 'errorSceneLog', PDU)

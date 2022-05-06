@@ -1,3 +1,9 @@
-Platform,Sensor,Level,Processor,Resolution,path_to_lltdir,path_to_PDUvertices
-S3A,OLCI,L2,IPF,FR,/DSNNAS/Repro/processing/olci/level2x_bc003/data/S3A/level2x/OL_2_WFR/safe,/tcenas/s3optcal/workdata/ocean_colour/mdb/PDUvertices/S3A
-S3B,OLCI,L2,IPF,FR,/DSNNAS/Repro/processing/olci/level2x_bc003/data/S3B/level2x/OL_2_WFR/safe,/tcenas/s3optcal/workdata/ocean_colour/mdb/PDUvertices/S3B
+Platform,Sensor,Level,Processor,Resolution,path_to_DB,path_to_PDUvertices
+S3A,OLCI,L2,IPF,FR,/DSNNAS/Repro/processing/olci/level2x_bc003/data/S3A/level2x/OL_2_WFR/safe,/tcenas/s3optcal/workdata/ocean_colour/mdb/PDUvertices/S3A/FR
+S3B,OLCI,L2,IPF,FR,/DSNNAS/Repro/processing/olci/level2x_bc003/data/S3B/level2x/OL_2_WFR/safe,/tcenas/s3optcal/workdata/ocean_colour/mdb/PDUvertices/S3B/FR
+S3A,OLCI,L2,IPF,RR,/DSNNAS/Repro/processing/olci/level2x_bc003/data/S3A/level2x/OL_2_WRR/safe,/tcenas/s3optcal/workdata/ocean_colour/mdb/PDUvertices/S3A/RR
+S3B,OLCI,L2,IPF,RR,/DSNNAS/Repro/processing/olci/level2x_bc003/data/S3B/level2x/OL_2_WRR/safe,/tcenas/s3optcal/workdata/ocean_colour/mdb/PDUvertices/S3B/RR
+S3A,OLCI,L1,IPF,FR,/DSNNAS/Repro/processing/olci/level2x_bc003/data/S3A/level2x/OL_2_WFR/safe,/tcenas/s3optcal/workdata/ocean_colour/mdb/PDUvertices/S3A/FR
+S3B,OLCI,L1,IPF,FR,/DSNNAS/Repro/processing/olci/level2x_bc003/data/S3B/level2x/OL_2_WFR/safe,/tcenas/s3optcal/workdata/ocean_colour/mdb/PDUvertices/S3B/FR
+S3A,OLCI,L1,IPF,RR,/DSNNAS/Repro/processing/olci/level2x_bc003/data/S3A/level2x/OL_2_WRR/safe,/tcenas/s3optcal/workdata/ocean_colour/mdb/PDUvertices/S3A/RR
+S3B,OLCI,L1,IPF,RR,/DSNNAS/Repro/processing/olci/level2x_bc003/data/S3B/level2x/OL_2_WRR/safe,/tcenas/s3optcal/workdata/ocean_colour/mdb/PDUvertices/S3B/RR

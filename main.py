@@ -1,5 +1,6 @@
 import argparse
 import PDU2EDB_common as P2E
+import latLonTime2PDU as L2P
 import PDU2minifile as P2M
 import minifile2EDB as M2E
 import EDB2plot as E2P
@@ -38,13 +39,14 @@ if __name__ == '__main__':
     config_file = parser.parse_args()
 
     # Manual test
-    # config_file.config_file = '/path/to/config_file.ini'
+    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/Antoine_Perth_20211005/config_extractions.ini'
+    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/Bracher_Constanza_20220422/config_extractions.ini'
 
     ####################################################################################################################
 
     options = P2E.config2options(config_file.config_file)
 
-    workflow_full = ['minifiles', 'EDB', 'plots']
+    workflow_full = ['PDUlist','minifiles', 'EDB', 'plots']
 
     if 'workflow' not in options:
         raise IOError('workflow should be defined! '
@@ -64,6 +66,9 @@ if __name__ == '__main__':
     except:
         raise IOError('%s is not within the acceptable EDB workflow elements: %s' % (task, ', '.join(workflow_full)))
 
+    if 'PDUlist' in workflow:
+        print('Creating PDUlist!')
+        L2P.latLonTime2PDU_batch(options)
     if 'minifiles' in workflow:
         print('Creating minifiles!')
         P2M.PDU2minifile_batch(options)

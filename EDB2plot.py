@@ -896,18 +896,19 @@ def EDB2plot_main(options):
                         EDBsMeta['Platform'] == platform)
                 idx = EDBsMeta.loc[cond, :].index[0]
                 DF = DFs[idx]
+                years = (np.max(pd.to_datetime(DF.index)) - np.min(pd.to_datetime(DF.index))) / np.timedelta64(1, 'Y')
                 _, _, DF['Months'] = seasons_months(DF.index)
-                DF = DF.groupby('Months').mean()
+                DF = DF.groupby('Months').sum()
                 # Average number of extractions per month: multiply by num of days in the month
                 daysMonths,_,_ = daysPeriod()
-                flagValues = DF['Valid Extraction (all crit.)'].values * np.array(list(daysMonths.values()))
+                flagValues = DF['Valid Extraction (all crit.)'].values / years
                 yMax = np.max([yMax, np.max(flagValues)])
 
-                plt.plot(DF.index, flagValues, marker=filled_markers[platNum], color=colors[platNum, :],
+                plt.plot(DF.index, flagValues, marker=filled_markers[platNum], markersize=3, color=colors[platNum, :],
                          linewidth=1, label=platform)
             if sp > 8:
                 plt.xlabel('Month', fontsize=16)
-            else:
+                config_file.config_file    else:
                 plt.gca().axes.xaxis.set_ticklabels([])
             # if sp % 3 != 0:
             #     plt.gca().axes.yaxis.set_ticklabels([])
@@ -919,8 +920,8 @@ def EDB2plot_main(options):
             plt.title(siteID, fontsize=12)
         for sp, siteID in enumerate(sitesID):
             plt.subplot(4, 3, sp + 1)
-            plt.ylim(0, yMax * 1.05)
-            plt.yticks(np.array([0,3,6,9,12,15]))
+            plt.ylim(0, 12.3)
+            plt.yticks(np.array([0,3,6,9,12]))
             plt.grid(True,linewidth=0.1)
         plt.suptitle('Valid Extraction (all criteria cumulatively)', fontsize=16)
         plt.savefig(os.path.join(pathOut, 'PNG', 'MonthlyAllPlatformsAllSitesAverage.png'), dpi=fig.dpi,

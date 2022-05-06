@@ -146,7 +146,7 @@ def dateUTC(img,FS,product_stage='minifiles'):
     return dateUTC
 
 
-def imgSeries(setInfo,FS,options,winSize=5,product_stage='minifiles',Eprotocol='EUMETSAT'):
+def imgSeries(setInfo,FS,options,winSize=None,product_stage='minifiles',Eprotocol='EUMETSAT'):
     '''
     Purpose of this function: Obtain which is the PDU/minifile dataset according to the specifications in setInfo
 
@@ -176,7 +176,10 @@ def imgSeries(setInfo,FS,options,winSize=5,product_stage='minifiles',Eprotocol='
     latIS     = setInfo['Lat']
     lonIS     = setInfo['Lon']
 
-    winStr = '%sx%s' % (str(winSize), str(winSize))
+    if winSize is not None:
+        winStr = '%sx%s' % (str(winSize), str(winSize))
+    else:
+        winStr = ''
 
     if product_stage == 'minifiles':
         extractions_setID = '_'.join(['EDB',platform,sensor,level,processor,ac,coll,res,Eprotocol,winStr,siteID])
