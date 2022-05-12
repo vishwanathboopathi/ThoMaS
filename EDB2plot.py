@@ -908,7 +908,6 @@ def EDB2plot_main(options):
                          linewidth=1, label=platform)
             if sp > 8:
                 plt.xlabel('Month', fontsize=16)
-                config_file.config_file    else:
                 plt.gca().axes.xaxis.set_ticklabels([])
             # if sp % 3 != 0:
             #     plt.gca().axes.yaxis.set_ticklabels([])
@@ -1251,7 +1250,8 @@ if __name__ == '__main__':
     path_CODE_HOME: path to EDB workflow code
 
     [sets]
-    setsCSV: /full/path/to/CSVfile containing all the required filed for each of the set entries.
+    setsCSV: /full/path/to/CSVfile containing specifications on the sets of interest
+    (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Processor_version/AC,Collection,Resolution,path_to_PDU,path_to_minifiles,path_to_EDB,path_to_timeRanges)
 
     [minifiles]
     path_BRDF_ADF: /full/path/to/BRDF_ADF file (in case of IPF_OLCI)
@@ -1266,7 +1266,7 @@ if __name__ == '__main__':
     workflow: minifiles, EDB
     '''
 
-    parser = argparse.ArgumentParser(description="Perform extractions for matchups. Provide statistics.")
+    parser = argparse.ArgumentParser(description="Perform plots and provide statistics from set of EDBs.")
     parser.add_argument('-cf', '--config_file',
                         action='store',
                         dest='config_file',

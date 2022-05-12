@@ -6,28 +6,32 @@ import pandas as pd
 import xarray as xr
 import glob
 import PDU2EDB_common as P2E
-
+import argparse
 
 '''
-ALGO
+Creation of databases of PDU vertices
+
+This script will only work in EUMETSAT's offline infrastructure.
+
+author: Juan Ignacio Gossn (EUMETSAT)
 '''
 
 ############# AUXILIARY FUNCTIONS #############
 
-def PDUvertices_update(options):
-    '''
-
-    :param options:
-    :return:
-    '''
-    llt_sets = pd.read_csv(os.path.join(options['path_CODE_HOME'],'latlontime_config.csv'),header=0, dtype=str).fillna('NA')
-    for _,llt_set in llt_sets.iterrows():
-        FS = P2E.fileStruct(llt_set, options)
-        PDUvertices_date(FS,llt_set,date=None)
-
-
 def PDUvertices_date(FS,llt_set,date=None):
+    '''
+    Purpose: Generate database of vertices (containing lat and lon of each of the four corners of the PDUs
+    An example of vertices file is stored at ./examples.
+    Each vertices file contains all the lats and lons of each of the four vertices (named 00, 01, 10, 11) of all the
+    PDUs of the DB corresponding to a certain date
+    :param FS: a dictionary, obtained from parsing the corresponding config_file stored at ./PDU_minifile_config
+    :param llt_set: a dictionary, containing the paths to data bases of PDUs and vertices.
+    :param date: optional, a string, the query date (yyyymmdd). If none, all the PDUs in the PDU DB will be read and the vertices will be extracted.
+    :return: nothing
 
+    A database of vertices is created, following the tree structure:
+    .../Platform/Resolution/yyyy
+    '''
     pathOut0 = os.path.join(llt_set['path_to_PDUvertices'])
     if not os.path.exists(pathOut0):
         os.mkdir(pathOut0)
@@ -40,12 +44,12 @@ def PDUvertices_date(FS,llt_set,date=None):
         dates  = {date[:4]:{date[4:6]:[date[6:8]]}}
     else:
         dates = {}
-        years = sorted(os.listdir(os.path.join(llt_set['path_to_lltdir'])))
+        years = sorted(os.listdir(os.path.join(llt_set['path_to_DB'])))
         for year in years:
             dates[year] = {}
-            months = sorted(os.listdir(os.path.join(llt_set['path_to_lltdir'],year)))
+            months = sorted(os.listdir(os.path.join(llt_set['path_to_DB'],year)))
             for month in months:
-                dates[year][month] = sorted(os.listdir(os.path.join(llt_set['path_to_lltdir'],year,month)))
+                dates[year][month] = sorted(os.listdir(os.path.join(llt_set['path_to_DB'],year,month)))
 
     for year,months in dates.items():
         pathOut = os.path.join(pathOut0, year)
@@ -53,7 +57,7 @@ def PDUvertices_date(FS,llt_set,date=None):
             os.mkdir(pathOut)
         for month,days in months.items():
             for day in days:
-                pathIn  = os.path.join(llt_set['path_to_lltdir'],year,month,day)
+                pathIn  = os.path.join(llt_set['path_to_DB'],year,month,day)
 
                 fileOut = os.path.join(pathOut, 'vertices_%s%s%s.csv' % (year,month,day))
                 if os.path.exists(fileOut):
@@ -89,3 +93,30 @@ def PDUvertices_date(FS,llt_set,date=None):
                         vertices.loc[t,vertex] = coord[vertex_coord][vertex_x,vertex_y]
                 vertices.to_csv(fileOut)
 
+def PDUvertices_update(options):
+    '''
+    Purpose: Create the PDUvertices database for all the sets of PDUs specified in ./latlontime_config.csv
+    :param options: a dictionary, created by parsing a config_file, as the config_file.ini at ./examples
+    :return: Nothing
+
+    The vertices database will be created, according to what is specified in ./latlontime_config.csv.
+    '''
+    llt_sets = pd.read_csv(os.path.join(options['path_CODE_HOME'], 'latlontime_config.csv'), header=0,
+                           dtype=str).fillna('NA')
+    for s0, llt_set in llt_sets.iterrows():
+        FS = P2E.fileStruct(llt_set, options)
+        PDUvertices_date(FS, llt_set, date=None)
+
+if __name__ == '__main__':
+
+    parser = argparse.ArgumentParser(description=".")
+    parser.add_argument('-cf', '--config_file',
+                        action='store',
+                        dest='config_file',
+                        metavar='CONFIG_FILE',
+                        help='full path to config file')
+
+    config_file = parser.parse_args()
+
+    # Manual test
+    # config_file.config_file = '/full/path/to/config_extractions.ini'

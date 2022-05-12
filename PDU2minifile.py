@@ -233,7 +233,7 @@ def sliceTie2minifileWindow(PDU, dimCrop, setInfo, FS, options):
 
     return latTie, lonTie, dimCrop
 
-def regridTie2Full(PDUncfile,variable,varRaster,lat,lon,latTie,lonTie,setInfo,FS,options):
+def regridTie2Full(PDUncfile,variable,varRaster,lat,lon,latTie,lonTie,setInfo,FS,options,margin):
     '''
     Purpose of this function:
     Perform bilinear interpolation over variables defined in tie_grid points, otherwise, simply slice.
@@ -266,7 +266,7 @@ def regridTie2Full(PDUncfile,variable,varRaster,lat,lon,latTie,lonTie,setInfo,FS
                     Z = np.shape(varRaster)[2]
                     #CH
                     # varRaster_regridded = np.ma.zeros((miniFile_winSize, miniFile_winSize, Z))
-                    varRaster_regridded = np.ma.zeros((miniFile_winSize+2, miniFile_winSize+2, Z))
+                    varRaster_regridded = np.ma.zeros((miniFile_winSize+2*margin, miniFile_winSize+2*margin, Z))
                     for z in range(Z):
                         varRaster_interp = griddata(np.transpose((latTie.ravel(), lonTie.ravel())), varRaster[:,:,z].ravel(),
                                            np.transpose((lat.ravel()   , lon.ravel())   ), method='linear')
@@ -365,6 +365,8 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
             'AlreadyExists' if minifile already exists.
     '''
 
+    margin = 2
+
     # Name without path
     minifile_basename = os.path.basename(PDU)
 
@@ -417,8 +419,8 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
 
     # CH
     # winSizeHalf = miniFile_winSize//2
-    winSizeHalf = miniFile_winSize//2 + 1 # Initially, keep an extra edge of one pixel width to avoid problems with
-    # interpolation of tie-points to full grid
+    winSizeHalf = miniFile_winSize//2 + margin # Initially, keep an extra edge of width MARGIN to avoid problems with
+    # interpolation from tie-points to full grid
 
     dimCrop = {}
 
@@ -431,7 +433,7 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
 
     # if centroid of the window falls too close (less than miniFile_winSize//2) to the edge of the PDU raster, then the extraction is considered out of scene.
     # CH
-    if np.shape(lat) != (miniFile_winSize+2, miniFile_winSize+2):
+    if np.shape(lat) != (miniFile_winSize+2*margin, miniFile_winSize+2*margin):
     # if np.shape(lat) != (miniFile_winSize,miniFile_winSize):
         status = 'outOfScene'
         print(status)
@@ -527,14 +529,14 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
                     slices += [slice(None,None,None)]
 
             varRaster = varRaster[tuple(slices)] # if slices not modified during above for loop, varRaster_regridded remains the same
-            varRaster_regridded = regridTie2Full(PDUncfile,variable,varRaster,lat,lon,latTie,lonTie,setInfo, FS, options)
+            varRaster_regridded = regridTie2Full(PDUncfile,variable,varRaster,lat,lon,latTie,lonTie,setInfo, FS, options, margin)
 
             # CH
             # Crop edge to recover the original size of the window:
             indx = [slice(None)] * variable[:].ndim
             for v0,varDim in enumerate(variable.dimensions):
                 if varDim in dimCrop.keys():
-                    indx[v0] = slice(1,-1)
+                    indx[v0] = slice(margin,-margin)
             varRaster_regridded = varRaster_regridded[indx]
 
             MF[nameDst][:] = varRaster_regridded
@@ -558,16 +560,16 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
             Extraction_output = Extraction.createGroup("Output")
 
             Extraction_output_rows = Extraction_output.createGroup("rows")
-            Extraction_output_rows.Start = dimCrop['rows'][0]
-            Extraction_output_rows.Stop  = dimCrop['rows'][1]
+            Extraction_output_rows.Start = dimCrop['rows'][0] + margin # 2022.05.06: extra pixel supressed (an edge of width 1 px was added to avoid problems with tie2full re-gridding of SZA, OAA, etc)
+            Extraction_output_rows.Stop  = dimCrop['rows'][1] - margin
             Extraction_output_rows.Step  = 1
-            Extraction_output_rows.Size  = dimCrop['rows'][1] - dimCrop['rows'][0]
+            Extraction_output_rows.Size  = dimCrop['rows'][1] - dimCrop['rows'][0] - 2*margin
 
             Extraction_output_columns = Extraction_output.createGroup("columns")
-            Extraction_output_columns.Start = dimCrop['columns'][0]
-            Extraction_output_columns.Stop = dimCrop['columns'][1]
-            Extraction_output_columns.Step = 1
-            Extraction_output_columns.Size = dimCrop['columns'][1] - dimCrop['columns'][0]
+            Extraction_output_columns.Start = dimCrop['columns'][0] + margin
+            Extraction_output_columns.Stop  = dimCrop['columns'][1] - margin
+            Extraction_output_columns.Step  = 1
+            Extraction_output_columns.Size  = dimCrop['columns'][1] - dimCrop['columns'][0] - 2*margin
 
             Extraction_flag = False
 
@@ -679,7 +681,8 @@ if __name__ == '__main__':
     path_CODE_HOME: path to EDB workflow code
 
     [sets]
-    setsCSV: /full/path/to/CSVfile containing all the required filed for each of the set entries.
+    setsCSV: /full/path/to/CSVfile containing specifications on the sets of interest
+    (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Processor_version/AC,Collection,Resolution,path_to_PDU,path_to_minifiles,path_to_EDB,path_to_timeRanges)
 
     [minifiles]
     path_BRDF_ADF: /full/path/to/BRDF_ADF file (in case of IPF_OLCI)

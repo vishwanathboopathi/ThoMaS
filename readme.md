@@ -4,7 +4,7 @@ Purpose: Designed to calculate statistics to compare performance of various pote
 
 ## Run the code
 
-1. You need a Linux environment likely (it should work for Mac or Windows, but I haven’t checked)
+1. You need a Linux environment (not tested on Mac or Windows, though it should be easily adaptable)
 
 2. You need the following modules installed in your Python/conda environment: 
 	a. os [should be installed by default]
@@ -23,12 +23,13 @@ Purpose: Designed to calculate statistics to compare performance of various pote
 3. Clone the repo to a local directory.
 
 4. Set the paths in sets_info.csv (e.g. in /EDB/examples):
-	a. PDUs: where the original L2 files are located for each set (they should be placed in principle in different locations for each set you are interested in running).
+	a. PDUs: where the original L2 files are located for each set (they should be placed in principle in different locations for each set you are interested in running). Alternatively, the option "query_local_DB" will perform a search accodring to the queried lat,lon and time ranges (see d.)
 	b. Minifiles: where you wish to place the minifiles (these are intermediate products, they can be located in a unique directory or in separate directories according to the different sites).
 	c. EDBs: where you wish to place the EDB netcdf files  the final output of the code, where all the statistics are computed. Same as b.
-
+    d. time_ranges: /full/path/to/time_ranges.csv, a file containing the time ranges you are interested in (only works if option "query_local_DB" is put instead of a.)
+    
 5. Set the paths in the config_extractions.ini (path to the local repo, path to the sets_info.csv, path to BRDF ADF for OLCI e.g. in /EDB/examples).
-**NB**: If you wish, the minifiles window size can be set to 5 pixels, this should make it run faster, but not smaller than that.
+**NB**: If you wish, the minifiles window size can be set to 5 pixels, this should make it run faster, but not smaller.
 
 6. To execute the code:
 
@@ -40,10 +41,12 @@ python main.py -cf /path/to/config_file.ini
 
 ## Workflow steps
 
-The EDB workflow is divided into two main steps:
+The EDB workflow is divided into four main steps:
 
-1. PDUs ---> minifiles 
-2. minifiles ---> EDBs
+1. latLonTime ---> PDUs
+2. PDUs ---> minifiles 
+3. minifiles ---> EDBs
+4. EDBs ---> plots (still not generic enough)
 
 **PDU**: Product Dissemination Unit: Standard Level 1 or Level 2 product.
 Obtained from a specific remote sensor (e.g. OLCI) with a specific processor (e.g. IPF)
@@ -52,7 +55,31 @@ Depending on the processor used and the platform/sensor system, PDUs are structu
 
 e.g. Standard OLCI products (processed with EUMETSAT's IPF) are distributed in directories with many netCDF4 files inside, while standard Aqua/MODIS products processed with l2gen/SeaDAS are distributed in single netCDF4 files. Many other format differences exist between these two examples.
 
-## Step 1: Generate minifile from PDU
+## Step 1: Generate PDUlist from queried lat, lon and time ranges (or, directly from the PDUs that are stored under a given directory, under path_to_PDUs in )
+Selects PDUs that overpass the queried "lat", "lon" and whose acquisition times fall within what is specified in time_ranges.csv.
+This PDUlist will be build up according to what is given in the field path_to_PDUs in setsCSV (see below):
+1. A path pointing at a directory where the PDUs to be used are contained, this list will point to the PDUs under that path
+2. (Only for internal use at EUMETSAT) Alternatively, if 'query_local_DB' is introduced, a search on the local database (organised into trees of the form /yyyy/mm/dd) will occur to match the queried lat/lon and time ranges (specified in the fields Lat, Lon and path_to_timeRanges in the setsCSV file, see below).
+
+The "time ranges" file, a set of time ranges must be provided, following the format:
+time_start,time_stop
+yyyy1-mm1-dd1 hh1:mm1:ss1,yyyy2-mm2-dd2 hh2:mm2:ss2
+yyyy3-mm3-dd3 hh3:mm3:ss3,yyyy4-mm4-dd4 hh4:mm4:ss4
+...,...
+
+(see ./examples directory)
+
+The file containing the necessary paths according to the set of PDUs queried in each row of setsCSV is: ./latlontime_config.csv
+
+This file contains the paths both to the corresponding DBs of PDUs and to the "vertices" of these PDUs (over which the geographical query is performed, using a linear algebra procedure)
+
+This step can be executed with your python interpreter as follows:
+
+```bash
+python ./latLonTime2PDU.py -cf /full/path/to/config_file.ini
+```
+
+## Step 2: Generate minifile from PDU
 
 Minifiles are netCDF files where a subset of selected relevant information from a PDU in a location (station) of interest is gathered and stored in a universal standard format.
 These netCDFs are sliced according to a window of size (typically 25x25 px^2, or 5x5 px^2),
@@ -101,7 +128,7 @@ miniFile_winSize: odd integer specifying the miniFile_winSize.
 
 NB: could contain other additional fields, but not mandatory at this stage
 
-## Step 2: Generate EDB file(s) from minifile sets
+## Step 3: Generate EDB file(s) from minifile sets
 
 Generates **EDB** (Extraction Data Base) files.
 These are netCDF files containing the statistics obtained from the extractions of a set of minifiles (specified in 'setsCSV' in config file). An EDB file is obtained per:
@@ -164,7 +191,7 @@ This step can be executed with your python interpreter as follows:
 python ./minifile2EDB.py -cf /full/path/to/config_file.ini
 ```
 
-An example of the config file appears under the examples folder
+An example of the config file appears under the ./examples folder
 
 Config file must contain, in addition to fields mentioned in 1:
 
@@ -177,7 +204,18 @@ winSizes:      a list of ', ' (COMMA+SPACE) separated odd integers (smaller or e
 
 NB: could contain other additional fields, but not mandatory at this stage.
 
-## Steps 1 and 2 combined:
+## Step 4: Plots
+
+This step will create several plots based on the created EDBs (not generic enough, several hard-coded parameters)
+Plots and CSV files will be stored under the same directory as the EDBs.
+
+This step can be executed with your python interpreter as follows:
+
+```bash
+python ./EDB2plots.py -cf /full/path/to/config_file.ini
+```
+
+## Multi step script:
 
 Can be executed with your python interpreter as follows:
 
@@ -187,14 +225,17 @@ python ./main.py -cf /full/path/to/config_file.ini
 
 An example of the config file appears under the examples folder
 
-Config file must contain, in addition to fields mentioned in 1 and 2:
+Config file must contain, in addition to fields mentioned in 1, 2, 3 and 4:
 
 ```bash
 [workflow]
 workflow: a list of ', ' (COMMA+SPACE) separated steps of the EDB worflow
 ```
 
-**workflow** can either of the 3 following:
-1. workflow: minfiles (only step 1 will be executed)
-2. workflow: EDB (only step 2 will be executed)
-3. workflow: minfiles, EDB (both 1 and 2 will be executed)
+**workflow** some examples:
+workflow: PDUlist (only step 1 will be executed)
+workflow: minifiles (only step 2 will be executed, assumes 1 was executed.)
+workflow: EDB (only step 3 will be executed, assumes minifiles were already created.)
+workflow: plots (only step 4 will be executed, assumes EDBs were already created)
+workflow: PDUlist, minifiles (only steps 1 and 2 will be executed)
+...

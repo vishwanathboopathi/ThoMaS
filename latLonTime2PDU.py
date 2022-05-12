@@ -6,7 +6,38 @@ import glob
 import os
 import PDU2EDB_common as P2E
 
+'''
+Creation of PDU lists to obtain minifiles (extractions)
+
+Purpose of this script: Creates a list of PDUs from where minifiles (extractions) will be created.
+
+Currently operational for the following combinations of:
+
+platform/sensors-processor-level:
+
+S3x/OLCI-IPF-L1 [x=A,B,C,D]
+S3x/OLCI-IPF-L2 [x=A,B,C,D]
+Aqua/MODIS-SeaDAS-L2
+x/VIIRS-SeaDAS-L2 [x=Suomi-NPP,NOAA20]
+
+The option 'query_local_DB' can only be used inside EUMETSAT's offline infrastructure, and is only operational for S3 IPF data.
+
+author: Juan Ignacio Gossn (EUMETSAT)
+'''
+
 def setInfo2verticesDB(setInfo, options):
+    '''
+    Purpose of this function: Retrieve path to set of "PDU vertices" (used to determine whether a certain location falls
+     inside a PDU or not) and path to PDU database according to specifications provided in setInfo
+
+    :param setInfo: a dictionary containing information on Platform, Sensor, Level, Processor and Resolution of a certain
+    set of PDUs. According to these specifications, a concrete path to where the required PDUs can be found will ne returned.
+    :param options: a dictionary containing the key path_CODE_HOME, with the full path to the EDB repository.
+    (obtained from parsing config_file.ini)
+    :return:
+    path_to_DB: full path to the corresponding set of PDUs (organised in trees /yyyy/mm/dd)
+    path_to_PDUvertices: full path to the corresponding set of vertices (organised in trees /yyyy, and files vertices_yyyymmdd.csv)
+    '''
     path_CODE_HOME = options['path_CODE_HOME']
     path_lltConfig = os.path.join(path_CODE_HOME,'latlontime_config.csv')
     paths = pd.read_csv(path_lltConfig,header=0, dtype=str)
@@ -29,10 +60,11 @@ def setInfo2verticesDB(setInfo, options):
 
 def latlon2sphereR1(lat, lon):
     '''
-
-    :param lat:
-    :param lon:
+    Transform lat and lon coordinates to cartesian vectors, assuming a spherical datum of radius = 1.
+    :param lat: a float, latitude, degrees North
+    :param lon: a float, longitude, degrees East
     :return:
+    r: np.array (3x1), with the cartesian coordinates associated to lat and lon, assuming a spherical datum of radius = 1.
     '''
     x = np.cos(lon * np.pi / 180) * np.cos(lat * np.pi / 180)
     y = np.sin(lon * np.pi / 180) * np.cos(lat * np.pi / 180)
@@ -41,8 +73,15 @@ def latlon2sphereR1(lat, lon):
     return r
 
 def angle(a,b,acute=False):
-    # a = np.array([1,0,0])
-    # b = np.array([-1,-0.1,0])
+    '''
+    Compute angle between vectors a and b.
+    :param a: np.array (3x1) of floats.
+    :param b: np.array (3x1) of floats.
+    :param acute: optional, a Boolean. If True, obtuse (>90) angles are transformed to their supplementary acute ones.
+    Also, if angle is negative, it is transformed to positive.
+    :return:
+    ang: a float, the angle between a and b.
+    '''
     ang = math.acos(np.dot(a,b)/np.linalg.norm(a)/np.linalg.norm(b))
     if acute:
         if ang < 0:
@@ -51,55 +90,142 @@ def angle(a,b,acute=False):
             ang = np.pi - ang
     return ang
 
-# test whether it belongs or not to the PDU
+
 def queryInsideVertices(latq,lonq,vertices):
-    # see diagram
+    '''
+    Purpose: Test whether a certain queried lat/lon pair belongs or not to a PDU, whose vertices are indicated in "vertices".
+    This is an approximate procedure based on linear algebra. Please see diagram in: latlontime2PDU_tests/query_point_in_PDU_linearAlgebra.jpg
 
-    tolerance = 0.0001
+    :param latq: a float, the latitude  (decimal degrees North) of the query point.
+    :param lonq: a float, the longitude (decimal degrees East) of the query point.
+    :param vertices: a dictionary containing the latitudes and longitudes of the four vertices (corners rectangular grid) of the queried PDU.
+    :return:
+    insideVertices: a Boolean, True if the queried point was found to be contained "inside" the solid angle defined by the vertices.
+    '''
 
-    q  = latlon2sphereR1(latq, lonq)
-
+    # Transform query point and vertices from lat-lon to cartesian coordinates using a datum of radius = 1
+    q = latlon2sphereR1(latq, lonq)
     verticesIDs = ['00','01','10','11']
     for vertex in verticesIDs:
         vertices['r%s' % vertex] = latlon2sphereR1(vertices['lat%s' % vertex],vertices['lon%s' % vertex])
 
-    # Initial check to avoid query points in "opposite" side of the planet
-    for vertex in verticesIDs:
-        if np.dot(q, vertices['r%s' % vertex]) < 0:
-            insideVertices = False
-            return insideVertices
-
+    # Find normals of the four planes defined by the four vertices passing through the origin (0,0,0)
     x0 = np.cross(vertices['r00'], vertices['r01'])
     x1 = np.cross(vertices['r10'], vertices['r11'])
     y0 = np.cross(vertices['r00'], vertices['r10'])
     y1 = np.cross(vertices['r01'], vertices['r11'])
 
+    # Normalise the vectors (not strictly required).
+    x0 = x0/np.linalg.norm(x0)
+    x1 = x1/np.linalg.norm(x1)
+    y0 = y0/np.linalg.norm(y0)
+    y1 = y1/np.linalg.norm(y1)
+
+    # Find intersection lines (passing through the origin) of planes defined by x0 and x1 (Lx) and of planes defined by y0 and y1 (Ly).
     Lx = np.cross(x0, x1)
     Ly = np.cross(y0, y1)
 
+    # Normalise the vectors (not strictly required)
+    Lx = Lx/np.linalg.norm(Lx)
+    Ly = Ly/np.linalg.norm(Ly)
+
+    # xq (yq): normal to the plane defined by the query point and Lx (Ly)
     xq = np.cross(Lx, q)
     yq = np.cross(Ly, q)
 
-    angxq0 = angle(xq, x0, acute=True)
-    angxq1 = angle(xq, x1, acute=True)
-    angx01 = angle(x0, x1, acute=True)
+    # Normalise the vectors (not strictly required)
+    xq = xq/np.linalg.norm(xq)
+    yq = yq/np.linalg.norm(yq)
 
-    angyq0 = angle(yq, y0, acute=True)
-    angyq1 = angle(yq, y1, acute=True)
-    angy01 = angle(y0, y1, acute=True)
+    # Orientate the semi-planes with normals xq, x0 and x1 in a (counter?)-clockwise direction wrt Lx:
+    if np.dot(np.cross(xq, q),Lx)<0:
+        xq = -xq
+    if np.dot(np.cross(x0, vertices['r00'] + vertices['r01']),Lx)<0:
+        x0 = -x0
+    if np.dot(np.cross(x1, vertices['r10'] + vertices['r11']),Lx)<0:
+        x1 = -x1
 
+    # Orientate the semi-planes with normals yq, y0 and y1 in a (counter?)-clockwise direction wrt Ly:
+    if np.dot(np.cross(yq, q),Ly)<0:
+        yq = -yq
+    if np.dot(np.cross(y0, vertices['r00'] + vertices['r10']),Ly)<0:
+        y0 = -y0
+    if np.dot(np.cross(y1, vertices['r01'] + vertices['r11']),Ly)<0:
+        y1 = -y1
+
+    # Compute the angles to decide wether semiplane xq lies within semiplanes x0 and x1
+    acuteFlag = False
+    angxq0 = angle(xq, x0, acute=acuteFlag)
+    angxq1 = angle(xq, x1, acute=acuteFlag)
+    angx01 = angle(x0, x1, acute=acuteFlag)
+
+    # Compute the angles to decide wether semiplane yq lies within semiplanes y0 and y1
+    angyq0 = angle(yq, y0, acute=acuteFlag)
+    angyq1 = angle(yq, y1, acute=acuteFlag)
+    angy01 = angle(y0, y1, acute=acuteFlag)
+
+    # Apply condition with a tolerance factor, defined by "tolerance"
+    tolerance = 0.0001
     if (angxq0 < angx01 + tolerance) and (angxq1 < angx01 + tolerance) and (angyq0 < angy01 + tolerance) and (angyq1 < angy01 + tolerance):
         insideVertices = True
     else:
         insideVertices = False
+
+    # TEST
+    # import matplotlib.pyplot as plt
+    # plt.close('all')
+    # fig = plt.figure()
+    #
+    # ax = fig.add_subplot(111, projection='3d')
+    # plt.title("acuteFlag = %s: %s" % (acuteFlag,insideVertices))
+    # ax.plot([0,q[0]], [0,q[1]], [0,q[2]],'-k', lw=1)
+    #
+    # ax.plot([0,Lx[0]],[0,Lx[1]],[0,Lx[2]],'--',color=np.random.rand(3), lw=1, label='Lx')
+    # ax.plot([0,Ly[0]],[0,Ly[1]],[0,Ly[2]],'--',color=np.random.rand(3), lw=1, label='Ly')
+    #
+    # ax.plot([0,vertices['r00'][0]], [0,vertices['r00'][1]], [0,vertices['r00'][2]],'-r', lw=1, label='00')
+    # ax.plot([0,vertices['r10'][0]], [0,vertices['r10'][1]], [0,vertices['r10'][2]],'-g', lw=1, label='10')
+    # ax.plot([0,vertices['r11'][0]], [0,vertices['r11'][1]], [0,vertices['r11'][2]],'-b', lw=1, label='11')
+    # ax.plot([0,vertices['r01'][0]], [0,vertices['r01'][1]], [0,vertices['r01'][2]],'-m', lw=1, label='01')
+    #
+    # ax.plot([vertices['r00'][0],vertices['r01'][0]], [vertices['r00'][1],vertices['r01'][1]], [vertices['r00'][2],vertices['r01'][2]],'--k', lw=1)
+    # ax.plot([vertices['r01'][0],vertices['r11'][0]], [vertices['r01'][1],vertices['r11'][1]], [vertices['r01'][2],vertices['r11'][2]],'--k', lw=1)
+    # ax.plot([vertices['r11'][0],vertices['r10'][0]], [vertices['r11'][1],vertices['r10'][1]], [vertices['r11'][2],vertices['r10'][2]],'--k', lw=1)
+    # ax.plot([vertices['r10'][0],vertices['r00'][0]], [vertices['r10'][1],vertices['r00'][1]], [vertices['r10'][2],vertices['r00'][2]],'--k', lw=1)
+    #
+    # plt.legend()
+    # ax.set_xlim(-1.1,1.1)
+    # ax.set_ylim(-1.1,1.1)
+    # ax.set_zlim(-1.1,1.1)
     return insideVertices
 
 def latLonTime2PDU(lat, lon, time_start, time_stop, path_to_PDUvertices, path_to_DB=None, FS=None):
-
+    '''
+    Purpose: Selects PDUs that overpass the queried "lat", "lon" and whose acquisition times
+    fall between "time_start" and "time_stop".
+    :param lat: a float, the queried latitude,  degrees North
+    :param lon: a float, the queried longitude, degrees East
+    :param time_start: a string, the start time, of the format 'yyyy-mm-dd hh:mm:ss'
+    :param time_stop: a string, the stop time, of the format 'yyyy-mm-dd hh:mm:ss'
+    :param path_to_PDUvertices: a string, the full path to the PDUvertices directory tree of a given set of PDUs
+        (defined according to Platform, Sensor, Level, Processor, Processor_version/AC, Resolution)
+    :param path_to_DB: optional (must be provided together with FS), a string, the path to the PDU database that is to be
+        queried (defined according to Platform, Sensor, Level, Processor, Processor_version/AC, Resolution)
+    :param FS: optional (must be provided together with path_to_DB), a dictonary, with specifications on how to read the
+        PDUs from the PDU database (defined according to Platform, Sensor, Level, Processor, Processor_version/AC, Resolution)
+        FS is obtained from reading the corresponding config_files stored at ./PDU_minifile_config
+    :return: PDUs, a pandas DataFrame, containing information on the selected PDUs:
+        1. Acquisition time,
+        2. lat/lon of the four vertices of the PDU,
+        3. N, S, W, E coordinates of the minimum rectangle in lat/lon space containing the full PDU
+        4. A flag indicating whether the PDU intersects the Greenwich/AntiGreenwich line
+            (in that case, the pre-selection according to N, S, W, E is not performed)
+        5. full/path/to/PDU in the local DB (only if path_to_DB and FS are specified).
+    '''
     if (path_to_DB is not None) and (FS is not None):
         acqTimeSpec = P2E.splitS(FS['PDU_name_time'])
         PDU_name_format = FS['PDU_name_format']
-        PDU_name_format_1 = list(PDU_name_format)
+        PDU_name_format_aux = list(PDU_name_format)
 
     time_start = pd.to_datetime(time_start)
     time_stop  = pd.to_datetime(time_stop)
@@ -107,44 +233,52 @@ def latLonTime2PDU(lat, lon, time_start, time_stop, path_to_PDUvertices, path_to
     years = [str(year) for year in range(time_start.year,time_stop.year+1)]
 
     date_start = str(time_start.year) + "%02d" % time_start.month + "%02d" % time_start.day
-    date_stop  = str(time_stop.year) + "%02d" % time_stop.month + "%02d" % time_stop.day
+    date_stop  = str( time_stop.year) + "%02d" %  time_stop.month + "%02d" %  time_stop.day
 
     PDUs = pd.DataFrame(columns=['lat00','lon00','lat10','lon10','lat11','lon11','lat01','lon01','S','N','W','E','Greenwich/Anti-Greenwich','pathPDU'])
 
+    # Loop over the tree structure of the vertices DB (/dd) to find the queried PDUs
     for y0,year in enumerate(years):
+        # Read the vertices files available in the vertices DB.
         dates_vertices = glob.glob(os.path.join(path_to_PDUvertices,year,'vertices_*.csv'))
         dates = [int(os.path.basename(file)[9:-4]) for file in dates_vertices]
         dates = sorted([date for date in dates if ((date >= int(date_start)) and (date <= int(date_stop)))])
         for date in dates:
+            # Read the vertices file corresponding to date
             date_vertices = pd.read_csv(os.path.join(path_to_PDUvertices,year,'vertices_%i.csv' % date))
-            # filter times only if date is the first or the last, otherwise, all PDUs fall within queried timelapse
+            # filter times only if date is the first or the last date of the queried time range
+            # (otherwise, all PDUs fall within queried timelapse)
             if str(date) in [date_start,date_stop]:
                 date_vertices['timeStampUTC'] = pd.to_datetime(date_vertices['timeStampUTC'])
                 date_vertices = date_vertices.loc[((date_vertices['timeStampUTC']>time_start) & (date_vertices['timeStampUTC']<time_stop)),:]
 
-            # Slice acc. to latitude
+            # Slice acc. to latitude if queried lat falls outside lat limits englobing the PDU
             lat_vertices = date_vertices[['lat00','lat01','lat10','lat11']]
             date_vertices['S'] = lat_vertices.min(axis=1)
             date_vertices['N'] = lat_vertices.max(axis=1)
             date_vertices = date_vertices.loc[((date_vertices['N'] > lat) & (date_vertices['S'] < lat))]
 
-            # Slice acc. to longitude (keep PDUs that intersect the Greenwich/Anti-Greenwich meridians!)
+            # Slice acc. to longitude if queried lon falls outside lon limits englobing the PDU
+            # If PDU intersects the Greenwich/Anti-Greenwich meridians, slice does not occur.
+
             lon_vertices = date_vertices[['lon00','lon01','lon10','lon11']]
             date_vertices['W'] = lon_vertices.min(axis=1)
             date_vertices['E'] = lon_vertices.max(axis=1)
             date_vertices['Greenwich/Anti-Greenwich'] = date_vertices['W'] * date_vertices['E'] < 0
-            date_vertices = date_vertices.loc[(((date_vertices['E'] > lon) & (date_vertices['W'] < lon)) | date_vertices['Greenwich/Anti-Greenwich'])]
+            date_vertices = date_vertices.loc[((date_vertices['E'] > lon) & (date_vertices['W'] < lon)) | (date_vertices['Greenwich/Anti-Greenwich'])]
 
+            # Detect, for the remaining PDUs, if queried lat/lon falls "inside" the (queryInsideVertices)
             date_vertices = date_vertices.set_index('timeStampUTC')
             for t0,PDUvertices in date_vertices.iterrows():
                 verticesCoords = PDUvertices.loc[[col for col in PDUvertices.index if col.startswith('l')]].to_dict()
                 isinPDU = queryInsideVertices(lat,lon,verticesCoords)
+                # If yes, write to output. Otherwise, skip.
                 if isinPDU:
                     PDUs.loc[t0,:-1] = PDUvertices
                     if (path_to_DB is not None) and (FS is not None):
                         t = pd.Timestamp(t0)
-                        PDU_name_format_1[int(acqTimeSpec[1].split(':')[0]):int(acqTimeSpec[1].split(':')[1])] = t.strftime(acqTimeSpec[0])
-                        PDU_name_format = ''.join(PDU_name_format_1)
+                        PDU_name_format_aux[int(acqTimeSpec[1].split(':')[0]):int(acqTimeSpec[1].split(':')[1])] = t.strftime(acqTimeSpec[0])
+                        PDU_name_format = ''.join(PDU_name_format_aux)
                         pathPDU = glob.glob(os.path.join(path_to_DB, str(t.year), '%02d' % t.month, '%02d' % t.day, PDU_name_format))
                         if len(pathPDU) == 0:
                             pathPDU += ['PDU missing from DB (acquisition time: %s)' % t.strftime(acqTimeSpec[0])]
@@ -152,6 +286,15 @@ def latLonTime2PDU(lat, lon, time_start, time_stop, path_to_PDUvertices, path_to
     return PDUs
 
 def latLonTime2PDU_batch(options):
+    '''
+    Purpose: Batch process each of the queried sets (each of the rows in options['setsCSV'])
+    :param options: a dictionary (obtained from parsing config_file.ini
+    :return: Nothing
+
+    Creates two files containing:
+        1) A list of the PDUs that correspond to the queried lat/lon and time ranges (/path/to/options['setsCSV']/PDUlist_setID)
+        2) Same as 1 but with more detailed information (/path/to/options['setsCSV']/vertices_output_setID)
+    '''
     sets = pd.read_csv(options['setsCSV'],header=0, dtype=str).fillna('NA')
     path_to_PDUlists = os.path.split(options['setsCSV'])[0]
 
@@ -160,6 +303,11 @@ def latLonTime2PDU_batch(options):
         FS = P2E.fileStruct(setInfo, options)
 
         setID = '_'.join([setInfo['Platform'],setInfo['Sensor'],setInfo['Level'],setInfo['Processor'],setInfo['Processor_version/AC'],setInfo['Collection'],setInfo['Resolution'],setInfo['Site ID']])
+
+        path_to_PDUlist = os.path.join(path_to_PDUlists,'PDUlist_' + setID)
+        if os.path.exists(path_to_PDUlist):
+            print('%s already exists!' % path_to_PDUlist)
+            continue
 
         if setInfo['path_to_PDU'] == 'query_local_DB':
             lat = float(setInfo['Lat'])
@@ -183,7 +331,6 @@ def latLonTime2PDU_batch(options):
             PDUlist = sorted(list(PDUs.values()))
 
         # Write PDUlist
-        path_to_PDUlist = os.path.join(path_to_PDUlists,'PDUlist_' + setID)
         print('Writing PDUlist for set %s to: %s' % (setID,path_to_PDUlist))
         with open(path_to_PDUlist, mode='wt', encoding='utf-8') as myfile:
             myfile.write('\n'.join(PDUlist))
@@ -192,9 +339,18 @@ def latLonTime2PDU_batch(options):
 if __name__ == '__main__':
     ############################################# CONFIG FILE #################################################
     '''
-    '''
+       # Config file must contain
+       [global]
+       path_CODE_HOME: path to EDB workflow code
 
-    parser = argparse.ArgumentParser(description=".")
+       [sets]
+       setsCSV: /full/path/to/CSVfile containing specifications on the sets of interest
+       (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Processor_version/AC,Collection,Resolution,path_to_PDU,path_to_minifiles,path_to_EDB,path_to_timeRanges)
+
+       NB: could contain other additional fields, but not mandatory at this stage
+       '''
+
+    parser = argparse.ArgumentParser(description="Obtain a list of PDU according to specifications.")
     parser.add_argument('-cf', '--config_file',
                         action='store',
                         dest='config_file',
@@ -202,15 +358,35 @@ if __name__ == '__main__':
                         help='full path to config file')
 
     config_file = parser.parse_args()
+
     # Manual test
-    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/SVC_sites_extractions/EDB/config/config_extractions.ini'
+    # config_file.config_file = '/full/path/to/config_extractions.ini'
 
     ####################################################################################################################
 
-    options = P2E.config2options(config_file.config_file)
+    # TEST
+    # latq = -31.97475
+    # lonq = 115.3875
+    # vertices = {}
+    # V0 = np.array([- 24.893138, -179.716134, -31.746149, 177.729677, -34.908614, -168.663904, -27.874623, -166.971115])
+    # V0 = np.array([57.770475,111.709734,-69.782198, - 17.832427, - 78.336872, - 48.673694,55.04988,132.505158])
+    # V0 = np.array([-29.295774, 112.309172, - 36.102519, 109.460222, - 39.408764, 123.789016, - 32.384994, 125.573452])
+    # V0 = np.array([70.941298,147.62618799999998,-72.127594,62.985617,-82.95715899999999,86.754094,67.31069,179.50370999999998])
+    # V0 = np.array([71.011541,122.384808,-72.111177,37.972775,-82.914205,61.982917,67.373088,154.35576799999998])
+    # V0 = np.array([71.404637,154.230164,-72.02104,70.84417499999999,-82.70035299999999,95.867166,67.716593,-173.273728])
+    #
+    # vertices['lat00'] = V0[0]
+    # vertices['lon00'] = V0[1]
+    # vertices['lat10'] = V0[2]
+    # vertices['lon10'] = V0[3]
+    # vertices['lat11'] = V0[4]
+    # vertices['lon11'] = V0[5]
+    # vertices['lat01'] = V0[6]
+    # vertices['lon01'] = V0[7]
+    #
+    # a = queryInsideVertices(latq,lonq,vertices)
 
-
-    # Manual test
+    # TEST
     # time_start = '2013-01-01 14:06:00'
     # time_stop = '2020-12-31 14:36:00'
     # path_to_PDUvertices = '/tcenas/s3optcal/workdata/ocean_colour/mdb/PDUvertices/S3A'

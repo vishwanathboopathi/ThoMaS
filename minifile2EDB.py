@@ -541,7 +541,8 @@ if __name__ == '__main__':
     path_CODE_HOME: path to EDB workflow code
 
     [sets]
-    setsCSV: /full/path/to/CSVfile containing all the required filed for each of the set entries.
+    setsCSV: /full/path/to/CSVfile containing specifications on the sets of interest
+    (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Processor_version/AC,Collection,Resolution,path_to_PDU,path_to_minifiles,path_to_EDB,path_to_timeRanges)
 
     [minifiles]
     path_BRDF_ADF: /full/path/to/BRDF_ADF file (in case of IPF_OLCI)
@@ -555,7 +556,7 @@ if __name__ == '__main__':
     NB: could contain other additional fields, but not mandatory at this stage
     '''
 
-    parser = argparse.ArgumentParser(description="Perform extractions for matchups. Provide statistics.")
+    parser = argparse.ArgumentParser(description="Create EDB files, containing information on extractions.")
     parser.add_argument('-cf', '--config_file',
                         action='store',
                         dest='config_file',

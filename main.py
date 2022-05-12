@@ -14,7 +14,13 @@ if __name__ == '__main__':
     path_CODE_HOME: path to EDB workflow code
 
     [sets]
-    setsCSV: /full/path/to/CSVfile containing all the required filed for each of the set entries.
+    setsCSV: /full/path/to/CSVfile containing specifications on the sets of interest
+    (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Processor_version/AC,Collection,Resolution,path_to_PDU,path_to_minifiles,path_to_EDB,path_to_timeRanges)
+
+    [workflow]
+    workflow: (e.g. PDUlists, minifiles, EDB, plot)
+
+    Optional:
 
     [minifiles]
     path_BRDF_ADF: /full/path/to/BRDF_ADF file (in case of IPF_OLCI)
@@ -25,11 +31,10 @@ if __name__ == '__main__':
     Eprotocols_L2: a list of ', ' (COMMA+SPACE) separated protocol names for L2 (whose attributes are detailed in path_CODE_HOME/protocols)
     winSizes:      a list of ', ' (COMMA+SPACE) separated odd integers (smaller or equal than miniFile_winSize)
 
-    [workflow]
-    workflow: minifiles, EDB
+
     '''
 
-    parser = argparse.ArgumentParser(description="Perform extractions for matchups. Provide statistics.")
+    parser = argparse.ArgumentParser(description="Main file to run the EDB workflow: Perform minifile extractions, perform statistics, etc.")
     parser.add_argument('-cf', '--config_file',
                         action='store',
                         dest='config_file',
@@ -39,8 +44,7 @@ if __name__ == '__main__':
     config_file = parser.parse_args()
 
     # Manual test
-    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/Antoine_Perth_20211005/config_extractions.ini'
-    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/Bracher_Constanza_20220422/config_extractions.ini'
+    # config_file.config_file = '/full/path/to/config_extractions.ini'
 
     ####################################################################################################################
 
@@ -48,9 +52,9 @@ if __name__ == '__main__':
 
     workflow_full = ['PDUlist','minifiles', 'EDB', 'plots']
 
-    if 'workflow' not in options:
-        raise IOError('workflow should be defined! '
-                      'It should contain at least one of the following elements: %s' % ', '.join(workflow_full))
+    for config_input in ['path_CODE_HOME', 'setsCSV', 'workflow']:
+        if config_input not in options:
+            raise IOError('%s should be defined!' % config_input)
 
     workflow = options['workflow']
     try:
@@ -64,16 +68,16 @@ if __name__ == '__main__':
         for task in workflow:
             assert(task in workflow_full)
     except:
-        raise IOError('%s is not within the acceptable EDB workflow elements: %s' % (task, ', '.join(workflow_full)))
+        raise IOError('%s is not an acceptable step in the EDB workflow: %s' % (task, ', '.join(workflow_full)))
 
     if 'PDUlist' in workflow:
-        print('Creating PDUlist!')
+        print('Creating PDUlists!')
         L2P.latLonTime2PDU_batch(options)
     if 'minifiles' in workflow:
         print('Creating minifiles!')
         P2M.PDU2minifile_batch(options)
     if 'EDB' in workflow:
-        print('Creating EDB!')
+        print('Creating EDBs!')
         M2E.minifile2EDB_main(options)
     if 'plots' in workflow:
         print('Creating plots!')

@@ -8,7 +8,11 @@ import argparse
 import PDU2EDB_common as P2E
 import os
 
+'''
+Check completeness of PDUs.
 
+author: Juan Ignacio Gossn (EUMETSAT)
+'''
 
 def PDU_sanity_check(path2PDUs,path2Log,processor,level, platform, sensor,date_start=None, date_end=None, check_files=None):
     '''
