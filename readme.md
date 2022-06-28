@@ -1,6 +1,6 @@
 # Extraction Data Base workflow (EDB)
 
-Purpose: Designed to download satellite OC products (only standard S3x/OLCI), extract "minifiles" (defined below) and calculate statistics under various extraction protocols, with S3x/OLCI (IPF), Aqua/MODIS (SeaDAS-l2gen), and Suomi-NPP/VIIRS (SeaDAS-l2gen).
+Purpose: Designed to download satellite OC products (only standard S3x/OLCI), extract "minifiles" (defined below) at the desired locations and time periods and calculate statistics under various extraction protocols, with S3x/OLCI (IPF), Aqua/MODIS (SeaDAS-l2gen), and Suomi-NPP/VIIRS (SeaDAS-l2gen).
 
 All the statistical information (pixel-by-pixel flagging, outlier removal, central and dispersion values before/after outlier/mask removal, etc., details of the extraction protocol) is stored for all the extractions in one single netCDF file per extraction set (as defined in the sets_info.csv file, see below).
 
