@@ -285,15 +285,45 @@ workflow: a list of ', ' (COMMA+SPACE) separated steps of the EDB worflow
 
 ## Workflow: some examples:
 
-workflow: PDUlist (only step 1 will be executed)
+1. Only step 1 will be executed
 
+```bash
+[workflow]
+workflow: PDUlist
+```
+
+2. Only step 2 will be executed, assumes PDU list was already created
+
+```bash
+[workflow]
 workflow: minifiles (only step 2 will be executed, assumes PDU list was already created)
+```
 
+3. Only step 3 will be executed, assumes minifiles were already created
+
+```bash
+[workflow]
 workflow: EDB (only step 3 will be executed, assumes minifiles were already created)
+```
 
+4. Only step 4 will be executed, assumes EDBs were already created
+
+```bash
+[workflow]
 workflow: plots (only step 4 will be executed, assumes EDBs were already created)
+```
 
+5. Only steps 1 and 2 will be executed
+
+```bash
+[workflow]
 workflow: PDUlist, minifiles (only steps 1 and 2 will be executed)
+```
 
+6. All steps 1-4 will be executed
+
+```bash
+[workflow]
 workflow: PDUlist, minifiles, EDB, plots (all steps 1-4 will be executed)
+```
 ...
