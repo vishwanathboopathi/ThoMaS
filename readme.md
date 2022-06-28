@@ -283,11 +283,17 @@ Config file must contain, in addition to fields mentioned in 1, 2, 3 and 4:
 workflow: a list of ', ' (COMMA+SPACE) separated steps of the EDB worflow
 ```
 
-**workflow** some examples:
+## Workflow: some examples:
+
 workflow: PDUlist (only step 1 will be executed)
+
 workflow: minifiles (only step 2 will be executed, assumes PDU list was already created)
+
 workflow: EDB (only step 3 will be executed, assumes minifiles were already created)
+
 workflow: plots (only step 4 will be executed, assumes EDBs were already created)
+
 workflow: PDUlist, minifiles (only steps 1 and 2 will be executed)
+
 workflow: PDUlist, minifiles, EDB, plots (all steps 1-4 will be executed)
 ...
