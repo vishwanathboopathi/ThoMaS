@@ -45,11 +45,12 @@ All the statistical information (pixel-by-pixel flagging, outlier removal, centr
 3. Clone the repo to a local directory.
 
 4. Set the paths in sets_info.csv (e.g. in /EDB/examples):
+
 	a. PDUs: where the original L2 files are located for each set (they should be placed in principle in different locations for each set you are interested in running). 			
 		
-		i. Alternative: the option "eumdac:/path/to/PDU/directory" will perform a search accodring to the queried lat,lon and time ranges (see d.) in EUMETSAT's Data Store using eumdac functionality.
+	i. Alternative: the option "eumdac:/path/to/PDU/directory" will perform a search accodring to the queried lat,lon and time ranges (see d.) in EUMETSAT's Data Store using eumdac functionality.
 
-		ii. Alternative (only valid at EUMETSAT Offline Infrastructure): the option "query_local_DB" will perform a search accodring to the queried lat,lon and time ranges (see d.)
+	ii. Alternative (only valid at EUMETSAT Offline Infrastructure): the option "query_local_DB" will perform a search accodring to the queried lat,lon and time ranges (see d.)
 	
 	b. Minifiles: where you wish to place the minifiles (these are intermediate products, they can be located in a unique directory or in separate directories according to the different sites).
 	
