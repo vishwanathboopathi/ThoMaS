@@ -102,7 +102,7 @@ def MFsuffix(stationLon, stationLat, miniFile_winSize):
     e.g. of suffix: '.W018130N27600_5x5.nc'
 
     indicating that:
-        i)   the station longitude is -18.13,
+        i)   the station longitude is -18.130,
         ii)  the station latitude is 27.600, and
         iii) the minifile window size is 5x5
 

@@ -98,6 +98,59 @@ def prod_specs(EPS,prod,attribute,mandatory=False):
 
     return values
 
+def EDBlist(setInfo, FS, options, Eprotocol, winSize):
+    '''
+    Return a list of minifiles that will be used to perform the statistics, to be stored in the EDB netCDF.
+    This list matches all the PDUs over which extractions (minifiles) were successfully retrieved.
+    The remaining PDUs either yielded an error while producing the minifile or were detected as "out of scene"
+    (extraction window out of scene or too close to the edge of the PDU).
+
+    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of PDUs.
+    :param FS: dictionary, containing info on PDU and minifile file structure.
+    :param options: dictionary, containing the info of the config file used to run PDU2minifile_main.
+    :param Eprotocol: a string, the identifier of the extraction protocol used (e.g. SVC_VIS_PP, defined in the dir: /path/to/EDB/code/protocols
+    :param winSize: an integer, the size of the window that will be used to obtain the statistics (to be stored in the corresponding EDB file)
+    :return:
+    extractions_setID, a string containing the ID of the EDB
+    extractions, a dictionary, containing the ID of each extraction belonging to the EDB identified with "extractions_setID" and the path to the
+    corresponding minifile.
+    '''
+    path_to_minifilesLists = os.path.join(os.path.split(options['setsCSV'])[0], 'minifilesLists')
+
+
+    siteID    = setInfo['Site ID']
+    platform  = setInfo['Platform']
+    sensor    = setInfo['Sensor']
+    level     = setInfo['Level']
+    processor = setInfo['Processor']
+    ac        = setInfo['Processor_version/AC']
+    coll      = setInfo['Collection']
+    res       = setInfo['Resolution']
+    latIS     = setInfo['Lat']
+    lonIS     = setInfo['Lon']
+
+    winStr = '%sx%s' % (str(winSize), str(winSize))
+
+    extractions_setID = '_'.join(['EDB',platform,sensor,level,processor,ac,coll,res,Eprotocol,winStr,siteID])
+
+    minifilesList = os.path.join(path_to_minifilesLists, '_'.join(['minifilesList',platform,sensor,level,processor,ac,coll,res,siteID]))
+    minifilesList = sorted([minifile.replace('\n','') for minifile in open(minifilesList, 'r').readlines()]); minifilesList.remove('')
+
+    if len(minifilesList) == 0:
+        print('No %s available in %s' % minifilesList)
+
+    extractions = {}
+
+    for minifile in minifilesList:
+        img        = os.path.basename(minifile)
+
+        imgTime    = P2E.dateUTC(img,FS,product_stage='minifiles').replace(':','_').replace('-','_').replace(' ','_')
+
+        extrID     = '_'.join([extractions_setID,imgTime])
+        extractions[extrID] = minifile
+
+    return extractions_setID,extractions
+
 ########### MAIN FUNCTION ###########
 
 def minifile2EDB_main(options):
@@ -161,14 +214,15 @@ def minifile2EDB_main(options):
     :param options: dictionary, resulting from the parsing of the options specified in the config file.
     :return: (nothing)
     '''
+    path_CODE_HOME = options['path_CODE_HOME']
+    path_to_minifilesLists = os.path.join(os.path.split(options['setsCSV'])[0], 'minifilesLists')
+
 
     sets        = pd.read_csv(options['setsCSV'],header=0, dtype=str).fillna('NA')
     winSizes    = [int(w) for w in P2E.splitS(options['winSizes'])]
 
     # Loop over the different sets (entries or rows of the setsCSV file).
     for _,setInfo in sets.iterrows():
-
-        path_CODE_HOME    = options['path_CODE_HOME']
 
         FS = P2E.fileStruct(setInfo,options)
 
@@ -250,7 +304,7 @@ def minifile2EDB_main(options):
             # Loop over winSizes specified in config file (an EDB per set, extraction protocol and winSize will be produced)
             for winSize in winSizes:
                 # Find all the minifiles associated to this set
-                extractions_setID, extractions = P2E.imgSeries(setInfo, FS, options, winSize=winSize, product_stage='minifiles', Eprotocol=Eprotocol)
+                extractions_setID, extractions = EDBlist(setInfo, FS, options, Eprotocol, winSize)
 
                 if not os.path.exists(setInfo['path_to_EDB']):
                     os.makedirs(setInfo['path_to_EDB'])

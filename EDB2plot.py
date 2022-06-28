@@ -598,13 +598,16 @@ def EDB2plot_main(options):
                                           linewidth=1,
                                           color=color,
                                           label='S=%.2f, N=%i' % (sarle, N))
-                            if prod == 'chl_median':
-                                plt.axvline(0.1,color=[1  ,1  ,0],linewidth=0.5)
-                                plt.axvline(0.2,color=[0.8,0.8,0],linewidth=0.5)
-                                plt.axvline(0.3,color=[0.6,0.6,0],linewidth=0.5)
+                        if prod == 'chl_median':
+                            plt.axvline(0.1,color=[1  ,1  ,0],linewidth=0.5)
+                            plt.axvline(0.2,color=[0.8,0.8,0],linewidth=0.5)
+                            plt.axvline(0.3,color=[0.6,0.6,0],linewidth=0.5)
+                            plt.legend(fontsize=6, edgecolor=None,loc='upper right')
+                        else:
+                            plt.legend(fontsize=6, edgecolor=None,loc='upper left')
 
                         plt.xticks(rotation=20)
-                        plt.legend(fontsize=6, edgecolor=None,loc='upper left')
+
                         if prod == 'rhow_median_b':
                             plt.ylabel(season)
                         if season == 'Combined':
@@ -851,15 +854,15 @@ def EDB2plot_main(options):
                     yMax = np.max([yMax, np.max(flagValues)])
 
                     plt.plot(DF.index, flagValues, marker=filled_markers[platNum], color=colors[platNum, :],
-                             linewidth=1, label=platform)
+                             markersize=3,linewidth=1, label=platform)
                     # yMax = np.max(yMax,np.max(DF[flag].values.flatten()))
                 if sp > 8:
                     plt.xlabel('Month', fontsize=16)
                 else:
                     plt.gca().axes.xaxis.set_ticklabels([])
 
-                if sp % 3 != 0:
-                    plt.gca().axes.yaxis.set_ticklabels([])
+                # if sp % 3 != 0:
+                #     plt.gca().axes.yaxis.set_ticklabels([])
 
                 if sp == 6:
                     plt.ylabel('Fraction of valid overpasses', fontsize=16)
@@ -869,7 +872,8 @@ def EDB2plot_main(options):
             for sp, siteID in enumerate(sitesID):
                 plt.subplot(4, 3, sp + 1)
                 plt.ylim(0, yMax * 1.05)
-            plt.suptitle(flag, fontsize=16)
+                plt.grid(True, linewidth=0.1)
+            plt.suptitle(flag.replace('Valid Extraction (all crit.)','Valid Extraction (all criteria cumulatively)'), fontsize=16)
             plt.savefig(os.path.join(pathOut, 'PNG', 'MonthlyAllPlatformsAllSites_%s.png' % (flag)), dpi=fig.dpi,
                         bbox_inches='tight')
             plt.close('all')
@@ -908,6 +912,7 @@ def EDB2plot_main(options):
                          linewidth=1, label=platform)
             if sp > 8:
                 plt.xlabel('Month', fontsize=16)
+            else:
                 plt.gca().axes.xaxis.set_ticklabels([])
             # if sp % 3 != 0:
             #     plt.gca().axes.yaxis.set_ticklabels([])

@@ -1,35 +1,63 @@
 # Extraction Data Base workflow (EDB)
 
-Purpose: Designed to calculate statistics to compare performance of various potential SVC location sites under various extraction protocols, with S3x/OLCI (IPF), Aqua/MODIS (SeaDAS-l2gen), and Suomi-NPP/VIIRS (SeaDAS-l2gen).
+Purpose: Designed to download satellite OC products (only standard S3x/OLCI), extract "minifiles" (defined below) and calculate statistics under various extraction protocols, with S3x/OLCI (IPF), Aqua/MODIS (SeaDAS-l2gen), and Suomi-NPP/VIIRS (SeaDAS-l2gen).
+
+All the statistical information (pixel-by-pixel flagging, outlier removal, central and dispersion values before/after outlier/mask removal, etc., details of the extraction protocol) is stored for all the extractions in one single netCDF file per extraction set (as defined in the sets_info.csv file, see below).
 
 ## Run the code
 
 1. You need a Linux environment (not tested on Mac or Windows, though it should be easily adaptable)
 
 2. You need the following modules installed in your Python/conda environment: 
+
 	a. os [should be installed by default]
+
 	b. sys [should be installed by default]
+
 	c. glob [should be installed by default]
+
 	d. datetime [should be installed by default]
+
 	e. math [should be installed by default]
+
 	f. argparse [should be installed by default]
+
 	g. confiparser [should be installed by default]
-	h. numpy
-	i. scipy
-	j. netCDF4
-	k. pandas
-	l. xarray
+
+	h. shutil [should be installed by default]
+
+	i. pathlib [should be installed by default]
+
+	j. zipfile [should be installed by default]
+
+	k. numpy
+
+	l. scipy
+
+	m. netCDF4
+
+	n. pandas
+
+	o. xarray
+
+	p. eumdac [EUMETSAT Data Store repository, available online]
 
 3. Clone the repo to a local directory.
 
 4. Set the paths in sets_info.csv (e.g. in /EDB/examples):
-	a. PDUs: where the original L2 files are located for each set (they should be placed in principle in different locations for each set you are interested in running). Alternatively, the option "query_local_DB" will perform a search accodring to the queried lat,lon and time ranges (see d.)
+	a. PDUs: where the original L2 files are located for each set (they should be placed in principle in different locations for each set you are interested in running). 			
+		Alternative: the option "eumdac:/path/to/PDU/directory" will perform a search accodring to the queried lat,lon and time ranges (see d.) in EUMETSAT's Data Store using eumdac functionality.
+		
+		Alternative (only valid at EUMETSAT Offline Infrastructure): the option "query_local_DB" will perform a search accodring to the queried lat,lon and time ranges (see d.)
+	
 	b. Minifiles: where you wish to place the minifiles (these are intermediate products, they can be located in a unique directory or in separate directories according to the different sites).
+	
 	c. EDBs: where you wish to place the EDB netcdf files  the final output of the code, where all the statistics are computed. Same as b.
-    d. time_ranges: /full/path/to/time_ranges.csv, a file containing the time ranges you are interested in (only works if option "query_local_DB" is put instead of a.)
+    
+	d. time_ranges: /full/path/to/time_ranges.csv, a file containing the time ranges you are interested in (only works if option "query_local_DB" is put instead of a.)
     
 5. Set the paths in the config_extractions.ini (path to the local repo, path to the sets_info.csv, path to BRDF ADF for OLCI e.g. in /EDB/examples).
-**NB**: If you wish, the minifiles window size can be set to 5 pixels, this should make it run faster, but not smaller.
+**NB**: If you wish, the minifiles window size can be set as small as the window size used to compute the statistics (typically 5).
 
 6. To execute the code:
 
@@ -46,7 +74,7 @@ The EDB workflow is divided into four main steps:
 1. latLonTime ---> PDUs
 2. PDUs ---> minifiles 
 3. minifiles ---> EDBs
-4. EDBs ---> plots (still not generic enough)
+4. EDBs ---> plots (still not fully operational)
 
 **PDU**: Product Dissemination Unit: Standard Level 1 or Level 2 product.
 Obtained from a specific remote sensor (e.g. OLCI) with a specific processor (e.g. IPF)
@@ -58,20 +86,41 @@ e.g. Standard OLCI products (processed with EUMETSAT's IPF) are distributed in d
 ## Step 1: Generate PDUlist from queried lat, lon and time ranges (or, directly from the PDUs that are stored under a given directory, under path_to_PDUs in )
 Selects PDUs that overpass the queried "lat", "lon" and whose acquisition times fall within what is specified in time_ranges.csv.
 This PDUlist will be build up according to what is given in the field path_to_PDUs in setsCSV (see below):
-1. A path pointing at a directory where the PDUs to be used are contained, this list will point to the PDUs under that path
-2. (Only for internal use at EUMETSAT) Alternatively, if 'query_local_DB' is introduced, a search on the local database (organised into trees of the form /yyyy/mm/dd) will occur to match the queried lat/lon and time ranges (specified in the fields Lat, Lon and path_to_timeRanges in the setsCSV file, see below).
 
-The "time ranges" file, a set of time ranges must be provided, following the format:
+1. A path pointing at a directory where the PDUs to be used are contained, this list will point to the PDUs under that path
+
+2. If inserting eumdac:/path/to/PDUdirectory, the code will search for the requested PDUs in EUMETSAT's Data Store using eumdac. The retrieved PDUs will be saved at /path/to/PDUdirectory.
+
+To do this, you must have an EO Portal user, and find out your API keys (consumer_key,consumer_secret). These are the fix for each user. 
+
+You can get them by login at https://data.eumetsat.int/, under user icon --> API key
+
+These credentials must then be stored in a single-line ASCII file containing your EDL's consumer_key and consumer_secret
+e.g. of file: ~/.eumdac/credentials:
+		sar6lgwqpcF_ArsoFc_LQan0QxEa,D1g1Lx9aIqKv7HtZzyjeoeWW7s4x [fake credentials]
+
+The link between your requested set and the corresponding EUMETSAT Data Store Collection ID can be found at /path/to/EDBcode/collections_EDL.csv
+
+3. (Only for internal use at EUMETSAT) Alternatively, if 'query_local_DB' is introduced, a search on the local database (organised into trees of the form /yyyy/mm/dd) will occur to match the queried lat/lon and time range (see below).
+
+The file containing the necessary paths according to the set of PDUs queried in each row of setsCSV is: ./latlontime_config.csv
+
+This file contains the paths both to the corresponding DBs of PDUs and to the "vertices" of these PDUs (over which the geographical query is performed, using a linear algebra procedure)
+
+### Determination of the time range(s)
+
+This time range can be determined by the additional fields "time_start" and "time_stop", where time ranges in UTC must be indicated using the format yyyy-mm-dd hh:mm:ss
+
+Alternatively, if you wish to choose a set of time ranges per set instead of one, these fields can be replaced by the field path_to_timeRanges in the setsCSV file.
+In this field, the /path/to/timeRanges.csv must be specified.
+
+The "timeRanges.csv" file must contain a set of time ranges, following the format:
 time_start,time_stop
 yyyy1-mm1-dd1 hh1:mm1:ss1,yyyy2-mm2-dd2 hh2:mm2:ss2
 yyyy3-mm3-dd3 hh3:mm3:ss3,yyyy4-mm4-dd4 hh4:mm4:ss4
 ...,...
 
 (see ./examples directory)
-
-The file containing the necessary paths according to the set of PDUs queried in each row of setsCSV is: ./latlontime_config.csv
-
-This file contains the paths both to the corresponding DBs of PDUs and to the "vertices" of these PDUs (over which the geographical query is performed, using a linear algebra procedure)
 
 This step can be executed with your python interpreter as follows:
 
@@ -93,7 +142,7 @@ bi-linearly interpolated from the tie-point grid into the regular grid of the pr
 For IPF OLCI level 2 products, a set of BRDF normalisation factors are obtained over each pixel
 from the selected window, and assigned to specific bands.
 
-These BRDF factors are currently (05.01.2022) obtained from the R, f, Q tables obtained from OLCI's OCP_AX file,
+These BRDF factors are currently (28.06.2022) obtained from the R, f, Q tables obtained from OLCI's OCP_AX file,
 following _Morel, Antoine and Gentili 2002_ approach.
 These LUTs are indexed by:
 1. geometry (solar/viewing angles),
@@ -206,7 +255,7 @@ NB: could contain other additional fields, but not mandatory at this stage.
 
 ## Step 4: Plots
 
-This step will create several plots based on the created EDBs (not generic enough, several hard-coded parameters)
+This step will create several plots based on the created EDBs (not fully developed, several hard-coded parameters)
 Plots and CSV files will be stored under the same directory as the EDBs.
 
 This step can be executed with your python interpreter as follows:
@@ -234,8 +283,9 @@ workflow: a list of ', ' (COMMA+SPACE) separated steps of the EDB worflow
 
 **workflow** some examples:
 workflow: PDUlist (only step 1 will be executed)
-workflow: minifiles (only step 2 will be executed, assumes 1 was executed.)
-workflow: EDB (only step 3 will be executed, assumes minifiles were already created.)
+workflow: minifiles (only step 2 will be executed, assumes PDU list was already created)
+workflow: EDB (only step 3 will be executed, assumes minifiles were already created)
 workflow: plots (only step 4 will be executed, assumes EDBs were already created)
 workflow: PDUlist, minifiles (only steps 1 and 2 will be executed)
+workflow: PDUlist, minifiles, EDB, plots (all steps 1-4 will be executed)
 ...

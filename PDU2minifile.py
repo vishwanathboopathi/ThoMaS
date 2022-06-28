@@ -394,7 +394,7 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
     if os.path.exists(minifile):
         print('Minifile already exists!')
         status = 'AlreadyExists'
-        return status
+        return status, minifile
 
     ## Find centroid
     latFile = os.path.sep.join([PDU] + FS['PDU_latitude'].split(':')[:-1])
@@ -437,7 +437,7 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
     # if np.shape(lat) != (miniFile_winSize,miniFile_winSize):
         status = 'outOfScene'
         print(status)
-        return status
+        return status, minifile
 
     MF = Dataset(minifile, 'w') # the output netCDF
 
@@ -537,7 +537,7 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
             for v0,varDim in enumerate(variable.dimensions):
                 if varDim in dimCrop.keys():
                     indx[v0] = slice(margin,-margin)
-            varRaster_regridded = varRaster_regridded[indx]
+            varRaster_regridded = varRaster_regridded[tuple(indx)]
 
             MF[nameDst][:] = varRaster_regridded
         # Create Extraction group with details of the slicing performed to obtain the minifile
@@ -603,7 +603,7 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
     MF.close()
 
     status = 'OK'
-    return status
+    return status, minifile
 
 def PDU2minifile_batch(options):
     '''
@@ -635,7 +635,11 @@ def PDU2minifile_batch(options):
     :return: (nothing)
     '''
     sets = pd.read_csv(options['setsCSV'],header=0, dtype=str).fillna('NA')
-    path_to_PDUlists = os.path.split(options['setsCSV'])[0]
+    path_to_PDUlists       = os.path.join(os.path.split(options['setsCSV'])[0],'PDUlists')
+    path_to_minifilesLists = os.path.join(os.path.split(options['setsCSV'])[0],'minifilesLists')
+
+    if not os.path.exists(path_to_minifilesLists):
+        os.mkdir(path_to_minifilesLists)
 
     for _,setInfo in sets.iterrows():
         FS = P2E.fileStruct(setInfo,options)
@@ -644,7 +648,14 @@ def PDU2minifile_batch(options):
         if not os.path.exists(pathOut):
             os.makedirs(pathOut)
 
-        setID = '_'.join([setInfo['Platform'],setInfo['Sensor'],setInfo['Level'],setInfo['Processor'],setInfo['Processor_version/AC'],setInfo['Collection'],setInfo['Resolution'],setInfo['Site ID']])
+        setID = '_'.join([setInfo['Platform'],
+                          setInfo['Sensor'],
+                          setInfo['Level'],
+                          setInfo['Processor'],
+                          setInfo['Processor_version/AC'],
+                          setInfo['Collection'],
+                          setInfo['Resolution'],
+                          setInfo['Site ID']])
         path_to_PDUlist = os.path.join(path_to_PDUlists,'PDUlist_' + setID)
 
         PDUs = [PDU.replace('\n','') for PDU in open(path_to_PDUlist, 'r').readlines()]
@@ -653,8 +664,10 @@ def PDU2minifile_batch(options):
 
         for PDU in PDUs:
             print(os.path.basename(PDU))
-            outOfScene = P2E.listlog(pathOut, 'outOfSceneLog', PDU)
-            errorScene = P2E.listlog(pathOut, 'errorSceneLog', PDU)
+            outOfScene = P2E.listlog(path_to_minifilesLists, 'outOfSceneLog_' + setID, PDU)
+            errorScene = P2E.listlog(path_to_minifilesLists, 'errorSceneLog_' + setID, PDU)
+
+            # status = PDU2minifile_main(PDU, setInfo, FS, options)
 
             if outOfScene:
                 print('ROI out of PDU')
@@ -664,14 +677,23 @@ def PDU2minifile_batch(options):
                 continue
 
             try:
-                status = PDU2minifile_main(PDU, setInfo, FS, options)
+                status, minifile = PDU2minifile_main(PDU, setInfo, FS, options)
                 if status == 'outOfScene':
                     print('ROI out of PDU')
-                    P2E.append2listlog(pathOut, 'outOfSceneLog', PDU)
+                    P2E.append2listlog(path_to_minifilesLists, 'outOfSceneLog_' + setID, PDU)
             except:
                 print('Problem processing minifile')
-                P2E.append2listlog(pathOut, 'errorSceneLog', PDU)
+                P2E.append2listlog(path_to_minifilesLists, 'errorSceneLog_' + setID, PDU)
                 continue
+
+            # if no error found, write to minifile list
+            outOfScene  = P2E.listlog(path_to_minifilesLists, 'outOfSceneLog_' + setID, PDU)
+            errorScene  = P2E.listlog(path_to_minifilesLists, 'errorSceneLog_' + setID, PDU)
+            inListScene = P2E.listlog(path_to_minifilesLists, 'minifilesList_' + setID, minifile)
+
+            if (not outOfScene) and (not errorScene) and (not inListScene):
+                P2E.append2listlog(path_to_minifilesLists, 'minifilesList_' + setID, minifile)
+
 
 if __name__ == '__main__':
     ############################################# CONFIG FILE #################################################

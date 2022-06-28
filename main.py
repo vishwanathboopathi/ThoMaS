@@ -45,7 +45,6 @@ if __name__ == '__main__':
 
     # Manual test
     # config_file.config_file = '/full/path/to/config_extractions.ini'
-
     ####################################################################################################################
 
     options = P2E.config2options(config_file.config_file)
