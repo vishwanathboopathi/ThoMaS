@@ -214,7 +214,9 @@ def eumdacCollection(setInfo, options):
     :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of PDUs.
     :param options: dictionary, containing the info of the config file.
     :return:
-    EDL_ID, a string, the ID of a given collection in EUMETSAT's Data Store.
+    EDL_IDs, a list of strings, each corresponding to the ID of a given collection in EUMETSAT's Data Store.
+    NB: Multiple Data Store collections may be associated with a single processing baseline
+        e.g. EUM:DAT:0557, EUM:DAT:0558, EUM:DAT:040
     '''
     pathEdlCollections = os.path.join(options['path_CODE_HOME'], 'collections_EDL.csv')
     eumdacSpecs = pd.read_csv(pathEdlCollections,header=0, dtype=str)
@@ -228,23 +230,23 @@ def eumdacCollection(setInfo, options):
 
     if eumdacSpecs.shape[0] == 0:
         raise IOError('No EDL entry for: %s, %s, %s, %s, %s' % (setInfo['Platform'],setInfo['Sensor'], setInfo['Level'], setInfo['Processor'], setInfo['Resolution']))
-    elif eumdacSpecs.shape[0] > 1:
-        raise IOError('Multiply-defined entry for: %s, %s, %s, %s, %s \n Please check %s!' % (setInfo['Platform'],setInfo['Sensor'], setInfo['Level'], setInfo['Processor'], setInfo['Resolution'],pathEdlCollections))
 
-    EDL_ID = eumdacSpecs['EDL_ID'].values[0]
+    EDL_IDs = list(eumdacSpecs['EDL_ID'].values)
 
-    return EDL_ID
+    return EDL_IDs
 
-def eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EDL_ID, path_EDL_credentials, path_to_PDU):
+def eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EDL_IDs, path_EDL_credentials, path_to_PDU):
     '''
-    Retrieves a series of products that
+    Retrieves a series of products from EUMETSAT's Data Store that corresponds to the user's specific search:
+        a single point lat/lon, a time range, and a product "collection" (i.e. specific sensor, level, processing baseline, resolution)
+        The product collection is related to EDL_IDs (this mapping is specified at eumdacCollection).
 
     :param platform: a string, indicating the satellite platform. Current possible inputs are: S3A, S3B.
     :param lat: a string, indicating the latitude of the point of interest (decimal degrees North)
     :param lon: a string, indicating the latitude of the point of interest (decimal degrees East)
     :param time_start: a string, indicating the start time of the period of interest: format yyyy-mm-dd hh:mm:ss
     :param time_stop: a string, indicating the end time of the period of interest: format yyyy-mm-dd hh:mm:ss
-    :param EDL_ID: a string, indicating the Collection ID in EUMETSAT's Data Store (e.g. EUM:DAT:0407)
+    :param EDL_IDs: a list of strings, each indicating a Collection ID in EUMETSAT's Data Store (e.g. EUM:DAT:0407)
     :param path_EDL_credentials: a string, the full path to the file containing the EDL (EUMETSAT's Data Store/Lake) credentials
         The file must contain a single line containing your EDL's consumer_key and consumer_secret
         (get them by login at https://data.eumetsat.int/, under user icon --> API key)
@@ -259,7 +261,6 @@ def eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EDL_ID, path
     token = eumdac.AccessToken((consumer_key, consumer_secret))
 
     datastore = eumdac.DataStore(token)
-    selected_collection = datastore.get_collection(EDL_ID)
 
     # Single location bounding box, E=W, N=S
     W = lon
@@ -271,29 +272,36 @@ def eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EDL_ID, path
 
     sat = platform.replace('S3','Sentinel-3')
 
-    products = selected_collection.search(bbox=bbox, dtstart=time_start.replace(' ','T'), dtend=time_stop.replace(' ','T'), sat=sat)
-
     PDUlist = []
 
     if not os.path.exists(path_to_PDU):
         Path(path_to_PDU).mkdir(parents=True)
-    # Download full products
-    for product in products:
-        # Do not include NR (near real time) products
-        if '_NR_' in str(product):
-            continue
-        dst = os.path.join(path_to_PDU,str(product))
-        PDUlist += [dst]
-        if os.path.exists(dst):
-            continue
 
-        with product.open() as fsrc, open(dst + '.zip', mode='wb') as fdst:
-            shutil.copyfileobj(fsrc, fdst)
+    for EDL_ID in EDL_IDs:
+        selected_collection = datastore.get_collection(EDL_ID)
 
-        with zipfile.ZipFile(dst + '.zip', 'r') as zip_ref:
-            zip_ref.extractall(path_to_PDU)
-        os.remove(dst + '.zip')
+        products = selected_collection.search(bbox=bbox, dtstart=time_start.replace(' ','T'), dtend=time_stop.replace(' ','T'), sat=sat)
 
+        # Download full products
+        for product in products:
+            print(product)
+            # Do not include NR (near real time) products
+            if '_NR_' in str(product):
+                continue
+            dst = os.path.join(path_to_PDU,str(product))
+            PDUlist += [dst]
+            if os.path.exists(dst):
+                print('Already exists!')
+                continue
+
+            with product.open() as fsrc, open(dst + '.zip', mode='wb') as fdst:
+                shutil.copyfileobj(fsrc, fdst)
+
+            with zipfile.ZipFile(dst + '.zip', 'r') as zip_ref:
+                zip_ref.extractall(path_to_PDU)
+            os.remove(dst + '.zip')
+
+    PDUlist = sorted(PDUlist)
     return PDUlist
 
 def latLonTime2PDU(lat, lon, time_start, time_stop, path_to_PDUvertices, path_to_DB=None, FS=None):
@@ -387,16 +395,16 @@ def latLonTime2PDU(lat, lon, time_start, time_stop, path_to_PDUvertices, path_to
 
 def latLonTime2PDU_batch(options):
     '''
-    Purpose: Batch process each of the queried sets (each of the rows in options['setsCSV'])
+    Purpose: Batch process each of the queried sets (each of the rows in options['satellite_sets'])
     :param options: a dictionary (obtained from parsing config_file.ini
     :return: Nothing
 
     Creates two files containing:
-        1) A list of the PDUs that correspond to the queried lat/lon and time ranges (/path/to/options['setsCSV']/PDUlist_setID)
-        2) Same as 1 but with more detailed information (/path/to/options['setsCSV']/vertices_output_setID)
+        1) A list of the PDUs that correspond to the queried lat/lon and time ranges (/path/to/options['satellite_sets']/PDUlist_setID)
+        2) Same as 1 but with more detailed information (/path/to/options['satellite_sets']/vertices_output_setID)
     '''
-    sets = pd.read_csv(options['setsCSV'],header=0, dtype=str).fillna('NA')
-    path_to_PDUlists = os.path.join(os.path.split(options['setsCSV'])[0],'PDUlists')
+    sets = pd.read_csv(options['satellite_sets'],header=0, dtype=str).fillna('NA')
+    path_to_PDUlists = os.path.join(os.path.split(options['satellite_sets'])[0],'PDUlists')
     if not os.path.exists(path_to_PDUlists):
         os.mkdir(path_to_PDUlists)
 
@@ -432,7 +440,7 @@ def latLonTime2PDU_batch(options):
 
             path_EDL_credentials = options['path_EDL_credentials']
 
-            EDL_ID = eumdacCollection(setInfo, options)
+            EDL_IDs = eumdacCollection(setInfo, options)
 
             PDUlist = []
 
@@ -440,7 +448,7 @@ def latLonTime2PDU_batch(options):
                 time_start = timeRange['time_start']
                 time_stop = timeRange['time_stop']
 
-                PDUs_timeRange = eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EDL_ID, path_EDL_credentials, path_to_PDU)
+                PDUs_timeRange = eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EDL_IDs, path_EDL_credentials, path_to_PDU)
             PDUlist += PDUs_timeRange
             PDUlist = sorted(PDUlist)
         elif setInfo['path_to_PDU'] == 'query_local_DB':# Option only valid at EUMETSAT's offline infrastructure
@@ -476,8 +484,8 @@ if __name__ == '__main__':
        [global]
        path_CODE_HOME: path to EDB workflow code
 
-       [sets]
-       setsCSV: /full/path/to/CSVfile containing specifications on the sets of interest
+       [satellite]
+       satellite_sets: /full/path/to/CSVfile containing specifications on the sets of interest
        (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Processor_version/AC,Collection,Resolution,path_to_PDU,path_to_minifiles,path_to_EDB,path_to_timeRanges)
 
        NB: could contain other additional fields, but not mandatory at this stage
@@ -530,3 +538,7 @@ if __name__ == '__main__':
     # lon = -18.1573
     # lat = 27.5876
     # llt2PDU(lat,lon,time_start,time_stop,path_to_PDUvertices)
+
+    options = P2E.config2options(config_file.config_file)
+
+    latLonTime2PDU_batch(options)

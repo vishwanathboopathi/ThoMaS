@@ -115,7 +115,7 @@ def EDBlist(setInfo, FS, options, Eprotocol, winSize):
     extractions, a dictionary, containing the ID of each extraction belonging to the EDB identified with "extractions_setID" and the path to the
     corresponding minifile.
     '''
-    path_to_minifilesLists = os.path.join(os.path.split(options['setsCSV'])[0], 'minifilesLists')
+    path_to_minifilesLists = os.path.join(os.path.split(options['satellite_sets'])[0], 'minifilesLists')
 
 
     siteID    = setInfo['Site ID']
@@ -157,8 +157,8 @@ def minifile2EDB_main(options):
     '''
     Purpose of this function: Generates EDB (Extraction Data Base) files.
     These are netCDF files containing the statistics obtained from the extractions of a set of minifiles
-    (specified in 'setsCSV' in config file). An EDB file is obtained per:
-        i)   Each extraction set (each entry in the setsCSV file specified in the config file)
+    (specified in 'satellite_sets' in config file). An EDB file is obtained per:
+        i)   Each extraction set (each entry in the satellite_sets file specified in the config file)
         ii)  Each extraction protocol (of the corresponding product level, either L1 or L2), specified in config file
         iii) Each window size specified in config file (not minifile window size!).
 
@@ -215,13 +215,13 @@ def minifile2EDB_main(options):
     :return: (nothing)
     '''
     path_CODE_HOME = options['path_CODE_HOME']
-    path_to_minifilesLists = os.path.join(os.path.split(options['setsCSV'])[0], 'minifilesLists')
+    path_to_minifilesLists = os.path.join(os.path.split(options['satellite_sets'])[0], 'minifilesLists')
 
 
-    sets        = pd.read_csv(options['setsCSV'],header=0, dtype=str).fillna('NA')
+    sets        = pd.read_csv(options['satellite_sets'],header=0, dtype=str).fillna('NA')
     winSizes    = [int(w) for w in P2E.splitS(options['winSizes'])]
 
-    # Loop over the different sets (entries or rows of the setsCSV file).
+    # Loop over the different sets (entries or rows of the satellite_sets file).
     for _,setInfo in sets.iterrows():
 
         FS = P2E.fileStruct(setInfo,options)
@@ -594,8 +594,8 @@ if __name__ == '__main__':
     [global]
     path_CODE_HOME: path to EDB workflow code
 
-    [sets]
-    setsCSV: /full/path/to/CSVfile containing specifications on the sets of interest
+    [satellite]
+    satellite_sets: /full/path/to/CSVfile containing specifications on the sets of interest
     (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Processor_version/AC,Collection,Resolution,path_to_PDU,path_to_minifiles,path_to_EDB,path_to_timeRanges)
 
     [minifiles]

@@ -101,9 +101,9 @@ def PDUvertices_update(options):
 
     The vertices database will be created, according to what is specified in ./latlontime_config.csv.
     '''
-    llt_sets = pd.read_csv(os.path.join(options['path_CODE_HOME'], 'latlontime_config.csv'), header=0,
+    collections = pd.read_csv(os.path.join(options['path_CODE_HOME'], 'collections_DSNNAS.csv'), header=0,
                            dtype=str).fillna('NA')
-    for s0, llt_set in llt_sets.iterrows():
+    for s0, llt_set in collections.iterrows():
         FS = P2E.fileStruct(llt_set, options)
         PDUvertices_date(FS, llt_set, date=None)
 

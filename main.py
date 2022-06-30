@@ -1,5 +1,6 @@
 import argparse
 import PDU2EDB_common as P2E
+import insitu2latLonTime as I2L
 import latLonTime2PDU as L2P
 import PDU2minifile as P2M
 import minifile2EDB as M2E
@@ -13,8 +14,8 @@ if __name__ == '__main__':
     [global]
     path_CODE_HOME: path to EDB workflow code
 
-    [sets]
-    setsCSV: /full/path/to/CSVfile containing specifications on the sets of interest
+    [satellite]
+    satellite_sets: /full/path/to/CSVfile containing specifications on the sets of interest
     (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Processor_version/AC,Collection,Resolution,path_to_PDU,path_to_minifiles,path_to_EDB,path_to_timeRanges)
 
     [workflow]
@@ -44,14 +45,16 @@ if __name__ == '__main__':
     config_file = parser.parse_args()
 
     # Manual test
+    config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/Delgado_BahiaBlanca_20210629/config_extractions.ini'
+    config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/SVC_sites_extractions/EDB/config/config_extractions.ini'
     # config_file.config_file = '/full/path/to/config_extractions.ini'
     ####################################################################################################################
 
     options = P2E.config2options(config_file.config_file)
 
-    workflow_full = ['PDUlist','minifiles', 'EDB', 'plots']
+    workflow_full = ['insitu', 'PDUlist','minifiles', 'EDB', 'plots']
 
-    for config_input in ['path_CODE_HOME', 'setsCSV', 'workflow']:
+    for config_input in ['path_CODE_HOME', 'satellite_sets', 'workflow']:
         if config_input not in options:
             raise IOError('%s should be defined!' % config_input)
 
@@ -69,6 +72,9 @@ if __name__ == '__main__':
     except:
         raise IOError('%s is not an acceptable step in the EDB workflow: %s' % (task, ', '.join(workflow_full)))
 
+    if 'insitu' in workflow:
+        print('Calculating timeRanges and satellite sets!')
+        I2L.insitu2latLonTime_batch(options)
     if 'PDUlist' in workflow:
         print('Creating PDUlists!')
         L2P.latLonTime2PDU_batch(options)

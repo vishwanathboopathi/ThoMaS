@@ -611,7 +611,7 @@ def PDU2minifile_batch(options):
     Create minifiles according to parameters specified in 'options'
 
     :param options: dictionary, obtained from parsing config.ini file.
-        setsCSV: a CSV whose entries (rows) correspond to each of the sets of minifiles to be created.
+        satellite_sets: a CSV whose entries (rows) correspond to each of the sets of minifiles to be created.
             This CSV must contain the following fields (columns):
                 Site ID: a site name, e.g. 'Perth'
                 Lat: a float, reported in situ latitude
@@ -634,9 +634,9 @@ def PDU2minifile_batch(options):
         If i. and ii. log files already exist, files listed in either log won't be re-run.
     :return: (nothing)
     '''
-    sets = pd.read_csv(options['setsCSV'],header=0, dtype=str).fillna('NA')
-    path_to_PDUlists       = os.path.join(os.path.split(options['setsCSV'])[0],'PDUlists')
-    path_to_minifilesLists = os.path.join(os.path.split(options['setsCSV'])[0],'minifilesLists')
+    sets = pd.read_csv(options['satellite_sets'],header=0, dtype=str).fillna('NA')
+    path_to_PDUlists       = os.path.join(os.path.split(options['satellite_sets'])[0],'PDUlists')
+    path_to_minifilesLists = os.path.join(os.path.split(options['satellite_sets'])[0],'minifilesLists')
 
     if not os.path.exists(path_to_minifilesLists):
         os.mkdir(path_to_minifilesLists)
@@ -702,8 +702,8 @@ if __name__ == '__main__':
     [global]
     path_CODE_HOME: path to EDB workflow code
 
-    [sets]
-    setsCSV: /full/path/to/CSVfile containing specifications on the sets of interest
+    [satellite]
+    satellite_sets: /full/path/to/CSVfile containing specifications on the sets of interest
     (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Processor_version/AC,Collection,Resolution,path_to_PDU,path_to_minifiles,path_to_EDB,path_to_timeRanges)
 
     [minifiles]

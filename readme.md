@@ -87,7 +87,7 @@ e.g. Standard OLCI products (processed with EUMETSAT's IPF) are distributed in d
 
 ## Step 1: Generate PDUlist from queried lat, lon and time ranges (or, directly from the PDUs that are stored under a given directory, under path_to_PDUs in )
 Selects PDUs that overpass the queried "lat", "lon" and whose acquisition times fall within what is specified in time_ranges.csv.
-This PDUlist will be build up according to what is given in the field path_to_PDUs in setsCSV (see below):
+This PDUlist will be build up according to what is given in the field path_to_PDUs in satellite_sets (see below):
 
 1. A path pointing at a directory where the PDUs to be used are contained, this list will point to the PDUs under that path
 
@@ -105,7 +105,7 @@ The link between your requested set and the corresponding EUMETSAT Data Store Co
 
 3. (Only for internal use at EUMETSAT) Alternatively, if 'query_local_DB' is introduced, a search on the local database (organised into trees of the form /yyyy/mm/dd) will occur to match the queried lat/lon and time range (see below).
 
-The file containing the necessary paths according to the set of PDUs queried in each row of setsCSV is: ./latlontime_config.csv
+The file containing the necessary paths according to the set of PDUs queried in each row of satellite_sets is: ./latlontime_config.csv
 
 This file contains the paths both to the corresponding DBs of PDUs and to the "vertices" of these PDUs (over which the geographical query is performed, using a linear algebra procedure)
 
@@ -113,7 +113,7 @@ This file contains the paths both to the corresponding DBs of PDUs and to the "v
 
 This time range can be determined by the additional fields "time_start" and "time_stop", where time ranges in UTC must be indicated using the format yyyy-mm-dd hh:mm:ss
 
-Alternatively, if you wish to choose a set of time ranges per set instead of one, these fields can be replaced by the field path_to_timeRanges in the setsCSV file.
+Alternatively, if you wish to choose a set of time ranges per set instead of one, these fields can be replaced by the field path_to_timeRanges in the satellite_sets file.
 In this field, the /path/to/timeRanges.csv must be specified.
 
 The "timeRanges.csv" file must contain a set of time ranges, following the format:
@@ -169,8 +169,8 @@ Config file must contain:
 [global]
 path_CODE_HOME: path to EDB workflow code (this repository)
 
-[sets]
-setsCSV: /full/path/to/CSVfile containing all the required filed for each of the set entries.
+[satellite]
+satellite_sets: /full/path/to/CSVfile containing all the required filed for each of the set entries.
 
 [minifiles]
 path_BRDF_ADF: /full/path/to/BRDF_ADF file (in case of IPF_OLCI)
@@ -182,8 +182,8 @@ NB: could contain other additional fields, but not mandatory at this stage
 ## Step 3: Generate EDB file(s) from minifile sets
 
 Generates **EDB** (Extraction Data Base) files.
-These are netCDF files containing the statistics obtained from the extractions of a set of minifiles (specified in 'setsCSV' in config file). An EDB file is obtained per:
-1. Each extraction set (each entry in the setsCSV file specified in the config file)
+These are netCDF files containing the statistics obtained from the extractions of a set of minifiles (specified in 'satellite_sets' in config file). An EDB file is obtained per:
+1. Each extraction set (each entry in the satellite_sets file specified in the config file)
 2. Each extraction protocol (of the corresponding product level, either L1 or L2), specified in config file
 3. Each window size specified in config file (not minifile window size!).
 
