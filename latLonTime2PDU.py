@@ -209,17 +209,17 @@ def eumdacCollection(setInfo, options):
     Determine the collection ID that corresponds to a given collection/bucket in EUMETSAT's Data Store, given a subset
     of fields stored in setInfo (Sensor, Level, Processor, Processor_version/AC, Resolution)
 
-    The correspondence between this set and the collection ID is determined in /path/to/EDBcode/edl.collections.csv
+    The correspondence between this set and the collection ID is determined in /path/to/EDBcode/collections_EUMETSATdataStore.csv
 
     :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of PDUs.
     :param options: dictionary, containing the info of the config file.
     :return:
-    EDL_IDs, a list of strings, each corresponding to the ID of a given collection in EUMETSAT's Data Store.
+    EUMETSATdataStore_IDs, a list of strings, each corresponding to the ID of a given collection in EUMETSAT's Data Store.
     NB: Multiple Data Store collections may be associated with a single processing baseline
         e.g. EUM:DAT:0557, EUM:DAT:0558, EUM:DAT:040
     '''
-    pathEdlCollections = os.path.join(options['path_CODE_HOME'], 'collections_EDL.csv')
-    eumdacSpecs = pd.read_csv(pathEdlCollections,header=0, dtype=str)
+    pathEUMETSATdataStoreCollections = os.path.join(options['path_CODE_HOME'], 'collections_EUMETSATdataStore.csv')
+    eumdacSpecs = pd.read_csv(pathEUMETSATdataStoreCollections,header=0, dtype=str)
     cond = (eumdacSpecs['Sensor'              ] == setInfo['Sensor'              ]) & \
            (eumdacSpecs['Level'               ] == setInfo['Level'               ]) & \
            (eumdacSpecs['Processor'           ] == setInfo['Processor'           ]) & \
@@ -228,36 +228,40 @@ def eumdacCollection(setInfo, options):
 
     eumdacSpecs = eumdacSpecs.loc[cond,:]
 
+    errorMessageTuple =  (setInfo['Sensor'],setInfo['Level'],setInfo['Processor'],setInfo['Processor_version/AC'],
+                          setInfo['Resolution'],pathEUMETSATdataStoreCollections)
     if eumdacSpecs.shape[0] == 0:
-        raise IOError('No EDL entry for: %s, %s, %s, %s, %s' % (setInfo['Platform'],setInfo['Sensor'], setInfo['Level'], setInfo['Processor'], setInfo['Resolution']))
+        raise IOError('No entry for: %s, %s, %s, %s, %s at %s' % errorMessageTuple)
+    if eumdacSpecs.shape[0] > 1:
+        raise IOError('Multiple entries for: %s, %s, %s, %s, %s at %s (should be unique!)' % errorMessageTuple)
 
-    EDL_IDs = list(eumdacSpecs['EDL_ID'].values)
+    EUMETSATdataStore_IDs = eumdacSpecs['EUMETSATdataStore_IDs'].values[0].split(';')
 
-    return EDL_IDs
+    return EUMETSATdataStore_IDs
 
-def eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EDL_IDs, path_EDL_credentials, path_to_PDU):
+def eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EUMETSATdataStore_IDs, path_EUMETSATdataStore_credentials, path_to_PDU):
     '''
     Retrieves a series of products from EUMETSAT's Data Store that corresponds to the user's specific search:
         a single point lat/lon, a time range, and a product "collection" (i.e. specific sensor, level, processing baseline, resolution)
-        The product collection is related to EDL_IDs (this mapping is specified at eumdacCollection).
+        The product collection is related to EUMETSATdataStore_IDs (this mapping is specified at eumdacCollection).
 
     :param platform: a string, indicating the satellite platform. Current possible inputs are: S3A, S3B.
     :param lat: a string, indicating the latitude of the point of interest (decimal degrees North)
     :param lon: a string, indicating the latitude of the point of interest (decimal degrees East)
     :param time_start: a string, indicating the start time of the period of interest: format yyyy-mm-dd hh:mm:ss
     :param time_stop: a string, indicating the end time of the period of interest: format yyyy-mm-dd hh:mm:ss
-    :param EDL_IDs: a list of strings, each indicating a Collection ID in EUMETSAT's Data Store (e.g. EUM:DAT:0407)
-    :param path_EDL_credentials: a string, the full path to the file containing the EDL (EUMETSAT's Data Store/Lake) credentials
-        The file must contain a single line containing your EDL's consumer_key and consumer_secret
+    :param EUMETSATdataStore_IDs: a list of strings, each indicating a Collection ID in EUMETSAT's Data Store (e.g. EUM:DAT:0407)
+    :param path_EUMETSATdataStore_credentials: a string, the full path to the file containing the EUMETSAT's Data Store credentials
+        The file must contain a single line containing your EUMETSAT Data Store consumer_key and consumer_secret
         (get them by login at https://data.eumetsat.int/, under user icon --> API key)
         e.g. of file: ~/.eumdac/credentials:
                                 sar6lgwqpcF_ArsoFc_LQan0QxEa,D1g1Lx9aIqKv7HtZzyjeoeWW7s4x [fake credentials]
-    :param path_to_PDU: a string, the full path to the directory where you wish to store the PDUs downloaded from EDL.
+    :param path_to_PDU: a string, the full path to the directory where you wish to store the PDUs downloaded from EUMETSAT Data Store.
     :return:
     PDUlist: a list, containing the list of PDUs that satisfy the search
     '''
 
-    consumer_key, consumer_secret = open(path_EDL_credentials, 'r').read().split(',')
+    consumer_key, consumer_secret = open(path_EUMETSATdataStore_credentials, 'r').read().split(',')
     token = eumdac.AccessToken((consumer_key, consumer_secret))
 
     datastore = eumdac.DataStore(token)
@@ -277,8 +281,8 @@ def eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EDL_IDs, pat
     if not os.path.exists(path_to_PDU):
         Path(path_to_PDU).mkdir(parents=True)
 
-    for EDL_ID in EDL_IDs:
-        selected_collection = datastore.get_collection(EDL_ID)
+    for EUMETSATdataStore_ID in EUMETSATdataStore_IDs:
+        selected_collection = datastore.get_collection(EUMETSATdataStore_ID)
 
         products = selected_collection.search(bbox=bbox, dtstart=time_start.replace(' ','T'), dtend=time_stop.replace(' ','T'), sat=sat)
 
@@ -294,8 +298,17 @@ def eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EDL_IDs, pat
                 print('Already exists!')
                 continue
 
-            with product.open() as fsrc, open(dst + '.zip', mode='wb') as fdst:
-                shutil.copyfileobj(fsrc, fdst)
+            # If HTTP error is raised (due to lack of connection), re-try process several (kmax) times
+            flag = True; k = 0; kMax=10
+            while (flag and k<kMax):
+                try:
+                    with product.open() as fsrc, open(dst + '.zip', mode='wb') as fdst:
+                        shutil.copyfileobj(fsrc, fdst)
+                except:
+                    print('HTTP error, retrying!')
+                    k += 1
+                else:
+                    flag = False
 
             with zipfile.ZipFile(dst + '.zip', 'r') as zip_ref:
                 zip_ref.extractall(path_to_PDU)
@@ -438,9 +451,9 @@ def latLonTime2PDU_batch(options):
             except:
                 raise ValueError('If choosing the eumdac option, then path_to_PDU must be written as eumdac:/full/path/to/PDUs')
 
-            path_EDL_credentials = options['path_EDL_credentials']
+            path_EUMETSATdataStore_credentials = options['path_EUMETSATdataStore_credentials']
 
-            EDL_IDs = eumdacCollection(setInfo, options)
+            EUMETSATdataStore_IDs = eumdacCollection(setInfo, options)
 
             PDUlist = []
 
@@ -448,7 +461,7 @@ def latLonTime2PDU_batch(options):
                 time_start = timeRange['time_start']
                 time_stop = timeRange['time_stop']
 
-                PDUs_timeRange = eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EDL_IDs, path_EDL_credentials, path_to_PDU)
+                PDUs_timeRange = eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EUMETSATdataStore_IDs, path_EUMETSATdataStore_credentials, path_to_PDU)
             PDUlist += PDUs_timeRange
             PDUlist = sorted(PDUlist)
         elif setInfo['path_to_PDU'] == 'query_local_DB':# Option only valid at EUMETSAT's offline infrastructure

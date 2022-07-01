@@ -97,11 +97,11 @@ To do this, you must have an EO Portal user, and find out your API keys (consume
 
 You can get them by login at https://data.eumetsat.int/, under user icon --> API key
 
-These credentials must then be stored in a single-line ASCII file containing your EDL's consumer_key and consumer_secret
+These credentials must then be stored in a single-line ASCII file containing your EUMETSAT Data Store consumer_key and consumer_secret
 e.g. of file: ~/.eumdac/credentials:
 		sar6lgwqpcF_ArsoFc_LQan0QxEa,D1g1Lx9aIqKv7HtZzyjeoeWW7s4x [fake credentials]
 
-The link between your requested set and the corresponding EUMETSAT Data Store Collection ID can be found at /path/to/EDBcode/collections_EDL.csv
+The link between your requested set and the corresponding EUMETSAT Data Store Collection ID can be found at /path/to/EDBcode/collections_EUMETSATdataStore.csv
 
 3. (Only for internal use at EUMETSAT) Alternatively, if 'query_local_DB' is introduced, a search on the local database (organised into trees of the form /yyyy/mm/dd) will occur to match the queried lat/lon and time range (see below).
 
