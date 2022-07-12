@@ -76,7 +76,7 @@ if __name__ == '__main__':
         print('Calculating timeRanges and satellite sets!')
         I2L.insitu2latLonTime_batch(options)
     if 'PDUlist' in workflow:
-        print('Creating PDUlists!')
+        print('Creating list of PDUs!')
         L2P.latLonTime2PDU_batch(options)
     if 'minifiles' in workflow:
         print('Creating minifiles!')

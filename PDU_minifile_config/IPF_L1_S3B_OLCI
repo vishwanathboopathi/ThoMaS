@@ -11,7 +11,7 @@ PDU_expected-files: Oa01_radiance.nc, Oa02_radiance.nc, Oa03_radiance.nc, Oa04_r
 minifiles_name_format: S3B_OL_1_E?R____????????T??????_????????T??????_????????T??????_*.SEN3.?????????????_*x*.nc
 minifiles_name_check: Resolution_10:12
 minifiles_name_time: %%Y%%m%%dT%%H%%M%%S, 16:31
-minifiles_except-files: tie_geo_coordinates.nc, time_coordinates.nc, xfdumanifest.xml
+minifiles_except-files: tie_geo_coordinates.nc, time_coordinates.nc, removed_pixels.nc, xfdumanifest.xml
 minifiles_except-variables:
 minifiles_apply_tie-point-regridding: True
 minifile_dimension_replace: tie_rows:rows, tie_columns:columns

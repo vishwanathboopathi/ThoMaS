@@ -505,7 +505,7 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
 
             nameDst = name.split('/')[-1]
             newdimensions = tuple([dimensions_old_new[dim] for dim in variable.dimensions])
-
+            # print(PDUncfile,name,nameDst)
             # Create new variable in output netcdf (MF)
             MF.createVariable(nameDst,
                                variable.datatype,

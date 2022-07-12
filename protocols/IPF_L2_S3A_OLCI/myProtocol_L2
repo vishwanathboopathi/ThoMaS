@@ -23,4 +23,4 @@ global_stats_dispersion: std
 global_stats_percentual-dispersion: cv
 
 [macropixel-screening]
-macropixel-screening: rhow:flag-free-fraction:<_1, rhow:cv:560:>_15, chl:median:>_0.1, aot:mean:865:>_0.4
+macropixel-screening: rhow:flag-free-fraction:<_1, rhow:cv:560:>_15, chl:median:>_0.1, aot:mean:865>_0.4

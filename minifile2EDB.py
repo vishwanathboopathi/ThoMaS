@@ -50,6 +50,13 @@ stats_main_0 = ['central', 'dispersion', 'percentual-dispersion'] # e.g. mean, s
 
 stats_stages = ['final','BOR','BFOR']
 
+
+# Check correctness of macropixel screening criterion
+macropixelScreeningCheck = {}
+macropixelScreeningCheck['flag-free-fraction'] = {'len': 3, 'format': 'prod:flag-free-fraction:<_X, with X belonging to [0,1]'}
+macropixelScreeningCheck['otherSpectral']      = {'len': 4, 'format': 'prod:Y:band:OP_X, with Y the name of a statistic (e.g. mean, cv), "band" the nominal wavelength of the band in nm, OP a comparison operator (<,>,=,<=,>=,!=) and X a number'}
+macropixelScreeningCheck['otherNonSpectral']        = {'len': 3, 'format': 'prod:Y:OP_X, with Y the name of a statistic (e.g. mean, cv), OP a comparison operator (<,>,=,<=,>=,!=) and X a number'}
+
 ########### AUXILIARY FUNCTIONS ###########
 
 def replace_str_index(text,index,replacement):
@@ -133,11 +140,15 @@ def EDBlist(setInfo, FS, options, Eprotocol, winSize):
 
     extractions_setID = '_'.join(['EDB',platform,sensor,level,processor,ac,coll,res,Eprotocol,winStr,siteID])
 
-    minifilesList = os.path.join(path_to_minifilesLists, '_'.join(['minifilesList',platform,sensor,level,processor,ac,coll,res,siteID]))
-    minifilesList = sorted([minifile.replace('\n','') for minifile in open(minifilesList, 'r').readlines()]); minifilesList.remove('')
+    minifilesList0 = os.path.join(path_to_minifilesLists, '_'.join(['minifilesList',platform,sensor,level,processor,ac,coll,res,siteID]))
+    try:
+        minifilesList = sorted([minifile.replace('\n','') for minifile in open(minifilesList0, 'r').readlines()])
+        minifilesList.remove('')
+    except:
+        minifilesList = []
 
     if len(minifilesList) == 0:
-        print('No %s available in %s' % minifilesList)
+        print('No minifiles available in %s' % minifilesList0)
 
     extractions = {}
 
@@ -539,6 +550,22 @@ def minifile2EDB_main(options):
                     for bit,flag in enumerate(macro_cond):
                         cond0 = flag.split(':')
                         prod  = cond0[0]
+
+                        # Simple check of correctness of condition
+                        if 'flag-free-fraction' in flag:
+                            type = 'flag-free-fraction'
+                        elif prod in spectral:
+                            type = 'otherSpectral'
+                        else:
+                            type = 'otherNonSpectral'
+                        cond0Len = macropixelScreeningCheck[type]['len']
+                        flagFormat = macropixelScreeningCheck[type]['format']
+
+                        try:
+                            assert(len(cond0) == cond0Len)
+                        except:
+                            raise IOError('Check macropixel-screeing criterion %s in %s.\nIt should have the format %s:' % (flag,EPS_file,flagFormat))
+
                         stat  = cond0[1]
                         if stat == 'flag-free-fraction':
                             flags = EDB['%s_flags' % prod].sel({'extractions': extrID}).values
