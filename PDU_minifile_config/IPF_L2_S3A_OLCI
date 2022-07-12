@@ -56,6 +56,11 @@ tsm_scale: log-10
 tsm_units: g.m-3
 tsm_standard-name: Total suspended matter mass-to-volume concentration
 
+[par]
+par_name: PAR
+par_units: microeinstein.m-2.s-1
+par_standard-name: Photosynthetically active radiation
+
 [aot]
 aot_865_name: T865
 aot_units: unitless

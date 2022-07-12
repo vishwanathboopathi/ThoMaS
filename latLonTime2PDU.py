@@ -288,10 +288,10 @@ def eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EUMETSATdata
 
         # Download full products
         for product in products:
-            print(product)
             # Do not include NR (near real time) products
             if '_NR_' in str(product):
                 continue
+            print('Downloading %s' % product)
             dst = os.path.join(path_to_PDU,str(product))
             PDUlist += [dst]
             if os.path.exists(dst):

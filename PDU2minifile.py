@@ -513,7 +513,6 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
                                zlib=variable.filters()['zlib'],
                                shuffle=variable.filters()['shuffle'],
                                complevel=variable.filters()['complevel'])
-
             # copy variable attributes all at once via dictionary (no info on dimensions included in variable attributes)
             MF[nameDst].setncatts(PDU0[name].__dict__)
             varRaster = PDU0[name][:]
@@ -663,7 +662,7 @@ def PDU2minifile_batch(options):
             print('No PDUs found for %s!' % setID)
 
         for PDU in PDUs:
-            print(os.path.basename(PDU))
+            print('Creating minifile: %s' % os.path.basename(PDU))
             outOfScene = P2E.listlog(path_to_minifilesLists, 'outOfSceneLog_' + setID, PDU)
             errorScene = P2E.listlog(path_to_minifilesLists, 'errorSceneLog_' + setID, PDU)
 
