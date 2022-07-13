@@ -336,10 +336,16 @@ def minifile2EDB_main(options):
                 EDB = xr.Dataset()
                 EDB.attrs['Eprotocol'] = Eprotocol
                 EDB.attrs['winSize'   ] = winSize
+
+                # Protocol specifications as global attributes
                 for key,val in EPS.items():
                     EDB.attrs[key] = val
                 for key,val in stats_main.items():
                     EDB.attrs[key] = val
+
+                # Add set Info as global attributes
+                for key,val in setInfo.items():
+                    EDB.attrs[key.replace('/','_').replace(' ','_')] = val
 
                 # Defining data array dimensions to be stored in EDB
                 data_arrays_dims = {'ancillary_info'   : ['extractions','ancillary_set'],

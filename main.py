@@ -46,13 +46,13 @@ if __name__ == '__main__':
 
     # Manual test
     # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/Delgado_BahiaBlanca_20210629/config_extractions.ini'
-    config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/S3VTOCdemo_Gironde_20220712/config_extractions.ini'
+    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/S3VTOCdemo_Gironde_20220712/config_extractions.ini'
     # config_file.config_file = '/full/path/to/config_extractions.ini'
     ####################################################################################################################
 
     options = P2E.config2options(config_file.config_file)
 
-    workflow_full = ['insitu', 'PDUlist','minifiles', 'EDB', 'plots']
+    workflow_full = ['insitu', 'PDU','minifiles', 'EDB', 'plots']
 
     for config_input in ['path_CODE_HOME', 'satellite_sets', 'workflow']:
         if config_input not in options:
@@ -75,7 +75,7 @@ if __name__ == '__main__':
     if 'insitu' in workflow:
         print('Calculating timeRanges and satellite sets!')
         I2L.insitu2latLonTime_batch(options)
-    if 'PDUlist' in workflow:
+    if 'PDU' in workflow:
         print('Creating list of PDUs!')
         L2P.latLonTime2PDU_batch(options)
     if 'minifiles' in workflow:
