@@ -102,63 +102,68 @@ These are fix for each user.
 Save this file in your local system.
 For each entry you must specify:
     
-    a. Site ID (just in case avoid spaces or special except for "_")
-        e.g. mySite, my_site, mySite1, ar all valid site IDs.
+    Site ID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Processor_version/AC | Collection | Resolution | path_to_PDU | path_to_minifiles | path_to_EDB
+    --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
+    Site_A | Region_A | Country_A | 10 | -18.14 | 2022-06-20 00:00 | 2022-06-30 23:59 | S3A | OLCI | L2 | IPF | 07.01 | OL__L2M.003 | FR | eumdac:/path/to/PDUdirectory_A | /path/to/minifiles_A | /path/to/EDB_A
+    Site_B | Region_B | Country_B | -5.12 | -18.14 | 2022-06-20 00:00 | 2022-06-30 23:59 | S3B | OLCI | L2 | IPF | 07.01 | OL__L2M.003 | FR | eumdac:/path/to/PDUdirectory_B | /path/to/minifiles_B | /path/to/EDB_B
     
-    b. Region: a region (not required)
+    a. **Site ID**: e.g. mySite, my_site, mySite1, ar all valid site IDs (just in case avoid spaces or special except for "_")
     
-    c. Country: a country (not required)
-
-    d. Lat: latitude (DECIMAL degrees North from Equator)
+    b. **Region**: a region (not required)
     
-    e. Lon: longitude (DECIMAL degrees East from Greenwich)
-
-	f. time_start: format must be yyyy-mm-dd hh:MM:ss, e.g. 2022-01-10 00:00:00
-
-	g. time_stop: format must be yyyy-mm-dd hh:MM:ss, e.g. 2022-01-12 23:59:59
-
-    NB: If using Excel to compose file, Excel may change the format of time_start and time_stop and processing may fail! Check after saving with simple text editor.
+    c. **Country**: a country (not required)
     
-    h. Platform: either "S3A" or "S3B" (other platforms - Aqua, SuomiNPP - partially supported). NB You have to create separate rows in the file for S3A and S3B!
-
-    i. Sensor: "OLCI" (other sensors - MODIS, VIIRS - partially supported).
+    d. **Lat**: latitude (DECIMAL degrees North from Equator)
     
-    j. Level: Either "L1" or "L2".
+    e. **Lon**: longitude (DECIMAL degrees East from Greenwich)
     
-    k. Processor: "IPF" for standard OLCI products (SeaDAS partially supported - for MODIS and VIIRS)
+    f. **time_start**: format must be yyyy-mm-dd hh:MM:ss, e.g. 2022-01-10 00:00:00
     
-    l. Processor_version/AC and Collection: Currently
+    g. **time_stop**: format must be yyyy-mm-dd hh:MM:ss, e.g. 2022-01-12 23:59:59
+    
+        NB: If using Excel to compose file, Excel may change the format of time_start and time_stop and processing may fail! Check after saving with simple text editor.
+    
+    h. **Platform**: either "S3A" or "S3B" (other platforms - Aqua, SuomiNPP - partially supported).
+    
+        NB You have to create separate rows in the file for S3A and S3B!
+    
+    i. **Sensor**: "OLCI" (other sensors - MODIS, VIIRS - partially supported).
+    
+    j. **Level**: Either "L1" or "L2".
+    
+    k. **Processor**: "IPF" for standard OLCI products (SeaDAS partially supported - for MODIS and VIIRS)
+    
+    l. **Processor_version/AC** and **Collection**: Currently
         
-    For L1: Processor_version/AC: 06.12, Collection: OL__L1_.002
-
-    For L2: Processor_version/AC: 07.01, Collection: OL__L2M.003
+        For L1: Processor_version/AC: 06.12, Collection: OL__L1_.002
         
-    NB: If using Excel to compose file, Excel may change "07.01" to "7.01" and processing may fail! Check after saving with simple text editor.
-
-    m. Resolution: Either "FR" (full) or "RR" (reduced)
-
-    n. path_to_PDU: where you wish the downloaded L1/L2 files to be stored. The standard option is downloading the files using EUMETSAT's eumdac:
-
+        For L2: Processor_version/AC: 07.01, Collection: OL__L2M.003
+            
+        NB: If using Excel to compose file, Excel may change "07.01" to "7.01" and processing may fail! Check after saving with simple text editor.
+    
+    m. **Resolution**: Either "FR" (full) or "RR" (reduced)
+    
+    n. **path_to_PDU**: where you wish the downloaded L1/L2 files to be stored. 
     The standard option "eumdac:/path/to/PDU/directory" will perform a search accodring to the queried lat,lon and time ranges in EUMETSAT's Data Store using eumdac functionality and store the PDUs at /path/to/PDU/directory.
-
-	Alternative 1: if just inserting "/path/to/PDU/directory" (i.e. without "eumdac:"), the code will assume that the PDUs are already located in that directory.
-
-	Alternative 2 [only for internal use at EUMETSAT]: the option "query_local_DB" will perform a search according to the queried lat, lon and time ranges using the "PDU vertices" method.
-
-    NB: Download of products won't be repeated if the products already exist under the given path.
-	
-	o. path_to_minifiles: where you wish to place the minifiles. (can be different for different "rows" if you wish)
-	
-	NB: Minifiles won't be re-processed if already existing in the specified directory.
-	
-	NB: If not interested in obtaining minifiles, it's not necessary to define this field.
-	
-	p. path_to_EDB: where you wish to place the EDB netcdf files, where all the statistics are stored for a given 
-	row in sets_info.csv and a given window size and protocol. (can be different for different "rows" if you wish)
-
-	NB: EDB won't be re-created if already existing in the specified directory.
-
-	NB: If not interested in obtaining EDB, it's not necessary to define this field.
+    
+        Alternative 1: if just inserting "/path/to/PDU/directory" (i.e. without "eumdac:"), the code will assume that the PDUs are already located in that directory.
+    
+        Alternative 2 [only for internal use at EUMETSAT]: the option "query_local_DB" will perform a search according to the queried lat, lon and time ranges using the "PDU vertices" method.
+    
+        NB: Download of products won't be repeated if the products already exist under the given path.
+    
+    o. **path_to_minifiles**: where you wish to place the minifiles. (can be different for different "rows" if you wish)
+    
+        NB: Minifiles won't be re-processed if already existing in the specified directory.
+        
+        NB: If not interested in obtaining minifiles, it's not necessary to define this field.
+    
+    p. **path_to_EDB**: where you wish to place the EDB netcdf files, where all the statistics are stored for a given 
+    row in sets_info.csv and a given window size and protocol. (can be different for different "rows" if you wish)
+    
+        NB: EDB won't be re-created if already existing in the specified directory.
+        
+        NB: If not interested in obtaining EDB, it's not necessary to define this field.
     
 7. Define the configuration of your run in a configuration file and save it somewhere in your local system.
 (see "config_extractions.ini" under directory "examples"). The file structure must be as follows
