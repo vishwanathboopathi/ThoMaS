@@ -104,8 +104,8 @@ For each entry you must specify:
     
     Site ID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Processor_version/AC | Collection | Resolution | path_to_PDU | path_to_minifiles | path_to_EDB
     --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
-    Site_A | Region_A | Country_A | 10 | -18.14 | 2022-06-20 00:00 | 2022-06-30 23:59 | S3A | OLCI | L2 | IPF | 07.01 | OL__L2M.003 | FR | eumdac:/path/to/PDUdirectory_A | /path/to/minifiles_A | /path/to/EDB_A
-    Site_B | Region_B | Country_B | -5.12 | -18.14 | 2022-06-20 00:00 | 2022-06-30 23:59 | S3B | OLCI | L2 | IPF | 07.01 | OL__L2M.003 | FR | eumdac:/path/to/PDUdirectory_B | /path/to/minifiles_B | /path/to/EDB_B
+    Site_A | Region_A | Country_A | 10 | -18.14 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3A | OLCI | L2 | IPF | 07.01 | OL__L2M.003 | FR | eumdac:/path/to/PDUdirectory_A | /path/to/minifiles_A | /path/to/EDB_A
+    Site_B | Region_B | Country_B | -5.12 | -18.14 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3B | OLCI | L2 | IPF | 07.01 | OL__L2M.003 | FR | eumdac:/path/to/PDUdirectory_B | /path/to/minifiles_B | /path/to/EDB_B
     
     a. **Site ID**: e.g. mySite, my_site, mySite1, ar all valid site IDs (just in case avoid spaces or special except for "_")
     
@@ -451,3 +451,139 @@ macropixel-screening: rhow:flag-free-fraction:<_0.5, rhow:cv:560:>_15
 --> e.g. "rhow:cv:560:>_15" means "discard window if CV(rho_w(560)) is more than 15%"
 --> e.g. "chl:median:>_0.1" means "discard window if median(chl) is more than 0.1 mg.m-3"
 ```
+
+## Examples
+
+### Example case 1
+
+1. I want to download Sen-3 data from the outer Gironde estuary at location  (45.610317N, 1.098682W) from 2020 to 2021.
+
+2. I want data from both S3A and S3B, and both L1 and L2 of the recent collection. Only full resolution (FR).
+
+3. I just want to obtain the S3 files (PDU), since I am not interested in obtaining minifiles and I have my own way of computing statistics of the extractions.
+
+4. I already cloned successfully the code into /home/myName/EDB
+
+5. I already created successfully the edb conda environment from the provided environment.yml, and activated this environment (```conda activate edb```).
+
+6. My EUMETSAT Data Store credentials are already stored at /home/myName/.eumdac/credentials
+
+7. I want everything related to the run to be stored at /home/myName/Gironde
+
+
+**Solution**:
+
+1. Create 'sets_info.csv'. Store it at /home/myName/Gironde for convenience.
+Your file must look like:
+
+    Site ID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Processor_version/AC | Collection | Resolution | path_to_PDU
+    --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
+    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3A | OLCI | L2 | IPF | 07.01 | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/PDU
+    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3B | OLCI | L2 | IPF | 07.01 | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/PDU
+    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3A | OLCI | L1 | IPF | 06.12 | OL__L1_.002 | FR | eumdac:/home/myName/Gironde/PDU
+    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3B | OLCI | L1 | IPF | 06.12 | OL__L1_.002 | FR | eumdac:/home/myName/Gironde/PDU
+
+2. Create configuration file 'configuration_file.ini'. Store it at /home/myName/Gironde for convenience.
+
+    ```bash
+    [global]
+    path_CODE_HOME: /home/myName/EDB
+    path_EUMETSATdataStore_credentials: /home/myName/.eumdac/credentials
+    
+    [satellite]
+    satellite_sets: /home/myName/Gironde/sets_info.csv
+    
+    [workflow]
+    workflow: PDU
+    ```
+
+3. Run the code
+
+    ```bash
+    python /home/myName/EDB/main.py -cf /home/myName/Gironde/configuration_file.ini
+    ```
+
+### Example case 2
+
+1. I want to repeat the run from case 1 but I am now interested in obtaining 
+the statistics of the extractions with this code. I am no longer interested in L1.
+
+2. In particular, I want to test EUMETSAT's standard protocol, but I want to test several window sizes: 3x3, 5x5, 7x7.
+
+**Solution**
+
+1. Your 'sets_info.csv' file must now look like:
+
+    Site ID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Processor_version/AC | Collection | Resolution | path_to_PDU
+    --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
+    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3A | OLCI | L2 | IPF | 07.01 | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/PDU
+    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3B | OLCI | L2 | IPF | 07.01 | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/PDU
+
+2. Your configuration file 'configuration_file.ini' must now look like:
+
+    ```bash
+    [global]
+    path_CODE_HOME: /home/myName/EDB
+    path_EUMETSATdataStore_credentials: /home/myName/.eumdac/credentials
+    
+    [satellite]
+    satellite_sets: /home/myName/Gironde/sets_info.csv
+
+    [minifiles]
+    path_BRDF_ADF: /home/myName/EDB/examples/OL_2_OCP_AX.nc
+    miniFile_winSize: 7
+
+    [EDB]
+    Eprotocols_L2: EUMETSAT_standard_L2
+    winSizes: 3, 5, 7
+
+    [workflow]
+    workflow: PDU, minifiles, EDB
+    ```
+
+3. Run the code in the exact same way as in Case 1:
+
+    ```bash
+    python /home/myName/EDB/main.py -cf /home/myName/Gironde/configuration_file.ini
+    ```
+
+### Example case 3
+
+1. I want to do the same as case 2, but now I want to additionally test another extraction protocol.
+
+2. My protocol will be as EUMETSAT standard protocol, but:
+
+    i. I want to keep extractions with 100 % valid pixels inside the extraction window.
+    
+    ii. I want to discard extractions with median chlorophyll-a greater than 0.1 mg.m-3
+
+**Solution**
+
+1. Create the new protocol config file, e.g. "myProtocol", and store it under 
+    
+    i. /home/myName/EDB/protocols/IPF_L2_S3A_OLCI, and
+    ii. /home/myName/EDB/protocols/IPF_L2_S3B_OLCI
+
+    The protocol file will look exactly the same as EUMETSAT's standard protocol 
+    (see /home/myName/EDB/protocols/IPF_L2_S3A_OLCI/EUMETSAT_standard_L2), except for:
+    
+    ```bash
+    [macropixel-screening]
+    macropixel-screening: rhow:flag-free-fraction:<_1, rhow:cv:560:>_15, chl:median:>_0.1
+    ```
+
+2. Your 'sets_info.csv' file must look exactly the same as in case 2.
+
+3. Your configuration file 'configuration_file.ini' must look exactly the same as in case 2,
+ except that now:
+ 
+    ```bash
+    [EDB]
+    Eprotocols_L2: EUMETSAT_standard_L2, myProtocol
+    ```
+
+4. Run the code in the exact same way as in Cases 1 and 2:
+
+    ```bash
+    python /home/myName/EDB/main.py -cf /home/myName/Gironde/configuration_file.ini
+    ```
