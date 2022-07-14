@@ -1,4 +1,4 @@
-# Extraction Data Base workflow (EDB)
+# Scripts for Sentinel-3 OLCI Ocean Colour data download and multi-mission extractions
 
 Purpose: Developed to perform the following steps:
 
