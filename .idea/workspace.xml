@@ -49,7 +49,7 @@
         <entry file="file://$PROJECT_DIR$/main.py">
           <provider selected="true" editor-type-id="text-editor">
             <state relative-caret-position="178">
-              <caret line="49" column="70" lean-forward="true" selection-start-line="49" selection-start-column="70" selection-end-line="49" selection-end-column="70" />
+              <caret line="49" column="70" selection-start-line="49" selection-start-column="70" selection-end-line="49" selection-end-column="70" />
               <folding>
                 <element signature="e#0#15#0" expanded="true" />
               </folding>
@@ -61,7 +61,7 @@
         <entry file="file://$PROJECT_DIR$/minifile2EDB.py">
           <provider selected="true" editor-type-id="text-editor">
             <state relative-caret-position="527">
-              <caret line="348" lean-forward="true" selection-start-line="348" selection-end-line="348" />
+              <caret line="348" selection-start-line="348" selection-end-line="348" />
               <folding>
                 <element signature="e#43#52#0" expanded="true" />
               </folding>
@@ -106,8 +106,8 @@
         <entry file="file://$PROJECT_DIR$/readme.md">
           <provider selected="true" editor-type-id="split-provider[text-editor;markdown-preview-editor]">
             <state split_layout="SPLIT">
-              <first_editor relative-caret-position="448">
-                <caret line="562" column="4" lean-forward="true" selection-start-line="562" selection-start-column="4" selection-end-line="562" selection-end-column="4" />
+              <first_editor relative-caret-position="367">
+                <caret line="537" selection-start-line="537" selection-end-line="553" selection-end-column="33" />
               </first_editor>
               <second_editor />
             </state>
@@ -195,6 +195,7 @@
       <replace>EUMETSATdataStore</replace>
       <replace>|</replace>
       <replace>|</replace>
+      <replace>,</replace>
     </replaceStrings>
   </component>
   <component name="Git.Settings">
@@ -420,7 +421,6 @@
   </component>
   <component name="ToolWindowManager">
     <frame x="8" y="31" width="1920" height="1017" extended-state="0" />
-    <editor active="true" />
     <layout>
       <window_info active="true" content_ui="combo" id="Project" order="0" visible="true" weight="0.09899947" />
       <window_info id="Structure" order="1" side_tool="true" weight="0.25" />
@@ -722,7 +722,7 @@
     <entry file="file://$PROJECT_DIR$/main.py">
       <provider selected="true" editor-type-id="text-editor">
         <state relative-caret-position="178">
-          <caret line="49" column="70" lean-forward="true" selection-start-line="49" selection-start-column="70" selection-end-line="49" selection-end-column="70" />
+          <caret line="49" column="70" selection-start-line="49" selection-start-column="70" selection-end-line="49" selection-end-column="70" />
           <folding>
             <element signature="e#0#15#0" expanded="true" />
           </folding>
@@ -732,7 +732,7 @@
     <entry file="file://$PROJECT_DIR$/minifile2EDB.py">
       <provider selected="true" editor-type-id="text-editor">
         <state relative-caret-position="527">
-          <caret line="348" lean-forward="true" selection-start-line="348" selection-end-line="348" />
+          <caret line="348" selection-start-line="348" selection-end-line="348" />
           <folding>
             <element signature="e#43#52#0" expanded="true" />
           </folding>
@@ -742,8 +742,8 @@
     <entry file="file://$PROJECT_DIR$/readme.md">
       <provider selected="true" editor-type-id="split-provider[text-editor;markdown-preview-editor]">
         <state split_layout="SPLIT">
-          <first_editor relative-caret-position="448">
-            <caret line="562" column="4" lean-forward="true" selection-start-line="562" selection-start-column="4" selection-end-line="562" selection-end-column="4" />
+          <first_editor relative-caret-position="367">
+            <caret line="537" selection-start-line="537" selection-end-line="553" selection-end-column="33" />
           </first_editor>
           <second_editor />
         </state>

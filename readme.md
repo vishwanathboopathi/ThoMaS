@@ -1,8 +1,16 @@
 # Scripts for Sentinel-3 OLCI Ocean Colour data download and multi-mission extractions
 
-Purpose: Developed to perform the following steps:
+These scripts are developed to download satellite OC products from S3/OLCI from EUMETSAT's Data Store, 
+extract "minifiles" (defined below) at the desired locations and time periods,
+and calculate statistics under various extraction protocols.
 
-1. Step "PDU": Download satellite standard S3/OLCI L1 and L2 OC products ("PDU", defined below) given:
+**Author**: Juan Ignacio Gossn (EUMETSAT)
+
+**Contact**: JuanIgnacio.Gossn@eumetsat.int
+
+## Description of the steps:
+
+1. Step **PDU**: Download satellite standard S3/OLCI L1 and L2 OC products ("PDU", defined below) given:
 	
 	a. a requested location (currently a single lat-lon pair), 
 	
@@ -18,9 +26,9 @@ Purpose: Developed to perform the following steps:
 
 	L2: (collection: OL__L2M.003, processor: IPF 07.01)
 
-2. Step "minifiles": Extract minifiles (defined below) from the retrieved/downloaded files in 1, centred at the location of interest and given a user-defined window size (1px, 3px, 5px...),
+2. Step **minifiles**: Extract minifiles (defined below) from the retrieved/downloaded files in 1, centred at the location of interest and given a user-defined window size (1px, 3px, 5px...),
 
-3. Step "EDB": Calculate statistics inside the window following an extraction protocol (e.g. EUMETSAT standard protocol for L2, see directory "protocols"), with S3A&B/OLCI (IPF - EUMETSAT's operational processor), Aqua/MODIS (SeaDAS-l2gen), and Suomi-NPP/VIIRS (SeaDAS-l2gen). 
+3. Step **EDB**: Calculate statistics inside the window following an extraction protocol (e.g. EUMETSAT standard protocol for L2, see directory "protocols"), with S3A&B/OLCI (IPF - EUMETSAT's operational processor), Aqua/MODIS (SeaDAS-l2gen), and Suomi-NPP/VIIRS (SeaDAS-l2gen). 
 These statistics will be stored in a netCDF file (EDB) with all the details of the extraction protocol.
 
 NB: This script is currently designed for single point requests (a single lat-lon).
@@ -291,8 +299,13 @@ These LUTs are indexed by:
     2. Before outlier removal ("BOR"), but after flag removal.
     
     3. After flag and outlier removal ("final").
+    
+3. **[IMPORTANT]** The EDB netCDF file will keep all the extractions, regardless if a particular extraction window 
+suprassed or not the "macro-pixel" screening criteria of a given protocol. To see which macro-pixel criteria were 
+surpassed by each extraction see variable "flags_macropixel" in the EDB netCDF. A given extraction is valid only if
+this flag equals **0**.
 
-3. All the details of the protocol, window size, etc., are provided as global attributes in the EDB file.
+4. All the details of the protocol, window size, etc., are provided as global attributes in the EDB file.
     
     An example of the global attributes contained in an EDB file:
     
@@ -361,7 +374,7 @@ These LUTs are indexed by:
     variables(dimensions): <class 'str'> extractions(extractions), <class 'str'> ancillary_set(ancillary_set), float64 ancillary_info(extractions, ancillary_set), <class 'str'> acquisition_time(extractions), uint32 flags_macropixel(extractions), int64 rows(rows), int64 columns(columns), <class 'str'> rhow_bands(rhow_bands), float64 rhow(extractions, rows, columns, rhow_bands), <class 'str'> stats_stages(stats_stages), float64 rhow_mean(extractions, stats_stages, rhow_bands), float64 rhow_median(extractions, stats_stages, rhow_bands), float64 rhow_std(extractions, stats_stages, rhow_bands), float64 rhow_iqr(extractions, stats_stages, rhow_bands), float64 rhow_cv(extractions, stats_stages, rhow_bands), float64 rhow_qcd(extractions, stats_stages, rhow_bands), float64 rhow_N(extractions, stats_stages, rhow_bands), float64 rhow_N_flagged(extractions, stats_stages, rhow_bands), uint32 rhow_N_outliers(extractions, stats_stages, rhow_bands), uint32 rhow_flags(extractions, rows, columns), uint32 rhow_outliers(extractions, rows, columns, rhow_bands), <class 'str'> aot_bands(aot_bands), float64 aot(extractions, rows, columns, aot_bands), float64 aot_mean(extractions, stats_stages, aot_bands), float64 aot_median(extractions, stats_stages, aot_bands), float64 aot_std(extractions, stats_stages, aot_bands), float64 aot_iqr(extractions, stats_stages, aot_bands), float64 aot_cv(extractions, stats_stages, aot_bands), float64 aot_qcd(extractions, stats_stages, aot_bands), float64 aot_N(extractions, stats_stages, aot_bands), float64 aot_N_flagged(extractions, stats_stages, aot_bands), uint32 aot_N_outliers(extractions, stats_stages, aot_bands), uint32 aot_flags(extractions, rows, columns), uint32 aot_outliers(extractions, rows, columns, aot_bands), float64 chl(extractions, rows, columns), float64 chl_mean(extractions, stats_stages), float64 chl_median(extractions, stats_stages), float64 chl_std(extractions, stats_stages), float64 chl_iqr(extractions, stats_stages), float64 chl_cv(extractions, stats_stages), float64 chl_qcd(extractions, stats_stages), float64 chl_N(extractions, stats_stages), float64 chl_N_flagged(extractions, stats_stages), uint32 chl_N_outliers(extractions, stats_stages), uint32 chl_flags(extractions, rows, columns), uint32 chl_outliers(extractions, rows, columns), float64 lat(extractions, rows, columns), float64 lon(extractions, rows, columns), float64 sza(extractions, rows, columns), float64 oza(extractions, rows, columns), uint32 flags(extractions, rows, columns)
     ```
 
-4. EDB file naming convention:
+5. EDB file naming convention:
 
     EDB_(Satellite)Platform_(Satellite)Sensor_Level_Processor_ProcessorVersion_Collection_Resolution_ExtractionProtocol_WinSizexWinSize_SiteID.nc
 
@@ -395,7 +408,7 @@ These LUTs are indexed by:
     cv | statistic | Coefficient of variation (100.std/mean)
     median | statistic | Median ( = 2nd quartile)
     q1 | statistic | First quartile of sample
-    q3 | statistic | Thirs quartile of sample
+    q3 | statistic | Third quartile of sample
     iqr | statistic | Inter-quartile range (q3-q1)
     qcd | statistic | Quartile coefficient of dispersion (q3-q1)/(q3+q1)
     N | statistic | Number of pixels inside window (=winSize^2)
@@ -408,7 +421,7 @@ NB: The currently existing protocols can be found under the "protocols" director
 These are further organised into subdirectories according to processor, level, sensor and platform.
 
 We will take the "EUMETSAT_standard protocol file" (under /protocols/IPF_L2_S3A_OLCI) 
-as an example. Clarifications will be given below a given row if required by an arrow "-->"
+as an example. Clarifications will be given below a given row - if required - by an arrow "-->"
 
 ```bash
 [products]
@@ -514,10 +527,10 @@ the statistics of the extractions with this code. I am no longer interested in L
 
 1. Your 'sets_info.csv' file must now look like:
 
-    Site ID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Processor_version/AC | Collection | Resolution | path_to_PDU
+    Site ID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Processor_version/AC | Collection | Resolution | path_to_PDU,path_to_minifiles,path_to_EDB
     --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
-    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3A | OLCI | L2 | IPF | 07.01 | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/PDU
-    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3B | OLCI | L2 | IPF | 07.01 | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/PDU
+    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3A | OLCI | L2 | IPF | 07.01 | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/PDU | /home/myName/Gironde/MINIFILES | /home/myName/Gironde/EDB
+    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3B | OLCI | L2 | IPF | 07.01 | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/PDU | /home/myName/Gironde/MINIFILES | /home/myName/Gironde/EDB
 
 2. Your configuration file 'configuration_file.ini' must now look like:
 
