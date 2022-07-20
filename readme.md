@@ -188,7 +188,7 @@ For each entry you must specify:
         NB: If not interested in obtaining EDB, it's not necessary to define this field.
     
 7. Define the configuration of your run in a configuration file and save it somewhere in your local system.
-(see "config_extractions.ini" under directory "examples"). The file structure must be as follows
+(see "config_file.ini" under directory "examples"). The file structure must be as follows
 
 ```bash
 [global]
@@ -225,7 +225,7 @@ The EDB workflow is divided into several steps:
 2. Step "minifiles": SatData ---> minifiles 
 3. Step "EDB": minifiles ---> EDB
 
-## Workflow: some examples of "workflow" section in "config_extractions.ini":
+## Workflow: some examples of "workflow" section in "config_file.ini":
 
 1. Recommended option: execute all steps (if a SatData/minifile/EDB file is already existing, the process won't be repeated)
     ```bash

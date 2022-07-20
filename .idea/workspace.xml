@@ -2,69 +2,6 @@
 <project version="4">
   <component name="ChangeListManager">
     <list default="true" id="299c5018-a55b-46ae-ba2e-a0919513891c" name="Default Changelist" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/EDB2plot.py" beforeDir="false" afterPath="$PROJECT_DIR$/EDB2plot.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/OLCI_BRDF.py" beforeDir="false" afterPath="$PROJECT_DIR$/OLCI_BRDF.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/PDU2EDB_common.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/PDU2minifile.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/PDU2vertices.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/IPF_L1_S3A_OLCI" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/IPF_L1_S3B_OLCI" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/IPF_L2_S3A_OLCI" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/IPF_L2_S3B_OLCI" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/SeaDAS_L2_Aqua_MODIS" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/SeaDAS_L2_Suomi-NPP_VIIRS" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/PDU_sanity_check.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/collections_DSNNAS.csv" beforeDir="false" afterPath="$PROJECT_DIR$/collections_DSNNAS.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/collections_EUMETSATdataStore.csv" beforeDir="false" afterPath="$PROJECT_DIR$/collections_EUMETSATdataStore.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/examples/config_extractions.ini" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/examples/readme_case1/configuration_file.ini" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/examples/readme_case1/sets_info.csv" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/examples/readme_case2/configuration_file.ini" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/examples/readme_case2/sets_info.csv" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/examples/readme_case3/configuration_file.ini" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/examples/readme_case3/sets_info.csv" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/examples/sets_info.csv" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/examples/sets_info_multipleTimeRanges.csv" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/insitu2latLonTime.py" beforeDir="false" afterPath="$PROJECT_DIR$/insitu2latLonTime.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/latLonTime2PDU.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/latlontime2PDU_tests/.idea/encodings.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/latlontime2PDU_tests/.idea/latlontime2PDU_tests.iml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/latlontime2PDU_tests/.idea/misc.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/latlontime2PDU_tests/.idea/modules.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/latlontime2PDU_tests/.idea/workspace.xml" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/latlontime2PDU_tests/PDUvertices.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/latlontime2PDU_tests/coda2PDUvertices.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/latlontime2PDU_tests/coda2PDUvertices.sh" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/latlontime2PDU_tests/dhusget.sh" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/latlontime2PDU_tests/latlontime2PDU.py" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/latlontime2PDU_tests/query_point_in_PDU_linearAlgebra.jpg" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/minifile2EDB.py" beforeDir="false" afterPath="$PROJECT_DIR$/minifile2EDB.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L1_S3A_OLCI/test_protocol_L1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L1_S3A_OLCI/test_protocol_L1" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L1_S3B_OLCI/test_protocol_L1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L1_S3B_OLCI/test_protocol_L1" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/EUMETSAT_standard_L2" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/EUMETSAT_standard_L2" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_50" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_50" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_ANG-1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_ANG-1" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_AOTNIR-0.1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_AOTNIR-0.1" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_CHL-0.1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_CHL-0.1" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_CHL-0.3" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_CHL-0.3" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_flagSet1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_flagSet1" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_strict" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_strict" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/myProtocol" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/myProtocol" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/test_protocol_L2" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/test_protocol_L2" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/EUMETSAT_standard_L2" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/EUMETSAT_standard_L2" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_50" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_50" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_ANG-1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_ANG-1" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_AOTNIR-0.1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_AOTNIR-0.1" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_CHL-0.1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_CHL-0.1" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_CHL-0.3" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_CHL-0.3" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_flagSet1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_flagSet1" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_strict" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_strict" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/myProtocol" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/myProtocol" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/test_protocol_L2" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/test_protocol_L2" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/readme.md" beforeDir="false" afterPath="$PROJECT_DIR$/readme.md" afterDir="false" />
     </list>
     <option name="EXCLUDED_CONVERTED_TO_IGNORED" value="true" />
@@ -136,8 +73,8 @@
         <entry file="file://$PROJECT_DIR$/readme.md">
           <provider selected="true" editor-type-id="split-provider[text-editor;markdown-preview-editor]">
             <state split_layout="SPLIT">
-              <first_editor relative-caret-position="233">
-                <caret line="65" column="18" selection-start-line="65" selection-start-column="18" selection-end-line="65" selection-end-column="18" />
+              <first_editor relative-caret-position="103">
+                <caret line="184" lean-forward="true" selection-start-line="184" selection-end-line="184" />
               </first_editor>
               <second_editor />
             </state>
@@ -200,7 +137,6 @@
   </component>
   <component name="FindInProjectRecents">
     <findStrings>
-      <find>PDUvert</find>
       <find>P2M</find>
       <find>SatDataNcfile</find>
       <find>PDUs</find>
@@ -230,9 +166,9 @@
       <find>config</find>
       <find>sets</find>
       <find>If non</find>
+      <find>configur</find>
     </findStrings>
     <replaceStrings>
-      <replace>date_stop</replace>
       <replace>path_to_PDUvertices</replace>
       <replace>y</replace>
       <replace>path_EDL_credentials</replace>
@@ -262,6 +198,7 @@
       <replace>config_file</replace>
       <replace>1020</replace>
       <replace>satellite_datasets</replace>
+      <replace>_file</replace>
     </replaceStrings>
   </component>
   <component name="Git.Settings">
@@ -965,8 +902,8 @@
     <entry file="file://$PROJECT_DIR$/readme.md">
       <provider selected="true" editor-type-id="split-provider[text-editor;markdown-preview-editor]">
         <state split_layout="SPLIT">
-          <first_editor relative-caret-position="233">
-            <caret line="65" column="18" selection-start-line="65" selection-start-column="18" selection-end-line="65" selection-end-column="18" />
+          <first_editor relative-caret-position="103">
+            <caret line="184" lean-forward="true" selection-start-line="184" selection-end-line="184" />
           </first_editor>
           <second_editor />
         </state>
