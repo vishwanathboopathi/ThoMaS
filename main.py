@@ -1,8 +1,8 @@
 import argparse
-import PDU2EDB_common as P2E
+import workflow_common as wfc
 import insitu2latLonTime as I2L
-import latLonTime2PDU as L2P
-import PDU2minifile as P2M
+import latLonTime2SatData as L2S
+import SatData2minifile as S2M
 import minifile2EDB as M2E
 import EDB2plot as E2P
 
@@ -15,11 +15,11 @@ if __name__ == '__main__':
     path_CODE_HOME: path to EDB workflow code
 
     [satellite]
-    satellite_sets: /full/path/to/CSVfile containing specifications on the sets of interest
-    (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Processor_version/AC,Collection,Resolution,path_to_PDU,path_to_minifiles,path_to_EDB,path_to_timeRanges)
+    satellite_datasets: /full/path/to/satellite_datasets.csv containing specifications on the sets of interest
+    (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB,path_to_timeRanges)
 
     [workflow]
-    workflow: (e.g. PDUlists, minifiles, EDB, plot)
+    workflow: (e.g. SatDataLists, minifiles, EDB, plot)
 
     Optional:
 
@@ -28,9 +28,9 @@ if __name__ == '__main__':
     miniFile_winSize: odd integer specifying the miniFile_winSize.
 
     [EDB]
-    Eprotocols_L1: a list of ', ' (COMMA+SPACE) separated protocol names for L1 (whose attributes are detailed in path_CODE_HOME/protocols)
-    Eprotocols_L2: a list of ', ' (COMMA+SPACE) separated protocol names for L2 (whose attributes are detailed in path_CODE_HOME/protocols)
-    winSizes:      a list of ', ' (COMMA+SPACE) separated odd integers (smaller or equal than miniFile_winSize)
+    EDB_protocols_L1: a list of ', ' (COMMA+SPACE) separated protocol names for L1 (whose attributes are detailed in path_CODE_HOME/protocols)
+    EDB_protocols_L2: a list of ', ' (COMMA+SPACE) separated protocol names for L2 (whose attributes are detailed in path_CODE_HOME/protocols)
+    EDB_winSizes:     a list of ', ' (COMMA+SPACE) separated odd integers (smaller or equal than miniFile_winSize)
 
 
     '''
@@ -45,22 +45,22 @@ if __name__ == '__main__':
     config_file = parser.parse_args()
 
     # Manual test
-    config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/Delgado_BahiaBlanca_20210629/config_extractions.ini'
-    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/S3VTOCdemo_Gironde_20220712/config_extractions.ini'
     # config_file.config_file = '/full/path/to/config_extractions.ini'
+    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/Delgado_BahiaBlanca_20210629/config_extractions.ini'
+    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/S3VTOCdemo_Gironde_20220712/config_extractions.ini'
     ####################################################################################################################
 
-    options = P2E.config2options(config_file.config_file)
+    options = wfc.config2options(config_file.config_file)
 
-    workflow_full = ['insitu', 'PDU','minifiles', 'EDB', 'plots']
+    workflow_full = ['insitu', 'SatData','minifiles', 'EDB', 'plots']
 
-    for config_input in ['path_CODE_HOME', 'satellite_sets', 'workflow']:
+    for config_input in ['path_CODE_HOME', 'satellite_datasets', 'workflow']:
         if config_input not in options:
             raise IOError('%s should be defined!' % config_input)
 
     workflow = options['workflow']
     try:
-        workflow = P2E.splitS(options['workflow'])
+        workflow = wfc.splitS(options['workflow'])
         assert(len(workflow) > 0)
     except:
         raise IOError('Workflow parameter in config file is empty! '
@@ -73,14 +73,14 @@ if __name__ == '__main__':
         raise IOError('%s is not an acceptable step in the EDB workflow: %s' % (task, ', '.join(workflow_full)))
 
     if 'insitu' in workflow:
-        print('\nCalculating timeRanges and satellite sets from input SeaBASS file (in situ)!')
+        print('\nCalculating timeRanges and satellite datasets from input SeaBASS file (in situ)!')
         I2L.insitu2latLonTime_batch(options)
-    if 'PDU' in workflow:
+    if 'SatData' in workflow:
         print('\nDownloading and creating lists of satellite data!')
-        L2P.latLonTime2PDU_batch(options)
+        L2S.latLonTime2SatData_batch(options)
     if 'minifiles' in workflow:
         print('\nCreating minifiles!')
-        P2M.PDU2minifile_batch(options)
+        S2M.SatData2minifile_batch(options)
     if 'EDB' in workflow:
         print('\nCreating EDBs!')
         M2E.minifile2EDB_main(options)

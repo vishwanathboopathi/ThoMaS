@@ -1,0 +1,3 @@
+Site ID,Region,Country,Lat,Lon,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB,path_to_timeRanges
+Site_A,Region_A,Country_A,10,-18.14,S3A,OLCI,L2,IPF,OL__L2M.003,FR,eumdac:/path/to/SatDataDirectory_A,/path/to/minifilesDirectory_A,/path/to/EDBdirectory_A,/path/to/timeRanges_A.csv
+Site_B,Region_B,Country_B,-5.12,-18.14,S3B,OLCI,L2,IPF,OL__L2M.003,FR,/path/to/local/SatDataDirectory,/path/to/minifilesDirectory_B,/path/to/EDBdirectory_B,path_to_timeRanges_B.csv

@@ -4,7 +4,7 @@ import math
 import pandas as pd
 import glob
 import os
-import PDU2EDB_common as P2E
+import workflow_common as wfc
 from datetime import datetime
 import eumdac
 import shutil
@@ -12,9 +12,9 @@ from pathlib import Path
 import zipfile
 
 '''
-Creation of PDU lists to obtain minifiles (extractions)
+Creation of SatData lists to obtain minifiles (extractions)
 
-Purpose of this script: Creates a list of PDUs from where minifiles (extractions) will be created.
+Purpose of this script: Creates a list of SatData from where minifiles (extractions) will be created.
 
 Currently operational for the following combinations of:
 
@@ -32,16 +32,16 @@ author: Juan Ignacio Gossn (EUMETSAT)
 
 def setInfo2verticesDB(setInfo, options):
     '''
-    Purpose of this function: Retrieve path to set of "PDU vertices" (used to determine whether a certain location falls
-     inside a PDU or not) and path to PDU database according to specifications provided in setInfo
+    Purpose of this function: Retrieve path to set of "SatData vertices" (used to determine whether a certain location falls
+     inside a SatData or not) and path to SatData database according to specifications provided in setInfo
 
     :param setInfo: a dictionary containing information on Platform, Sensor, Level, Processor and Resolution of a certain
-    set of PDUs. According to these specifications, a concrete path to where the required PDUs can be found will ne returned.
+    set of SatData. According to these specifications, a concrete path to where the required SatData can be found will ne returned.
     :param options: a dictionary containing the key path_CODE_HOME, with the full path to the EDB repository.
     (obtained from parsing config_file.ini)
     :return:
-    path_to_DB: full path to the corresponding set of PDUs (organised in trees /yyyy/mm/dd)
-    path_to_PDUvertices: full path to the corresponding set of vertices (organised in trees /yyyy, and files vertices_yyyymmdd.csv)
+    path_to_DB: full path to the corresponding set of SatData (organised in trees /yyyy/mm/dd)
+    path_to_SatDataVertices: full path to the corresponding set of vertices (organised in trees /yyyy, and files vertices_yyyymmdd.csv)
     '''
     path_CODE_HOME = options['path_CODE_HOME']
     path_collections = os.path.join(path_CODE_HOME,'collections_DSNNAS.csv')
@@ -59,9 +59,9 @@ def setInfo2verticesDB(setInfo, options):
         raise IOError('Multiply-defined entry for: %s, %s, %s, %s, %s \n Please check %s!' % (setInfo['Platform'],setInfo['Sensor'], setInfo['Level'], setInfo['Processor'], setInfo['Resolution'],path_collections))
 
     path_to_DB = paths['path_to_DB'].values[0]
-    path_to_PDUvertices = paths['path_to_PDUvertices'].values[0]
+    path_to_SatDataVertices = paths['path_to_SatDataVertices'].values[0]
 
-    return path_to_DB, path_to_PDUvertices
+    return path_to_DB, path_to_SatDataVertices
 
 def latlon2sphereR1(lat, lon):
     '''
@@ -98,12 +98,12 @@ def angle(a,b,acute=False):
 
 def queryInsideVertices(latq,lonq,vertices):
     '''
-    Purpose: Test whether a certain queried lat/lon pair belongs or not to a PDU, whose vertices are indicated in "vertices".
-    This is an approximate procedure based on linear algebra. Please see diagram in: latlontime2PDU_tests/query_point_in_PDU_linearAlgebra.jpg
+    Purpose: Test whether a certain queried lat/lon pair belongs or not to a SatData, whose vertices are indicated in "vertices".
+    This is an approximate procedure based on linear algebra. Please see diagram in: latlontime2SatData_tests/query_point_in_SatData_linearAlgebra.jpg
 
     :param latq: a float, the latitude  (decimal degrees North) of the query point.
     :param lonq: a float, the longitude (decimal degrees East) of the query point.
-    :param vertices: a dictionary containing the latitudes and longitudes of the four vertices (corners rectangular grid) of the queried PDU.
+    :param vertices: a dictionary containing the latitudes and longitudes of the four vertices (corners rectangular grid) of the queried SatData.
     :return:
     insideVertices: a Boolean, True if the queried point was found to be contained "inside" the solid angle defined by the vertices.
     '''
@@ -207,11 +207,11 @@ def queryInsideVertices(latq,lonq,vertices):
 def eumdacCollection(setInfo, options):
     '''
     Determine the collection ID that corresponds to a given collection/bucket in EUMETSAT's Data Store, given a subset
-    of fields stored in setInfo (Sensor, Level, Processor, Processor_version/AC, Resolution)
+    of fields stored in setInfo (Sensor, Level, Processor, Resolution)
 
     The correspondence between this set and the collection ID is determined in /path/to/EDBcode/collections_EUMETSATdataStore.csv
 
-    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of PDUs.
+    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
     :param options: dictionary, containing the info of the config file.
     :return:
     EUMETSATdataStore_IDs, a list of strings, each corresponding to the ID of a given collection in EUMETSAT's Data Store.
@@ -223,23 +223,22 @@ def eumdacCollection(setInfo, options):
     cond = (eumdacSpecs['Sensor'              ] == setInfo['Sensor'              ]) & \
            (eumdacSpecs['Level'               ] == setInfo['Level'               ]) & \
            (eumdacSpecs['Processor'           ] == setInfo['Processor'           ]) & \
-           (eumdacSpecs['Processor_version/AC'] == setInfo['Processor_version/AC']) & \
            (eumdacSpecs['Resolution'          ] == setInfo['Resolution'          ])
 
     eumdacSpecs = eumdacSpecs.loc[cond,:]
 
-    errorMessageTuple =  (setInfo['Sensor'],setInfo['Level'],setInfo['Processor'],setInfo['Processor_version/AC'],
+    errorMessageTuple =  (setInfo['Sensor'],setInfo['Level'],setInfo['Processor'],
                           setInfo['Resolution'],pathEUMETSATdataStoreCollections)
     if eumdacSpecs.shape[0] == 0:
-        raise IOError('No entry for: %s, %s, %s, %s, %s at %s' % errorMessageTuple)
+        raise IOError('No entry for: %s, %s, %s, %s at %s' % errorMessageTuple)
     if eumdacSpecs.shape[0] > 1:
-        raise IOError('Multiple entries for: %s, %s, %s, %s, %s at %s (should be unique!)' % errorMessageTuple)
+        raise IOError('Multiple entries for: %s, %s, %s, %s at %s (should be unique!)' % errorMessageTuple)
 
     EUMETSATdataStore_IDs = eumdacSpecs['EUMETSATdataStore_IDs'].values[0].split(';')
 
     return EUMETSATdataStore_IDs
 
-def eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EUMETSATdataStore_IDs, path_EUMETSATdataStore_credentials, path_to_PDU):
+def eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EUMETSATdataStore_IDs, path_EUMETSATdataStore_credentials, path_to_SatData):
     '''
     Retrieves a series of products from EUMETSAT's Data Store that corresponds to the user's specific search:
         a single point lat/lon, a time range, and a product "collection" (i.e. specific sensor, level, processing baseline, resolution)
@@ -256,9 +255,9 @@ def eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EUMETSATdata
         (get them by login at https://data.eumetsat.int/, under user icon --> API key)
         e.g. of file: ~/.eumdac/credentials:
                                 sar6lgwqpcF_ArsoFc_LQan0QxEa,D1g1Lx9aIqKv7HtZzyjeoeWW7s4x [fake credentials]
-    :param path_to_PDU: a string, the full path to the directory where you wish to store the PDUs downloaded from EUMETSAT Data Store.
+    :param path_to_SatData: a string, the full path to the directory where you wish to store the SatData downloaded from EUMETSAT Data Store.
     :return:
-    PDUlist: a list, containing the list of PDUs that satisfy the search
+    SatDataList: a list, containing the list of SatData that satisfy the search
     '''
 
     consumer_key, consumer_secret = open(path_EUMETSATdataStore_credentials, 'r').read().strip().split(',')
@@ -276,10 +275,10 @@ def eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EUMETSATdata
 
     sat = platform.replace('S3','Sentinel-3')
 
-    PDUlist = []
+    SatDataList = []
 
-    if not os.path.exists(path_to_PDU):
-        Path(path_to_PDU).mkdir(parents=True)
+    if not os.path.exists(path_to_SatData):
+        Path(path_to_SatData).mkdir(parents=True)
 
     for EUMETSATdataStore_ID in EUMETSATdataStore_IDs:
         selected_collection = datastore.get_collection(EUMETSATdataStore_ID)
@@ -291,8 +290,8 @@ def eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EUMETSATdata
             # Do not include NR (near real time) products
             if '_NR_' in str(product):
                 continue
-            dst = os.path.join(path_to_PDU,str(product))
-            PDUlist += [dst]
+            dst = os.path.join(path_to_SatData,str(product))
+            SatDataList += [dst]
             if os.path.exists(dst):
                 print('%s already exists!' % product)
                 continue
@@ -311,42 +310,42 @@ def eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EUMETSATdata
                     flag = False
 
             with zipfile.ZipFile(dst + '.zip', 'r') as zip_ref:
-                zip_ref.extractall(path_to_PDU)
+                zip_ref.extractall(path_to_SatData)
             os.remove(dst + '.zip')
 
-    PDUlist = sorted(PDUlist)
-    return PDUlist
+    SatDataList = sorted(SatDataList)
+    return SatDataList
 
-def latLonTime2PDU(lat, lon, time_start, time_stop, path_to_PDUvertices, path_to_DB=None, FS=None):
+def latLonTime2SatData(lat, lon, time_start, time_stop, path_to_SatDataVertices, path_to_DB=None, FS=None):
     '''
-    Purpose: Selects PDUs that overpass the queried "lat", "lon" and whose acquisition times
+    Purpose: Selects SatData that overpass the queried "lat", "lon" and whose acquisition times
     fall between "time_start" and "time_stop".
     :param lat: a string, the queried latitude,  degrees North
     :param lon: a string, the queried longitude, degrees East
     :param time_start: a string, the start time, of the format 'yyyy-mm-dd hh:mm:ss'
     :param time_stop: a string, the stop time, of the format 'yyyy-mm-dd hh:mm:ss'
-    :param path_to_PDUvertices: a string, the full path to the PDUvertices directory tree of a given set of PDUs
-        (defined according to Platform, Sensor, Level, Processor, Processor_version/AC, Resolution)
-    :param path_to_DB: optional (must be provided together with FS), a string, the path to the PDU database that is to be
-        queried (defined according to Platform, Sensor, Level, Processor, Processor_version/AC, Resolution)
+    :param path_to_SatDataVertices: a string, the full path to the SatDataVertices directory tree of a given set of SatData
+        (defined according to Platform, Sensor, Level, Processor, Resolution)
+    :param path_to_DB: optional (must be provided together with FS), a string, the path to the SatData database that is to be
+        queried (defined according to Platform, Sensor, Level, Processor, Resolution)
     :param FS: optional (must be provided together with path_to_DB), a dictonary, with specifications on how to read the
-        PDUs from the PDU database (defined according to Platform, Sensor, Level, Processor, Processor_version/AC, Resolution)
-        FS is obtained from reading the corresponding config_files stored at ./PDU_minifile_config
-    :return: PDUs, a pandas DataFrame, containing information on the selected PDUs:
+        SatData from the SatData database (defined according to Platform, Sensor, Level, Processor, Resolution)
+        FS is obtained from reading the corresponding configuration files stored at ./SatData_minifile_config
+    :return: SatData, a pandas DataFrame, containing information on the selected SatData:
         1. Acquisition time,
-        2. lat/lon of the four vertices of the PDU,
-        3. N, S, W, E coordinates of the minimum rectangle in lat/lon space containing the full PDU
-        4. A flag indicating whether the PDU intersects the Greenwich/AntiGreenwich line
+        2. lat/lon of the four vertices of the SatData,
+        3. N, S, W, E coordinates of the minimum rectangle in lat/lon space containing the full SatData
+        4. A flag indicating whether the SatData intersects the Greenwich/AntiGreenwich line
             (in that case, the pre-selection according to N, S, W, E is not performed)
-        5. full/path/to/PDU in the local DB (only if path_to_DB and FS are specified).
+        5. full/path/to/SatData in the local DB (only if path_to_DB and FS are specified).
     '''
     lat = float(lat)
     lon = float(lon)
 
     if (path_to_DB is not None) and (FS is not None):
-        acqTimeSpec = P2E.splitS(FS['PDU_name_time'])
-        PDU_name_format = FS['PDU_name_format']
-        PDU_name_format_aux = list(PDU_name_format)
+        acqTimeSpec = wfc.splitS(FS['SatData_name_time'])
+        SatData_name_format = FS['SatData_name_format']
+        SatData_name_format_aux = list(SatData_name_format)
 
     time_start = pd.to_datetime(time_start)
     time_stop  = pd.to_datetime(time_stop)
@@ -356,31 +355,31 @@ def latLonTime2PDU(lat, lon, time_start, time_stop, path_to_PDUvertices, path_to
     date_start = str(time_start.year) + "%02d" % time_start.month + "%02d" % time_start.day
     date_stop  = str( time_stop.year) + "%02d" %  time_stop.month + "%02d" %  time_stop.day
 
-    PDUs = pd.DataFrame(columns=['lat00','lon00','lat10','lon10','lat11','lon11','lat01','lon01','S','N','W','E','Greenwich/Anti-Greenwich','pathPDU'])
+    SatDatas = pd.DataFrame(columns=['lat00','lon00','lat10','lon10','lat11','lon11','lat01','lon01','S','N','W','E','Greenwich/Anti-Greenwich','pathSatData'])
 
-    # Loop over the tree structure of the vertices DB (/dd) to find the queried PDUs
+    # Loop over the tree structure of the vertices DB (/dd) to find the queried SatData
     for y0,year in enumerate(years):
         # Read the vertices files available in the vertices DB.
-        dates_vertices = glob.glob(os.path.join(path_to_PDUvertices,year,'vertices_*.csv'))
+        dates_vertices = glob.glob(os.path.join(path_to_SatDataVertices,year,'vertices_*.csv'))
         dates = [int(os.path.basename(file)[9:-4]) for file in dates_vertices]
         dates = sorted([date for date in dates if ((date >= int(date_start)) and (date <= int(date_stop)))])
         for date in dates:
             # Read the vertices file corresponding to date
-            date_vertices = pd.read_csv(os.path.join(path_to_PDUvertices,year,'vertices_%i.csv' % date))
+            date_vertices = pd.read_csv(os.path.join(path_to_SatDataVertices,year,'vertices_%i.csv' % date))
             # filter times only if date is the first or the last date of the queried time range
-            # (otherwise, all PDUs fall within queried timelapse)
+            # (otherwise, all SatData fall within queried timelapse)
             if str(date) in [date_start,date_stop]:
                 date_vertices['timeStampUTC'] = pd.to_datetime(date_vertices['timeStampUTC'])
                 date_vertices = date_vertices.loc[((date_vertices['timeStampUTC']>time_start) & (date_vertices['timeStampUTC']<time_stop)),:]
 
-            # Slice acc. to latitude if queried lat falls outside lat limits englobing the PDU
+            # Slice acc. to latitude if queried lat falls outside lat limits englobing the SatData
             lat_vertices = date_vertices[['lat00','lat01','lat10','lat11']]
             date_vertices['S'] = lat_vertices.min(axis=1)
             date_vertices['N'] = lat_vertices.max(axis=1)
             date_vertices = date_vertices.loc[((date_vertices['N'] > lat) & (date_vertices['S'] < lat))]
 
-            # Slice acc. to longitude if queried lon falls outside lon limits englobing the PDU
-            # If PDU intersects the Greenwich/Anti-Greenwich meridians, slice does not occur.
+            # Slice acc. to longitude if queried lon falls outside lon limits englobing the SatData
+            # If SatData intersects the Greenwich/Anti-Greenwich meridians, slice does not occur.
 
             lon_vertices = date_vertices[['lon00','lon01','lon10','lon11']]
             date_vertices['W'] = lon_vertices.min(axis=1)
@@ -388,49 +387,49 @@ def latLonTime2PDU(lat, lon, time_start, time_stop, path_to_PDUvertices, path_to
             date_vertices['Greenwich/Anti-Greenwich'] = date_vertices['W'] * date_vertices['E'] < 0
             date_vertices = date_vertices.loc[((date_vertices['E'] > lon) & (date_vertices['W'] < lon)) | (date_vertices['Greenwich/Anti-Greenwich'])]
 
-            # Detect, for the remaining PDUs, if queried lat/lon falls "inside" the (queryInsideVertices)
+            # Detect, for the remaining SatData, if queried lat/lon falls "inside" the (queryInsideVertices)
             date_vertices = date_vertices.set_index('timeStampUTC')
-            for t0,PDUvertices in date_vertices.iterrows():
-                verticesCoords = PDUvertices.loc[[col for col in PDUvertices.index if col.startswith('l')]].to_dict()
-                isinPDU = queryInsideVertices(lat,lon,verticesCoords)
+            for t0,SatDataVertices in date_vertices.iterrows():
+                verticesCoords = SatDataVertices.loc[[col for col in SatDataVertices.index if col.startswith('l')]].to_dict()
+                isinSatData = queryInsideVertices(lat,lon,verticesCoords)
                 # If yes, write to output. Otherwise, skip.
-                if isinPDU:
-                    PDUs.loc[t0,:-1] = PDUvertices
+                if isinSatData:
+                    SatDatas.loc[t0,:-1] = SatDataVertices
                     if (path_to_DB is not None) and (FS is not None):
                         t = pd.Timestamp(t0)
-                        PDU_name_format_aux[int(acqTimeSpec[1].split(':')[0]):int(acqTimeSpec[1].split(':')[1])] = t.strftime(acqTimeSpec[0])
-                        PDU_name_format = ''.join(PDU_name_format_aux)
-                        pathPDU = glob.glob(os.path.join(path_to_DB, str(t.year), '%02d' % t.month, '%02d' % t.day, PDU_name_format))
-                        if len(pathPDU) == 0:
-                            pathPDU += ['PDU missing from DB (acquisition time: %s)' % t.strftime(acqTimeSpec[0])]
-                        PDUs.loc[t0,'pathPDU'] = pathPDU[0]
-    return PDUs
+                        SatData_name_format_aux[int(acqTimeSpec[1].split(':')[0]):int(acqTimeSpec[1].split(':')[1])] = t.strftime(acqTimeSpec[0])
+                        SatData_name_format = ''.join(SatData_name_format_aux)
+                        pathSatData = glob.glob(os.path.join(path_to_DB, str(t.year), '%02d' % t.month, '%02d' % t.day, SatData_name_format))
+                        if len(pathSatData) == 0:
+                            pathSatData += ['SatData missing from DB (acquisition time: %s)' % t.strftime(acqTimeSpec[0])]
+                        SatDatas.loc[t0,'pathSatData'] = pathSatData[0]
+    return SatDatas
 
-def latLonTime2PDU_batch(options):
+def latLonTime2SatData_batch(options):
     '''
-    Purpose: Batch process each of the queried sets (each of the rows in options['satellite_sets'])
+    Purpose: Batch process each of the queried sets (each of the rows in options['satellite_datasets'])
     :param options: a dictionary (obtained from parsing config_file.ini
     :return: Nothing
 
     Creates two files containing:
-        1) A list of the PDUs that correspond to the queried lat/lon and time ranges (/path/to/options['satellite_sets']/PDUlist_setID)
-        2) Same as 1 but with more detailed information (/path/to/options['satellite_sets']/vertices_output_setID)
+        1) A list of the SatData that correspond to the queried lat/lon and time ranges (/path/to/options['satellite_datasets']/SatDataList_setID)
+        2) Same as 1 but with more detailed information (/path/to/options['satellite_datasets']/vertices_output_setID)
     '''
-    sets = pd.read_csv(options['satellite_sets'],header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
+    satellite_datasets = pd.read_csv(options['satellite_datasets'],header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
 
-    path_to_PDUlists = os.path.join(os.path.split(options['satellite_sets'])[0],'PDUlists')
-    if not os.path.exists(path_to_PDUlists):
-        os.mkdir(path_to_PDUlists)
+    path_to_SatDataLists = os.path.join(os.path.split(options['satellite_datasets'])[0],'SatDataLists')
+    if not os.path.exists(path_to_SatDataLists):
+        os.mkdir(path_to_SatDataLists)
 
     latLonTimeRanges = {}
-    for s0,setInfo in sets.iterrows():
-        setID = P2E.setInfo2setID(setInfo)
+    for s0,setInfo in satellite_datasets.iterrows():
+        setID = wfc.setInfo2setID(setInfo)
 
-        FS = P2E.fileStruct(setInfo, options)
+        FS = wfc.fileStruct(setInfo, options)
 
-        path_to_PDUlist = os.path.join(path_to_PDUlists,'PDUlist_' + setID)
-        if os.path.exists(path_to_PDUlist):
-            print('List %s already exists at: %s!' % (os.path.basename(path_to_PDUlist),path_to_PDUlists))
+        path_to_SatDataList = os.path.join(path_to_SatDataLists,'SatDataList_' + setID)
+        if os.path.exists(path_to_SatDataList):
+            print('List %s already exists at: %s!' % (os.path.basename(path_to_SatDataList),path_to_SatDataLists))
             continue
 
         # Time ranges
@@ -450,55 +449,55 @@ def latLonTime2PDU_batch(options):
                                                       'time_start':['1978-10-24 00:00:00'], 'time_stop':[now]},
                                              columns=['Lat','Lon','time_start','time_stop'])
         else:
-            raise IOError('Please review lat, lon, time_start and time_stop inputs in: %s' % options['satellite_sets'])
+            raise IOError('Please review lat, lon, time_start and time_stop inputs in: %s' % options['satellite_datasets'])
 
         latLonTimeRanges[s0][setID] = np.nan
 
         platform = setInfo['Platform']
 
-        if setInfo['path_to_PDU'].startswith('eumdac'):
+        if setInfo['path_to_SatData'].startswith('eumdac'):
             try:
-                path_to_PDU = setInfo['path_to_PDU'].split(':')[1]
+                path_to_SatData = setInfo['path_to_SatData'].split(':')[1]
             except:
-                raise ValueError('If choosing the eumdac option, then path_to_PDU must be written as eumdac:/full/path/to/PDUs')
+                raise ValueError('If choosing the eumdac option, then path_to_SatData must be written as eumdac:/full/path/to/SatData')
 
             path_EUMETSATdataStore_credentials = options['path_EUMETSATdataStore_credentials']
 
             EUMETSATdataStore_IDs = eumdacCollection(setInfo, options)
 
-            PDUlist = []
+            SatDataList = []
             for l0, llt in latLonTimeRanges[s0].iterrows():
-                PDUs_timeRange = eumdacSearchDownload(platform, llt['Lat'],llt['Lon'],llt['time_start'],llt['time_stop'], EUMETSATdataStore_IDs, path_EUMETSATdataStore_credentials, path_to_PDU)
-                PDUlist += PDUs_timeRange
-                latLonTimeRanges[s0].loc[l0, setID] = ';'.join([os.path.basename(PDU) for PDU in PDUs_timeRange])
-        elif setInfo['path_to_PDU'] == 'query_local_DB':# Option only valid at EUMETSAT's offline infrastructure
+                SatDatas_timeRange = eumdacSearchDownload(platform, llt['Lat'],llt['Lon'],llt['time_start'],llt['time_stop'], EUMETSATdataStore_IDs, path_EUMETSATdataStore_credentials, path_to_SatData)
+                SatDataList += SatDatas_timeRange
+                latLonTimeRanges[s0].loc[l0, setID] = ';'.join([os.path.basename(SatData) for SatData in SatDatas_timeRange])
+        elif setInfo['path_to_SatData'] == 'query_local_DB':# Option only valid at EUMETSAT's offline infrastructure
 
-            path_to_DB, path_to_PDUvertices = setInfo2verticesDB(setInfo, options)
+            path_to_DB, path_to_SatDataVertices = setInfo2verticesDB(setInfo, options)
 
-            PDUs = pd.DataFrame()
+            SatDatas = pd.DataFrame()
 
             for l0, llt in latLonTimeRanges[s0].iterrows():
-                PDUs_timeRange = latLonTime2PDU(llt['Lat'], llt['Lon'], llt['time_start'], llt['time_stop'], path_to_PDUvertices,path_to_DB=path_to_DB, FS=FS)
-                PDUs = pd.concat([PDUs, PDUs_timeRange], axis=0)
-                latLonTimeRanges[s0].loc[l0, setID] = ';'.join([os.path.basename(PDU) for PDU in PDUs_timeRange['pathPDU'].values])
-            PDUlist = PDUs['pathPDU'].to_list()
-            PDUs.index.name = 'timeStampUTC'
-            PDUs.to_csv(os.path.join(path_to_PDUlists, 'vertices_output_%s.csv' % setID))
+                SatDatas_timeRange = latLonTime2SatData(llt['Lat'], llt['Lon'], llt['time_start'], llt['time_stop'], path_to_SatDataVertices,path_to_DB=path_to_DB, FS=FS)
+                SatDatas = pd.concat([SatDatas, SatDatas_timeRange], axis=0)
+                latLonTimeRanges[s0].loc[l0, setID] = ';'.join([os.path.basename(SatData) for SatData in SatDatas_timeRange['pathSatData'].values])
+            SatDataList = SatDatas['pathSatData'].to_list()
+            SatDatas.index.name = 'timeStampUTC'
+            SatDatas.to_csv(os.path.join(path_to_SatDataLists, 'vertices_output_%s.csv' % setID))
         else:
-            PDUlist = []
+            SatDataList = []
             for l0, llt in latLonTimeRanges[s0].iterrows():
-                PDUs_timeRange = P2E.imgSeries(llt['Lat'], llt['Lon'], llt['time_start'], llt['time_stop'], setInfo, FS, options, product_stage='PDU')
-                PDUlist += PDUs_timeRange
-                latLonTimeRanges[s0].loc[l0,setID] = ';'.join([os.path.basename(PDU) for PDU in PDUs_timeRange])
+                SatDatas_timeRange = wfc.imgSeries(llt['Lat'], llt['Lon'], llt['time_start'], llt['time_stop'], setInfo, FS, options, product_stage='SatData')
+                SatDataList += SatDatas_timeRange
+                latLonTimeRanges[s0].loc[l0,setID] = ';'.join([os.path.basename(SatData) for SatData in SatDatas_timeRange])
 
-        PDUlist = sorted(list(set(PDUlist)))
+        SatDataList = sorted(list(set(SatDataList)))
 
-        # Write PDUlist
-        print('Writing PDUlist for set %s to: %s' % (setID,path_to_PDUlist))
-        with open(path_to_PDUlist, mode='wt', encoding='utf-8') as myfile:
-            myfile.write('\n'.join(PDUlist))
+        # Write SatDataList
+        print('Writing SatDataList for set %s to: %s' % (setID,path_to_SatDataList))
+        with open(path_to_SatDataList, mode='wt', encoding='utf-8') as myfile:
+            myfile.write('\n'.join(SatDataList))
 
-        latLonTimeRanges[s0].to_csv(path_to_PDUlist + '_latLonTimeRanges',index=False)
+        latLonTimeRanges[s0].to_csv(path_to_SatDataList + '_latLonTimeRanges',index=False)
 
 if __name__ == '__main__':
     ############################################# CONFIG FILE #################################################
@@ -508,13 +507,13 @@ if __name__ == '__main__':
        path_CODE_HOME: path to EDB workflow code
 
        [satellite]
-       satellite_sets: /full/path/to/CSVfile containing specifications on the sets of interest
-       (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Processor_version/AC,Collection,Resolution,path_to_PDU,path_to_minifiles,path_to_EDB,path_to_timeRanges)
+       satellite_datasets: /full/path/to/satellite_datasets.csv containing specifications on the sets of interest
+       (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB,path_to_timeRanges)
 
        NB: could contain other additional fields, but not mandatory at this stage
        '''
 
-    parser = argparse.ArgumentParser(description="Obtain a list of PDU according to specifications.")
+    parser = argparse.ArgumentParser(description="Obtain a list of SatData according to specifications.")
     parser.add_argument('-cf', '--config_file',
                         action='store',
                         dest='config_file',
@@ -524,7 +523,7 @@ if __name__ == '__main__':
     config_file = parser.parse_args()
 
     # Manual test
-    # config_file.config_file = '/full/path/to/config_extractions.ini'
+    # config_file.config_file = '/full/path/to/config_file.ini'
 
     ####################################################################################################################
 
@@ -553,15 +552,15 @@ if __name__ == '__main__':
     # TEST
     # time_start = '2013-01-01 14:06:00'
     # time_stop = '2020-12-31 14:36:00'
-    # path_to_PDUvertices = '/tcenas/s3optcal/workdata/ocean_colour/mdb/PDUvertices/S3A'
+    # path_to_SatDataVertices = '/tcenas/s3optcal/workdata/ocean_colour/mdb/SatDataVertices/S3A'
     #
     # pd.set_option('display.max_rows', None)
     # pd.set_option('display.max_columns', None)
     #
     # lon = -18.1573
     # lat = 27.5876
-    # llt2PDU(lat,lon,time_start,time_stop,path_to_PDUvertices)
+    # llt2SatData(lat,lon,time_start,time_stop,path_to_SatDataVertices)
 
-    options = P2E.config2options(config_file.config_file)
+    options = wfc.config2options(config_file.config_file)
 
-    latLonTime2PDU_batch(options)
+    latLonTime2SatData_batch(options)

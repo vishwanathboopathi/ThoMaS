@@ -5,11 +5,11 @@ import os
 import pandas as pd
 import xarray as xr
 import glob
-import PDU2EDB_common as P2E
+import workflow_common as wfc
 import argparse
 
 '''
-Creation of databases of PDU vertices
+Creation of databases of SatData vertices
 
 This script will only work in EUMETSAT's offline infrastructure.
 
@@ -18,21 +18,21 @@ author: Juan Ignacio Gossn (EUMETSAT)
 
 ############# AUXILIARY FUNCTIONS #############
 
-def PDUvertices_date(FS,llt_set,date=None):
+def SatDataVertices_date(FS,llt_set,date=None):
     '''
-    Purpose: Generate database of vertices (containing lat and lon of each of the four corners of the PDUs
+    Purpose: Generate database of vertices (containing lat and lon of each of the four corners of the SatData
     An example of vertices file is stored at ./examples.
     Each vertices file contains all the lats and lons of each of the four vertices (named 00, 01, 10, 11) of all the
-    PDUs of the DB corresponding to a certain date
-    :param FS: a dictionary, obtained from parsing the corresponding config_file stored at ./PDU_minifile_config
-    :param llt_set: a dictionary, containing the paths to data bases of PDUs and vertices.
-    :param date: optional, a string, the query date (yyyymmdd). If none, all the PDUs in the PDU DB will be read and the vertices will be extracted.
+    SatData of the DB corresponding to a certain date
+    :param FS: a dictionary, obtained from parsing the corresponding config_file stored at ./SatData_minifile_config
+    :param llt_set: a dictionary, containing the paths to data bases of SatData and vertices.
+    :param date: optional, a string, the query date (yyyymmdd). If none, all the SatData in the SatData DB will be read and the vertices will be extracted.
     :return: nothing
 
     A database of vertices is created, following the tree structure:
     .../Platform/Resolution/yyyy
     '''
-    pathOut0 = os.path.join(llt_set['path_to_PDUvertices'])
+    pathOut0 = os.path.join(llt_set['path_to_SatDataVertices'])
     if not os.path.exists(pathOut0):
         os.mkdir(pathOut0)
 
@@ -63,23 +63,23 @@ def PDUvertices_date(FS,llt_set,date=None):
                 if os.path.exists(fileOut):
                     continue
 
-                PDUlist = sorted(glob.glob(os.path.join(pathIn,FS['PDU_name_format'])))
-                PDUtimes = {P2E.dateUTC(os.path.basename(PDU),FS,product_stage='PDU'):PDU for PDU in PDUlist}
+                SatDataList = sorted(glob.glob(os.path.join(pathIn,FS['SatData_name_format'])))
+                SatDataTimes = {wfc.dateUTC(os.path.basename(SatData),FS,product_stage='SatData'):SatData for SatData in SatDataList}
 
                 verticesIDs = ['lat00','lon00','lat10','lon10','lat11','lon11','lat01','lon01']
-                vertices = pd.DataFrame(index=PDUtimes.keys(),columns=verticesIDs)
+                vertices = pd.DataFrame(index=SatDataTimes.keys(),columns=verticesIDs)
                 vertices.index.name = 'timeStampUTC'
 
                 vertexLabelDef = {'0':0,'1':-1}
 
-                for t,PDU in PDUtimes.items():
+                for t,SatData in SatDataTimes.items():
                     if (llt_set['Sensor'] == 'OLCI') and (llt_set['Processor'] == 'IPF'):
                         try:
-                            tie = xr.open_dataset(os.path.join(PDU,'tie_geo_coordinates.nc'))
+                            tie = xr.open_dataset(os.path.join(SatData,'tie_geo_coordinates.nc'))
                         except:
-                            print('Problem reading %s' % os.path.basename(PDU))
+                            print('Problem reading %s' % os.path.basename(SatData))
                             vertices.drop(index=t)
-                            P2E.append2listlog(pathOut0, 'errorLog', PDU)
+                            wfc.append2listlog(pathOut0, 'errorLog', SatData)
                             continue
                         coord = {}
                         coord['lat'] = tie['latitude' ][:].values
@@ -93,9 +93,9 @@ def PDUvertices_date(FS,llt_set,date=None):
                         vertices.loc[t,vertex] = coord[vertex_coord][vertex_x,vertex_y]
                 vertices.to_csv(fileOut)
 
-def PDUvertices_update(options):
+def SatDataVertices_update(options):
     '''
-    Purpose: Create the PDUvertices database for all the sets of PDUs specified in ./latlontime_config.csv
+    Purpose: Create the SatDataVertices database for all the sets of SatData specified in ./latlontime_config.csv
     :param options: a dictionary, created by parsing a config_file, as the config_file.ini at ./examples
     :return: Nothing
 
@@ -104,8 +104,8 @@ def PDUvertices_update(options):
     collections = pd.read_csv(os.path.join(options['path_CODE_HOME'], 'collections_DSNNAS.csv'), header=0,
                            dtype=str).fillna('NA')
     for s0, llt_set in collections.iterrows():
-        FS = P2E.fileStruct(llt_set, options)
-        PDUvertices_date(FS, llt_set, date=None)
+        FS = wfc.fileStruct(llt_set, options)
+        SatDataVertices_date(FS, llt_set, date=None)
 
 if __name__ == '__main__':
 

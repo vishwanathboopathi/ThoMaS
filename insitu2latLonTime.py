@@ -1,16 +1,10 @@
 import numpy as np
 import argparse
-import math
 import pandas as pd
-import glob
 import os
-from datetime import datetime, timedelta
-import PDU2EDB_common as P2E
-from datetime import datetime
-import eumdac
-import shutil
-from pathlib import Path
-import zipfile
+from datetime import timedelta
+import workflow_common as wfc
+
 
 '''
 author: Juan Ignacio Gossn (EUMETSAT)
@@ -66,8 +60,14 @@ def readOCDBsubmission(path_insitu):
     return insitu_metadata, insitu_data
 
 def insitu2latLonTime_batch(options):
+    try:
+        siteID = options['insitu_setID']
+    except:
+        raise ValueError('insitu_setID must be defined in config_file.ini')
+
     if os.path.exists(options['satellite_path-to-latLonTimeRanges']):
         print('latLonTimeRanges file already exists! %s' % options['satellite_path-to-latLonTimeRanges'])
+        latLonTime = pd.read_csv(options['satellite_path-to-latLonTimeRanges'],index_col='Station ID')
     else:
         try:
             path_insitu = options['insitu_input']
@@ -81,8 +81,6 @@ def insitu2latLonTime_batch(options):
         latLonTime0[:] = np.nan
 
         latLonTime = pd.DataFrame(data=latLonTime0,columns=latLonTimeCol)
-
-        siteID = options['insitu_setID']
 
         latLonTime['Station ID'] = siteID
 
@@ -118,21 +116,21 @@ def insitu2latLonTime_batch(options):
 
         latLonTime.to_csv(options['satellite_path-to-latLonTimeRanges'])
 
-    # Generate satellite_sets file
-    if os.path.exists(options['satellite_sets']):
-        print('satellite_datasets file already exists! %s' % options['satellite_sets'])
+    # Generate satellite_datasets file
+    if os.path.exists(options['satellite_datasets']):
+        print('satellite_datasets file already exists! %s' % options['satellite_datasets'])
     else:
         EUMETSATdataStoreCollectionsPath = os.path.join(options['path_CODE_HOME'], 'collections_EUMETSATdataStore.csv')
         EUMETSATdataStoreCollections = pd.read_csv(EUMETSATdataStoreCollectionsPath, dtype=str)
         EUMETSATdataStorePlatforms = EUMETSATdataStoreCollections['Platforms'].str.split(';', expand=True)
 
-        satellite_sets_columns = ['Site ID','Platform','Sensor','Level','Processor','Processor_version/AC','Collection','Resolution','path_to_latLonTimeRanges','path_to_PDU','path_to_minifiles','path_to_EDB']
-        satellite_sets = pd.DataFrame(columns=satellite_sets_columns)
+        satellite_datasets_columns = ['Site ID','Platform','Sensor','Level','Processor','Collection','Resolution','path_to_latLonTimeRanges','path_to_SatData','path_to_minifiles','path_to_EDB']
+        satellite_datasets = pd.DataFrame(columns=satellite_datasets_columns)
         setNum = -1
 
-        collections = P2E.splitS(options['satellite_collections'])
-        resolutions = P2E.splitS(options['satellite_resolutions'])
-        platforms   = P2E.splitS(options['satellite_platforms'  ])
+        collections = wfc.splitS(options['satellite_collections'])
+        resolutions = wfc.splitS(options['satellite_resolutions'])
+        platforms   = wfc.splitS(options['satellite_platforms'  ])
 
         for collection in collections:
             for resolution in resolutions:
@@ -145,20 +143,19 @@ def insitu2latLonTime_batch(options):
                         raise IOError('The combination (collection = %s, resolution = %s, platform = %s) is non-defined or multiply defined at %s'
                                       % (collection, resolution, platform, EUMETSATdataStoreCollectionsPath))
 
-                    satellite_sets.loc[setNum,'Site ID'] = siteID
-                    satellite_sets.loc[setNum,'Platform' ] = platform
-                    satellite_sets.loc[setNum,'Sensor'              ] = EUMETSATdataStoreCollections.loc[cond,'Sensor'].values[0]
-                    satellite_sets.loc[setNum,'Level'               ] = EUMETSATdataStoreCollections.loc[cond,'Level'].values[0]
-                    satellite_sets.loc[setNum,'Processor'           ] = EUMETSATdataStoreCollections.loc[cond,'Processor'].values[0]
-                    satellite_sets.loc[setNum,'Processor_version/AC'] = EUMETSATdataStoreCollections.loc[cond,'Processor_version/AC'].values[0]
-                    satellite_sets.loc[setNum,'Collection'          ] = EUMETSATdataStoreCollections.loc[cond,'Collection' ].values[0]
-                    satellite_sets.loc[setNum,'Resolution'          ] = EUMETSATdataStoreCollections.loc[cond,'Resolution' ].values[0]
-                    satellite_sets.loc[setNum,'path_to_latLonTimeRanges'] =             options['satellite_path-to-latLonTimeRanges']
-                    satellite_sets.loc[setNum,'path_to_PDU'             ] = 'eumdac:' + options['satellite_path-to-PDU'             ]
-                    satellite_sets.loc[setNum,'path_to_minifiles'       ] =             options['satellite_path-to-minifiles'       ]
-                    satellite_sets.loc[setNum,'path_to_EDB'             ] =             options['satellite_path-to-EDB'             ]
+                    satellite_datasets.loc[setNum,'Site ID'] = siteID
+                    satellite_datasets.loc[setNum,'Platform' ] = platform
+                    satellite_datasets.loc[setNum,'Sensor'              ] = EUMETSATdataStoreCollections.loc[cond,'Sensor'].values[0]
+                    satellite_datasets.loc[setNum,'Level'               ] = EUMETSATdataStoreCollections.loc[cond,'Level'].values[0]
+                    satellite_datasets.loc[setNum,'Processor'           ] = EUMETSATdataStoreCollections.loc[cond,'Processor'].values[0]
+                    satellite_datasets.loc[setNum,'Collection'          ] = EUMETSATdataStoreCollections.loc[cond,'Collection' ].values[0]
+                    satellite_datasets.loc[setNum,'Resolution'          ] = EUMETSATdataStoreCollections.loc[cond,'Resolution' ].values[0]
+                    satellite_datasets.loc[setNum,'path_to_latLonTimeRanges'] =             options['satellite_path-to-latLonTimeRanges']
+                    satellite_datasets.loc[setNum,'path_to_SatData'         ] = 'eumdac:' + options['satellite_path-to-SatData'         ]
+                    satellite_datasets.loc[setNum,'path_to_minifiles'       ] =             options['satellite_path-to-minifiles'       ]
+                    satellite_datasets.loc[setNum,'path_to_EDB'             ] =             options['satellite_path-to-EDB'             ]
 
-        satellite_sets.to_csv(options['satellite_sets'],index=False)
+        satellite_datasets.to_csv(options['satellite_datasets'],index=False)
 
 if __name__ == '__main__':
     ############################################# CONFIG FILE #################################################
@@ -169,12 +166,12 @@ if __name__ == '__main__':
 
        [sets]
        setsCSV: /full/path/to/CSVfile containing specifications on the sets of interest
-       (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Processor_version/AC,Collection,Resolution,path_to_PDU,path_to_minifiles,path_to_EDB,path_to_timeRanges)
+       (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB,path_to_timeRanges)
 
        NB: could contain other additional fields, but not mandatory at this stage
        '''
 
-    parser = argparse.ArgumentParser(description="Obtain a list of PDU according to specifications.")
+    parser = argparse.ArgumentParser(description="Obtain a list of SatData according to specifications.")
     parser.add_argument('-cf', '--config_file',
                         action='store',
                         dest='config_file',
@@ -184,8 +181,8 @@ if __name__ == '__main__':
     config_file = parser.parse_args()
 
     # Manual test
-    # config_file.config_file = '/full/path/to/config_extractions.ini'
+    # config_file.config_file = '/full/path/to/config_file.ini'
 
-    options = P2E.config2options(config_file.config_file)
+    options = wfc.config2options(config_file.config_file)
 
     insitu2latLonTime_batch(options)

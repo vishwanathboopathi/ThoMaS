@@ -1,16 +1,34 @@
 # Scripts for Sentinel-3 OLCI Ocean Colour data download and multi-mission extractions
+## [Extraction Data Base (EDB) workflow]
 
 These scripts are developed to download satellite OC products from S3/OLCI from EUMETSAT's Data Store, 
-extract "minifiles" (defined below) at the desired locations and time periods,
+extract "minifiles" at the desired locations and time periods,
 and calculate statistics under various extraction protocols.
 
 **Author**: Juan Ignacio Gossn (EUMETSAT)
 
 **Contact**: JuanIgnacio.Gossn@eumetsat.int
 
+## Related online sources:
+
+**EUMETSAT Ocean Colour Services**: https://www.eumetsat.int/ocean-colour-services 
+
+**Sentinel-3 OLCI Collection-3 Report**: https://www.eumetsat.int/media/47794 
+
+**Sentinel-3 OLCI reprocessed datasets**: https://www.eumetsat.int/new-release-olci-l2-reprocessed-datasets
+
+**Data Store Knowledge Base**: https://eumetsatspace.atlassian.net/wiki/spaces/DSDS/overview
+
+**Learn OLCI Module**: https://gitlab.eumetsat.int/eumetlab/oceans/ocean-training/sensors/learn-olci
+
+**EUMDAC**: https://eumetsatspace.atlassian.net/wiki/spaces/EUMDAC/overview
+
+
 ## Description of the steps:
 
-1. Step **PDU**: Download satellite standard S3/OLCI L1 and L2 OC products ("PDU", defined below) given:
+The following steps can executed sequentially or independently if the result of previous step exists.
+
+1. Step **SatData**: Download satellite standard S3/OLCI L1 and L2 OC products given:
 	
 	a. a requested location (currently a single lat-lon pair), 
 	
@@ -20,27 +38,34 @@ and calculate statistics under various extraction protocols.
 	
 	d. a requested level (L1 or L2),
 	
-	e. a requested collection/processor. Currently,
-	
-	L1: (collection: "OL__L1_.002", procesor: IPF 06.12)
+	e. a requested collection. Currently, for L1: OL__L1_.002, for L2: OL__L2M.003.
 
-	L2: (collection: OL__L2M.003, processor: IPF 07.01)
+2. Step **minifiles**: Extract minifiles (defined below) from the retrieved/downloaded files in step SatData
 
-2. Step **minifiles**: Extract minifiles (defined below) from the retrieved/downloaded files in 1, centred at the location of interest and given a user-defined window size (1px, 3px, 5px...),
+	a. centred at the location of interest,
 
-3. Step **EDB**: Calculate statistics inside the window following an extraction protocol (e.g. EUMETSAT standard protocol for L2, see directory "protocols"), with S3A&B/OLCI (IPF - EUMETSAT's operational processor), Aqua/MODIS (SeaDAS-l2gen), and Suomi-NPP/VIIRS (SeaDAS-l2gen). 
-These statistics will be stored in a netCDF file (EDB) with all the details of the extraction protocol.
+	b. following the same resolution, level and collection of the associated SatData file,
 
-NB: This script is currently designed for single point requests (a single lat-lon).
+	c. with a given user-defined window size in pixels (must be an odd number: 1px, 3px, 5px...).
+
+3. Step **EDB**: Calculate statistics inside the window for a predefined set of satellite data
+
+    a. from the minifiles produced in step **minifiles**,
+    
+    b. with varying window sizes (smaller or equal to minifile size),
+    
+	c. following an extraction protocol to obtain the window statistics (e.g. EUMETSAT standard protocol for L2, see directory "protocols").
+
+	d. These statistics will be stored in a netCDF file (EDB) with all the details of the statistics and the extraction protocol.
 
 ## Some definitions:
 
-**PDU**: Product Dissemination Unit. An image file/directory. In the case of standard L1/L2 OLCI products, it is composed of a directory containing several netCDF files, each containing one/several products + a manifest.xml file 
+**SatData**: We will use "SatData" to refer to an image file/directory. In the case of standard L1/L2 OLCI products, it is composed of a directory containing several netCDF files, each containing one/several products + a manifest.xml file 
 (see OLCI User Manual at https://earth.esa.int/eogateway/documents/20142/1564943/Sentinel-3-OLCI-Marine-User-Handbook.pdf).
 
-**Minifile**: A single netCDF file containing all the relevant L1/L2 products from a single PDU, but only at the required location (and with a predefined window size)
+**Minifile**: A single netCDF file containing all the relevant L1/L2 products from a single SatData, but only at the required location (and with a predefined window size)
 
-**EDB netCDF file**: All the statistical information (pixel-by-pixel flagging, outlier removal, central and dispersion values before/after outlier/mask removal, etc., details of the extraction protocol) is stored for all the extractions in one single netCDF file per extraction set (as defined in the sets_info.csv file, see below).
+**EDB netCDF file**: All the statistical information (pixel-by-pixel flagging, outlier removal, central and dispersion values before/after outlier/mask removal, etc., details of the extraction protocol) is stored for all the extractions in one single netCDF file per extraction set (as defined in the satellite_datasets.csv file, see below).
 
 
 ## Run the code
@@ -53,44 +78,29 @@ NB: This script is currently designed for single point requests (a single lat-lo
 	
 	```bash
 	mkdir EDB
-    ```
+	cd EDB
+	```
 
-    b. initialize git in this directory
-    ```bash
-    cd EDB
-    git init
-    ```
-    
-    c. Clone the repo [from Juan Gossn's github]
-    ```bash
-    git clone https://github.com/juanchossn/EDB.git
-    ```        
+	b. Clone the repo [from Juan Gossn's github]
+	```bash
+	git clone https://github.com/juanchossn/EDB.git .
+	```
+   
+	NB: ' .' in the above command will avoid an unnecessary extra nesting of the EDB code directory.
 
 3. You can create the needed conda environment by using the environment.yml file given in the repository:
 	
 	```bash
-    conda env create -f environment.yml -n edb
-    ```
-
-    [EWA]
-    if you want to test it in EUMETSATs environment:
-    ```bash
-    /tcenas/proj/ocean/color/conda/install/miniconda3/condabin/conda env create -f environment.yml -p /tcenas/proj/ocean/color/conda/miniconda3/envs/edbEwa
-    ```
+	conda env create -f environment.yml -n edb
+	```
 
 4. Once this is created, simply activate this environment:
 
 	```bash
-    conda activate edb
-    ```
-    
-    [EWA]
-    ```bash
-    /tcenas/proj/ocean/color/conda/install/miniconda3/condabin/conda init
-    conda activate edbEwa
-    ```
+	conda activate edb
+	```
 
-5. Obtain EUMETSAT's consumer key and secret [only if downloading products from EUMETSAT's Data Store, https://data.eumetsat.int/].
+5. Obtain EUMETSAT's consumer key and secret, only if downloading products from EUMETSAT's Data Store, https://data.eumetsat.int/.
 To do this, you must have an EO Portal user, and find out your API keys (consumer_key,consumer_secret). 
 These are fix for each user.
     
@@ -106,14 +116,14 @@ These are fix for each user.
     
     sar6lgwqpcF_ArsoFc_LQan0QxEa,D1g1Lx9aIqKv7HtZzyjeoeWW7s4x [fake credentials for the purpose of this example]
 
-6. Define your requests in a CSV file (e.g. in examples directory, "sets_info.csv").
+6. Define your requests in a CSV file (e.g. in examples directory, "satellite_datasets.csv").
 Save this file in your local system.
 For each entry you must specify:
     
-    Site ID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Processor_version/AC | Collection | Resolution | path_to_PDU | path_to_minifiles | path_to_EDB
-    --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
-    Site_A | Region_A | Country_A | 10 | -18.14 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3A | OLCI | L2 | IPF | 07.01 | OL__L2M.003 | FR | eumdac:/path/to/PDUdirectory_A | /path/to/minifiles_A | /path/to/EDB_A
-    Site_B | Region_B | Country_B | -5.12 | -18.14 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3B | OLCI | L2 | IPF | 07.01 | OL__L2M.003 | FR | eumdac:/path/to/PDUdirectory_B | /path/to/minifiles_B | /path/to/EDB_B
+    Site ID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData | path_to_minifiles | path_to_EDB
+    --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
+    Site_A | Region_A | Country_A | 10 | -18.14 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory_A | /path/to/minifiles_A | /path/to/EDB_A
+    Site_B | Region_B | Country_B | -5.12 | -18.14 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory_B | /path/to/minifiles_B | /path/to/EDB_B
     
     a. **Site ID**: e.g. mySite, my_site, mySite1, ar all valid site IDs (just in case avoid spaces or special except for "_")
     
@@ -141,35 +151,39 @@ For each entry you must specify:
     
     k. **Processor**: "IPF" for standard OLCI products (SeaDAS partially supported - for MODIS and VIIRS)
     
-    l. **Processor_version/AC** and **Collection**: Currently
+    l. **Collection**: Currently
         
-        For L1: Processor_version/AC: 06.12, Collection: OL__L1_.002
+        For L1: OL__L1_.002
         
-        For L2: Processor_version/AC: 07.01, Collection: OL__L2M.003
-            
-        NB: If using Excel to compose file, Excel may change "07.01" to "7.01" and processing may fail! Check after saving with simple text editor.
+        For L2: OL__L2M.003
     
-    m. **Resolution**: Either "FR" (full) or "RR" (reduced)
+    m. **Resolution**: Either "FR" (full) or "RR" (reduced).
     
-    n. **path_to_PDU**: where you wish the downloaded L1/L2 files to be stored. 
-    The standard option "eumdac:/path/to/PDU/directory" will perform a search accodring to the queried lat,lon and time ranges in EUMETSAT's Data Store using eumdac functionality and store the PDUs at /path/to/PDU/directory.
+    n. **path_to_SatData**: where you wish the downloaded L1/L2 files to be stored.
+    The **standard option** "eumdac:/path/to/SatData/directory" will perform a search accodring to the queried lat,lon and time ranges in EUMETSAT's Data Store using eumdac functionality and store the SatData at /path/to/SatData/directory.
+
+        **Alternative 1**: if just inserting "/path/to/SatData/directory" (i.e. without "eumdac:"), the code will assume that the SatData are already located in that directory.
     
-        Alternative 1: if just inserting "/path/to/PDU/directory" (i.e. without "eumdac:"), the code will assume that the PDUs are already located in that directory.
+        **Alternative 2** [only for internal use at EUMETSAT]: the option "query_local_DB" will perform a search according to the queried lat, lon and time ranges using the "SatData vertices" method.
+
+        NB: If non-existent, this directory will be created automatically by the code. 
     
-        Alternative 2 [only for internal use at EUMETSAT]: the option "query_local_DB" will perform a search according to the queried lat, lon and time ranges using the "PDU vertices" method.
+        NB: Products won't be downloaded if the products already exist under the given path.
+   
+    o. **path_to_minifiles**: where you wish to place the minifiles. (can be different for different "rows" if you wish). This directory will be created by the code if non-existent.
     
-        NB: Download of products won't be repeated if the products already exist under the given path.
-    
-    o. **path_to_minifiles**: where you wish to place the minifiles. (can be different for different "rows" if you wish)
-    
+        NB: If non-existent, this directory will be created automatically by the code.
+
         NB: Minifiles won't be re-processed if already existing in the specified directory.
         
         NB: If not interested in obtaining minifiles, it's not necessary to define this field.
     
     p. **path_to_EDB**: where you wish to place the EDB netcdf files, where all the statistics are stored for a given 
-    row in sets_info.csv and a given window size and protocol. (can be different for different "rows" if you wish)
-    
-        NB: EDB won't be re-created if already existing in the specified directory.
+    row in satellite_datasets.csv and a given window size and protocol. (can be different for different "rows" if you wish)
+
+        NB: If non-existent, this directory will be created automatically by the code.    
+
+        NB: EDB won't be re-processed if already existing in the specified directory.
         
         NB: If not interested in obtaining EDB, it's not necessary to define this field.
     
@@ -182,19 +196,19 @@ path_CODE_HOME: /full/path/to/EDB workflow code [the directory where this reposi
 path_EUMETSATdataStore_credentials: /full/path/to/EUMETSAT_Data_Store_credentials [in the example above /your_home_dir/.eumdac/credentials]
 
 [satellite]
-satellite_sets: /full/path/to/sets_info.csv [see point 6.]
+satellite_datasets: /full/path/to/satellite_datasets.csv [see point 6.]
+
+[workflow]
+workflow: SatData, minifiles, EDB [a list of ', ' (COMMA+SPACE) separated strings indicating which steps you intend to perform, see section "Workflow Steps"]
 
 [minifiles] [only needed if intending to produce minifiles]
 path_BRDF_ADF: /full/path/to/BRDF_ADF file [this file is contained in the examples directory, named "OL_2_OCP_AX.nc". NB: these BRDF coefficients are NOT yet applied in the process, this will be updated soon]
 miniFile_winSize: 25 [or any other odd integer (1, 3, 5, ...) specifying the miniFile window size, in pixels.]
 
 [EDB] [only needed if intending to produce EDB, with the extracions statistics]
-Eprotocols_L1: test_protocol_L1 [a list of ', ' (COMMA+SPACE) separated protocol names for L1 (whose attributes are detailed in path_CODE_HOME/protocols, see section on protocols below). Keep undefined or empty if not necessary.]
-Eprotocols_L2: EUMETSAT_standard_L2, test_protocol_L2 [a list of ', ' (COMMA+SPACE) separated protocol names for L2 (whose attributes are detailed in path_CODE_HOME/protocols, see section on protocols below). Keep undefined or empty if not necessary.]
-winSizes: 3, 5 [a list of ', ' (COMMA+SPACE) separated odd integers (smaller or equal than miniFile_winSize) representing the window sizes over which you intend to calculate the statistics.]
-
-[workflow]
-workflow: PDU, minifiles, EDB [a list of ', ' (COMMA+SPACE) separated strings indicating which steps you intend to perform, see section "Workflow Steps"]
+EDB_protocols_L1: test_protocol_L1 [a list of ', ' (COMMA+SPACE) separated protocol names for L1 (whose attributes are detailed in path_CODE_HOME/protocols, see section on protocols below). Keep undefined or empty if not necessary.]
+EDB_protocols_L2: EUMETSAT_standard_L2, test_protocol_L2 [a list of ', ' (COMMA+SPACE) separated protocol names for L2 (whose attributes are detailed in path_CODE_HOME/protocols, see section on protocols below). Keep undefined or empty if not necessary.]
+EDB_winSizes: 3, 5 [a list of ', ' (COMMA+SPACE) separated odd integers (smaller or equal than miniFile_winSize) representing the window sizes over which you intend to calculate the statistics.]
 ```
 
 8. To execute the code (from EDB directory, with edb environment activated):
@@ -207,19 +221,19 @@ python main.py -cf /path/to/config_file.ini
 
 The EDB workflow is divided into several steps:
 
-1. Step "PDU": latLonTime ---> PDUs
-2. Step "minifiles": PDUs ---> minifiles 
-3. Step "EDB": minifiles ---> EDBs
+1. Step "SatData": latLonTime ---> SatData
+2. Step "minifiles": SatData ---> minifiles 
+3. Step "EDB": minifiles ---> EDB
 
 ## Workflow: some examples of "workflow" section in "config_extractions.ini":
 
-1. Recommended option: execute all steps (if a PDU/minifile/EDB file is already existing, the process won't be repeated)
+1. Recommended option: execute all steps (if a SatData/minifile/EDB file is already existing, the process won't be repeated)
     ```bash
     [workflow]
-    workflow: PDU, minifiles, EDB
+    workflow: SatData, minifiles, EDB
     ```
 
-2. Only step "minifiles" will be executed, assumes PDU list was already created:
+2. Only step "minifiles" will be executed, assumes SatData list was already created:
     ```bash
     [workflow]
     workflow: minifiles
@@ -231,35 +245,37 @@ The EDB workflow is divided into several steps:
     workflow: EDB
     ```
 
-## Further comments on each of the steps ("PDU", "minifiles" and "EDB") [Advanced]
+## Further comments on each of the steps ("SatData", "minifiles" and "EDB") [Advanced]
 
-**Step "PDU"**
+**Step "SatData"**
 
 1. The link between your requested set and the corresponding EUMETSAT Data Store Collection ID can be found at /path/to/EDBcode/collections_EUMETSATdataStore.csv
 
 2. [Only for internal use at EUMETSAT] Alternatively, if 'query_local_DB' is introduced, a search on 
 the local database (organised into trees of the form /yyyy/mm/dd) will occur to match the queried 
 lat/lon and time range (see below). The file containing the necessary paths according to the set 
-of PDUs queried in each row of satellite_sets is: ./collections_DSNNAS.csv
-This file contains the paths both to the corresponding DBs of PDUs and to the "vertices" of these PDUs 
+of SatData queried in each row of satellite_datasets is: ./collections_DSNNAS.csv
+This file contains the paths both to the corresponding DBs of SatData and to the "vertices" of these SatData 
 (over which the geographical query is performed, using a linear algebra procedure)
 
 3. Determination of composed time range(s):
-Alternative (to fields "time_start" and "time_stop" in sets_info.csv). Define an extra table "time_ranges" 
+Alternative (to fields "time_start" and "time_stop" in satellite_datasets.csv). Define an extra table "time_ranges" 
 (see time_ranges.csv in examples): and give /full/path/to/time_ranges.csv in field "path_to_timeRanges" instead 
 of fields "time_start" and "time_stop", a file containing the time ranges you are interested in.
 
     The "timeRanges.csv" file must contain a set of time ranges, following the format:
-    time_start,time_stop
-    yyyy1-mm1-dd1 hh1:mm1:ss1,yyyy2-mm2-dd2 hh2:mm2:ss2
-    yyyy3-mm3-dd3 hh3:mm3:ss3,yyyy4-mm4-dd4 hh4:mm4:ss4
-    ...,...
+
+    time_start | time_stop
+    --- | ---
+    yyyy1-mm1-dd1 hh1:mm1:ss1 | yyyy2-mm2-dd2 hh2:mm2:ss2
+    yyyy3-mm3-dd3 hh3:mm3:ss3 | yyyy4-mm4-dd4 hh4:mm4:ss4
+    ... | ...
     
     (see ./examples directory)
 
 **Step "minifiles"**
 
-1. Minifiles are netCDF files where a subset of selected relevant information from a PDU in a location 
+1. Minifiles are netCDF files where a subset of selected relevant information from a SatData in a location 
 (station) of interest is gathered and stored in a universal standard format.
 These netCDFs are sliced according to a window of size (typically 25x25 px^2, or 5x5 px^2),
 whose centroid is determined according to the pixel of minimum orthodromic distance to the pair
@@ -286,7 +302,7 @@ These LUTs are indexed by:
 
 1. An EDB file is obtained per:
 
-    1. Each extraction set (each entry in the satellite_sets file specified in the config file)
+    1. Each extraction set (each entry in the satellite_datasets file specified in the config file)
     
     2. Each extraction protocol (of the corresponding product level, either L1 or L2), specified in config file
     
@@ -312,13 +328,13 @@ this flag equals **0**.
     ```bash
     Global attributes
     
-    :Eprotocol = "EUMETSAT_standard_L2" ;
-    :winSize = 5LL ;
+    :EDB_protocol = "EUMETSAT_standard_L2" ;
+    :EDB_winSize = 5LL ;
     :products_level = "L2" ;
     :products_spectral = "rhow, aot" ;
     :products_nonSpectral = "chl, tsm, par" ;
     :products_ancillary = "lat, lon, sza, oza, flags" ;
-    :rhow_bands = "400, 412, 443, 490, 510, 560, 620, 665, 674, 681, 709, 754, 779, 865, 885, 1016" ;
+    :rhow_bands = "400, 412, 443, 490, 510, 560, 620, 665, 674, 681, 709, 754, 779, 865, 885, 1020" ;
     :aot_bands = "865" ;
     :global_flags-exclude = "nonOp_sza_>_70, nonOp_oza_>_60, LAND, CLOUD, CLOUD_AMBIGUOUS, CLOUD_MARGIN, INVALID, COSMETIC, SATURATED, SUSPECT, HISOLZEN, HIGHGLINT, SNOW_ICE" ;
     :rhow_flags-exclude = "AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8" ;
@@ -357,10 +373,9 @@ this flag equals **0**.
     :Sensor = "OLCI" ;
     :Level = "L2" ;
     :Processor = "IPF" ;
-    :Processor_version_AC = "07.01" ;
     :Collection = "OL__L2M.003" ;
     :Resolution = "FR" ;
-    :path_to_PDU = "eumdac:/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/S3VTOCdemo_Gironde_20220712/L2" ;
+    :path_to_SatData = "eumdac:/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/S3VTOCdemo_Gironde_20220712/L2" ;
     :path_to_minifiles = "/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/S3VTOCdemo_Gironde_20220712/MINIFILES_L2" ;
     :path_to_EDB = "/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/S3VTOCdemo_Gironde_20220712/EDB_L2" ;
 
@@ -380,7 +395,7 @@ this flag equals **0**.
 
     e.g.
 
-    EDB_S3A_OLCI_L2_IPF_07.01_OL_L2M.003.01_RR_SVC_VIS_PP_3x3_Perth.nc
+    EDB_S3A_OLCI_L2_IPF_OL_L2M.003.01_RR_SVC_VIS_PP_3x3_Perth.nc
 
 5. Definition of products and statistics present in an EDB file:
 
@@ -411,7 +426,7 @@ this flag equals **0**.
     q3 | statistic | Third quartile of sample
     iqr | statistic | Inter-quartile range (q3-q1)
     qcd | statistic | Quartile coefficient of dispersion (q3-q1)/(q3+q1)
-    N | statistic | Number of pixels inside window (=winSize^2)
+    N | statistic | Number of pixels inside window (=EDB_winSize^2)
     N_flagged | statistic | Number of flagged pixels
     N_outliers | statistic | Number of detected outliers
 
@@ -473,7 +488,7 @@ macropixel-screening: rhow:flag-free-fraction:<_0.5, rhow:cv:560:>_15
 
 2. I want data from both S3A and S3B, and both L1 and L2 of the recent collection. Only full resolution (FR).
 
-3. I just want to obtain the S3 files (PDU), since I am not interested in obtaining minifiles and I have my own way of computing statistics of the extractions.
+3. I just want to obtain the S3 files (SatData), since I am not interested in obtaining minifiles and I have my own way of computing statistics of the extractions.
 
 4. I already cloned successfully the code into /home/myName/EDB
 
@@ -486,17 +501,17 @@ macropixel-screening: rhow:flag-free-fraction:<_0.5, rhow:cv:560:>_15
 
 **Solution**:
 
-1. Create 'sets_info.csv'. Store it at /home/myName/Gironde for convenience.
+1. Create 'satellite_datasets.csv'. Store it at /home/myName/Gironde for convenience.
 Your file must look like:
 
-    Site ID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Processor_version/AC | Collection | Resolution | path_to_PDU
+    Site ID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData
     --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
-    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3A | OLCI | L2 | IPF | 07.01 | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/PDU
-    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3B | OLCI | L2 | IPF | 07.01 | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/PDU
-    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3A | OLCI | L1 | IPF | 06.12 | OL__L1_.002 | FR | eumdac:/home/myName/Gironde/PDU
-    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3B | OLCI | L1 | IPF | 06.12 | OL__L1_.002 | FR | eumdac:/home/myName/Gironde/PDU
+    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
+    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
+    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3A | OLCI | L1 | IPF | OL__L1_.002 | FR | eumdac:/home/myName/Gironde/SatData
+    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3B | OLCI | L1 | IPF | OL__L1_.002 | FR | eumdac:/home/myName/Gironde/SatData
 
-2. Create configuration file 'configuration_file.ini'. Store it at /home/myName/Gironde for convenience.
+2. Create configuration file 'config_file.ini'. Store it at /home/myName/Gironde for convenience.
 
     ```bash
     [global]
@@ -504,16 +519,16 @@ Your file must look like:
     path_EUMETSATdataStore_credentials: /home/myName/.eumdac/credentials
     
     [satellite]
-    satellite_sets: /home/myName/Gironde/sets_info.csv
+    satellite_datasets: /home/myName/Gironde/satellite_datasets.csv
     
     [workflow]
-    workflow: PDU
+    workflow: SatData
     ```
 
 3. Run the code
 
     ```bash
-    python /home/myName/EDB/main.py -cf /home/myName/Gironde/configuration_file.ini
+    python /home/myName/EDB/main.py -cf /home/myName/Gironde/config_file.ini
     ```
 
 ### Example case 2
@@ -525,14 +540,14 @@ the statistics of the extractions with this code. I am no longer interested in L
 
 **Solution**
 
-1. Your 'sets_info.csv' file must now look like:
+1. Your 'satellite_datasets.csv' file must now look like:
 
-    Site ID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Processor_version/AC | Collection | Resolution | path_to_PDU,path_to_minifiles,path_to_EDB
+    Site ID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData | path_to_minifiles | path_to_EDB
     --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
-    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3A | OLCI | L2 | IPF | 07.01 | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/PDU | /home/myName/Gironde/MINIFILES | /home/myName/Gironde/EDB
-    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3B | OLCI | L2 | IPF | 07.01 | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/PDU | /home/myName/Gironde/MINIFILES | /home/myName/Gironde/EDB
+    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData | /home/myName/Gironde/MINIFILES | /home/myName/Gironde/EDB
+    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData | /home/myName/Gironde/MINIFILES | /home/myName/Gironde/EDB
 
-2. Your configuration file 'configuration_file.ini' must now look like:
+2. Your configuration file 'config_file.ini' must now look like:
 
     ```bash
     [global]
@@ -540,24 +555,24 @@ the statistics of the extractions with this code. I am no longer interested in L
     path_EUMETSATdataStore_credentials: /home/myName/.eumdac/credentials
     
     [satellite]
-    satellite_sets: /home/myName/Gironde/sets_info.csv
+    satellite_datasets: /home/myName/Gironde/satellite_datasets.csv
+
+    [workflow]
+    workflow: SatData, minifiles, EDB
 
     [minifiles]
     path_BRDF_ADF: /home/myName/EDB/examples/OL_2_OCP_AX.nc
     miniFile_winSize: 7
 
     [EDB]
-    Eprotocols_L2: EUMETSAT_standard_L2
-    winSizes: 3, 5, 7
-
-    [workflow]
-    workflow: PDU, minifiles, EDB
+    EDB_protocols_L2: EUMETSAT_standard_L2
+    EDB_winSizes: 3, 5, 7
     ```
 
 3. Run the code in the exact same way as in Case 1:
 
     ```bash
-    python /home/myName/EDB/main.py -cf /home/myName/Gironde/configuration_file.ini
+    python /home/myName/EDB/main.py -cf /home/myName/Gironde/config_file.ini
     ```
 
 ### Example case 3
@@ -585,18 +600,18 @@ the statistics of the extractions with this code. I am no longer interested in L
     macropixel-screening: rhow:flag-free-fraction:<_1, rhow:cv:560:>_15, chl:median:>_0.1
     ```
 
-2. Your 'sets_info.csv' file must look exactly the same as in case 2.
+2. Your 'satellite_datasets.csv' file must look exactly the same as in case 2.
 
-3. Your configuration file 'configuration_file.ini' must look exactly the same as in case 2,
+3. Your configuration file 'config_file.ini' must look exactly the same as in case 2,
  except that now:
  
     ```bash
     [EDB]
-    Eprotocols_L2: EUMETSAT_standard_L2, myProtocol
+    EDB_protocols_L2: EUMETSAT_standard_L2, myProtocol
     ```
 
 4. Run the code in the exact same way as in Cases 1 and 2:
 
     ```bash
-    python /home/myName/EDB/main.py -cf /home/myName/Gironde/configuration_file.ini
+    python /home/myName/EDB/main.py -cf /home/myName/Gironde/config_file.ini
     ```

@@ -7,14 +7,14 @@ import numpy as np
 import argparse
 import xarray as xr
 
-import PDU2EDB_common as P2E
+import workflow_common as wfc
 
 import operator
 
 '''
 Extraction Data Base (EDB) file creation from minifiles
 
-Purpose of this script: create EDBs from minifiles (created from PDU - Product Dissemination Unit - by PDU2minifile).
+Purpose of this script: create EDBs from minifiles (created from SatData - Product Dissemination Unit - by SatData2minifile).
 
 Currently operational for the following combinations of:
 
@@ -97,32 +97,32 @@ def prod_specs(EPS,prod,attribute,mandatory=False):
     values = []
 
     if 'global_%s' % (attribute,) in EPS:
-        values = P2E.splitS(EPS['global_%s' % (attribute,)])
+        values = wfc.splitS(EPS['global_%s' % (attribute,)])
     if '%s_%s' % (prod, attribute) in EPS:
-        values += P2E.splitS(EPS['%s_%s' % (prod,attribute)])
+        values += wfc.splitS(EPS['%s_%s' % (prod,attribute)])
     if not values and mandatory:
         raise ValueError('%s must be specified for %s' % (attribute, prod))
 
     return values
 
-def EDBlist(setInfo, FS, options, Eprotocol, winSize):
+def EDBlist(setInfo, FS, options, EDB_protocol, EDB_winSize):
     '''
     Return a list of minifiles that will be used to perform the statistics, to be stored in the EDB netCDF.
-    This list matches all the PDUs over which extractions (minifiles) were successfully retrieved.
-    The remaining PDUs either yielded an error while producing the minifile or were detected as "out of scene"
-    (extraction window out of scene or too close to the edge of the PDU).
+    This list matches all the SatData over which extractions (minifiles) were successfully retrieved.
+    The remaining SatData either yielded an error while producing the minifile or were detected as "out of scene"
+    (extraction window out of scene or too close to the edge of the SatData).
 
-    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of PDUs.
-    :param FS: dictionary, containing info on PDU and minifile file structure.
-    :param options: dictionary, containing the info of the config file used to run PDU2minifile_main.
-    :param Eprotocol: a string, the identifier of the extraction protocol used (e.g. SVC_VIS_PP, defined in the dir: /path/to/EDB/code/protocols
-    :param winSize: an integer, the size of the window that will be used to obtain the statistics (to be stored in the corresponding EDB file)
+    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
+    :param FS: dictionary, containing info on SatData and minifile file structure.
+    :param options: dictionary, containing the info of the config file used to run SatData2minifile_main.
+    :param EDB_protocol: a string, the identifier of the extraction protocol used (e.g. SVC_VIS_PP, defined in the dir: /path/to/EDB/code/protocols
+    :param EDB_winSize: an integer, the size of the window that will be used to obtain the statistics (to be stored in the corresponding EDB file)
     :return:
     extractions_setID, a string containing the ID of the EDB
     extractions, a dictionary, containing the ID of each extraction belonging to the EDB identified with "extractions_setID" and the path to the
     corresponding minifile.
     '''
-    path_to_minifilesLists = os.path.join(os.path.split(options['satellite_sets'])[0], 'minifilesLists')
+    path_to_minifilesLists = os.path.join(os.path.split(options['satellite_datasets'])[0], 'minifilesLists')
 
 
     siteID    = setInfo['Site ID']
@@ -130,15 +130,14 @@ def EDBlist(setInfo, FS, options, Eprotocol, winSize):
     sensor    = setInfo['Sensor']
     level     = setInfo['Level']
     processor = setInfo['Processor']
-    ac        = setInfo['Processor_version/AC']
     coll      = setInfo['Collection']
     res       = setInfo['Resolution']
 
-    winStr = '%sx%s' % (str(winSize), str(winSize))
+    winStr = '%sx%s' % (str(EDB_winSize), str(EDB_winSize))
 
-    extractions_setID = '_'.join(['EDB',platform,sensor,level,processor,ac,coll,res,Eprotocol,winStr,siteID])
+    extractions_setID = '_'.join(['EDB',platform,sensor,level,processor,coll,res,EDB_protocol,winStr,siteID])
 
-    minifilesList0 = os.path.join(path_to_minifilesLists, '_'.join(['minifilesList',platform,sensor,level,processor,ac,coll,res,siteID]))
+    minifilesList0 = os.path.join(path_to_minifilesLists, '_'.join(['minifilesList',platform,sensor,level,processor,coll,res,siteID]))
     try:
         minifilesList = sorted([minifile.replace('\n','') for minifile in open(minifilesList0, 'r').readlines()])
         minifilesList.remove('')
@@ -153,7 +152,7 @@ def EDBlist(setInfo, FS, options, Eprotocol, winSize):
     for minifile in minifilesList:
         img        = os.path.basename(minifile)
 
-        imgTime    = P2E.dateUTC(img,FS,product_stage='minifiles').replace(':','_').replace('-','_').replace(' ','_')
+        imgTime    = wfc.dateUTC(img,FS,product_stage='minifiles').replace(':','_').replace('-','_').replace(' ','_')
 
         extrID     = '_'.join([extractions_setID,imgTime])
         extractions[extrID] = minifile
@@ -166,8 +165,8 @@ def minifile2EDB_main(options):
     '''
     Purpose of this function: Generates EDB (Extraction Data Base) files.
     These are netCDF files containing the statistics obtained from the extractions of a set of minifiles
-    (specified in 'satellite_sets' in config file). An EDB file is obtained per:
-        i)   Each extraction set (each entry in the satellite_sets file specified in the config file)
+    (specified in 'satellite_datasets' in config file). An EDB file is obtained per:
+        i)   Each extraction set (each entry in the satellite_datasets file specified in the config file)
         ii)  Each extraction protocol (of the corresponding product level, either L1 or L2), specified in config file
         iii) Each window size specified in config file (not minifile window size!).
 
@@ -177,8 +176,8 @@ def minifile2EDB_main(options):
 
     Global attributes
 
-    Eprotocol: SVC_VIS_PP
-    winSize: 3
+    EDB_protocol: SVC_VIS_PP
+    EDB_winSize: 3
     products_level: L2
     products_spectral: rhow, aot
     products_nonSpectral: chl
@@ -225,31 +224,31 @@ def minifile2EDB_main(options):
     '''
     path_CODE_HOME = options['path_CODE_HOME']
 
-    sets = pd.read_csv(options['satellite_sets'],header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
-    winSizes = [int(w) for w in P2E.splitS(options['winSizes'])]
+    satellite_datasets = pd.read_csv(options['satellite_datasets'],header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
+    EDB_winSizes = [int(w) for w in wfc.splitS(options['EDB_winSizes'])]
 
-    # Loop over the different sets (entries or rows of the satellite_sets file).
-    for _,setInfo in sets.iterrows():
+    # Loop over the different satellite_datasets (entries or rows of the satellite_datasets file).
+    for _,setInfo in satellite_datasets.iterrows():
 
-        FS = P2E.fileStruct(setInfo,options)
+        FS = wfc.fileStruct(setInfo,options)
 
         platform  = setInfo['Platform']
         sensor    = setInfo['Sensor']
         level     = setInfo['Level']
         processor = setInfo['Processor']
 
-        Eprotocols = P2E.splitS(options['Eprotocols_%s' % level])
+        EDB_protocols = wfc.splitS(options['EDB_protocols_%s' % level])
 
         # Loop over the extraction protocols specified in config file (associated to the correpsonding product level
         # defined for the current set, setInfo['Level'])
-        for Eprotocol in Eprotocols:
+        for EDB_protocol in EDB_protocols:
             # Extraction Protocol Specifications (EPS)
-            EPS_file = os.path.join(path_CODE_HOME, 'protocols', '%s_%s_%s_%s' % (processor,level,platform,sensor), Eprotocol)
-            EPS = P2E.config2options(EPS_file)
+            EPS_file = os.path.join(path_CODE_HOME, 'protocols', '%s_%s_%s_%s' % (processor,level,platform,sensor), EDB_protocol)
+            EPS = wfc.config2options(EPS_file)
 
-            spectral    = P2E.splitS(EPS['products_spectral'   ])
-            nonSpectral = P2E.splitS(EPS['products_nonSpectral'])
-            ancillary   = P2E.splitS(EPS['products_ancillary'  ])
+            spectral    = wfc.splitS(EPS['products_spectral'   ])
+            nonSpectral = wfc.splitS(EPS['products_nonSpectral'])
+            ancillary   = wfc.splitS(EPS['products_ancillary'  ])
 
             products = spectral + nonSpectral + ancillary
 
@@ -267,7 +266,7 @@ def minifile2EDB_main(options):
             EDB_coordinates['ancillary_set'] = ['lat site','lon site'] + [anc + '_centroid' for anc in ancillary]
 
             # Macropixel screening criteria
-            macro_cond = P2E.splitS(EPS['macropixel-screening'])
+            macro_cond = wfc.splitS(EPS['macropixel-screening'])
 
             # stats_main: specifying which statistic is selected as the
             # i)   central               value (typically the mean                     of the valid pixels),
@@ -302,10 +301,10 @@ def minifile2EDB_main(options):
 
                     stats_main['%s_%s' % (prod, stat)]  = stat_val[0]
 
-            # Loop over winSizes specified in config file (an EDB per set, extraction protocol and winSize will be produced)
-            for winSize in winSizes:
+            # Loop over EDB_winSizes specified in config file (an EDB per set, extraction protocol and EDB_winSize will be produced)
+            for EDB_winSize in EDB_winSizes:
                 # Find all the minifiles associated to this set
-                extractions_setID, extractions = EDBlist(setInfo, FS, options, Eprotocol, winSize)
+                extractions_setID, extractions = EDBlist(setInfo, FS, options, EDB_protocol, EDB_winSize)
 
                 if not os.path.exists(setInfo['path_to_EDB']):
                     os.makedirs(setInfo['path_to_EDB'])
@@ -319,13 +318,13 @@ def minifile2EDB_main(options):
 
                 # Add global attributes to EDB
 
-                EDB_coordinates['rows']        = list(range(winSize))
-                EDB_coordinates['columns']     = list(range(winSize))
+                EDB_coordinates['rows']        = list(range(EDB_winSize))
+                EDB_coordinates['columns']     = list(range(EDB_winSize))
                 EDB_coordinates['extractions'] = list(extractions.keys())
 
                 EDB = xr.Dataset()
-                EDB.attrs['Eprotocol'] = Eprotocol
-                EDB.attrs['winSize'   ] = winSize
+                EDB.attrs['EDB_protocol'] = EDB_protocol
+                EDB.attrs['EDB_winSize' ] = EDB_winSize
 
                 # Protocol specifications as global attributes
                 for key,val in EPS.items():
@@ -369,23 +368,23 @@ def minifile2EDB_main(options):
                 flag_attrs = False
                 for extrID,imgPath in extractions.items():
 
-                    latIS, lonIS, _ = P2E.minifileSuffix2latLonWinSize(imgPath)
+                    latIS, lonIS, _ = wfc.minifileSuffix2latLonWinSize(imgPath)
 
                     # minifile in its original size
                     minifile0 = xr.open_dataset(imgPath, engine='netcdf4') # pre-sliced minifile
                     # Minifile metadata (xarray does not support groups in netcfd4)
                     # minifile0_metadata = xr.open_dataset(imgPath, group='/Source', engine='netcdf4')
 
-                    # Slice minifile0 according to winSize
+                    # Slice minifile0 according to EDB_winSize
                     # some checks
                     if len(minifile0.rows) != len(minifile0.columns):
                         ValueError('Minifile rows and columns should be the same!')
-                    elif len(minifile0.rows)<winSize:
-                        ValueError('Minifile window size is smaller than %i!' % winSize)
+                    elif len(minifile0.rows)<EDB_winSize:
+                        ValueError('Minifile window size is smaller than %i!' % EDB_winSize)
 
                     winSizeMF = len(minifile0.rows)
 
-                    win = slice(winSizeMF//2-winSize//2,winSizeMF//2+winSize//2+1)
+                    win = slice(winSizeMF//2-EDB_winSize//2,winSizeMF//2+EDB_winSize//2+1)
 
                     # Minifile sliced to the required window size
                     minifile = minifile0.sel(rows=win,columns=win)
@@ -393,14 +392,14 @@ def minifile2EDB_main(options):
                     # Fill EDB with data...
                     # 0) Ancillary info
                     # 0.1) Acquisition time
-                    EDB['acquisition_time'].loc[{'extractions': extrID}] = P2E.dateUTC(os.path.basename(imgPath), FS, product_stage='minifiles')
+                    EDB['acquisition_time'].loc[{'extractions': extrID}] = wfc.dateUTC(os.path.basename(imgPath), FS, product_stage='minifiles')
                     # 0.2) lat, lon of station, i.e. as reported in the minifile suffix
                     EDB['ancillary_info'].loc[{'extractions': extrID, 'ancillary_set': 'lat site'}] = latIS
                     EDB['ancillary_info'].loc[{'extractions': extrID, 'ancillary_set': 'lon site'}] = lonIS
 
                     # 0.3) values of all ancillary products at the centroid of the macropixel
                     for prod in ancillary:
-                        centroid_value = minifile[FS['%s_name' % (prod)]].values[winSize//2,winSize//2]
+                        centroid_value = minifile[FS['%s_name' % (prod)]].values[EDB_winSize//2,EDB_winSize//2]
                         EDB['ancillary_info'].loc[{'extractions': extrID, 'ancillary_set': '%s_centroid' % prod}] = centroid_value
 
                     # 1) Add products in raw as they are in the minifiles (eventually apply correponding gain, offset and scale transformation).
@@ -441,7 +440,7 @@ def minifile2EDB_main(options):
                                 else:
                                     raise ValueError('Flag condition with spectral product (%s) still not implemented' % flagCondProd0)
                             else:
-                                flagged,_ = P2E.flag_data(flags,[flag],flag_meanings=flag_meanings,flag_masks=flag_masks)
+                                flagged,_ = wfc.flag_data(flags,[flag],flag_meanings=flag_meanings,flag_masks=flag_masks)
                             if not flag_attrs:
                                 EDB['%s_flags' % prod].attrs['flag_meanings'] += ' %s' % flag
                                 EDB['%s_flags' % prod].attrs['flag_masks'   ] += [2**bit]
@@ -479,7 +478,7 @@ def minifile2EDB_main(options):
                         EDB[prod].attrs['units'        ] = FS['%s_units'         % prod]
                         EDB[prod].attrs['standard-name'] = FS['%s_standard-name' % prod]
                     except:
-                        raise ValueError('Standard name and/or units not defined for %s in config file (in %s/PDU_minifile_config)!' % (prod,options['path_CODE_HOME']))
+                        raise ValueError('Standard name and/or units not defined for %s in config file (in %s/SatData_minifile_config)!' % (prod,options['path_CODE_HOME']))
 
                 # OUTLIERS AND STATS
                 flag_attrs = False
@@ -490,8 +489,8 @@ def minifile2EDB_main(options):
                     # extraction_slices: Slice by particular extraction and, if product is spectral, by band.
                     extraction_slices = {}
 
-                    spectral    = P2E.splitS(EPS['products_spectral'])
-                    nonSpectral = P2E.splitS(EPS['products_nonSpectral'])
+                    spectral    = wfc.splitS(EPS['products_spectral'])
+                    nonSpectral = wfc.splitS(EPS['products_nonSpectral'])
                     for prod in spectral:
                         bands = prod_specs(EPS, prod, 'bands', mandatory=False)
                         for band in bands:
@@ -524,7 +523,7 @@ def minifile2EDB_main(options):
                                 maskInp     = mask
                                 outlierInp  = outlierCond
 
-                            stats_data,_ = P2E.statsArray(data,
+                            stats_data,_ = wfc.statsArray(data,
                                                        mask=maskInp,
                                                        stats_set=stats_set,
                                                        outliercond=outlierInp,
@@ -619,17 +618,17 @@ if __name__ == '__main__':
     path_CODE_HOME: path to EDB workflow code
 
     [satellite]
-    satellite_sets: /full/path/to/CSVfile containing specifications on the sets of interest
-    (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Processor_version/AC,Collection,Resolution,path_to_PDU,path_to_minifiles,path_to_EDB,path_to_timeRanges)
+    satellite_datasets: /full/path/to/satellite_datasets.csv containing specifications on the sets of interest
+    (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB,path_to_timeRanges)
 
     [minifiles]
     path_BRDF_ADF: /full/path/to/BRDF_ADF file (in case of IPF_OLCI)
     miniFile_winSize: odd integer specifying the miniFile_winSize.
 
     [EDB]
-    Eprotocols_L1: a list of ', ' (COMMA+SPACE) separated protocol names for L1 (whose attributes are detailed in path_CODE_HOME/protocols)
-    Eprotocols_L2: a list of ', ' (COMMA+SPACE) separated protocol names for L2 (whose attributes are detailed in path_CODE_HOME/protocols)
-    winSizes:      a list of ', ' (COMMA+SPACE) separated odd integers (smaller or equal than miniFile_winSize)
+    EDB_protocols_L1: a list of ', ' (COMMA+SPACE) separated protocol names for L1 (whose attributes are detailed in path_CODE_HOME/protocols)
+    EDB_protocols_L2: a list of ', ' (COMMA+SPACE) separated protocol names for L2 (whose attributes are detailed in path_CODE_HOME/protocols)
+    EDB_winSizes:     a list of ', ' (COMMA+SPACE) separated odd integers (smaller or equal than miniFile_winSize)
 
     NB: could contain other additional fields, but not mandatory at this stage
     '''
@@ -646,6 +645,6 @@ if __name__ == '__main__':
     # Manual test
     # config_file.config_file = '/path/to/config_file.ini'
 
-    options = P2E.config2options(config_file.config_file)
+    options = wfc.config2options(config_file.config_file)
 
     minifile2EDB_main(options)

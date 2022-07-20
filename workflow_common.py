@@ -24,7 +24,7 @@ def listlog(pathFile,logfileName,fileName):
 
     :param pathFile: string, path to log file
     :param logfileName: string, name of log file
-    :param fileName: string, name of PDU
+    :param fileName: string, name of SatData
     :return: bool, fileInList, True if /pathFile/logfileName exists and fileName is among its lines, False otherwise.
     '''
 
@@ -49,7 +49,7 @@ def append2listlog(pathFile,logfileName,fileName):
 
     :param pathFile: string, path to log file
     :param logfileName: string, name of log file
-    :param fileName: string, name of PDU to be appended as a new line to logfileName.
+    :param fileName: string, name of SatData to be appended as a new line to logfileName.
     :return: (nothing)
     '''
 
@@ -111,7 +111,6 @@ def setInfo2setID(setInfo):
                       setInfo['Sensor'],
                       setInfo['Level'],
                       setInfo['Processor'],
-                      setInfo['Processor_version/AC'],
                       setInfo['Collection'],
                       setInfo['Resolution'],
                       setInfo['Site ID']])
@@ -169,11 +168,11 @@ def minifileSuffix2latLonWinSize(minifile):
 
 def dateUTC(img,FS,product_stage='minifiles'):
     '''
-    Purpose of this function: return date string, extracted from PDU/minifile name
+    Purpose of this function: return date string, extracted from SatData/minifile name
     :param img: a string, minifile basename (not full path)
     :param FS: a dictionary, File Structure (depends on Satellite platform, Satellite sensor, Processor, and Level)
         This will indicate how to extract the time string from the image name.
-    :param product_stage: a string, either 'minifiles' or 'PDU' (default is 'minifiles').
+    :param product_stage: a string, either 'minifiles' or 'SatData' (default is 'minifiles').
     :return:
         dateUTC: a string, containing the date. format: yyyy-mm-dd hh:mm:ss
     '''
@@ -194,27 +193,27 @@ def dateUTC(img,FS,product_stage='minifiles'):
 
     return dateUTC
 
-def imgSeries(lat, lon, time_start, time_stop, setInfo, FS, options, product_stage='minifiles', winSize=None, Eprotocol='EUMETSAT'):
+def imgSeries(lat, lon, time_start, time_stop, setInfo, FS, options, product_stage='minifiles', EDB_winSize=None, EDB_protocol='EUMETSAT'):
     '''
-    Purpose of this function: Obtain which is the PDU/minifile dataset according to the specifications in setInfo
+    Purpose of this function: Obtain which is the SatData/minifile dataset according to the specifications in setInfo
 
-    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of PDUs/minifiles.
-    :param FS: dictionary, containing info on PDU and minifile file structure.
+    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData/minifiles.
+    :param FS: dictionary, containing info on SatData and minifile file structure.
     :param options: dictionary, containing the info of the config file.
-    :param winSize: an integer, size of the window or macropixel (not the size of the minifile window!)
-    :param product_stage: a string, either 'minifiles' or 'PDU' (default is 'minifiles').
-    :param Eprotocol: a string, defining an extraction protocol (default is 'EUMETSAT'). Check CODE_HOME/protocols
+    :param EDB_winSize: an integer, size of the window or macropixel (less or equal than size of the minifile window!)
+    :param product_stage: a string, either 'minifiles' or 'SatData' (default is 'minifiles').
+    :param EDB_protocol: a string, defining an extraction protocol (default is 'EUMETSAT'). Check CODE_HOME/protocols
     :return:
     extractions_setID: a string, an ID for the extraction set
         naming convention:
             for EDB:
-                EDB_Platform_Sensor_Level_Processor_ProcessorVersion_Collection_Resolution_Eprotocol_WinSizexWinSize_siteID
-    extractions: a dictionary, whose keys are the extraction IDs and whose values are the /full/paths/to/each/PDU-or-minifile
+                EDB_Platform_Sensor_Level_Processor_Collection_Resolution_EDB_protocol_WinSizexWinSize_siteID
+    extractions: a dictionary, whose keys are the extraction IDs and whose values are the /full/paths/to/each/SatData-or-minifile
         naming convention: extractions_setID_yyyy_mm_dd_hh_mm_ss
     '''
 
     # Define "img" tag accroding to product_stage
-    if product_stage == 'PDU':
+    if product_stage == 'SatData':
         imgTag    = FS['%s_name_format' % product_stage]
     elif product_stage == 'minifiles':
         imgTag = FS['%s_name_format' % product_stage]
@@ -227,18 +226,17 @@ def imgSeries(lat, lon, time_start, time_stop, setInfo, FS, options, product_sta
                                 setInfo['Sensor'],
                                 setInfo['Level'],
                                 setInfo['Processor'],
-                                setInfo['Processor_version/AC'],
                                 setInfo['Collection'],
                                 setInfo['Resolution']])
         endString = setInfo['Site ID'] + '.nc'
 
         imgTag = '%s*%s' % (startString, endString)
     else:
-        raise ValueError('product_stage must be either "PDU", or "minifiles", or "EDB"')
+        raise ValueError('product_stage must be either "SatData", or "minifiles", or "EDB"')
 
     imgDir = setInfo['path_to_%s' % product_stage]
 
-    if product_stage == 'PDU':
+    if product_stage == 'SatData':
         if imgDir.startswith('eumdac:'):
             imgDir = imgDir.replace('eumdac:','')
         elif imgDir == 'query_local_DB':
@@ -253,7 +251,7 @@ def imgSeries(lat, lon, time_start, time_stop, setInfo, FS, options, product_sta
     for imgPath in imgPaths:
         img = os.path.basename(imgPath)
         status = True
-        if product_stage in ['PDU', 'minifiles']:
+        if product_stage in ['SatData', 'minifiles']:
             # Check properties in name
             if '%s_name_check' % product_stage in FS.keys():
                 checks = splitS(FS['%s_name_check' % product_stage])
@@ -265,7 +263,7 @@ def imgSeries(lat, lon, time_start, time_stop, setInfo, FS, options, product_sta
                         if not setInfo[property] == img[start:end]:
                             status = False
                     except:
-                        raise IOError('Check %s_name_check entry in PDU_minifile_config/%s_%s_%s_%s' % (product_stage,
+                        raise IOError('Check %s_name_check entry in SatData_minifile_config/%s_%s_%s_%s' % (product_stage,
                                                                                                         setInfo['Processor'],
                                                                                                         setInfo['Level'],
                                                                                                         setInfo['Platform'],
@@ -277,7 +275,7 @@ def imgSeries(lat, lon, time_start, time_stop, setInfo, FS, options, product_sta
         elif product_stage == 'EDB':
             pass
         else:
-            raise ValueError('product_stage must be either "PDU", or "minifiles", or "EDB".')
+            raise ValueError('product_stage must be either "SatData", or "minifiles", or "EDB".')
 
         # If any of the checks fail, drop file, else keep it
         if status:
@@ -287,11 +285,11 @@ def imgSeries(lat, lon, time_start, time_stop, setInfo, FS, options, product_sta
 
 def fileStruct(setInfo,options):
     '''
-    Purpose of this function: Parse file structure file (see CODE_HOME/PDU_minifile_config)
-    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of PDUs/minifiles.
+    Purpose of this function: Parse file structure file (see CODE_HOME/SatData_minifile_config)
+    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData/minifiles.
     :param options: dictionary, containing the info of the config file.
     :return:
-        FS: a dictionary, containing info on PDU and minifile file structure.
+        FS: a dictionary, containing info on SatData and minifile file structure.
     '''
 
     platform  = setInfo['Platform']
@@ -306,7 +304,7 @@ def fileStruct(setInfo,options):
 
     path_CODE_HOME   = options['path_CODE_HOME']
 
-    fileStructConfigFile = os.path.join(path_CODE_HOME,'PDU_minifile_config','%s_%s_%s_%s' % (processor,level,platform,sensor))
+    fileStructConfigFile = os.path.join(path_CODE_HOME,'SatData_minifile_config','%s_%s_%s_%s' % (processor,level,platform,sensor))
     FS = config2options(fileStructConfigFile)
     if not FS:
         raise IOError('Minifile/EDB creation not supported for processor %s, level %s, platform %s, sensor %s' % (processor,level,platform,sensor))

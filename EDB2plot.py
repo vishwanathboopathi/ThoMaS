@@ -7,7 +7,7 @@ from scipy.stats import kurtosis
 from scipy.stats import skew
 import xarray as xr
 import argparse
-import PDU2EDB_common as P2E
+import workflow_common as wfc
 
 '''
 This script is still not in fully developed status
@@ -262,8 +262,8 @@ def EDB2DF(EDB,FS):
     DF = pd.DataFrame(index=timeStamps)
     DF.index.name = 'timeStamp'
     pd.to_datetime(DF.index)
-    spectral    = P2E.splitS(EDB.products_spectral)
-    nonSpectral = P2E.splitS(EDB.products_nonSpectral)
+    spectral    = wfc.splitS(EDB.products_spectral)
+    nonSpectral = wfc.splitS(EDB.products_nonSpectral)
 
     for prod in spectral + nonSpectral:
         statsSet = [EDB.attrs['%s_central' % prod],EDB.attrs['%s_dispersion' % prod],EDB.attrs['%s_percentual-dispersion' % prod]]
@@ -281,7 +281,7 @@ def EDB2DF(EDB,FS):
     flagsMacroPixelMeanings,FFF_thresh = macropixelFlagGroups(flagsMacroPixel.flag_meanings.split(' '))
 
     # FLAGS PbyP (flag groups)
-    flag_groups = {('not ' + flag.split('_')[-1]):P2E.splitS(flags) for flag,flags in FS.items() if flag.startswith('flags_groups')}
+    flag_groups = {('not ' + flag.split('_')[-1]):wfc.splitS(flags) for flag,flags in FS.items() if flag.startswith('flags_groups')}
     try:
         flags = EDB['chl_flags']
         flag_meanings = flags.flag_meanings.split(' ')
@@ -296,14 +296,14 @@ def EDB2DF(EDB,FS):
     except:
         raise ValueError('Not implemented for EDBs without chl product')
     for flag_group,flagset in flag_groups.items():
-        flagged, _ = P2E.flag_data(flags,flagset,ignore_flag_missing=True)
+        flagged, _ = wfc.flag_data(flags,flagset,ignore_flag_missing=True)
         flagged = np.sum(flagged,axis=(1,2))/np.shape(flagged)[1]/np.shape(flagged)[2] > 1-float(FFF_thresh)/100
         DF[flag_group] = (~ flagged).astype(int)
 
     # FLAGS MACROPIXEL
     flagsMacroPixelMeanings,_ = macropixelFlagGroups(flagsMacroPixel.flag_meanings.split(' '))
     for flag, flags0 in flagsMacroPixelMeanings.items():
-        DF[flag], _ = P2E.flag_data(flagsMacroPixel, flags0)
+        DF[flag], _ = wfc.flag_data(flagsMacroPixel, flags0)
         DF[flag] = (~ DF[flag]).astype(int)
     DF['Valid Extraction (all crit.)'] = (flagsMacroPixel[:] == 0).astype(int)
     DF = DF.sort_index()
@@ -311,31 +311,31 @@ def EDB2DF(EDB,FS):
 
 def EDBsDFs(options):
     print('Reading EDBs')
-    sets = pd.read_csv(options['setsCSV'],header=0, dtype=str).fillna('NA')
+    satellite_datasets = pd.read_csv(options['satellite_datasets'],header=0, dtype=str).fillna('NA')
 
-    EDBsMeta = pd.DataFrame(columns=list(sets.columns)+['winSize','Eprotocol'])
+    EDBsMeta = pd.DataFrame(columns=list(satellite_datasets.columns)+['EDB_winSize','EDB_protocol'])
 
     miniFile_winSize = int(options['miniFile_winSize'])
-    winSizes   = P2E.splitS(options['winSizes'])
+    EDB_winSizes   = wfc.splitS(options['EDB_winSizes'])
 
     EDBidx = -1
     EDBs = {}
     DFs = {}
-    for _,setInfo in sets.iterrows():
+    for _,setInfo in satellite_datasets.iterrows():
         pathEDBs = setInfo['path_to_EDB']
 
-        Eprotocols = P2E.splitS(options['Eprotocols_%s' % setInfo['Level']])
+        EDB_protocols = wfc.splitS(options['EDB_protocols_%s' % setInfo['Level']])
 
-        FS = P2E.fileStruct(setInfo, options)
+        FS = wfc.fileStruct(setInfo, options)
 
-        for Eprotocol in Eprotocols:
-            for winSize in winSizes:
+        for EDB_protocol in EDB_protocols:
+            for EDB_winSize in EDB_winSizes:
                 EDBidx += 1
                 EDBsMeta = EDBsMeta.append(pd.Series(), ignore_index = True)
-                EDBsMeta.loc[EDBidx,sets.columns] = pd.Series(setInfo)
-                EDBsMeta.loc[EDBidx, 'winSize'  ] = winSize
-                EDBsMeta.loc[EDBidx, 'Eprotocol'] = Eprotocol
-                EDB_ID,_  = P2E.imgSeries(setInfo, None, options, winSize=winSize, product_stage='EDB',Eprotocol=Eprotocol)
+                EDBsMeta.loc[EDBidx,satellite_datasets.columns] = pd.Series(setInfo)
+                EDBsMeta.loc[EDBidx, 'EDB_winSize'  ] = EDB_winSize
+                EDBsMeta.loc[EDBidx, 'EDB_protocol'] = EDB_protocol
+                EDB_ID,_  = wfc.imgSeries(setInfo, None, options, EDB_winSize=EDB_winSize, product_stage='EDB',EDB_protocol=EDB_protocol)
 
                 EDBsMeta.loc[EDBidx, 'EDB_ID'] = EDB_ID
 
@@ -379,7 +379,7 @@ def EDB2plot_main(options):
     PlatformNums = {'S3A':1,'S3B':2,'Aqua':3,'Suomi-NPP':4}
 
     pathOut = options['plots_outdir']
-    plotOptions = P2E.splitS(options['plots_options'])
+    plotOptions = wfc.splitS(options['plots_options'])
 
     if not os.path.exists(pathOut):
         os.mkdir(pathOut)
@@ -401,7 +401,7 @@ def EDB2plot_main(options):
         # OVERALL RESULTS: TABLES and BARPLOTS
         print('Overall results: barplots and tables')
 
-        grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Processor_version/AC', 'Collection', 'Resolution', 'winSize', 'Eprotocol']
+        grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Collection', 'Resolution', 'EDB_winSize', 'EDB_protocol']
         index    = 'Site ID'
         groupsDF = DFs2groups(DFs,EDBsMeta,grouping,index)
 
@@ -446,8 +446,8 @@ def EDB2plot_main(options):
 
         print('Overall results: radar graphs')
 
-        grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Processor_version/AC', 'Collection', 'Resolution', 'winSize']
-        index    = ['Site ID','Eprotocol']
+        grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Collection', 'Resolution', 'EDB_winSize']
+        index    = ['Site ID','EDB_protocol']
         groupsDF = DFs2groups(DFs,EDBsMeta,grouping,index)
 
         for groupIdx, groupDF in groupsDF.items():
@@ -485,7 +485,7 @@ def EDB2plot_main(options):
 
         seasonsLabels = {'DJF':'r', 'MAM':'g', 'JJA':'b', 'SON':'m', 'Combined':'k'}
 
-        grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Processor_version/AC', 'Collection', 'Resolution', 'winSize', 'Eprotocol']
+        grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Collection', 'Resolution', 'EDB_winSize', 'EDB_protocol']
         index    = 'Site ID'
         groupsDF = DFs2groups(DFs,EDBsMeta,grouping,index)
 
@@ -533,7 +533,7 @@ def EDB2plot_main(options):
             Platform = EDBsMeta.loc[idx,'Platform']
             PlatformNum = PlatformNums[Platform]
             siteID = EDBsMeta.loc[idx,'Site ID']
-            if EDBsMeta.loc[idx,'Eprotocol'] != 'SVC_VIS_PP':
+            if EDBsMeta.loc[idx,'EDB_protocol'] != 'SVC_VIS_PP':
                 continue
             seasons,_,_ = seasons_months(np.array(DF.index))
             DF['Seasons'] = seasons
@@ -547,7 +547,7 @@ def EDB2plot_main(options):
                 fig = plt.figure(figsize=(10, 6), dpi=300)
                 c0 = 0
                 Sensor = EDBsMeta.loc[idx,'Sensor']
-                titStr = '%s, %s/%s (Protocol: %s)' % tuple(EDBsMeta.loc[idx,['Site ID','Platform','Sensor','Eprotocol']].values)
+                titStr = '%s, %s/%s (Protocol: %s)' % tuple(EDBsMeta.loc[idx,['Site ID','Platform','Sensor','EDB_protocol']].values)
                 for season, color in seasonsLabels.items():
                     for prod, bandProp in bandsHistogram.items():
                         binEdges = np.linspace(bandProp['min'], bandProp['max'], bandProp['N'])
@@ -581,7 +581,7 @@ def EDB2plot_main(options):
 
                             data = DF.loc[cond, prodID].copy()
 
-                            # Eliminate Nans in the case the whole set of PDUs is used
+                            # Eliminate Nans in the case the whole set of SatData is used
                             data = data[~ data.isna()]
 
                             N = len(data)
@@ -636,7 +636,7 @@ def EDB2plot_main(options):
             Platform = EDBsMeta.loc[idx,'Platform']
             PlatformNum = PlatformNums[Platform]
             siteID = EDBsMeta.loc[idx,'Site ID']
-            if EDBsMeta.loc[idx,'Eprotocol'] != 'SVC_VIS_PP':
+            if EDBsMeta.loc[idx,'EDB_protocol'] != 'SVC_VIS_PP':
                 continue
             seasons,_,_ = seasons_months(np.array(DF.index))
             DF['Seasons'] = seasons
@@ -658,7 +658,7 @@ def EDB2plot_main(options):
                 fig = plt.figure(figsize=(14, 14), dpi=300)
                 c0 = 0
                 ylim = [np.nan, np.nan]
-                titStr = '%s, %s/%s (Protocol: %s)' % tuple(EDBsMeta.loc[idx, ['Site ID', 'Platform', 'Sensor', 'Eprotocol']].values)
+                titStr = '%s, %s/%s (Protocol: %s)' % tuple(EDBsMeta.loc[idx, ['Site ID', 'Platform', 'Sensor', 'EDB_protocol']].values)
                 for season, color in seasonsLabels.items():
                     for q0, QC in enumerate(screen0):
                         c0 += 1
@@ -678,7 +678,7 @@ def EDB2plot_main(options):
                         cond = condSeason & condQC
                         data = DF.loc[cond, rhowCols].copy()
 
-                        # Eliminate Nans in the case the whole set of PDUs is used
+                        # Eliminate Nans in the case the whole set of SatData is used
                         data = data.loc[~ data.isna().any(axis=1), :]
 
                         N = len(data.index)
@@ -771,7 +771,7 @@ def EDB2plot_main(options):
                 fig = plt.figure(figsize=(12, 6), dpi=300)
                 for platform, platNum in PlatformNums.items():
                     plt.subplot(2, 2, platNum)
-                    cond = (EDBsMeta['Site ID'] == siteID) & (EDBsMeta['Eprotocol'] == 'SVC_VIS_PP') & (
+                    cond = (EDBsMeta['Site ID'] == siteID) & (EDBsMeta['EDB_protocol'] == 'SVC_VIS_PP') & (
                                 EDBsMeta['Platform'] == platform)
                     idx = EDBsMeta.loc[cond, :].index[0]
 
@@ -837,7 +837,7 @@ def EDB2plot_main(options):
 
                 for platform, platNum in PlatformNums.items():
 
-                    cond = (EDBsMeta['Site ID'] == siteID) & (EDBsMeta['Eprotocol'] == 'SVC_VIS_PP') & (
+                    cond = (EDBsMeta['Site ID'] == siteID) & (EDBsMeta['EDB_protocol'] == 'SVC_VIS_PP') & (
                             EDBsMeta['Platform'] == platform)
                     idx = EDBsMeta.loc[cond, :].index[0]
                     DF = DFs[idx]
@@ -896,7 +896,7 @@ def EDB2plot_main(options):
 
             for platform, platNum in PlatformNums.items():
 
-                cond = (EDBsMeta['Site ID'] == siteID) & (EDBsMeta['Eprotocol'] == 'SVC_VIS_PP') & (
+                cond = (EDBsMeta['Site ID'] == siteID) & (EDBsMeta['EDB_protocol'] == 'SVC_VIS_PP') & (
                         EDBsMeta['Platform'] == platform)
                 idx = EDBsMeta.loc[cond, :].index[0]
                 DF = DFs[idx]
@@ -936,8 +936,8 @@ def EDB2plot_main(options):
         # VENN: Flags
         print('Venn diagrams: Flags and screening criteria')
 
-        grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Processor_version/AC', 'Collection', 'Resolution',
-                    'winSize', 'Eprotocol']
+        grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Collection', 'Resolution',
+                    'EDB_winSize', 'EDB_protocol']
         index = 'Site ID'
         groupsDF = DFs2groups(DFs, EDBsMeta, grouping, index)
 
@@ -1009,8 +1009,8 @@ def EDB2plot_main(options):
 
         grey = 0.5
 
-        grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Processor_version/AC', 'Collection', 'Resolution',
-                    'winSize', 'Eprotocol']
+        grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Collection', 'Resolution',
+                    'EDB_winSize', 'EDB_protocol']
         index = 'Site ID'
         groupsDF = DFs2groups(DFs, EDBsMeta, grouping, index)
 
@@ -1040,7 +1040,7 @@ def EDB2plot_main(options):
 
                 data = DF.loc[condQC.values.astype(bool), rhowCols].copy()
 
-                # Eliminate Nans in the case the whole set of PDUs is used
+                # Eliminate Nans in the case the whole set of SatData is used
                 data = data.loc[~ data.isna().any(axis=1), :]
 
                 N = len(data.index)
@@ -1119,8 +1119,8 @@ def EDB2plot_main(options):
                           'rhow_median_r': {'min': -0.00220, 'max': 0.00210, 'N': 40},
                           'chl_median'   : {'min':  0.00000, 'max': 1.00000, 'N': 40}}
 
-        grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Processor_version/AC', 'Collection', 'Resolution',
-                    'winSize', 'Eprotocol']
+        grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Collection', 'Resolution',
+                    'EDB_winSize', 'EDB_protocol']
         index = 'Site ID'
         groupsDF = DFs2groups(DFs, EDBsMeta, grouping, index)
 
@@ -1161,7 +1161,7 @@ def EDB2plot_main(options):
                     condQC = DF['Valid Extraction (all crit.)'].values.astype(bool)
                     data = DF.loc[condQC, prodID].copy()
 
-                    # Eliminate Nans in the case the whole set of PDUs is used
+                    # Eliminate Nans in the case the whole set of SatData is used
                     data = data[~ data.isna()]
 
                     N = len(data)
@@ -1207,7 +1207,7 @@ def EDB2plot_main(options):
 
     print('Monthly series, per screening criterion')
 
-    grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Processor_version/AC', 'Collection', 'Resolution', 'winSize', 'Eprotocol']
+    grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Collection', 'Resolution', 'EDB_winSize', 'EDB_protocol']
     index    = 'Site ID'
     groupsDF = DFs2groups(DFs,EDBsMeta,grouping,index)
 
@@ -1254,21 +1254,22 @@ if __name__ == '__main__':
     [global]
     path_CODE_HOME: path to EDB workflow code
 
-    [sets]
-    setsCSV: /full/path/to/CSVfile containing specifications on the sets of interest
-    (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Processor_version/AC,Collection,Resolution,path_to_PDU,path_to_minifiles,path_to_EDB,path_to_timeRanges)
+    [satellite_datasets]
+    satellite_datasets: /full/path/to/satellite_datasets.csv containing specifications on the sets of interest
+    (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB,path_to_timeRanges)
+
+    [workflow]
+    workflow: minifiles, EDB
 
     [minifiles]
     path_BRDF_ADF: /full/path/to/BRDF_ADF file (in case of IPF_OLCI)
     miniFile_winSize: odd integer specifying the miniFile_winSize.
 
     [EDB]
-    Eprotocols_L1: a list of ', ' (COMMA+SPACE) separated protocol names for L1 (whose attributes are detailed in path_CODE_HOME/protocols)
-    Eprotocols_L2: a list of ', ' (COMMA+SPACE) separated protocol names for L2 (whose attributes are detailed in path_CODE_HOME/protocols)
-    winSizes:      a list of ', ' (COMMA+SPACE) separated odd integers (smaller or equal than miniFile_winSize)
+    EDB_protocols_L1: a list of ', ' (COMMA+SPACE) separated protocol names for L1 (whose attributes are detailed in path_CODE_HOME/protocols)
+    EDB_protocols_L2: a list of ', ' (COMMA+SPACE) separated protocol names for L2 (whose attributes are detailed in path_CODE_HOME/protocols)
+    EDB_winSizes:      a list of ', ' (COMMA+SPACE) separated odd integers (smaller or equal than miniFile_winSize)
 
-    [workflow]
-    workflow: minifiles, EDB
     '''
 
     parser = argparse.ArgumentParser(description="Perform plots and provide statistics from set of EDBs.")
@@ -1281,10 +1282,10 @@ if __name__ == '__main__':
     config_file = parser.parse_args()
 
     # Manual test
-    config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/SVC_sites_extractions/EDB/config/config_extractions.ini'
+    # config_file.config_file = '/full/path/to/config_file.ini'
 
     ####################################################################################################################
 
-    options = P2E.config2options(config_file.config_file)
+    options = wfc.config2options(config_file.config_file)
 
     EDB2plot_main(options)

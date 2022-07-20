@@ -3,17 +3,69 @@
   <component name="ChangeListManager">
     <list default="true" id="299c5018-a55b-46ae-ba2e-a0919513891c" name="Default Changelist" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/PDU2EDB_common.py" beforeDir="false" afterPath="$PROJECT_DIR$/PDU2EDB_common.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/PDU2minifile.py" beforeDir="false" afterPath="$PROJECT_DIR$/PDU2minifile.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/IPF_L1_S3A_OLCI" beforeDir="false" afterPath="$PROJECT_DIR$/PDU_minifile_config/IPF_L1_S3A_OLCI" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/IPF_L1_S3B_OLCI" beforeDir="false" afterPath="$PROJECT_DIR$/PDU_minifile_config/IPF_L1_S3B_OLCI" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/IPF_L2_S3A_OLCI" beforeDir="false" afterPath="$PROJECT_DIR$/PDU_minifile_config/IPF_L2_S3A_OLCI" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/IPF_L2_S3B_OLCI" beforeDir="false" afterPath="$PROJECT_DIR$/PDU_minifile_config/IPF_L2_S3B_OLCI" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/examples/config_extractions.ini" beforeDir="false" afterPath="$PROJECT_DIR$/examples/config_extractions.ini" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/EDB2plot.py" beforeDir="false" afterPath="$PROJECT_DIR$/EDB2plot.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/OLCI_BRDF.py" beforeDir="false" afterPath="$PROJECT_DIR$/OLCI_BRDF.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/PDU2EDB_common.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/PDU2minifile.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/PDU2vertices.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/IPF_L1_S3A_OLCI" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/IPF_L1_S3B_OLCI" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/IPF_L2_S3A_OLCI" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/IPF_L2_S3B_OLCI" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/SeaDAS_L2_Aqua_MODIS" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/SeaDAS_L2_Suomi-NPP_VIIRS" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/PDU_sanity_check.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/collections_DSNNAS.csv" beforeDir="false" afterPath="$PROJECT_DIR$/collections_DSNNAS.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/collections_EUMETSATdataStore.csv" beforeDir="false" afterPath="$PROJECT_DIR$/collections_EUMETSATdataStore.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/examples/config_extractions.ini" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/examples/readme_case1/configuration_file.ini" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/examples/readme_case1/sets_info.csv" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/examples/readme_case2/configuration_file.ini" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/examples/readme_case2/sets_info.csv" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/examples/readme_case3/configuration_file.ini" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/examples/readme_case3/sets_info.csv" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/examples/sets_info.csv" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/examples/sets_info_multipleTimeRanges.csv" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/insitu2latLonTime.py" beforeDir="false" afterPath="$PROJECT_DIR$/insitu2latLonTime.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/latLonTime2PDU.py" beforeDir="false" afterPath="$PROJECT_DIR$/latLonTime2PDU.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/latLonTime2PDU.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/latlontime2PDU_tests/.idea/encodings.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/latlontime2PDU_tests/.idea/latlontime2PDU_tests.iml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/latlontime2PDU_tests/.idea/misc.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/latlontime2PDU_tests/.idea/modules.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/latlontime2PDU_tests/.idea/workspace.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/latlontime2PDU_tests/PDUvertices.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/latlontime2PDU_tests/coda2PDUvertices.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/latlontime2PDU_tests/coda2PDUvertices.sh" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/latlontime2PDU_tests/dhusget.sh" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/latlontime2PDU_tests/latlontime2PDU.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/latlontime2PDU_tests/query_point_in_PDU_linearAlgebra.jpg" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/minifile2EDB.py" beforeDir="false" afterPath="$PROJECT_DIR$/minifile2EDB.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L1_S3A_OLCI/test_protocol_L1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L1_S3A_OLCI/test_protocol_L1" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L1_S3B_OLCI/test_protocol_L1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L1_S3B_OLCI/test_protocol_L1" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/EUMETSAT_standard_L2" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/EUMETSAT_standard_L2" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_50" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_50" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_ANG-1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_ANG-1" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_AOTNIR-0.1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_AOTNIR-0.1" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_CHL-0.1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_CHL-0.1" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_CHL-0.3" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_CHL-0.3" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_flagSet1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_flagSet1" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_strict" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_strict" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/myProtocol" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/myProtocol" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/test_protocol_L2" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/test_protocol_L2" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/EUMETSAT_standard_L2" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/EUMETSAT_standard_L2" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_50" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_50" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_ANG-1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_ANG-1" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_AOTNIR-0.1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_AOTNIR-0.1" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_CHL-0.1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_CHL-0.1" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_CHL-0.3" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_CHL-0.3" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_flagSet1" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_flagSet1" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_strict" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_strict" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/myProtocol" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/myProtocol" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/test_protocol_L2" beforeDir="false" afterPath="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/test_protocol_L2" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/readme.md" beforeDir="false" afterPath="$PROJECT_DIR$/readme.md" afterDir="false" />
     </list>
     <option name="EXCLUDED_CONVERTED_TO_IGNORED" value="true" />
     <option name="SHOW_DIALOG" value="false" />
@@ -22,12 +74,21 @@
     <option name="LAST_RESOLUTION" value="IGNORE" />
   </component>
   <component name="FileEditorManager">
-    <leaf SIDE_TABS_SIZE_LIMIT_KEY="300">
+    <leaf>
+      <file pinned="false" current-in-tab="false">
+        <entry file="file://$PROJECT_DIR$/examples/config_file.ini">
+          <provider selected="true" editor-type-id="text-editor">
+            <state relative-caret-position="76">
+              <caret line="4" column="10" selection-start-line="4" selection-start-column="10" selection-end-line="4" selection-end-column="10" />
+            </state>
+          </provider>
+        </entry>
+      </file>
       <file pinned="false" current-in-tab="false">
         <entry file="file://$PROJECT_DIR$/insitu2latLonTime.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="164">
-              <caret line="125" column="50" selection-start-line="125" selection-start-column="42" selection-end-line="125" selection-end-column="50" />
+            <state relative-caret-position="239">
+              <caret line="184" lean-forward="true" selection-start-line="184" selection-end-line="184" />
               <folding>
                 <element signature="e#0#18#0" expanded="true" />
               </folding>
@@ -36,24 +97,12 @@
         </entry>
       </file>
       <file pinned="false" current-in-tab="false">
-        <entry file="file://$PROJECT_DIR$/latLonTime2PDU.py">
+        <entry file="file://$PROJECT_DIR$/latLonTime2SatData.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="335">
-              <caret line="502" column="26" lean-forward="true" selection-start-line="502" selection-start-column="26" selection-end-line="502" selection-end-column="26" />
+            <state relative-caret-position="-1664">
+              <caret line="424" column="52" selection-start-line="424" selection-start-column="52" selection-end-line="424" selection-end-column="52" />
               <folding>
                 <element signature="e#0#18#0" expanded="true" />
-              </folding>
-            </state>
-          </provider>
-        </entry>
-      </file>
-      <file pinned="false" current-in-tab="false">
-        <entry file="file://$PROJECT_DIR$/main.py">
-          <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="286">
-              <caret line="79" column="32" selection-start-line="79" selection-start-column="12" selection-end-line="79" selection-end-column="32" />
-              <folding>
-                <element signature="e#0#15#0" expanded="true" />
               </folding>
             </state>
           </provider>
@@ -62,8 +111,8 @@
       <file pinned="false" current-in-tab="false">
         <entry file="file://$PROJECT_DIR$/minifile2EDB.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="316">
-              <caret line="222" column="60" lean-forward="true" selection-start-line="222" selection-start-column="60" selection-end-line="222" selection-end-column="60" />
+            <state relative-caret-position="-217">
+              <caret line="620" column="98" selection-start-line="620" selection-start-column="94" selection-end-line="620" selection-end-column="98" />
               <folding>
                 <element signature="e#43#52#0" expanded="true" />
               </folding>
@@ -72,43 +121,13 @@
         </entry>
       </file>
       <file pinned="false" current-in-tab="false">
-        <entry file="file://$PROJECT_DIR$/PDU2EDB_common.py">
+        <entry file="file://$PROJECT_DIR$/OLCI_BRDF.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="229">
-              <caret line="160" lean-forward="true" selection-start-line="160" selection-end-line="160" />
-            </state>
-          </provider>
-        </entry>
-      </file>
-      <file pinned="false" current-in-tab="false">
-        <entry file="file://$PROJECT_DIR$/PDU2minifile.py">
-          <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="107">
-              <caret line="673" column="53" lean-forward="true" selection-start-line="673" selection-start-column="53" selection-end-line="673" selection-end-column="53" />
+            <state relative-caret-position="125">
+              <caret line="113" column="28" lean-forward="true" selection-start-line="113" selection-start-column="28" selection-end-line="113" selection-end-column="28" />
               <folding>
-                <element signature="e#42#69#0" expanded="true" />
+                <element signature="e#43#70#0" expanded="true" />
               </folding>
-            </state>
-          </provider>
-        </entry>
-      </file>
-      <file pinned="false" current-in-tab="false">
-        <entry file="file://$PROJECT_DIR$/PDU2vertices.py">
-          <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="531">
-              <caret line="114" column="43" selection-start-line="114" selection-start-column="43" selection-end-line="114" selection-end-column="43" />
-              <folding>
-                <element signature="e#42#51#0" expanded="true" />
-              </folding>
-            </state>
-          </provider>
-        </entry>
-      </file>
-      <file pinned="false" current-in-tab="false">
-        <entry file="file://$PROJECT_DIR$/PDU_sanity_check.py">
-          <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="76">
-              <caret line="4" column="2" selection-start-line="4" selection-start-column="2" selection-end-line="4" selection-end-column="2" />
             </state>
           </provider>
         </entry>
@@ -117,8 +136,8 @@
         <entry file="file://$PROJECT_DIR$/readme.md">
           <provider selected="true" editor-type-id="split-provider[text-editor;markdown-preview-editor]">
             <state split_layout="SPLIT">
-              <first_editor relative-caret-position="1792">
-                <caret line="540" column="4" lean-forward="true" selection-start-line="540" selection-start-column="4" selection-end-line="540" selection-end-column="4" />
+              <first_editor relative-caret-position="233">
+                <caret line="65" column="18" selection-start-line="65" selection-start-column="18" selection-end-line="65" selection-end-column="18" />
               </first_editor>
               <second_editor />
             </state>
@@ -126,10 +145,46 @@
         </entry>
       </file>
       <file pinned="false" current-in-tab="false">
-        <entry file="file://$APPLICATION_CONFIG_DIR$/scratches/scratch_21.py">
+        <entry file="file://$PROJECT_DIR$/SatData2minifile.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="247">
-              <caret line="13" lean-forward="true" selection-start-line="13" selection-end-line="13" />
+            <state relative-caret-position="8">
+              <caret line="730" lean-forward="true" selection-start-line="730" selection-end-line="730" />
+              <folding>
+                <element signature="e#42#69#0" expanded="true" />
+              </folding>
+            </state>
+          </provider>
+        </entry>
+      </file>
+      <file pinned="false" current-in-tab="false">
+        <entry file="file://$PROJECT_DIR$/SatData2vertices.py">
+          <provider selected="true" editor-type-id="text-editor">
+            <state relative-caret-position="84">
+              <caret line="100" lean-forward="true" selection-start-line="100" selection-end-line="100" />
+              <folding>
+                <element signature="e#42#51#0" expanded="true" />
+              </folding>
+            </state>
+          </provider>
+        </entry>
+      </file>
+      <file pinned="false" current-in-tab="false">
+        <entry file="file://$PROJECT_DIR$/SatData_sanity_check.py">
+          <provider selected="true" editor-type-id="text-editor">
+            <state relative-caret-position="-2022">
+              <caret line="185" lean-forward="true" selection-start-line="185" selection-end-line="185" />
+              <folding>
+                <element signature="e#43#62#0" expanded="true" />
+              </folding>
+            </state>
+          </provider>
+        </entry>
+      </file>
+      <file pinned="false" current-in-tab="false">
+        <entry file="file://$PROJECT_DIR$/workflow_common.py">
+          <provider selected="true" editor-type-id="text-editor">
+            <state relative-caret-position="330">
+              <caret line="146" column="47" selection-start-line="146" selection-start-column="47" selection-end-line="146" selection-end-column="47" />
             </state>
           </provider>
         </entry>
@@ -145,55 +200,38 @@
   </component>
   <component name="FindInProjectRecents">
     <findStrings>
-      <find>setInfo['La</find>
-      <find>MFspecifications</find>
-      <find>minifiles_centre</find>
-      <find>source</find>
-      <find>MF_Source_attrs0</find>
-      <find>basename</find>
-      <find>MFsuffix</find>
-      <find>Level</find>
-      <find>:param setInfo:</find>
-      <find>minifileName</find>
-      <find>setInfo2setID</find>
+      <find>PDUvert</find>
+      <find>P2M</find>
+      <find>SatDataNcfile</find>
+      <find>PDUs</find>
+      <find>2P</find>
+      <find>PDUv</find>
+      <find>PDUt</find>
+      <find>P2E</find>
+      <find>PDU</find>
+      <find>SatData</find>
+      <find>SatDatas</find>
+      <find>Processor_version/AC</find>
+      <find>ac</find>
+      <find>AC</find>
+      <find>07.01</find>
+      <find>/AC</find>
       <find>setID</find>
-      <find>status =</find>
-      <find>PDU2minifile_main</find>
-      <find>return status</find>
-      <find>minifile_basename</find>
-      <find>siteID</find>
-      <find>suffix</find>
-      <find>imgPath</find>
-      <find>latIS</find>
-      <find>minifileSuffix</find>
-      <find>open_</find>
-      <find>alrea</find>
-      <find>insitu2latLonTime_batch</find>
-      <find>eumdacSearchDownload</find>
+      <find>Downloa</find>
+      <find>Processor</find>
+      <find>Eprotocol</find>
+      <find>winSizes</find>
+      <find>winSize</find>
+      <find>1016</find>
+      <find>open_dataset</find>
+      <find>csv</find>
+      <find>configuration_file</find>
+      <find>satellite_sets</find>
+      <find>config</find>
       <find>sets</find>
-      <find>strip()</find>
-      <find>read_csv</find>
-      <find>path_to_minifilesLists</find>
-      <find>read_</find>
+      <find>If non</find>
     </findStrings>
     <replaceStrings>
-      <replace>/</replace>
-      <replace>','</replace>
-      <replace>flagGroups</replace>
-      <replace>)</replace>
-      <replace>}; combs['</replace>
-      <replace>round(100*combs[</replace>
-      <replace>P2E.append2listlog</replace>
-      <replace>P2E.listlog</replace>
-      <replace>queryInsideVertices</replace>
-      <replace>PDU</replace>
-      <replace>lon</replace>
-      <replace>'Greenwich/Anti-Greenwich'</replace>
-      <replace>check_files</replace>
-      <replace>'] == setInfo['</replace>
-      <replace>'] &amp;&amp; paths['</replace>
-      <replace>'] &amp; paths['</replace>
-      <replace>time_stop</replace>
       <replace>date_stop</replace>
       <replace>path_to_PDUvertices</replace>
       <replace>y</replace>
@@ -206,6 +244,24 @@
       <replace>EUMETSATdataStore</replace>
       <replace>|</replace>
       <replace>,</replace>
+      <replace>import workflow_common as wfc</replace>
+      <replace>SatDataVertices</replace>
+      <replace>SatDataList</replace>
+      <replace>SatDataVert</replace>
+      <replace>S2M</replace>
+      <replace>SatDatas</replace>
+      <replace>SatDataN</replace>
+      <replace>SatDataV</replace>
+      <replace>SatDataT</replace>
+      <replace>wfc</replace>
+      <replace>SatDataL</replace>
+      <replace>SatData</replace>
+      <replace>EDB_protocol</replace>
+      <replace>EDB_winSizes</replace>
+      <replace>EDB_winSize</replace>
+      <replace>config_file</replace>
+      <replace>1020</replace>
+      <replace>satellite_datasets</replace>
     </replaceStrings>
   </component>
   <component name="Git.Settings">
@@ -214,40 +270,62 @@
   <component name="IdeDocumentHistory">
     <option name="CHANGED_PATHS">
       <list>
-        <option value="$PROJECT_DIR$/EDB_analysis.py" />
-        <option value="$APPLICATION_CONFIG_DIR$/scratches/scratch_10.py" />
-        <option value="$APPLICATION_CONFIG_DIR$/scratches/scratch_12.py" />
-        <option value="$USER_HOME$/latlontime2PDU_tests/latlontime2PDU.py" />
-        <option value="$USER_HOME$/latlontime2PDU_tests/PDUvertices.py" />
-        <option value="$PROJECT_DIR$/PDUvertices.py" />
-        <option value="$PROJECT_DIR$/latlontime2PDU_tests/coda2PDUvertices.sh" />
-        <option value="$APPLICATION_CONFIG_DIR$/scratches/PDU_sanity_check.py" />
-        <option value="$PROJECT_DIR$/latlontime2PDU_tests/coda2PDUvertices.py" />
-        <option value="$APPLICATION_CONFIG_DIR$/scratches/scratch_14.py" />
-        <option value="$PROJECT_DIR$/../../../SVC_sites_extractions/EDB/Results/remote2remote_matchups/visual_inspection.py" />
-        <option value="$PROJECT_DIR$/../OLCI-MDB/INSITU/AERONET/Class_Aeronet_OC_Download.py" />
-        <option value="$APPLICATION_CONFIG_DIR$/scratches/scratch_17.py" />
-        <option value="$PROJECT_DIR$/PDU_sanity_check.py" />
-        <option value="$PROJECT_DIR$/EDB2plot.py" />
-        <option value="$APPLICATION_CONFIG_DIR$/scratches/scratch_18.py" />
-        <option value="$APPLICATION_CONFIG_DIR$/scratches/scratch_19.py" />
-        <option value="$APPLICATION_CONFIG_DIR$/scratches/scratch_20.py" />
-        <option value="$PROJECT_DIR$/PDU2vertices.py" />
-        <option value="$APPLICATION_CONFIG_DIR$/scratches/scratch_21.py" />
-        <option value="$PROJECT_DIR$/environment.yml" />
-        <option value="$PROJECT_DIR$/readme.md" />
-        <option value="$PROJECT_DIR$/PDU2EDB_common.py" />
+        <option value="$PROJECT_DIR$/SatData_minifile_config/IPF_L2_S3A_OLCI" />
+        <option value="$PROJECT_DIR$/SatData_minifile_config/IPF_L2_S3B_OLCI" />
+        <option value="$PROJECT_DIR$/SatData_minifile_config/SeaDAS_L2_Aqua_MODIS" />
+        <option value="$PROJECT_DIR$/SatData_minifile_config/SeaDAS_L2_Suomi-NPP_VIIRS" />
+        <option value="$PROJECT_DIR$/collections_DSNNAS.csv" />
+        <option value="$PROJECT_DIR$/OLCI_BRDF.py" />
+        <option value="$PROJECT_DIR$/SatData2vertices.py" />
+        <option value="$PROJECT_DIR$/SatData_sanity_check.py" />
+        <option value="$PROJECT_DIR$/collections_EUMETSATdataStore.csv" />
+        <option value="$PROJECT_DIR$/examples/readme_case1/sets_info.csv" />
+        <option value="$PROJECT_DIR$/examples/readme_case2/sets_info.csv" />
+        <option value="$PROJECT_DIR$/examples/readme_case3/sets_info.csv" />
+        <option value="$PROJECT_DIR$/examples/sets_info.csv" />
+        <option value="$PROJECT_DIR$/examples/sets_info_multipleTimeRanges.csv" />
+        <option value="$PROJECT_DIR$/latLonTime2SatData_tests/coda2SatDataVertices.sh" />
+        <option value="$PROJECT_DIR$/workflow_common.py" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L1_S3A_OLCI/test_protocol_L1" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L1_S3B_OLCI/test_protocol_L1" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/EUMETSAT_standard_L2" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/myProtocol" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_50" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_ANG-1" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_AOTNIR-0.1" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_CHL-0.1" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_CHL-0.3" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_flagSet1" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_strict" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/test_protocol_L2" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/EUMETSAT_standard_L2" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/myProtocol" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_50" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_ANG-1" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_AOTNIR-0.1" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_CHL-0.1" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_CHL-0.3" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_flagSet1" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_strict" />
+        <option value="$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/test_protocol_L2" />
+        <option value="$PROJECT_DIR$/examples/readme_case2/configuration_file.ini" />
+        <option value="$PROJECT_DIR$/examples/readme_case3/configuration_file.ini" />
+        <option value="$PROJECT_DIR$/examples/config_file.ini" />
+        <option value="$PROJECT_DIR$/latLonTime2SatData_tests/SatDataVertices.py" />
         <option value="$PROJECT_DIR$/insitu2latLonTime.py" />
+        <option value="$PROJECT_DIR$/EDB2plot.py" />
+        <option value="$PROJECT_DIR$/latLonTime2SatData.py" />
         <option value="$PROJECT_DIR$/main.py" />
-        <option value="$PROJECT_DIR$/latLonTime2PDU.py" />
         <option value="$PROJECT_DIR$/minifile2EDB.py" />
-        <option value="$PROJECT_DIR$/PDU2minifile.py" />
+        <option value="$PROJECT_DIR$/SatData2minifile.py" />
+        <option value="$PROJECT_DIR$/readme.md" />
       </list>
     </option>
   </component>
   <component name="ProjectFrameBounds">
-    <option name="x" value="8" />
-    <option name="y" value="31" />
+    <option name="y" value="23" />
     <option name="width" value="1920" />
     <option name="height" value="1017" />
   </component>
@@ -256,7 +334,6 @@
       <foldersAlwaysOnTop value="true" />
     </navigator>
     <panes>
-      <pane id="Scope" />
       <pane id="ProjectPane">
         <subPane>
           <expand>
@@ -264,10 +341,16 @@
               <item name="EDB" type="b2602c69:ProjectViewProjectNode" />
               <item name="EDB" type="462c0819:PsiDirectoryNode" />
             </path>
+            <path>
+              <item name="EDB" type="b2602c69:ProjectViewProjectNode" />
+              <item name="EDB" type="462c0819:PsiDirectoryNode" />
+              <item name="examples" type="462c0819:PsiDirectoryNode" />
+            </path>
           </expand>
           <select />
         </subPane>
       </pane>
+      <pane id="Scope" />
     </panes>
   </component>
   <component name="PropertiesComponent">
@@ -430,16 +513,16 @@
     <servers />
   </component>
   <component name="ToolWindowManager">
-    <frame x="8" y="31" width="1920" height="1017" extended-state="0" />
+    <frame x="0" y="23" width="1920" height="1017" extended-state="0" />
     <editor active="true" />
     <layout>
-      <window_info content_ui="combo" id="Project" order="0" visible="true" weight="0.09899947" />
+      <window_info active="true" content_ui="combo" id="Project" order="0" visible="true" weight="0.15271196" />
       <window_info id="Structure" order="1" side_tool="true" weight="0.25" />
       <window_info id="Favorites" order="2" side_tool="true" />
       <window_info anchor="bottom" id="Message" order="0" />
       <window_info anchor="bottom" id="Find" order="1" weight="0.32936078" />
-      <window_info anchor="bottom" id="Run" order="2" sideWeight="0.49921012" weight="0.42470205" />
-      <window_info active="true" anchor="bottom" id="Debug" order="3" sideWeight="0.4997367" visible="true" weight="0.47128928" />
+      <window_info anchor="bottom" id="Run" order="2" sideWeight="0.49921012" visible="true" weight="0.42470205" />
+      <window_info anchor="bottom" id="Debug" order="3" sideWeight="0.4997367" weight="0.276273" />
       <window_info anchor="bottom" id="Cvs" order="4" weight="0.25" />
       <window_info anchor="bottom" id="Inspection" order="5" weight="0.4" />
       <window_info anchor="bottom" id="TODO" order="6" weight="0.32936078" />
@@ -500,253 +583,390 @@
     </breakpoint-manager>
   </component>
   <component name="editorHistoryManager">
-    <entry file="file://$PROJECT_DIR$/../../../../../../proj/ocean/color/conda/miniconda3/envs/omaps/lib/python3.8/configparser.py">
+    <entry file="file://$PROJECT_DIR$/latLonTime2SatData_tests/dhusget.sh">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="317">
+          <caret line="185" column="39" selection-start-line="185" selection-start-column="39" selection-end-line="185" selection-end-column="39" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/SatData_minifile_config/IPF_L2_S3B_OLCI">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="-76">
+          <caret line="5" column="19" lean-forward="true" selection-start-line="5" selection-start-column="19" selection-end-line="5" selection-end-column="19" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/collections_DSNNAS.csv">
+      <provider selected="true" editor-type-id="text-editor">
+        <state>
+          <caret column="24" selection-start-column="24" selection-end-column="24" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/collections_EUMETSATdataStore.csv">
+      <provider selected="true" editor-type-id="text-editor">
+        <state>
+          <caret column="45" selection-start-column="45" selection-end-column="45" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/examples/readme_case1/sets_info.csv">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="76">
+          <caret line="4" column="105" selection-start-line="4" selection-start-column="105" selection-end-line="4" selection-end-column="105" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L1_S3A_OLCI/test_protocol_L1">
       <provider selected="true" editor-type-id="text-editor">
         <state relative-caret-position="133">
-          <caret line="693" selection-start-line="693" selection-end-line="693" />
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="87" selection-end-line="7" selection-end-column="91" />
         </state>
       </provider>
     </entry>
-    <entry file="file://$PROJECT_DIR$/EDB_analysis.py" />
-    <entry file="file://$APPLICATION_CONFIG_DIR$/scratches/scratch_10.py">
-      <provider selected="true" editor-type-id="text-editor" />
-    </entry>
-    <entry file="file://$APPLICATION_CONFIG_DIR$/scratches/scratch_12.py">
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L1_S3B_OLCI/test_protocol_L1">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="133">
-          <caret line="7" column="58" selection-start-line="7" selection-start-column="58" selection-end-line="7" selection-end-column="58" />
+        <state relative-caret-position="125">
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="91" selection-end-line="7" selection-end-column="91" />
         </state>
       </provider>
     </entry>
-    <entry file="file://$USER_HOME$/latlontime2PDU.py" />
-    <entry file="file://$USER_HOME$/latlontime2PDU_tests/PDUvertices.py" />
-    <entry file="file://$APPLICATION_HOME_DIR$/helpers/pydev/_pydev_imps/_pydev_execfile.py">
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/EUMETSAT_standard_L2">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="323">
-          <caret line="17" selection-start-line="17" selection-end-line="17" />
+        <state relative-caret-position="76">
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="91" selection-end-line="7" selection-end-column="91" />
         </state>
       </provider>
     </entry>
-    <entry file="file://$USER_HOME$/latlontime2PDU_tests/latlontime2PDU.py" />
-    <entry file="file://$PROJECT_DIR$/PDUvertices.py" />
-    <entry file="file://$APPLICATION_HOME_DIR$/helpers/pydev/pydevd.py">
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/myProtocol">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="32946">
-          <caret line="1734" selection-start-line="1734" selection-end-line="1734" />
+        <state relative-caret-position="76">
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="91" selection-end-line="7" selection-end-column="91" />
         </state>
       </provider>
     </entry>
-    <entry file="file://$PROJECT_DIR$/../../../../../../proj/ocean/color/conda/miniconda3/envs/omaps/lib/python3.8/site-packages/pandas/core/generic.py">
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="68020">
-          <caret line="3735" selection-start-line="3735" selection-end-line="3735" />
+        <state relative-caret-position="76">
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="91" selection-end-line="7" selection-end-column="91" />
         </state>
       </provider>
     </entry>
-    <entry file="file://$APPLICATION_CONFIG_DIR$/scratches/PDU_sanity_check.py" />
-    <entry file="file://$PROJECT_DIR$/latlontime2PDU_tests/coda2PDUvertices.sh">
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_50">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="190">
-          <caret line="10" column="83" selection-start-line="10" selection-start-column="83" selection-end-line="10" selection-end-column="83" />
+        <state relative-caret-position="76">
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="91" selection-end-line="7" selection-end-column="91" />
         </state>
       </provider>
     </entry>
-    <entry file="file://$PROJECT_DIR$/../../../../../../proj/ocean/color/conda/miniconda3/envs/omaps/lib/python3.8/site-packages/numpy/lib/twodim_base.py">
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_ANG-1">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="1311">
-          <caret line="79" column="28" selection-start-line="79" selection-start-column="28" selection-end-line="79" selection-end-column="28" />
+        <state relative-caret-position="76">
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="91" selection-end-line="7" selection-end-column="91" />
         </state>
       </provider>
     </entry>
-    <entry file="file://$PROJECT_DIR$/latlontime2PDU_tests/coda2PDUvertices.py">
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_AOTNIR-0.1">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="1007">
-          <caret line="60" column="26" selection-start-line="60" selection-start-column="26" selection-end-line="60" selection-end-column="26" />
+        <state relative-caret-position="76">
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="91" selection-end-line="7" selection-end-column="91" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_CHL-0.1">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="76">
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="91" selection-end-line="7" selection-end-column="91" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_CHL-0.3">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="76">
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="91" selection-end-line="7" selection-end-column="91" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_flagSet1">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="76">
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="91" selection-end-line="7" selection-end-column="91" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/SVC_VIS_PP_strict">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="76">
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="91" selection-end-line="7" selection-end-column="91" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L2_S3A_OLCI/test_protocol_L2">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="76">
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="91" selection-end-line="7" selection-end-column="91" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/EUMETSAT_standard_L2">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="76">
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="91" selection-end-line="7" selection-end-column="91" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/myProtocol">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="76">
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="91" selection-end-line="7" selection-end-column="91" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="76">
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="91" selection-end-line="7" selection-end-column="91" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_50">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="76">
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="91" selection-end-line="7" selection-end-column="91" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_ANG-1">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="76">
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="91" selection-end-line="7" selection-end-column="91" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_AOTNIR-0.1">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="76">
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="91" selection-end-line="7" selection-end-column="91" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_CHL-0.1">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="76">
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="91" selection-end-line="7" selection-end-column="91" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_CHL-0.3">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="76">
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="91" selection-end-line="7" selection-end-column="91" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_flagSet1">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="76">
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="91" selection-end-line="7" selection-end-column="91" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/SVC_VIS_PP_strict">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="76">
+          <caret line="7" column="91" selection-start-line="7" selection-start-column="91" selection-end-line="7" selection-end-column="91" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/protocols/IPF_L2_S3B_OLCI/test_protocol_L2">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="285">
+          <caret line="15" column="27" selection-start-line="15" selection-start-column="27" selection-end-line="15" selection-end-column="27" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/protocols/SeaDAS_L2_Aqua_MODIS/SVC_VIS_PP">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="95">
+          <caret line="5" selection-start-line="5" selection-end-line="5" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/protocols/SeaDAS_L2_Suomi-NPP_VIIRS/SVC_VIS_PP">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="418">
+          <caret line="22" selection-start-line="22" selection-end-line="22" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/examples/readme_case3/configuration_file.ini">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="304">
+          <caret line="16" column="21" lean-forward="true" selection-start-line="16" selection-start-column="21" selection-end-line="16" selection-end-column="21" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/examples/readme_case2/configuration_file.ini">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="95">
+          <caret line="5" column="59" selection-start-line="5" selection-start-column="59" selection-end-line="5" selection-end-column="59" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/examples/readme_case1/configuration_file.ini">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="152">
+          <caret line="8" column="17" lean-forward="true" selection-start-line="8" selection-start-column="17" selection-end-line="8" selection-end-column="17" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/latLonTime2SatData_tests/coda2SatDataVertices.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="151">
+          <caret line="19" column="69" selection-start-line="19" selection-start-column="63" selection-end-line="19" selection-end-column="69" />
           <folding>
             <element signature="e#28#68#0" expanded="true" />
           </folding>
         </state>
       </provider>
     </entry>
-    <entry file="file://$PROJECT_DIR$/../OLCI-MDB/INSITU/AERONET/Class_Aeronet_OC_Download.py">
+    <entry file="file://$PROJECT_DIR$/latLonTime2SatData_tests/coda2SatDataVertices.sh">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="76">
-          <caret line="4" column="17" lean-forward="true" selection-start-line="4" selection-start-column="17" selection-end-line="4" selection-end-column="17" />
+        <state relative-caret-position="11">
+          <caret line="2" column="2" lean-forward="true" selection-start-line="2" selection-start-column="2" selection-end-line="2" selection-end-column="2" />
         </state>
       </provider>
     </entry>
-    <entry file="file://$PROJECT_DIR$/../../../../../../proj/ocean/color/conda/miniconda3/envs/omaps/lib/python3.8/codecs.py">
+    <entry file="file://$PROJECT_DIR$/latLonTime2SatData_tests/query_point_in_SatData_linearAlgebra.jpg">
+      <provider selected="true" editor-type-id="images" />
+    </entry>
+    <entry file="file://$PROJECT_DIR$/latLonTime2SatData_tests/latLonTime2SatData.py">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="5890">
-          <caret line="311" selection-start-line="311" selection-end-line="311" />
+        <state relative-caret-position="49">
+          <caret line="7" selection-start-line="7" selection-end-line="7" />
         </state>
       </provider>
     </entry>
-    <entry file="file://$PROJECT_DIR$/../../../SVC_sites_extractions/EDB/Results/remote2remote_matchups/visual_inspection.py">
+    <entry file="file://$PROJECT_DIR$/latLonTime2SatData_tests/SatDataVertices.py">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="5301">
-          <caret line="285" column="74" selection-start-line="285" selection-start-column="74" selection-end-line="285" selection-end-column="74" />
-        </state>
-      </provider>
-    </entry>
-    <entry file="file://$APPLICATION_CONFIG_DIR$/scratches/scratch_14.py">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="476">
-          <caret line="136" column="21" selection-start-line="136" selection-start-column="21" selection-end-line="136" selection-end-column="21" />
+        <state relative-caret-position="285">
+          <caret line="15" column="17" lean-forward="true" selection-start-line="15" selection-start-column="17" selection-end-line="15" selection-end-column="17" />
           <folding>
-            <element signature="e#0#19#0" expanded="true" />
-          </folding>
-        </state>
-      </provider>
-    </entry>
-    <entry file="file://$APPLICATION_CONFIG_DIR$/scratches/scratch_17.py">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="68">
-          <caret line="5" column="115" selection-start-line="5" selection-start-column="115" selection-end-line="5" selection-end-column="115" />
-          <folding>
-            <element signature="e#0#19#0" expanded="true" />
+            <element signature="e#0#29#0" expanded="true" />
           </folding>
         </state>
       </provider>
     </entry>
     <entry file="file://$PROJECT_DIR$/EDB2plot.py">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="177">
-          <caret line="1258" column="116" selection-start-line="1258" selection-start-column="116" selection-end-line="1258" selection-end-column="116" />
+        <state relative-caret-position="220">
+          <caret line="1284" column="63" selection-start-line="1284" selection-start-column="63" selection-end-line="1284" selection-end-column="63" />
           <folding>
             <element signature="e#0#17#0" expanded="true" />
           </folding>
         </state>
       </provider>
     </entry>
-    <entry file="file://$APPLICATION_CONFIG_DIR$/scratches/scratch_19.py">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="114">
-          <caret line="6" column="12" selection-start-line="6" selection-start-column="12" selection-end-line="6" selection-end-column="12" />
-          <folding>
-            <element signature="e#0#11#0" expanded="true" />
-          </folding>
-        </state>
-      </provider>
-    </entry>
-    <entry file="file://$APPLICATION_CONFIG_DIR$/scratches/scratch_18.py">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="190">
-          <caret line="10" column="34" selection-start-line="10" selection-start-column="34" selection-end-line="10" selection-end-column="34" />
-          <folding>
-            <element signature="e#0#19#0" expanded="true" />
-          </folding>
-        </state>
-      </provider>
-    </entry>
-    <entry file="file://$PROJECT_DIR$/latlontime_config.csv" />
-    <entry file="file://$APPLICATION_CONFIG_DIR$/scratches/scratch_20.py">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="157">
-          <caret line="15" column="23" selection-start-line="15" selection-start-column="23" selection-end-line="15" selection-end-column="23" />
-        </state>
-      </provider>
-    </entry>
-    <entry file="file://$PROJECT_DIR$/OLCI_BRDF.py">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="1995">
-          <caret line="108" column="68" selection-start-line="108" selection-start-column="68" selection-end-line="108" selection-end-column="68" />
-        </state>
-      </provider>
-    </entry>
-    <entry file="file://$PROJECT_DIR$/environment.yml">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="3154">
-          <caret line="166" column="25" selection-start-line="166" selection-start-column="25" selection-end-line="166" selection-end-column="25" />
-        </state>
-      </provider>
-    </entry>
-    <entry file="file://$PROJECT_DIR$/PDU_sanity_check.py">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="76">
-          <caret line="4" column="2" selection-start-line="4" selection-start-column="2" selection-end-line="4" selection-end-column="2" />
-        </state>
-      </provider>
-    </entry>
-    <entry file="file://$APPLICATION_CONFIG_DIR$/scratches/scratch_21.py">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="247">
-          <caret line="13" lean-forward="true" selection-start-line="13" selection-end-line="13" />
-        </state>
-      </provider>
-    </entry>
-    <entry file="file://$PROJECT_DIR$/PDU2vertices.py">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="531">
-          <caret line="114" column="43" selection-start-line="114" selection-start-column="43" selection-end-line="114" selection-end-column="43" />
-          <folding>
-            <element signature="e#42#51#0" expanded="true" />
-          </folding>
-        </state>
-      </provider>
-    </entry>
-    <entry file="file://$PROJECT_DIR$/PDU2EDB_common.py">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="229">
-          <caret line="160" lean-forward="true" selection-start-line="160" selection-end-line="160" />
-        </state>
-      </provider>
-    </entry>
-    <entry file="file://$PROJECT_DIR$/insitu2latLonTime.py">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="164">
-          <caret line="125" column="50" selection-start-line="125" selection-start-column="42" selection-end-line="125" selection-end-column="50" />
-          <folding>
-            <element signature="e#0#18#0" expanded="true" />
-          </folding>
-        </state>
-      </provider>
-    </entry>
     <entry file="file://$PROJECT_DIR$/main.py">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="286">
-          <caret line="79" column="32" selection-start-line="79" selection-start-column="12" selection-end-line="79" selection-end-column="32" />
+        <state relative-caret-position="273">
+          <caret line="80" column="31" lean-forward="true" selection-start-line="80" selection-start-column="31" selection-end-line="80" selection-end-column="31" />
           <folding>
             <element signature="e#0#15#0" expanded="true" />
           </folding>
         </state>
       </provider>
     </entry>
+    <entry file="file://$PROJECT_DIR$/OLCI_BRDF.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="125">
+          <caret line="113" column="28" lean-forward="true" selection-start-line="113" selection-start-column="28" selection-end-line="113" selection-end-column="28" />
+          <folding>
+            <element signature="e#43#70#0" expanded="true" />
+          </folding>
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/SatData2vertices.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="84">
+          <caret line="100" lean-forward="true" selection-start-line="100" selection-end-line="100" />
+          <folding>
+            <element signature="e#42#51#0" expanded="true" />
+          </folding>
+        </state>
+      </provider>
+    </entry>
     <entry file="file://$PROJECT_DIR$/minifile2EDB.py">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="316">
-          <caret line="222" column="60" lean-forward="true" selection-start-line="222" selection-start-column="60" selection-end-line="222" selection-end-column="60" />
+        <state relative-caret-position="-217">
+          <caret line="620" column="98" selection-start-line="620" selection-start-column="94" selection-end-line="620" selection-end-column="98" />
           <folding>
             <element signature="e#43#52#0" expanded="true" />
           </folding>
         </state>
       </provider>
     </entry>
-    <entry file="file://$PROJECT_DIR$/latLonTime2PDU.py">
+    <entry file="file://$PROJECT_DIR$/latLonTime2SatData.py">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="335">
-          <caret line="502" column="26" lean-forward="true" selection-start-line="502" selection-start-column="26" selection-end-line="502" selection-end-column="26" />
+        <state relative-caret-position="-1664">
+          <caret line="424" column="52" selection-start-line="424" selection-start-column="52" selection-end-line="424" selection-end-column="52" />
           <folding>
             <element signature="e#0#18#0" expanded="true" />
           </folding>
         </state>
       </provider>
     </entry>
-    <entry file="file://$PROJECT_DIR$/PDU2minifile.py">
+    <entry file="file://$PROJECT_DIR$/insitu2latLonTime.py">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="107">
-          <caret line="673" column="53" lean-forward="true" selection-start-line="673" selection-start-column="53" selection-end-line="673" selection-end-column="53" />
+        <state relative-caret-position="239">
+          <caret line="184" lean-forward="true" selection-start-line="184" selection-end-line="184" />
+          <folding>
+            <element signature="e#0#18#0" expanded="true" />
+          </folding>
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/SatData2minifile.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="8">
+          <caret line="730" lean-forward="true" selection-start-line="730" selection-end-line="730" />
           <folding>
             <element signature="e#42#69#0" expanded="true" />
           </folding>
         </state>
       </provider>
     </entry>
+    <entry file="file://$PROJECT_DIR$/SatData_sanity_check.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="-2022">
+          <caret line="185" lean-forward="true" selection-start-line="185" selection-end-line="185" />
+          <folding>
+            <element signature="e#43#62#0" expanded="true" />
+          </folding>
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/workflow_common.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="330">
+          <caret line="146" column="47" selection-start-line="146" selection-start-column="47" selection-end-line="146" selection-end-column="47" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/examples/config_file.ini">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="76">
+          <caret line="4" column="10" selection-start-line="4" selection-start-column="10" selection-end-line="4" selection-end-column="10" />
+        </state>
+      </provider>
+    </entry>
     <entry file="file://$PROJECT_DIR$/readme.md">
       <provider selected="true" editor-type-id="split-provider[text-editor;markdown-preview-editor]">
         <state split_layout="SPLIT">
-          <first_editor relative-caret-position="1792">
-            <caret line="540" column="4" lean-forward="true" selection-start-line="540" selection-start-column="4" selection-end-line="540" selection-end-column="4" />
+          <first_editor relative-caret-position="233">
+            <caret line="65" column="18" selection-start-line="65" selection-start-column="18" selection-end-line="65" selection-end-column="18" />
           </first_editor>
           <second_editor />
         </state>

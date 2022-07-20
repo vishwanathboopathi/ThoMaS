@@ -1,14 +1,14 @@
-[PDU]
-PDU_name_format: S3A_OL_1_E?R____????????T??????_????????T??????_????????T??????_*.SEN3
-PDU_name_check: Resolution_10:12
-PDU_name_time: %%Y%%m%%dT%%H%%M%%S, 16:31
-PDU_single_netcdf: False
-PDU_latitude: geo_coordinates.nc:/latitude
-PDU_longitude: geo_coordinates.nc:/longitude
-PDU_expected-files: Oa01_radiance.nc, Oa02_radiance.nc, Oa03_radiance.nc, Oa04_radiance.nc, Oa05_radiance.nc, Oa06_radiance.nc, Oa07_radiance.nc, Oa08_radiance.nc, Oa09_radiance.nc, Oa10_radiance.nc, Oa11_radiance.nc, Oa12_radiance.nc, Oa13_radiance.nc, Oa14_radiance.nc, Oa15_radiance.nc, Oa16_radiance.nc, Oa17_radiance.nc, Oa18_radiance.nc, Oa19_radiance.nc, Oa20_radiance.nc, Oa21_radiance.nc, geo_coordinates.nc, instrument_data.nc, qualityFlags.nc, removed_pixels.nc, tie_geo_coordinates.nc, tie_geometries.nc, tie_meteo.nc, time_coordinates.nc, xfdumanifest.xml
+[SatData]
+SatData_name_format: S3B_OL_1_E?R____????????T??????_????????T??????_????????T??????_*.SEN3
+SatData_name_check: Resolution_10:12
+SatData_name_time: %%Y%%m%%dT%%H%%M%%S, 16:31
+SatData_single_netcdf: False
+SatData_latitude: geo_coordinates.nc:/latitude
+SatData_longitude: geo_coordinates.nc:/longitude
+SatData_expected-files: Oa01_radiance.nc, Oa02_radiance.nc, Oa03_radiance.nc, Oa04_radiance.nc, Oa05_radiance.nc, Oa06_radiance.nc, Oa07_radiance.nc, Oa08_radiance.nc, Oa09_radiance.nc, Oa10_radiance.nc, Oa11_radiance.nc, Oa12_radiance.nc, Oa13_radiance.nc, Oa14_radiance.nc, Oa15_radiance.nc, Oa16_radiance.nc, Oa17_radiance.nc, Oa18_radiance.nc, Oa19_radiance.nc, Oa20_radiance.nc, Oa21_radiance.nc, geo_coordinates.nc, instrument_data.nc, qualityFlags.nc, removed_pixels.nc, tie_geo_coordinates.nc, tie_geometries.nc, tie_meteo.nc, time_coordinates.nc, xfdumanifest.xml
 
 [minfiles]
-minifiles_name_format: S3A_OL_1_E?R____????????T??????_????????T??????_????????T??????_*.SEN3.?????????????_*x*.nc
+minifiles_name_format: S3B_OL_1_E?R____????????T??????_????????T??????_????????T??????_*.SEN3.?????????????_*x*.nc
 minifiles_name_check: Resolution_10:12
 minifiles_name_time: %%Y%%m%%dT%%H%%M%%S, 16:31
 minifiles_except-files: tie_geo_coordinates.nc, time_coordinates.nc, removed_pixels.nc, xfdumanifest.xml
@@ -16,13 +16,13 @@ minifiles_except-variables:
 minifiles_apply_tie-point-regridding: True
 minifile_dimension_replace: tie_rows:rows, tie_columns:columns
 minifiles_apply_BRDF: False
-minifiles_comment: Original S3A-OLCI L1 products imported and subset to a small grid, with tie_point data interpolated to nominal resolution, and compiled into a single file.
+minifiles_comment: Original S3B-OLCI L1 products imported and subset to a small grid, with tie_point data interpolated to nominal resolution, and compiled into a single file.
 minifiles_institution: European Organisation for the Exploitation of Meteorological Satellites (EUMETSAT).
 minifiles_centre: basename:_-5
 minifiles_source-attribute-list: absolute_orbit_number, ac_subsampling_factor, al_subsampling_factor, history, netCDF_version, product_name, references, resolution, source, start_time, stop_time
 
 [bands]
-bands: 400, 412, 443, 490, 510, 560, 620, 665, 674, 681, 709, 754, 761, 765, 768, 779, 865, 885, 900, 940, 1016
+bands: 400, 412, 443, 490, 510, 560, 620, 665, 674, 681, 709, 754, 761, 765, 768, 779, 865, 885, 900, 940, 1020
 
 [ltoa]
 ltoa_400_name: Oa01_radiance
@@ -45,7 +45,7 @@ ltoa_865_name: Oa17_radiance
 ltoa_885_name: Oa18_radiance
 ltoa_900_name: Oa19_radiance
 ltoa_940_name: Oa20_radiance
-ltoa_1016_name: Oa21_radiance
+ltoa_1020_name: Oa21_radiance
 ltoa_units: Top-of-atmosphere upwelling spectral radiance
 ltoa_standard-name: mW.m-2.sr-1.nm-1
 
@@ -89,4 +89,4 @@ flags_name: quality_flags
 flag_meanings: standard
 flag_masks: standard
 flags_units: unitless
-flags_standard-name: Standard Quality flags
+flags_standard-name: Standard quality flags

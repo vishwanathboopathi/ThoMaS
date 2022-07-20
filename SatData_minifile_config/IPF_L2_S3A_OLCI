@@ -1,11 +1,11 @@
-[PDU]
-PDU_name_format: S3A_OL_2_W?R____????????T??????_????????T??????_????????T??????_*.SEN3
-PDU_name_check: Resolution_10:12
-PDU_name_time: %%Y%%m%%dT%%H%%M%%S, 16:31
-PDU_single_netcdf: False
-PDU_latitude: geo_coordinates.nc:/latitude
-PDU_longitude: geo_coordinates.nc:/longitude
-PDU_expected-files: Oa01_reflectance.nc, Oa02_reflectance.nc, Oa03_reflectance.nc, Oa04_reflectance.nc, Oa05_reflectance.nc, Oa06_reflectance.nc, Oa07_reflectance.nc, Oa08_reflectance.nc, Oa09_reflectance.nc, Oa10_reflectance.nc, Oa11_reflectance.nc, Oa12_reflectance.nc, Oa16_reflectance.nc, Oa17_reflectance.nc, Oa18_reflectance.nc, Oa21_reflectance.nc, chl_nn.nc, chl_oc4me.nc, geo_coordinates.nc, instrument_data.nc, iop_nn.nc, iwv.nc, par.nc, tie_geo_coordinates.nc, tie_geometries.nc, tie_meteo.nc, time_coordinates.nc, trsp.nc, tsm_nn.nc, w_aer.nc, wqsf.nc, xfdumanifest.xml
+[SatData]
+SatData_name_format: S3A_OL_2_W?R____????????T??????_????????T??????_????????T??????_*.SEN3
+SatData_name_check: Resolution_10:12
+SatData_name_time: %%Y%%m%%dT%%H%%M%%S, 16:31
+SatData_single_netcdf: False
+SatData_latitude: geo_coordinates.nc:/latitude
+SatData_longitude: geo_coordinates.nc:/longitude
+SatData_expected-files: Oa01_reflectance.nc, Oa02_reflectance.nc, Oa03_reflectance.nc, Oa04_reflectance.nc, Oa05_reflectance.nc, Oa06_reflectance.nc, Oa07_reflectance.nc, Oa08_reflectance.nc, Oa09_reflectance.nc, Oa10_reflectance.nc, Oa11_reflectance.nc, Oa12_reflectance.nc, Oa16_reflectance.nc, Oa17_reflectance.nc, Oa18_reflectance.nc, Oa21_reflectance.nc, chl_nn.nc, chl_oc4me.nc, geo_coordinates.nc, instrument_data.nc, iop_nn.nc, iwv.nc, par.nc, tie_geo_coordinates.nc, tie_geometries.nc, tie_meteo.nc, time_coordinates.nc, trsp.nc, tsm_nn.nc, w_aer.nc, wqsf.nc, xfdumanifest.xml
 
 [minfiles]
 minifiles_name_format: S3A_OL_2_W?R____????????T??????_????????T??????_????????T??????_*.SEN3.?????????????_*x*.nc
@@ -22,7 +22,7 @@ minifiles_centre: basename:_-5
 minifiles_source-attribute-list: absolute_orbit_number, ac_subsampling_factor, al_subsampling_factor, history, netCDF_version, product_name, references, resolution, source, start_time, stop_time
 
 [bands]
-bands: 400, 412, 443, 490, 510, 560, 620, 665, 674, 681, 709, 754, 779, 865, 885, 1016
+bands: 400, 412, 443, 490, 510, 560, 620, 665, 674, 681, 709, 754, 779, 865, 885, 1020
 
 [rhow]
 rhow_400_name: Oa01_reflectance
@@ -40,7 +40,7 @@ rhow_754_name: Oa12_reflectance
 rhow_779_name: Oa16_reflectance
 rhow_865_name: Oa17_reflectance
 rhow_885_name: Oa18_reflectance
-rhow_1016_name: Oa21_reflectance
+rhow_1020_name: Oa21_reflectance
 rhow_units: unitless
 rhow_standard-name: Spectral water-leaving radiance reflectance
 

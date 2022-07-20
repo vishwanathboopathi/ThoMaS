@@ -2,7 +2,7 @@
 # coding: utf-8
 # %%
 from netCDF4 import Dataset
-from scipy.interpolate import RegularGridInterpolator, interp1d #, griddata
+from scipy.interpolate import RegularGridInterpolator
 import numpy as np
 import sys
 

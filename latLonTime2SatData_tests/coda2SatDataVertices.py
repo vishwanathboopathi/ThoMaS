@@ -5,8 +5,8 @@ import glob
 from pathlib import Path
 import pandas as pd
 
-import PDU2vertices as P2V
-import PDU2EDB_common as P2E
+import SatData2vertices as S2V
+import workflow_common as wfc
 
 
 file_path = os.path.realpath(__file__)
@@ -19,7 +19,7 @@ path_CODE_HOME = '/tcenas/s3optcal/workdata/ocean_colour/mdb/MDBOCDB_tools/EDB'
 
 llt_sets = pd.read_csv(os.path.join(path_CODE_HOME,'latlontime_config.csv'),header=0, dtype=str).fillna('NA')
 
-pathOut = '/tcenas/s3optcal/workdata/ocean_colour/mdb/PDUvertices/tmp'
+pathOut = '/tcenas/s3optcal/workdata/ocean_colour/mdb/SatDataVertices/tmp'
 
 # if os.path.exists(pathOut):
 #     shutil.rmtree(pathOut)
@@ -50,7 +50,7 @@ while startDate <= endDate:
         startTime = '%i-%02d-%02dT%02d:00:00.000Z' % (startTime.year,startTime.month,startTime.day,startTime.hour)
         endTime   = '%i-%02d-%02dT%02d:00:00.000Z' % (endTime.year  ,endTime.month  ,endTime.day  ,endTime.hour  )
 
-        os.system('bash /tcenas/s3optcal/workdata/ocean_colour/mdb/MDBOCDB_tools/EDB/latlontime2PDU_tests/coda2PDUvertices.sh -s %s -e %s -o %s' % (startTime,endTime,pathOut))
+        os.system('bash /tcenas/s3optcal/workdata/ocean_colour/mdb/MDBOCDB_tools/EDB/latlontime2SatData_tests/coda2SatDataVertices.sh -s %s -e %s -o %s' % (startTime,endTime,pathOut))
 
     for platform in ['S3A','S3B']:
         pathDay   = os.path.join(pathOut, platform, str(year), '%02d' % month, '%02d' % day)
@@ -74,11 +74,11 @@ while startDate <= endDate:
         options['miniFile_winSize'] = '25'
         options['path_CODE_HOME']   = path_CODE_HOME
 
-        FS = P2E.fileStruct(setInfo,options)
+        FS = wfc.fileStruct(setInfo,options)
 
         llt_set = llt_sets.loc[llt_sets.Platform == platform,:].squeeze()
         llt_set['path_to_lltdir'] = os.path.join(pathOut,platform)
-        P2V.PDUvertices_date(FS, llt_set, date=date)
+        S2V.SatDataVertices_date(FS, llt_set, date=date)
 
     # add a month
     startDate += addDays

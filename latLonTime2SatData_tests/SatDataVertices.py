@@ -1,13 +1,5 @@
-import xarray as xr
-import matplotlib.pyplot as plt
-from matplotlib import cm
-import numpy as np
-import math
-import glob
-import os
+import workflow_common as wfc
 import argparse
-
-import time
 
 if __name__ == '__main__':
     ############################################# CONFIG FILE #################################################
@@ -22,10 +14,10 @@ if __name__ == '__main__':
     config_file = parser.parse_args()
 
     # Manual test
-    config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/mdb/MDBOCDB_tools/latlontime2PDU'
+    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/mdb/MDBOCDB_tools/latLonTime2SatData'
     #
     ####################################################################################################################
 
-    options = P2E.config2options(config_file.config_file)
+    options = wfc.config2options(config_file.config_file)
 
     EDB2plot_main(options)

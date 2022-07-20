@@ -9,13 +9,13 @@ import numpy as np
 import pandas as pd
 import argparse
 
-import PDU2EDB_common as P2E
+import workflow_common as wfc
 
 import OLCI_BRDF
 
 
 '''
-Minifile creation from PDU (Product Dissemination Unit)
+Minifile creation from SatData (Satellite product)
 
 Purpose of this script: create "Minifiles" from L2 products in their original format.
 Currently operational for the following combinations of:
@@ -31,7 +31,7 @@ author: Juan Ignacio Gossn (EUMETSAT)
 '''
 
 ############# AUXILIARY FUNCTIONS #############
-# NB: To be used only as auxiliary functions to PDU2minifile_main
+# NB: To be used only as auxiliary functions to SatData2minifile_main
 
 def unnest_netcdf4_variables(nc,ncVars={},varGroup=[]):
     '''
@@ -120,13 +120,13 @@ def BRDF2MF(MF, setInfo, FS, options):
     Add BRDF factors to minifile 'MF' if specified in format specifications 'FS'.
         These factors are taken from the corresponding ADF file (options['path_BRDF_ADF'])
 
-    NB: Only supported for PDUs comming from S3x/OLCI-IPF-L2 [x = A,B,C,D]
+    NB: Only supported for SatData comming from S3x/OLCI-IPF-L2 [x = A,B,C,D]
     NB: Leaves minifile MF unchanged if FS['minifiles_apply_BRDF'] is False.
 
     :param MF: netCDF4 file (<class 'netCDF4._netCDF4.Dataset'>), minifile
-    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of PDUs.
-    :param FS: dictionary, containing info on PDU and minifile file structure
-    :param options: dictionary, containing the info of the config file used to run PDU2minifile_main
+    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
+    :param FS: dictionary, containing info on SatData and minifile file structure
+    :param options: dictionary, containing the info of the config file used to run SatData2minifile_main
     :return: (nothing)
     '''
 
@@ -141,7 +141,7 @@ def BRDF2MF(MF, setInfo, FS, options):
 
             specBRDF, BRDF_Bands_wavelengths = OLCI_BRDF.BRDF(options['path_BRDF_ADF'], BRDF_inputs)
 
-            bands = [int(b) for b in P2E.splitS(FS['bands'])]
+            bands = [int(b) for b in wfc.splitS(FS['bands'])]
             BRDF_Bands = []
             for band in BRDF_Bands_wavelengths:
                 BRDF_Bands += [i + 1 for i, x in enumerate(np.abs(bands - band) < 1) if x]
@@ -166,7 +166,7 @@ def BRDF2MF(MF, setInfo, FS, options):
         else:
             raise ValueError('Not implemented for %s and %s' % (Processor, Sensor))
 
-def sliceTie2minifileWindow(PDU, dimCrop, setInfo, FS, options):
+def sliceTie2minifileWindow(SatData, dimCrop, setInfo, FS, options):
     '''
     Purpose of this function:
     If specified in FS (file structure) dictionary (FS['minifiles_apply_tie-point-regridding'] = True), then perform
@@ -177,19 +177,19 @@ def sliceTie2minifileWindow(PDU, dimCrop, setInfo, FS, options):
     In other words: selects the subset of tie-points relevant to the selected minifile window in order to reduce the
     interpolation time in the regridding process over products originally defined in tie-point space.
 
-    NB: Only supported for PDUs comming from S3x/OLCI-IPF-L2 [x = A,B,C,D].
+    NB: Only supported for SatData comming from S3x/OLCI-IPF-L2 [x = A,B,C,D].
     NB: Only executed if FS['minifiles_apply_tie-point-regridding'] = True (FS: dictionary, specifying File Structure
-        of the input PDU, depending on platform, sensor, processor and level).
+        of the input SatData, depending on platform, sensor, processor and level).
     NB: Slicing is only done if dimension is NOT subsampled in the "tie space", i.e. if subsampling factor
         (either along- or across-track) is 1 - i.e. no subsampling over this dimension -  then it slices in that
         dimension in the same way as the original lat and lon rasters.
 
-    :param PDU: string, complete path to PDU file/directory.
+    :param SatData: string, complete path to SatData file/directory.
     :param dimCrop: dictionary, containing list of horizontal spatial dimensions which must be sliced
         (e.g. 'rows' and 'columns'). keys: names of the dimensions. values: corresponding slices.
-    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of PDUs.
-    :param FS: dictionary, containing info on PDU and minifile file structure
-    :param options: dictionary, containing the info of the config file used to run PDU2minifile_main
+    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
+    :param FS: dictionary, containing info on SatData and minifile file structure
+    :param options: dictionary, containing the info of the config file used to run SatData2minifile_main
     :return:
         latTie: NxM numpy.array, sliced-to-minifile-window latitude  raster in the tie-point space.
         lonTie: NxM numpy.array, sliced-to-minifile-window longitude raster in the tie-point space.
@@ -201,7 +201,7 @@ def sliceTie2minifileWindow(PDU, dimCrop, setInfo, FS, options):
 
     if FS['minifiles_apply_tie-point-regridding']:
         if (Processor == 'IPF') and (Sensor == 'OLCI'):
-            coordTie = Dataset(os.path.join(PDU, 'tie_geo_coordinates.nc'), 'r', format='NETCDF4')
+            coordTie = Dataset(os.path.join(SatData, 'tie_geo_coordinates.nc'), 'r', format='NETCDF4')
             latTie = coordTie['latitude'][:, :]
             lonTie = coordTie['longitude'][:, :]
             ac_subsampling_factor = coordTie.ac_subsampling_factor
@@ -233,23 +233,23 @@ def sliceTie2minifileWindow(PDU, dimCrop, setInfo, FS, options):
 
     return latTie, lonTie, dimCrop
 
-def regridTie2Full(PDUncfile,variable,varRaster,lat,lon,latTie,lonTie,setInfo,FS,options,margin):
+def regridTie2Full(SatDataNcfile,variable,varRaster,lat,lon,latTie,lonTie,setInfo,FS,options,margin):
     '''
     Purpose of this function:
     Perform bilinear interpolation over variables defined in tie_grid points, otherwise, simply slice.
 
-    NB: tie-point-to-full re-gridding only supported for PDUs comming from S3x/OLCI-IPF-L2 [x = A,B,C,D].
+    NB: tie-point-to-full re-gridding only supported for SatData comming from S3x/OLCI-IPF-L2 [x = A,B,C,D].
 
-    :param PDUncfile: string, full path to PDU netCDF4 file (for OLCI-IPF a file contained in the PDU directory).
+    :param SatDataNcfile: string, full path to SatData netCDF4 file (for OLCI-IPF a file contained in the SatData directory).
     :param variable: netCDF4 variable (<class 'netCDF4._netCDF4.Variable'>), to be re-gridded from tie to full grid.
     :param varRaster: N_TIExM_TIExZ numpy.array, variable values in tie-point space.
     :param lat: NxN numpy.array (N=miniFile_winSize), latitude  in minifile window, in full grid.
     :param lon: NxN numpy.array (N=miniFile_winSize), longitude in minifile window, in full grid.
     :param latTie: N_TIExM_TIE numpy.array, latitude  in tie-point space (prev. sliced, see sliceTie2minifileWindow)
     :param lonTie: N_TIExM_TIE numpy.array, longitude in tie-point space (prev. sliced, see sliceTie2minifileWindow)
-    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of PDUs.
-    :param FS: dictionary, containing info on PDU and minifile file structure.
-    :param options: dictionary, containing the info of the config file used to run PDU2minifile_main.
+    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
+    :param FS: dictionary, containing info on SatData and minifile file structure.
+    :param options: dictionary, containing the info of the config file used to run SatData2minifile_main.
     :return:
         varRaster_regridded: NxMxZ numpy.array, variable values regridded to full-grid space (within minifile window).
     '''
@@ -261,7 +261,7 @@ def regridTie2Full(PDUncfile,variable,varRaster,lat,lon,latTie,lonTie,setInfo,FS
     if FS['minifiles_apply_tie-point-regridding']:
         miniFile_winSize = int(options['miniFile_winSize'])
         if (Processor == 'IPF') and (Sensor == 'OLCI'):
-            if ('tie_rows' in variable.dimensions) and ('tie_columns' in variable.dimensions) and os.path.basename(PDUncfile).startswith('tie_'):
+            if ('tie_rows' in variable.dimensions) and ('tie_columns' in variable.dimensions) and os.path.basename(SatDataNcfile).startswith('tie_'):
                 if len(np.shape(varRaster))>2: # 3D variable (e.g. winds, tie_meteo.nc)
                     Z = np.shape(varRaster)[2]
                     #CH
@@ -294,9 +294,9 @@ def MFspecifications(minifile, setInfo, FS, options):
     Specify attributes to be copied in the 'source' group in the minifile
 
     :param minifile: string, /full/path/to/minifile.
-    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of PDUs.
-    :param FS: dictionary, containing info on PDU and minifile file structure.
-    :param options: dictionary, containing the info of the config file used to run PDU2minifile_main.
+    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
+    :param FS: dictionary, containing info on SatData and minifile file structure.
+    :param options: dictionary, containing the info of the config file used to run SatData2minifile_main.
     :return:
         MF_Global_attrs0: dictionary, specifying a subset of global attributes to be added to minifile.
         MF_Source_attrs0: dictionary, specifying a subset of        attributes to be added to minifile in group 'Source'.
@@ -322,29 +322,29 @@ def MFspecifications(minifile, setInfo, FS, options):
 
     MF_Global_attrs0['centre'] = centre
 
-    MF_Source_attrs0 = P2E.splitS(FS['minifiles_source-attribute-list'])
+    MF_Source_attrs0 = wfc.splitS(FS['minifiles_source-attribute-list'])
 
     return MF_Global_attrs0, MF_Source_attrs0
 
-def minifileName(PDU,stationLat,stationLon,setInfo,options):
+def minifileName(SatData,stationLat,stationLon,setInfo,options):
     '''
     Returns /full/path/to/minifile according to the inputs...
 
-    :param PDU: a string, /full/path/to/PDU
+    :param SatData: a string, /full/path/to/SatData
     :param stationLat: a float, latitude of station, degrees North
     :param stationLon: a float, longitude of station, degrees East
-    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of PDUs.
-    :param FS: dictionary, containing info on PDU and minifile file structure.
-    :param options: dictionary, containing the info of the config file used to run PDU2minifile_main.
+    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
+    :param FS: dictionary, containing info on SatData and minifile file structure.
+    :param options: dictionary, containing the info of the config file used to run SatData2minifile_main.
     :return:
     minifile, a string, /full/path/to/minifile
     '''
 
     pathOut    = setInfo['path_to_minifiles']
 
-    # The name of the minifile follows the name of the original PDU, except that a suffix is added indicating the lat/lon of the centroid
-    minifiles_suffix = P2E.minifileSuffix(stationLat,stationLon,int(options['miniFile_winSize']))
-    minifile = os.path.basename(PDU) + minifiles_suffix
+    # The name of the minifile follows the name of the original SatData, except that a suffix is added indicating the lat/lon of the centroid
+    minifiles_suffix = wfc.minifileSuffix(stationLat,stationLon,int(options['miniFile_winSize']))
+    minifile = os.path.basename(SatData) + minifiles_suffix
 
     minifile = os.path.join(pathOut,minifile)
 
@@ -352,12 +352,12 @@ def minifileName(PDU,stationLat,stationLon,setInfo,options):
 
 ############# MAIN FUNCTION #############
 
-def PDU2minifile_main(PDU, minifile, stationLat, stationLon, setInfo, FS, options):
+def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options):
     '''
     Purpose of this function:
-    Generate minifile from PDU.
+    Generate minifile from SatData.
 
-    Minifiles are netCDF files where a subset of selected relevant information from a PDU is gathered.
+    Minifiles are netCDF files where a subset of selected relevant information from a SatData is gathered.
     These netCDFs are sliced according to a window of 'miniFile_winSize' size (typically 25x25 px^2, or 5x5 px^2),
     whose centroid is determined according to the pixel of minimum orthodromic distance to the pair
     (latStation,lonStation) associated to station stationID.
@@ -379,13 +379,13 @@ def PDU2minifile_main(PDU, minifile, stationLat, stationLon, setInfo, FS, option
         chlorohyll concentration.
 
 
-    :param PDU: string, /path/to/input/PDU
+    :param SatData: string, /path/to/input/SatData
     :param minifile: string, /path/to/output/minifile
     :param stationLat: float, Latitude of the station, decimal degrees North
     :param stationLon: float, Longitude of the station, decimal degrees East
-    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of PDUs.
-    :param FS: dictionary, containing info on PDU and minifile file structure.
-    :param options: dictionary, containing the info of the config file used to run PDU2minifile_main.
+    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
+    :param FS: dictionary, containing info on SatData and minifile file structure.
+    :param options: dictionary, containing the info of the config file used to run SatData2minifile_main.
     :return:
         status: string, can be either:
             'OK' if processing is OK.
@@ -409,17 +409,17 @@ def PDU2minifile_main(PDU, minifile, stationLat, stationLon, setInfo, FS, option
         return status
 
     ## Find centroid
-    latFile = os.path.sep.join([PDU] + FS['PDU_latitude'].split(':')[:-1])
-    lat = Dataset(latFile, 'r', format='NETCDF4')[FS['PDU_latitude'].split(':')[-1]][:,:]
+    latFile = os.path.sep.join([SatData] + FS['SatData_latitude'].split(':')[:-1])
+    lat = Dataset(latFile, 'r', format='NETCDF4')[FS['SatData_latitude'].split(':')[-1]][:,:]
 
-    lonFile = os.path.sep.join([PDU] + FS['PDU_longitude'].split(':')[:-1])
-    lon = Dataset(lonFile, 'r', format='NETCDF4')[FS['PDU_longitude'].split(':')[-1]][:,:]
+    lonFile = os.path.sep.join([SatData] + FS['SatData_longitude'].split(':')[:-1])
+    lon = Dataset(lonFile, 'r', format='NETCDF4')[FS['SatData_longitude'].split(':')[-1]][:,:]
 
     # Check if lat and lon have the same shape (they should!)
     try:
         assert (lat.shape == lon.shape)
     except:
-        raise ValueError('Latitude and Longitude rasters should have the same shape! Something wrong with PDU')
+        raise ValueError('Latitude and Longitude rasters should have the same shape! Something wrong with SatData')
 
     rows0,columns0 = lat.shape
 
@@ -443,7 +443,7 @@ def PDU2minifile_main(PDU, minifile, stationLat, stationLon, setInfo, FS, option
     lon = lon[dimCrop['rows'][0]:dimCrop['rows'][1],dimCrop['columns'][0]:dimCrop['columns'][1]]
     lat = lat[dimCrop['rows'][0]:dimCrop['rows'][1],dimCrop['columns'][0]:dimCrop['columns'][1]]
 
-    # if centroid of the window falls too close (less than miniFile_winSize//2) to the edge of the PDU raster, then the extraction is considered out of scene.
+    # if centroid of the window falls too close (less than miniFile_winSize//2) to the edge of the SatData raster, then the extraction is considered out of scene.
     # CH
     if np.shape(lat) != (miniFile_winSize+2*margin, miniFile_winSize+2*margin):
     # if np.shape(lat) != (miniFile_winSize,miniFile_winSize):
@@ -456,45 +456,45 @@ def PDU2minifile_main(PDU, minifile, stationLat, stationLon, setInfo, FS, option
     #################### Tie...##############################
     ###### Slice tie grid to the region spanned by the window
     # (to then reduce the time needed to perform the bilinear interpolation of the SAA, SZA, RAA to the proper grid)
-    latTie, lonTie, dimCrop = sliceTie2minifileWindow(PDU, dimCrop, setInfo, FS, options)
+    latTie, lonTie, dimCrop = sliceTie2minifileWindow(SatData, dimCrop, setInfo, FS, options)
 
 
     #################### END Tie ##############################
 
-    # Specifications on PDU structure given in FS (taken from file structure config. file)
-    if FS['PDU_single_netcdf']:
-        PDUncfiles = [PDU]
-    elif not FS['PDU_single_netcdf']:
-        PDUncfiles = sorted([os.path.join(PDU,PDUncfile) for PDUncfile in os.listdir(PDU)])
-        exceptFiles = P2E.splitS(FS['minifiles_except-files'])
+    # Specifications on SatData structure given in FS (taken from file structure config. file)
+    if FS['SatData_single_netcdf']:
+        SatDataNcfiles = [SatData]
+    elif not FS['SatData_single_netcdf']:
+        SatDataNcfiles = sorted([os.path.join(SatData,SatDataNcfile) for SatDataNcfile in os.listdir(SatData)])
+        exceptFiles = wfc.splitS(FS['minifiles_except-files'])
         for exceptFile in exceptFiles:
             try:
-                PDUncfiles.remove(os.path.join(PDU,exceptFile))
+                SatDataNcfiles.remove(os.path.join(SatData,exceptFile))
             except:
-                raise IOError('%s not in PDU directory' % exceptFile)
+                raise IOError('%s not in SatData directory' % exceptFile)
     else:
-        raise ValueError('PDU_single_netcdf in FS should be either "True" or "False"')
+        raise ValueError('SatData_single_netcdf in FS should be either "True" or "False"')
 
 
     Globals_Flag = True; Extraction_flag = True
 
-    # Main iteration over the PDU netcdf file or netcdf files present in the PDU directory
-    for PDUncfile in PDUncfiles:
-        PDU0 = Dataset(PDUncfile, 'r', format='NETCDF4')
+    # Main iteration over the SatData netcdf file or netcdf files present in the SatData directory
+    for SatDataNcfile in SatDataNcfiles:
+        SatData0 = Dataset(SatDataNcfile, 'r', format='NETCDF4')
 
         # Copy global attributes only once (from first netCDF)
         if Globals_Flag:
-            PDU0_Globals = PDU0.__dict__
+            SatData0_Globals = SatData0.__dict__
             Globals_Flag = False
 
         dimensions_old_new = {}
         if 'minifile_dimension_replace' in FS:
-            dimChanges = P2E.splitS(FS['minifile_dimension_replace'])
+            dimChanges = wfc.splitS(FS['minifile_dimension_replace'])
             for dimChange in dimChanges:
                 dimensions_old_new[dimChange.split(':')[0]] = dimChange.split(':')[1]
 
         # Copy dimensions and re-define rows and columns according to miniFile_winSize
-        for dim, dimension in PDU0.dimensions.items():
+        for dim, dimension in SatData0.dimensions.items():
             if dim in dimensions_old_new:
                 dim = dimensions_old_new[dim]
             else:
@@ -509,15 +509,15 @@ def PDU2minifile_main(PDU, minifile, stationLat, stationLon, setInfo, FS, option
             MF.createDimension(dim, (sizeDim if not dimension.isunlimited() else None))
 
         # Iterate over all variables inside the netcdf (including those nested in groups)...
-        ncVariables = unnest_netcdf4_variables(PDU0,ncVars={},varGroup=[])
+        ncVariables = unnest_netcdf4_variables(SatData0,ncVars={},varGroup=[])
         for name, variable in ncVariables.items():
 
-            if name in P2E.splitS(FS['minifiles_except-variables']):
+            if name in wfc.splitS(FS['minifiles_except-variables']):
                 continue
 
             nameDst = name.split('/')[-1]
             newdimensions = tuple([dimensions_old_new[dim] for dim in variable.dimensions])
-            # print(PDUncfile,name,nameDst)
+            # print(SatDataNcfile,name,nameDst)
             # Create new variable in output netcdf (MF)
             MF.createVariable(nameDst,
                                variable.datatype,
@@ -526,12 +526,12 @@ def PDU2minifile_main(PDU, minifile, stationLat, stationLon, setInfo, FS, option
                                shuffle=variable.filters()['shuffle'],
                                complevel=variable.filters()['complevel'])
             # copy variable attributes all at once via dictionary (no info on dimensions included in variable attributes)
-            MF[nameDst].setncatts(PDU0[name].__dict__)
-            varRaster = PDU0[name][:]
+            MF[nameDst].setncatts(SatData0[name].__dict__)
+            varRaster = SatData0[name][:]
             slices = []
 
             # Slice accroding to rows and columns (or tie_rows, tie_columns if tie variable)
-            for dim, dimname in enumerate(PDU0[name].dimensions):
+            for dim, dimname in enumerate(SatData0[name].dimensions):
                 if dimname in dimCrop: # e.g. tie_rows, rows
                     slices += [slice(dimCrop[dimname][0], dimCrop[dimname][1])]
                 elif dimensions_old_new[dimname] in dimCrop: # e.g. number of pixels
@@ -540,7 +540,7 @@ def PDU2minifile_main(PDU, minifile, stationLat, stationLon, setInfo, FS, option
                     slices += [slice(None,None,None)]
 
             varRaster = varRaster[tuple(slices)] # if slices not modified during above for loop, varRaster_regridded remains the same
-            varRaster_regridded = regridTie2Full(PDUncfile,variable,varRaster,lat,lon,latTie,lonTie,setInfo, FS, options, margin)
+            varRaster_regridded = regridTie2Full(SatDataNcfile,variable,varRaster,lat,lon,latTie,lonTie,setInfo, FS, options, margin)
 
             # Crop edge to recover the original size of the window:
             indx = [slice(None)] * variable[:].ndim
@@ -590,8 +590,8 @@ def PDU2minifile_main(PDU, minifile, stationLat, stationLon, setInfo, FS, option
 
     MF_Global_attrs0, MF_Source_attrs0 = MFspecifications(minifile, setInfo, FS, options)
 
-    MF_Global_attrs = {key: val for (key,val) in PDU0_Globals.items() if key not in MF_Source_attrs0}
-    MF_Source_attrs = {key: val for (key,val) in PDU0_Globals.items() if key     in MF_Source_attrs0}
+    MF_Global_attrs = {key: val for (key,val) in SatData0_Globals.items() if key not in MF_Source_attrs0}
+    MF_Source_attrs = {key: val for (key,val) in SatData0_Globals.items() if key     in MF_Source_attrs0}
 
     MF_Global_attrs['comment'    ] = MF_Global_attrs0['comment'    ]
     MF_Global_attrs['institution'] = MF_Global_attrs0['institution']
@@ -615,13 +615,13 @@ def PDU2minifile_main(PDU, minifile, stationLat, stationLon, setInfo, FS, option
     status = 'OK'
     return status
 
-def PDU2minifile_batch(options):
+def SatData2minifile_batch(options):
     '''
     Purpose of this function:
     Create minifiles according to parameters specified in 'options'
 
     :param options: dictionary, obtained from parsing config.ini file.
-        satellite_sets: a CSV whose entries (rows) correspond to each of the sets of minifiles to be created.
+        satellite_datasets: a CSV whose entries (rows) correspond to each of the sets of minifiles to be created.
             This CSV must contain the following fields (columns):
                 Site ID: a site name, e.g. 'Perth'
                 Lat: a float, reported in situ latitude
@@ -630,93 +630,92 @@ def PDU2minifile_batch(options):
                 Sensor: Satellite sensor e.g. OLCI, MODIS, VIIRS
                 Level: either L1 or L2
                 Processor: Processor family (for the moment only 'IPF' and 'SeaDAS' supported)
-                Processor_version/AC: Processor version or atmospheric correction scheme.
                 Resolution: e.g. FR (full resolution), RR (reduced resolution) or 1000 (resolution in meters)
-                path_to_PDU: full path to PDUs.
+                path_to_SatData: full path to SatData.
                 path_to_minifiles: full path to minifiles.
 
                 NB: could contain other additional fields, but not mandatory at this stage
 
-    Additionally, two log files will be created in path_to_minifiles with the list of PDUs (full path string) ...
+    Additionally, two log files will be created in path_to_minifiles with the list of SatData (full path string) ...
         i.  not co-llocated with the desired Lat,Lon pair (outOfSceneLog), and
-        ii. in which PDU2minifile_main function presented any other kind of error (errorSceneLog),
+        ii. in which SatData2minifile_main function presented any other kind of error (errorSceneLog),
 
         If i. and ii. log files already exist, files listed in either log won't be re-run.
     :return: (nothing)
     '''
-    sets = pd.read_csv(options['satellite_sets'],header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
-    path_to_PDUlists       = os.path.join(os.path.split(options['satellite_sets'])[0],'PDUlists')
-    path_to_minifilesLists = os.path.join(os.path.split(options['satellite_sets'])[0],'minifilesLists')
+    satellite_datasets = pd.read_csv(options['satellite_datasets'],header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
+    path_to_SatDataLists       = os.path.join(os.path.split(options['satellite_datasets'])[0],'SatDataLists')
+    path_to_minifilesLists = os.path.join(os.path.split(options['satellite_datasets'])[0],'minifilesLists')
 
     if not os.path.exists(path_to_minifilesLists):
         os.mkdir(path_to_minifilesLists)
 
-    for _,setInfo in sets.iterrows():
-        FS = P2E.fileStruct(setInfo,options)
+    for _,setInfo in satellite_datasets.iterrows():
+        FS = wfc.fileStruct(setInfo,options)
 
         pathOut = setInfo['path_to_minifiles']
         if not os.path.exists(pathOut):
             os.makedirs(pathOut)
 
-        setID = P2E.setInfo2setID(setInfo)
+        setID = wfc.setInfo2setID(setInfo)
 
-        path_to_PDUlist = os.path.join(path_to_PDUlists,'PDUlist_' + setID)
+        path_to_SatDataList = os.path.join(path_to_SatDataLists,'SatDataList_' + setID)
 
         #############################################
-        PDUs = [PDU.replace('\n','') for PDU in open(path_to_PDUlist, 'r').readlines()]
-        if not PDUs:
-            print('No PDUs found for %s!' % setID)
+        SatDatas = [SatData.replace('\n','') for SatData in open(path_to_SatDataList, 'r').readlines()]
+        if not SatDatas:
+            print('No SatData found for %s!' % setID)
         #############################################
 
 
-        for PDU in PDUs:
+        for SatData in SatDatas:
             if ('Lat' in setInfo) and ('Lon' in setInfo):
                 stationLats = [float(setInfo['Lat'])]
                 stationLons = [float(setInfo['Lon'])]
             elif 'path_to_latLonTimeRanges' in setInfo:
-                path_to_latLonTimeRanges = path_to_PDUlist + '_latLonTimeRanges'
+                path_to_latLonTimeRanges = path_to_SatDataList + '_latLonTimeRanges'
                 try:
                     latLonTimeRanges = pd.read_csv(path_to_latLonTimeRanges)
-                    # Stations to which the PDU is matched
-                    PDUsStation = latLonTimeRanges[setID].str.contains(os.path.basename(PDU)).fillna(False)
-                    stationLats = latLonTimeRanges.loc[PDUsStation,'Lat']
-                    stationLons = latLonTimeRanges.loc[PDUsStation,'Lon']
+                    # Stations to which the SatData is matched
+                    SatDatasStation = latLonTimeRanges[setID].str.contains(os.path.basename(SatData)).fillna(False)
+                    stationLats = latLonTimeRanges.loc[SatDatasStation,'Lat']
+                    stationLons = latLonTimeRanges.loc[SatDatasStation,'Lon']
                 except:
                     raise IOError('%s should exist! And it should at least contain columns "Lat", "Lon", and "%s"' % (path_to_latLonTimeRanges,setID))
             else:
                 raise ValueError('Either "path_to_latLonTimeRanges" or both "Lat" and "Lon" fields must be determined in satellite_datasets.csv')
 
             for stationLat,stationLon in zip(stationLats,stationLons):
-                minifile = minifileName(PDU,stationLat,stationLon,setInfo,options)
+                minifile = minifileName(SatData,stationLat,stationLon,setInfo,options)
 
                 print('Creating minifile: %s' % os.path.basename(minifile))
-                outOfScene = P2E.listlog(path_to_minifilesLists, 'outOfSceneLog_' + setID, minifile)
-                errorScene = P2E.listlog(path_to_minifilesLists, 'errorSceneLog_' + setID, minifile)
+                outOfScene = wfc.listlog(path_to_minifilesLists, 'outOfSceneLog_' + setID, minifile)
+                errorScene = wfc.listlog(path_to_minifilesLists, 'errorSceneLog_' + setID, minifile)
 
                 if outOfScene:
-                    print('ROI out of PDU')
+                    print('minifile window falls partially/totally out of satellite product!')
                     continue
                 if errorScene:
                     print('Problem processing minifile')
                     continue
 
                 try:
-                    status = PDU2minifile_main(PDU, minifile, stationLat, stationLon, setInfo, FS, options)
+                    status = SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
                     if status == 'outOfScene':
-                        print('ROI out of PDU')
-                        P2E.append2listlog(path_to_minifilesLists, 'outOfSceneLog_' + setID, minifile)
+                        print('minifile window falls partially/totally out of satellite product!')
+                        wfc.append2listlog(path_to_minifilesLists, 'outOfSceneLog_' + setID, minifile)
                 except:
                     print('Problem processing minifile')
-                    P2E.append2listlog(path_to_minifilesLists, 'errorSceneLog_' + setID, minifile)
+                    wfc.append2listlog(path_to_minifilesLists, 'errorSceneLog_' + setID, minifile)
                     continue
 
                 # if no error found, write to minifile list
-                outOfScene  = P2E.listlog(path_to_minifilesLists, 'outOfSceneLog_' + setID, minifile)
-                errorScene  = P2E.listlog(path_to_minifilesLists, 'errorSceneLog_' + setID, minifile)
-                inListScene = P2E.listlog(path_to_minifilesLists, 'minifilesList_' + setID, minifile)
+                outOfScene  = wfc.listlog(path_to_minifilesLists, 'outOfSceneLog_' + setID, minifile)
+                errorScene  = wfc.listlog(path_to_minifilesLists, 'errorSceneLog_' + setID, minifile)
+                inListScene = wfc.listlog(path_to_minifilesLists, 'minifilesList_' + setID, minifile)
 
                 if (not outOfScene) and (not errorScene) and (not inListScene):
-                    P2E.append2listlog(path_to_minifilesLists, 'minifilesList_' + setID, minifile)
+                    wfc.append2listlog(path_to_minifilesLists, 'minifilesList_' + setID, minifile)
 
 
 if __name__ == '__main__':
@@ -727,8 +726,8 @@ if __name__ == '__main__':
     path_CODE_HOME: path to EDB workflow code
 
     [satellite]
-    satellite_sets: /full/path/to/CSVfile containing specifications on the sets of interest
-    (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Processor_version/AC,Collection,Resolution,path_to_PDU,path_to_minifiles,path_to_EDB,path_to_timeRanges)
+    satellite_datasets: /full/path/to/satellite_datasets.csv containing specifications on the sets of interest
+    (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB,path_to_timeRanges)
 
     [minifiles]
     path_BRDF_ADF: /full/path/to/BRDF_ADF file (in case of IPF_OLCI)
@@ -752,6 +751,6 @@ if __name__ == '__main__':
 
     ####################################################################################################################
 
-    options = P2E.config2options(config_file.config_file)
+    options = wfc.config2options(config_file.config_file)
 
-    PDU2minifile_batch(options)
+    SatData2minifile_batch(options)

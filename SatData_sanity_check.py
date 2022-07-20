@@ -5,40 +5,40 @@
 import xarray as xr
 import glob
 import argparse
-import PDU2EDB_common as P2E
+import workflow_common as wfc
 import os
 
 '''
-Check completeness of PDUs.
+Check completeness of SatData
 
 author: Juan Ignacio Gossn (EUMETSAT)
 '''
 
-def PDU_sanity_check(path2PDUs,path2Log,processor,level, platform, sensor,date_start=None, date_end=None, check_files=None):
+def SatData_sanity_check(path2SatData,path2Log,processor,level, platform, sensor,date_start=None, date_end=None, check_files=None):
     '''
 
-    Perform "sanity checks" over a dataset of PDUs
-    Produces output text files with the list of PDUs that ave not surpassed the sanity checks
+    Perform "sanity checks" over a dataset of SatData
+    Produces output text files with the list of SatData that ave not surpassed the sanity checks
 
-    What is the sanity check? It checks that all xml and netCDF files that should be contained in the PDU exist.
+    What is the sanity check? It checks that all xml and netCDF files that should be contained in the SatData exist.
     In particular, for a netCDF file, it checks that it can be opened with standard netCDF reader (xarray.open_dataset)
 
     Two error log files are created for each run:
-        1) path2Log/PROCESSOR_LEVEL_PLATFORM_SENSOR_DATESTART_DATEEND: This one just contains a list of PDUs that failed he "sanity check"
+        1) path2Log/PROCESSOR_LEVEL_PLATFORM_SENSOR_DATESTART_DATEEND: This one just contains a list of SatData that failed he "sanity check"
         2) path2Log/PROCESSOR_LEVEL_PLATFORM_SENSOR_DATESTART_DATEEND_compelte: Same as before, but the detail on which xml/netCDFs are missing/failing is specified
 
 
-    Only supports S3/OLCI IPF-generated PDUs - for the moment (but can be easily extended to other sensors).
+    Only supports S3/OLCI IPF-generated SatData - for the moment (but can be easily extended to other sensors).
 
 
-    :param path2PDUs: string, /full/path/to/PDUDirectory that you wish to check (PDUs must be stored in subdirectories path2PDUs/yyyy/mm/dd/)
+    :param path2SatData: string, /full/path/to/SatDataDirectory that you wish to check (SatData must be stored in subdirectories path2SatData/yyyy/mm/dd/)
     :param path2Log: string, /full/path/to/LogDirectory. Error logs will be stored in path2Log (automatic names to logs will be assigned: PROCESSOR_LEVEL_PLATFORM_SENSOR_DATESTART_DATEEND)
     :param processor: string, processor name (only "IPF" is supported)
     :param level: string, Level (only "L1" and "L2" are supported for the moment...)
     :param platform: string, Platform name (only "S3A" and "S3B" are supported for the moment)
     :param sensor: string, Sensor name (only "OLCI" is supported for the moment)
-    :param date_start: string, Start date (yyyymmdd). Optional. If not specified, the check will be performed from the oldest PDU in the database
-    :param date_end: string, End date (yyyymmdd). Optional. If not specified, the check will be performed upto the newest PDU in the database
+    :param date_start: string, Start date (yyyymmdd). Optional. If not specified, the check will be performed from the oldest SatData in the database
+    :param date_end: string, End date (yyyymmdd). Optional. If not specified, the check will be performed upto the newest SatData in the database
     :return: None
 
     '''
@@ -46,19 +46,19 @@ def PDU_sanity_check(path2PDUs,path2Log,processor,level, platform, sensor,date_s
     file_path = os.path.realpath(__file__)
     path_CODE_HOME = os.path.dirname(file_path)
 
-    fileStructConfigFile = os.path.join(path_CODE_HOME,'PDU_minifile_config','%s_%s_%s_%s' % (processor,level,platform,sensor))
+    fileStructConfigFile = os.path.join(path_CODE_HOME,'SatData_minifile_config','%s_%s_%s_%s' % (processor,level,platform,sensor))
 
-    FS = P2E.config2options(fileStructConfigFile)
+    FS = wfc.config2options(fileStructConfigFile)
 
     if check_files:
-        filesInPDU = check_files.split(', ')
+        filesInSatData = check_files.split(', ')
     else:
-        filesInPDU = FS['PDU_expected-files'].split(', ')
+        filesInSatData = FS['SatData_expected-files'].split(', ')
 
 
 
-    if not os.path.exists(path2PDUs):
-        errStr = '%s does not exist!' % path2PDUs
+    if not os.path.exists(path2SatData):
+        errStr = '%s does not exist!' % path2SatData
         raise IOError(errStr)
 
     if not os.path.exists(path2Log):
@@ -91,22 +91,22 @@ def PDU_sanity_check(path2PDUs,path2Log,processor,level, platform, sensor,date_s
         day_end     = 9999
 
     dates = {}
-    years = sorted(os.listdir(os.path.join(path2PDUs)))
+    years = sorted(os.listdir(os.path.join(path2SatData)))
     try:
         test = [int(year) for year in years]
     except:
-        raise ValueError('PDU directory should only contain subdirectories following the format /yyyy/mm/dd')
+        raise ValueError('SatData directory should only contain subdirectories following the format /yyyy/mm/dd')
 
     for year in years:
         if (int(year) < year_start) or (int(year) > year_end):
             continue
 
         dates[year] = {}
-        months = sorted(os.listdir(os.path.join(path2PDUs,year)))
+        months = sorted(os.listdir(os.path.join(path2SatData,year)))
         try:
             test = [int(month) for month in months]
         except:
-            raise ValueError('PDU directory should only contain subdirectories following the format /yyyy/mm/dd')
+            raise ValueError('SatData directory should only contain subdirectories following the format /yyyy/mm/dd')
 
         for month in months:
             if int(year) == year_start:
@@ -116,7 +116,7 @@ def PDU_sanity_check(path2PDUs,path2Log,processor,level, platform, sensor,date_s
                 if int(month) > month_end:
                     continue
             dates[year][month] = {}
-            days = sorted(os.listdir(os.path.join(path2PDUs,year,month)))
+            days = sorted(os.listdir(os.path.join(path2SatData,year,month)))
             if int(year) == year_start and int(month) == month_start:
                 days = [day for day in days if int(day) >= day_start]
             if int(year) == year_end and int(month) == month_end:
@@ -125,31 +125,31 @@ def PDU_sanity_check(path2PDUs,path2Log,processor,level, platform, sensor,date_s
             try:
                 test = [int(day) for day in days]
             except:
-                raise ValueError('PDU directory should only contain subdirectories following the format /yyyy/mm/dd')
+                raise ValueError('SatData directory should only contain subdirectories following the format /yyyy/mm/dd')
 
             dates[year][month] = days
 
     for year,months in dates.items():
         for month,days in months.items():
             for day in days:
-                datePDUs = os.path.join(path2PDUs,year,month,day)
+                dateSatData = os.path.join(path2SatData,year,month,day)
 
-                PDUlist = sorted(glob.glob(os.path.join(datePDUs,FS['PDU_name_format'])))
+                SatDataList = sorted(glob.glob(os.path.join(dateSatData,FS['SatData_name_format'])))
 
-                for PDU in PDUlist:
+                for SatData in SatDataList:
                     status = []
-                    for file in filesInPDU:
-                        filePath = os.path.join(PDU, file)
+                    for file in filesInSatData:
+                        filePath = os.path.join(SatData, file)
                         try:
                             assert(os.path.exists(filePath))
                             if file.endswith('.nc'):
                                 xr.open_dataset(filePath)
                         except:
                             status.append(file)
-                            print('Problem reading %s, %s' % (os.path.basename(PDU),file))
+                            print('Problem reading %s, %s' % (os.path.basename(SatData),file))
                     if status:
-                        P2E.append2listlog(path2Log, os.path.basename(errorLog        ), PDU)
-                        P2E.append2listlog(path2Log, os.path.basename(errorLogComplete), PDU + ': ' + ', '.join(status))
+                        wfc.append2listlog(path2Log, os.path.basename(errorLog        ), SatData)
+                        wfc.append2listlog(path2Log, os.path.basename(errorLogComplete), SatData + ': ' + ', '.join(status))
 
 
 if __name__ == '__main__':
@@ -157,24 +157,24 @@ if __name__ == '__main__':
     '''
     Purpose of this script:
     
-    Perform "sanity checks" over a dataset of PDUs
-    Produces output text files with the list of PDUs that ave not surpassed the sanity checks
+    Perform "sanity checks" over a dataset of SatData
+    Produces output text files with the list of SatData that ave not surpassed the sanity checks
     
-    What is the sanity check? It checks that all xml and netCDF files that should be contained in the PDU exist.
+    What is the sanity check? It checks that all xml and netCDF files that should be contained in the SatData exist.
     In particular, for a netCDF file, it checks that it can be opened with standard netCDF reader (xarray.open_dataset)
     
     
-    Only supports S3/OLCI IPF-generated PDUs - for the moment (but can be easily extended to other sensors).
+    Only supports S3/OLCI IPF-generated SatData - for the moment (but can be easily extended to other sensors).
     
     It can be run as:
     
-    python /path/PDU_sanity.check.py -cf /full/path/to/config_file.ini
+    python /path/SatData_sanity.check.py -cf /full/path/to/config_file.ini
 
 
     ############################################# CONFIG FILE #################################################
     Example: 
-    path2PDUs: /DSNNAS/Repro/processing/olci/level2x_bc003/data/S3A/level2x/OL_2_WFR/safe/
-    path2Log: /tcenas/s3optcal/workdata/ocean_colour/mdb/PDU_sanity-check_error_logs
+    path2SatData: /DSNNAS/Repro/processing/olci/level2x_bc003/data/S3A/level2x/OL_2_WFR/safe/
+    path2Log: /tcenas/s3optcal/workdata/ocean_colour/mdb/SatData_sanity-check_error_logs
     processor: IPF
     level: L2
     platform: S3A
@@ -192,11 +192,11 @@ if __name__ == '__main__':
                         metavar='CONFIG_FILE',
                         help='full path to config file')
 
-    parser.add_argument('-i', '--path2PDUs',
+    parser.add_argument('-i', '--path2SatData',
                         action='store',
-                        dest='path2PDUs',
-                        metavar='PATH2PDUS',
-                        help='/full/path/to/PDUDirectory that you wish to check (PDUs must be stored in subdirectories path2PDUs/yyyy/mm/dd/)')
+                        dest='path2SatData',
+                        metavar='PATH2SatData',
+                        help='/full/path/to/SatDataDirectory that you wish to check (SatData must be stored in subdirectories path2SatData/yyyy/mm/dd/)')
 
     parser.add_argument('-o', '--path2Log',
                         action='store',
@@ -233,19 +233,19 @@ if __name__ == '__main__':
                         action='store',
                         dest='date_start',
                         metavar='DATE_START',
-                        help='Start date (yyyymmdd). Optional. If not specified, the check will be performed from the oldest PDU in the database')
+                        help='Start date (yyyymmdd). Optional. If not specified, the check will be performed from the oldest SatData in the database')
 
     parser.add_argument('-de', '--date_end',
                         action='store',
                         dest='date_end',
                         metavar='DATE_END',
-                        help='End date (yyyymmdd). Optional. If not specified, the check will be performed upto the newest PDU in the database')
+                        help='End date (yyyymmdd). Optional. If not specified, the check will be performed upto the newest SatData in the database')
 
     parser.add_argument('-ch', '--check_files',
                         action='store',
                         dest='check_files',
                         metavar='CHECK_FILES',
-                        help='comma+SPACE separated list of xml/nc files over which to perform sanity check. Optional. If not specified, the check will be performed over the complete set of xml/nc files expected for that PDU.')
+                        help='comma+SPACE separated list of xml/nc files over which to perform sanity check. Optional. If not specified, the check will be performed over the complete set of xml/nc files expected for that SatData.')
 
     parserNameSpace = parser.parse_args()
 
@@ -253,8 +253,8 @@ if __name__ == '__main__':
 
     # TEST 1
     # inputs['config_file'] = None
-    # inputs['path2PDUs']   = '/DSNNAS/Repro/processing/olci/level2x_bc003/data/S3A/level2x/OL_2_WFR/safe/'
-    # inputs['path2Log']    = '/tcenas/s3optcal/workdata/ocean_colour/mdb/PDU_sanity-check_error_logs'
+    # inputs['path2SatData']   = '/DSNNAS/Repro/processing/olci/level2x_bc003/data/S3A/level2x/OL_2_WFR/safe/'
+    # inputs['path2Log']    = '/tcenas/s3optcal/workdata/ocean_colour/mdb/SatData_sanity-check_error_logs'
     # inputs['processor']   = 'IPF'
     # inputs['level']       = 'L2'
     # inputs['platform']    = 'S3A'
@@ -264,8 +264,8 @@ if __name__ == '__main__':
     # inputs['check_files'] = 'tie_geo_coordinates.nc, fake-filename'
 
     # TEST 2
-    # inputs['config_file'] = '/tcenas/s3optcal/workdata/ocean_colour/mdb/PDU_sanity-check_error_logs/config/sanity-check.ini'
-    # inputs['path2PDUs']   = None
+    # inputs['config_file'] = '/tcenas/s3optcal/workdata/ocean_colour/mdb/SatData_sanity-check_error_logs/config/sanity-check.ini'
+    # inputs['path2SatData']   = None
     # inputs['path2Log']    = None
     # inputs['processor']   = None
     # inputs['level']       = None
@@ -294,7 +294,7 @@ if __name__ == '__main__':
                 if val is not None:
                     errStr = 'You should not specify a %s value if config file option is specified!' % par
                     raise IOError(errStr)
-        options = P2E.config2options(inputs['config_file'])
+        options = wfc.config2options(inputs['config_file'])
         for par, val in inputs.items():
             if par != 'config_file':
                 if par not in options:
@@ -307,7 +307,7 @@ if __name__ == '__main__':
         raise IOError('config_file input should be a string (full path to config_file)')
 
 
-    path2PDUs   = options['path2PDUs']
+    path2SatData   = options['path2SatData']
     path2Log    = options['path2Log']
     processor   = options['processor']
     level       = options['level']
@@ -317,4 +317,4 @@ if __name__ == '__main__':
     date_end    = options['date_end']
     check_files = options['check_files']
 
-    PDU_sanity_check(path2PDUs,path2Log,processor,level, platform, sensor,date_start=date_start, date_end=date_end, check_files=check_files)
+    SatData_sanity_check(path2SatData,path2Log,processor,level, platform, sensor,date_start=date_start, date_end=date_end, check_files=check_files)

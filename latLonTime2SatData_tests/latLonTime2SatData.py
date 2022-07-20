@@ -8,7 +8,7 @@ import os
 
 import time
 
-pathOut = '/tcenas/home/gossn/latlontime2PDU_tests'
+pathOut = '/tcenas/home/gossn/latLonTime2SatData_tests'
 
 # Check tie_geo_coordinates vs. geo_coordinates (coverage)
 
@@ -47,18 +47,18 @@ if 1 in testList:
     print('Do TIE points span the same overall lat/lon range as the FULL grid?')
     print('TIE vs. FULL geometries: TIEvsFULL_geometries.png')
 
-    print('Repeat this for PDUs at the beginning, middle and eng of a given (day) orbit')
+    print('Repeat this for SatData at the beginning, middle and eng of a given (day) orbit')
 
-    PDUs = {}
-    PDUs['beginning'] = 'S3A_OL_2_WFR____20170101T031226_20170101T031424_20210711T190956_0118_012_346______MAR_R_NT_003.SEN3'
-    PDUs['middle'   ] = 'S3A_OL_2_WFR____20170101T032824_20170101T033024_20210711T192401_0119_012_346______MAR_R_NT_003.SEN3'
-    PDUs['end'      ] = 'S3A_OL_2_WFR____20170101T035424_20170101T035626_20210711T185613_0122_012_346______MAR_R_NT_003.SEN3'
+    SatDatas = {}
+    SatDatas['beginning'] = 'S3A_OL_2_WFR____20170101T031226_20170101T031424_20210711T190956_0118_012_346______MAR_R_NT_003.SEN3'
+    SatDatas['middle'   ] = 'S3A_OL_2_WFR____20170101T032824_20170101T033024_20210711T192401_0119_012_346______MAR_R_NT_003.SEN3'
+    SatDatas['end'      ] = 'S3A_OL_2_WFR____20170101T035424_20170101T035626_20210711T185613_0122_012_346______MAR_R_NT_003.SEN3'
 
 
-    for d0,PDU in PDUs.items():
+    for d0,SatData in SatDatas.items():
         print(d0)
-        tie  = xr.open_dataset(os.path.join(path,PDU,'tie_geo_coordinates.nc'))
-        full = xr.open_dataset(os.path.join(path,PDU,'geo_coordinates.nc'))
+        tie  = xr.open_dataset(os.path.join(path,SatData,'tie_geo_coordinates.nc'))
+        full = xr.open_dataset(os.path.join(path,SatData,'geo_coordinates.nc'))
 
         ###### TIE vs. non TIE geometries
         tie_lat = np.array(tie['latitude'][:]).flatten()
@@ -73,7 +73,7 @@ if 1 in testList:
         plt.xlabel('Longitude',fontsize=12)
         plt.ylabel('Latitude',fontsize=12)
         plt.legend(fontsize=12)
-        plt.title(PDU[:50])
+        plt.title(SatData[:50])
         plt.savefig(os.path.join(pathOut, 'TIEvsFULL_geometries_%s.png' % d0), dpi=fig.dpi, bbox_inches='tight')
         plt.close('all')
 
@@ -91,20 +91,20 @@ if 2 in testList:
     path = '/DSNNAS/Repro/processing/olci/level2x_bc003/data/S3A/level2x/OL_2_WFR/safe/2017/01/01'
     cMap = cm.get_cmap('viridis', 50)
 
-    PDUs = sorted(glob.glob(path + '/*.SEN3'))
-    orbits = sorted(list(set([PDU.split(os.path.sep)[-1].split('_')[-10] for PDU in PDUs])))
+    SatDatas = sorted(glob.glob(path + '/*.SEN3'))
+    orbits = sorted(list(set([SatData.split(os.path.sep)[-1].split('_')[-10] for SatData in SatDatas])))
     for orbit in orbits:
         fig = plt.figure(figsize=(10, 6), dpi=300)
         color = -1
-        for PDU in PDUs:
-            PDUfile = PDU.split(os.path.sep)[-1]
-            PDUorbit = PDUfile.split('_')[-10]
-            if orbit != PDUorbit:
+        for SatData in SatDatas:
+            SatDataFile = SatData.split(os.path.sep)[-1]
+            SatDataOrbit = SatDataFile.split('_')[-10]
+            if orbit != SatDataOrbit:
                 continue
             color += 1
-            print(orbit,PDUfile)
-            time = int(PDUfile[25:31])
-            tie  = xr.open_dataset(os.path.join(path,PDU,'tie_geo_coordinates.nc'))
+            print(orbit,SatDataFile)
+            time = int(SatDataFile[25:31])
+            tie  = xr.open_dataset(os.path.join(path,SatData,'tie_geo_coordinates.nc'))
             tie_rows_ss    = np.round(np.linspace(int(   tie.tie_rows[:][0]),int(   tie.tie_rows[:][-1]),15)).astype(int)
             tie_columns_ss = np.round(np.linspace(int(tie.tie_columns[:][0]),int(tie.tie_columns[:][-1]),15)).astype(int)
             tie_lat = edge('latitude' ,tie_rows_ss,tie_columns_ss)
@@ -112,7 +112,7 @@ if 2 in testList:
 
             plt.plot(tie_lon,tie_lat,'.',color=cMap(color))
         plt.title(orbit)
-        plt.savefig(os.path.join(pathOut, 'PDUsEdges_orbit%s.png' % orbit), dpi=fig.dpi, bbox_inches='tight')
+        plt.savefig(os.path.join(pathOut, 'SatDatasEdges_orbit%s.png' % orbit), dpi=fig.dpi, bbox_inches='tight')
         plt.close('all')
 
 ######## TEST 3
@@ -120,17 +120,17 @@ if 3 in testList:
     path = '/DSNNAS/Repro/processing/olci/level2x_bc003/data/S3A/level2x/OL_2_WFR/safe/2017/01/01'
     cMap = cm.get_cmap('viridis', 300)
 
-    PDUs = sorted(glob.glob(path + '/*.SEN3'))
+    SatDatas = sorted(glob.glob(path + '/*.SEN3'))
     fig = plt.figure(figsize=(10, 6), dpi=300)
     ax = fig.add_subplot(projection='3d')
     color = -1
-    for PDU in PDUs:
-        PDUfile = PDU.split(os.path.sep)[-1]
-        print(PDUfile)
+    for SatData in SatDatas:
+        SatDataFile = SatData.split(os.path.sep)[-1]
+        print(SatDataFile)
 
         color += 1
-        time = int(PDUfile[25:31])
-        tie  = xr.open_dataset(os.path.join(path,PDU,'tie_geo_coordinates.nc'))
+        time = int(SatDataFile[25:31])
+        tie  = xr.open_dataset(os.path.join(path,SatData,'tie_geo_coordinates.nc'))
         tie_rows_ss    = np.round(np.linspace(int(   tie.tie_rows[:][0]),int(   tie.tie_rows[:][-1]),15)).astype(int)
         tie_columns_ss = np.round(np.linspace(int(tie.tie_columns[:][0]),int(tie.tie_columns[:][-1]),15)).astype(int)
         tie_lat = edge('latitude' ,tie_rows_ss,tie_columns_ss)
@@ -143,7 +143,7 @@ if 3 in testList:
     ax.set_ylim(-1,1)
     ax.set_zlim(-1,1)
     ax.view_init(60, 0)
-    plt.savefig(os.path.join(pathOut, 'PDUsEdges_3d.png'), dpi=fig.dpi, bbox_inches='tight')
+    plt.savefig(os.path.join(pathOut, 'SatDatasEdges_3d.png'), dpi=fig.dpi, bbox_inches='tight')
     plt.close('all')
 
 #### TEST 4: test the approach!
@@ -151,13 +151,13 @@ if 4 in testList:
     margin = 1
     margin2 = 0.0001
     path = '/DSNNAS/Repro/processing/olci/level2x_bc003/data/S3A/level2x/OL_2_WFR/safe/2017/01/01'
-    PDUs = {}
-    PDUs['beginning'] = 'S3A_OL_2_WFR____20170101T031226_20170101T031424_20210711T190956_0118_012_346______MAR_R_NT_003.SEN3'
-    PDUs['middle'   ] = 'S3A_OL_2_WFR____20170101T032824_20170101T033024_20210711T192401_0119_012_346______MAR_R_NT_003.SEN3'
-    PDUs['end'      ] = 'S3A_OL_2_WFR____20170101T035424_20170101T035626_20210711T185613_0122_012_346______MAR_R_NT_003.SEN3'
+    SatDatas = {}
+    SatDatas['beginning'] = 'S3A_OL_2_WFR____20170101T031226_20170101T031424_20210711T190956_0118_012_346______MAR_R_NT_003.SEN3'
+    SatDatas['middle'   ] = 'S3A_OL_2_WFR____20170101T032824_20170101T033024_20210711T192401_0119_012_346______MAR_R_NT_003.SEN3'
+    SatDatas['end'      ] = 'S3A_OL_2_WFR____20170101T035424_20170101T035626_20210711T185613_0122_012_346______MAR_R_NT_003.SEN3'
     tic = time.time()
-    for PDUfile in PDUs.values():
-        tie = xr.open_dataset(os.path.join(path, PDUfile,'tie_geo_coordinates.nc'))
+    for SatDataFile in SatDatas.values():
+        tie = xr.open_dataset(os.path.join(path, SatDataFile,'tie_geo_coordinates.nc'))
         lon_tie = tie['longitude'][:].values
         lat_tie = tie['latitude' ][:].values
 
@@ -190,15 +190,15 @@ if 4 in testList:
         latv = latv.flatten(); lonv = lonv.flatten()
 
         N = len(latv)
-        inPDU = np.zeros((N,))
+        inSatData = np.zeros((N,))
 
         qs = np.array(latlon2sphereR1(latv,lonv)) # query point
 
-        # test whether it belongs or not to the PDU
+        # test whether it belongs or not to the SatData
 
         for i in range(N):
             if (latv[i] > North) or (latv[i] < South) or (lonv[i] > East) or (lonv[i] < West):
-                inPDU[i] = 0
+                inSatData[i] = 0
                 continue
             q = np.array([qs[0, i], qs[1, i], qs[2, i]])
 
@@ -224,18 +224,18 @@ if 4 in testList:
             angy01 = angle(y0,y1,acute=True)
 
             if   (angxq0 > angx01+margin2) or (angxq1 > angx01+margin2) or (angyq0 > angy01+margin2) or (angyq1 > angy01+margin2):
-                inPDU[i] = 1
+                inSatData[i] = 1
             else:
-                inPDU[i] = 2
+                inSatData[i] = 2
         fig = plt.figure(figsize=(10, 6), dpi=300)
 
         plt.scatter(lon_tie.flatten(),lat_tie.flatten(),s=0.5,c='b',label='tie grid')
 
-        plt.scatter(lonv[inPDU == 0],latv[inPDU == 0],s=4,c='r',label='out of lat-lon box')
-        plt.scatter(lonv[inPDU == 1],latv[inPDU == 1],s=4,c='m',label='in lat-lon box but out of PDU')
-        plt.scatter(lonv[inPDU == 2],latv[inPDU == 2],s=4,c='g',label='in PDU')
+        plt.scatter(lonv[inSatData == 0],latv[inSatData == 0],s=4,c='r',label='out of lat-lon box')
+        plt.scatter(lonv[inSatData == 1],latv[inSatData == 1],s=4,c='m',label='in lat-lon box but out of SatData')
+        plt.scatter(lonv[inSatData == 2],latv[inSatData == 2],s=4,c='g',label='in SatData')
         plt.legend(fontsize=12)
-        plt.title(PDUfile)
-        plt.savefig(os.path.join(pathOut, 'TEST%s.png' % PDUfile), dpi=fig.dpi, bbox_inches='tight')
+        plt.title(SatDataFile)
+        plt.savefig(os.path.join(pathOut, 'TEST%s.png' % SatDataFile), dpi=fig.dpi, bbox_inches='tight')
     toc = time.time()
     print(toc-tic)
