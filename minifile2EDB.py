@@ -133,8 +133,6 @@ def EDBlist(setInfo, FS, options, Eprotocol, winSize):
     ac        = setInfo['Processor_version/AC']
     coll      = setInfo['Collection']
     res       = setInfo['Resolution']
-    latIS     = setInfo['Lat']
-    lonIS     = setInfo['Lon']
 
     winStr = '%sx%s' % (str(winSize), str(winSize))
 
@@ -226,27 +224,19 @@ def minifile2EDB_main(options):
     :return: (nothing)
     '''
     path_CODE_HOME = options['path_CODE_HOME']
-    path_to_minifilesLists = os.path.join(os.path.split(options['satellite_sets'])[0], 'minifilesLists')
 
-
-    sets        = pd.read_csv(options['satellite_sets'],header=0, dtype=str).fillna('NA')
-    winSizes    = [int(w) for w in P2E.splitS(options['winSizes'])]
+    sets = pd.read_csv(options['satellite_sets'],header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
+    winSizes = [int(w) for w in P2E.splitS(options['winSizes'])]
 
     # Loop over the different sets (entries or rows of the satellite_sets file).
     for _,setInfo in sets.iterrows():
 
         FS = P2E.fileStruct(setInfo,options)
 
-        siteID    = setInfo['Site ID']
-        latIS     = setInfo['Lat']
-        lonIS     = setInfo['Lon']
         platform  = setInfo['Platform']
         sensor    = setInfo['Sensor']
         level     = setInfo['Level']
         processor = setInfo['Processor']
-        ac        = setInfo['Processor_version/AC']
-        coll      = setInfo['Collection']
-        res       = setInfo['Resolution']
 
         Eprotocols = P2E.splitS(options['Eprotocols_%s' % level])
 
@@ -320,7 +310,7 @@ def minifile2EDB_main(options):
                 if not os.path.exists(setInfo['path_to_EDB']):
                     os.makedirs(setInfo['path_to_EDB'])
                 pathEDB = os.path.join(setInfo['path_to_EDB'], extractions_setID + '.nc')
-                print(extractions_setID)
+                print('creating EDB: %s' % extractions_setID)
 
                 # If EDB exists, skip the process
                 if os.path.exists(pathEDB):
@@ -379,6 +369,7 @@ def minifile2EDB_main(options):
                 flag_attrs = False
                 for extrID,imgPath in extractions.items():
 
+                    latIS, lonIS, _ = P2E.minifileSuffix2latLonWinSize(imgPath)
 
                     # minifile in its original size
                     minifile0 = xr.open_dataset(imgPath, engine='netcdf4') # pre-sliced minifile
@@ -403,9 +394,9 @@ def minifile2EDB_main(options):
                     # 0) Ancillary info
                     # 0.1) Acquisition time
                     EDB['acquisition_time'].loc[{'extractions': extrID}] = P2E.dateUTC(os.path.basename(imgPath), FS, product_stage='minifiles')
-                    # 0.2) lat, lon as reported in the 'sets_info' file
-                    EDB['ancillary_info'].loc[{'extractions': extrID, 'ancillary_set': 'lat site'}] = float(latIS)
-                    EDB['ancillary_info'].loc[{'extractions': extrID, 'ancillary_set': 'lon site'}] = float(lonIS)
+                    # 0.2) lat, lon of station, i.e. as reported in the minifile suffix
+                    EDB['ancillary_info'].loc[{'extractions': extrID, 'ancillary_set': 'lat site'}] = latIS
+                    EDB['ancillary_info'].loc[{'extractions': extrID, 'ancillary_set': 'lon site'}] = lonIS
 
                     # 0.3) values of all ancillary products at the centroid of the macropixel
                     for prod in ancillary:

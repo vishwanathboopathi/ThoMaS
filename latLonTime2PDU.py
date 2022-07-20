@@ -261,7 +261,7 @@ def eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EUMETSATdata
     PDUlist: a list, containing the list of PDUs that satisfy the search
     '''
 
-    consumer_key, consumer_secret = open(path_EUMETSATdataStore_credentials, 'r').read().split(',')
+    consumer_key, consumer_secret = open(path_EUMETSATdataStore_credentials, 'r').read().strip().split(',')
     token = eumdac.AccessToken((consumer_key, consumer_secret))
 
     datastore = eumdac.DataStore(token)
@@ -291,12 +291,12 @@ def eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EUMETSATdata
             # Do not include NR (near real time) products
             if '_NR_' in str(product):
                 continue
-            print('Downloading %s' % product)
             dst = os.path.join(path_to_PDU,str(product))
             PDUlist += [dst]
             if os.path.exists(dst):
-                print('Already exists!')
+                print('%s already exists!' % product)
                 continue
+            print('Downloading %s' % product)
 
             # If HTTP error is raised (due to lack of connection), re-try process several (kmax) times
             flag = True; k = 0; kMax=10
@@ -416,33 +416,44 @@ def latLonTime2PDU_batch(options):
         1) A list of the PDUs that correspond to the queried lat/lon and time ranges (/path/to/options['satellite_sets']/PDUlist_setID)
         2) Same as 1 but with more detailed information (/path/to/options['satellite_sets']/vertices_output_setID)
     '''
-    sets = pd.read_csv(options['satellite_sets'],header=0, dtype=str).fillna('NA')
+    sets = pd.read_csv(options['satellite_sets'],header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
+
     path_to_PDUlists = os.path.join(os.path.split(options['satellite_sets'])[0],'PDUlists')
     if not os.path.exists(path_to_PDUlists):
         os.mkdir(path_to_PDUlists)
 
-    for _,setInfo in sets.iterrows():
+    latLonTimeRanges = {}
+    for s0,setInfo in sets.iterrows():
+        setID = P2E.setInfo2setID(setInfo)
 
         FS = P2E.fileStruct(setInfo, options)
 
-        setID = '_'.join([setInfo['Platform'],setInfo['Sensor'],setInfo['Level'],setInfo['Processor'],setInfo['Processor_version/AC'],setInfo['Collection'],setInfo['Resolution'],setInfo['Site ID']])
-
         path_to_PDUlist = os.path.join(path_to_PDUlists,'PDUlist_' + setID)
         if os.path.exists(path_to_PDUlist):
-            print('%s already exists!' % path_to_PDUlist)
+            print('List %s already exists at: %s!' % (os.path.basename(path_to_PDUlist),path_to_PDUlists))
             continue
 
         # Time ranges
-        if 'path_to_timeRanges' in setInfo:
-            timeRanges = pd.read_csv(setInfo['path_to_timeRanges'],header=0, dtype=str)
-        elif ('time_start' in setInfo) and ('time_stop' in setInfo):
-            timeRanges = pd.DataFrame(data={'time_start':[setInfo['time_start']], 'time_stop':[setInfo['time_stop']]}, columns=['time_start','time_stop'])
-        else:# No time limit considered (arbitrary starting point: 1978-10-24, launch of CZCS ...)
+        if 'path_to_latLonTimeRanges' in setInfo:
+            latLonTimeRanges[s0] = pd.read_csv(setInfo['path_to_latLonTimeRanges'],header=0, dtype=str)
+        elif ('path_to_timeRanges' in setInfo) and ('Lat' in setInfo) and ('Lon' in setInfo):
+            latLonTimeRanges[s0] = pd.read_csv(setInfo['path_to_timeRanges'],header=0, dtype=str)
+            latLonTimeRanges[s0]['Lat'] = setInfo['Lat']
+            latLonTimeRanges[s0]['Lon'] = setInfo['Lon']
+        elif ('time_start' in setInfo) and ('time_stop' in setInfo) and ('Lat' in setInfo) and ('Lon' in setInfo):
+            latLonTimeRanges[s0] = pd.DataFrame(data={'Lat':[setInfo['Lat']],'Lon':[setInfo['Lon']],
+                                                      'time_start':[setInfo['time_start']], 'time_stop':[setInfo['time_stop']]},
+                                             columns=['Lat','Lon','time_start','time_stop'])
+        elif ('time_start' not in setInfo) and ('time_stop' not in setInfo) and ('Lat' in setInfo) and ('Lon' in setInfo):# No time limit considered (arbitrary starting point: 1978-10-24, launch of CZCS ...)
             now = datetime.utcnow(); now = '%s-%02d-%02d %02d:%02d:%02d' % (now.year,now.month,now.day,now.hour,now.minute,now.second)
-            timeRanges = pd.DataFrame(data={'time_start':['1978-10-24 00:00:00'], 'time_stop':[now]}, columns=['time_start','time_stop'])
+            latLonTimeRanges[s0] = pd.DataFrame(data={'Lat':[setInfo['Lat']],'Lon':[setInfo['Lon']],
+                                                      'time_start':['1978-10-24 00:00:00'], 'time_stop':[now]},
+                                             columns=['Lat','Lon','time_start','time_stop'])
+        else:
+            raise IOError('Please review lat, lon, time_start and time_stop inputs in: %s' % options['satellite_sets'])
 
-        lat = setInfo['Lat']
-        lon = setInfo['Lon']
+        latLonTimeRanges[s0][setID] = np.nan
+
         platform = setInfo['Platform']
 
         if setInfo['path_to_PDU'].startswith('eumdac'):
@@ -456,39 +467,38 @@ def latLonTime2PDU_batch(options):
             EUMETSATdataStore_IDs = eumdacCollection(setInfo, options)
 
             PDUlist = []
-
-            for _, timeRange in timeRanges.iterrows():
-                time_start = timeRange['time_start']
-                time_stop = timeRange['time_stop']
-
-                PDUs_timeRange = eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EUMETSATdataStore_IDs, path_EUMETSATdataStore_credentials, path_to_PDU)
-            PDUlist += PDUs_timeRange
-            PDUlist = sorted(PDUlist)
+            for l0, llt in latLonTimeRanges[s0].iterrows():
+                PDUs_timeRange = eumdacSearchDownload(platform, llt['Lat'],llt['Lon'],llt['time_start'],llt['time_stop'], EUMETSATdataStore_IDs, path_EUMETSATdataStore_credentials, path_to_PDU)
+                PDUlist += PDUs_timeRange
+                latLonTimeRanges[s0].loc[l0, setID] = ';'.join([os.path.basename(PDU) for PDU in PDUs_timeRange])
         elif setInfo['path_to_PDU'] == 'query_local_DB':# Option only valid at EUMETSAT's offline infrastructure
 
             path_to_DB, path_to_PDUvertices = setInfo2verticesDB(setInfo, options)
 
             PDUs = pd.DataFrame()
 
-            for _, timeRange in timeRanges.iterrows():
-                time_start = timeRange['time_start']
-                time_stop = timeRange['time_stop']
-
-                PDUs_timeRange = latLonTime2PDU(lat, lon, time_start, time_stop, path_to_PDUvertices,
-                                                path_to_DB=path_to_DB, FS=FS)
+            for l0, llt in latLonTimeRanges[s0].iterrows():
+                PDUs_timeRange = latLonTime2PDU(llt['Lat'], llt['Lon'], llt['time_start'], llt['time_stop'], path_to_PDUvertices,path_to_DB=path_to_DB, FS=FS)
                 PDUs = pd.concat([PDUs, PDUs_timeRange], axis=0)
-            PDUlist = sorted(PDUs['pathPDU'].to_list())
+                latLonTimeRanges[s0].loc[l0, setID] = ';'.join([os.path.basename(PDU) for PDU in PDUs_timeRange['pathPDU'].values])
+            PDUlist = PDUs['pathPDU'].to_list()
             PDUs.index.name = 'timeStampUTC'
             PDUs.to_csv(os.path.join(path_to_PDUlists, 'vertices_output_%s.csv' % setID))
         else:
-            _, PDUs = P2E.imgSeries(setInfo, FS, options, product_stage='PDU')
-            PDUlist = sorted(list(PDUs.values()))
+            PDUlist = []
+            for l0, llt in latLonTimeRanges[s0].iterrows():
+                PDUs_timeRange = P2E.imgSeries(llt['Lat'], llt['Lon'], llt['time_start'], llt['time_stop'], setInfo, FS, options, product_stage='PDU')
+                PDUlist += PDUs_timeRange
+                latLonTimeRanges[s0].loc[l0,setID] = ';'.join([os.path.basename(PDU) for PDU in PDUs_timeRange])
+
+        PDUlist = sorted(list(set(PDUlist)))
 
         # Write PDUlist
         print('Writing PDUlist for set %s to: %s' % (setID,path_to_PDUlist))
         with open(path_to_PDUlist, mode='wt', encoding='utf-8') as myfile:
             myfile.write('\n'.join(PDUlist))
 
+        latLonTimeRanges[s0].to_csv(path_to_PDUlist + '_latLonTimeRanges',index=False)
 
 if __name__ == '__main__':
     ############################################# CONFIG FILE #################################################

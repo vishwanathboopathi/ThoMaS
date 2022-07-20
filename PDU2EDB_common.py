@@ -8,6 +8,7 @@ import glob
 import datetime
 import configparser
 import os
+import pandas as pd
 
 '''
 This script contains all the 'common' functions used by more than one routine inside the EDB worflow code.
@@ -74,6 +75,9 @@ def config2options(path_to_config):
     :param path_to_config: a string, /full/path/to/configFile
     :return: options, a dictionary (containing all the options defined in the config file).
     '''
+    if type(path_to_config) != str:
+        raise IOError('path_to_config must be a string, %s instead' % path_to_config)
+
     Config = configparser.ConfigParser()
     Config.optionxform = str
     Config.read(path_to_config)
@@ -91,11 +95,30 @@ def config2options(path_to_config):
                 options[option] = False
 
     if not options:
-        raise IOError('No (or empty) config file found in %s' % path_to_config)
+        raise IOError('No (or empty) file found in %s' % path_to_config)
 
     return options
 
-def MFsuffix(stationLon, stationLat, miniFile_winSize):
+def setInfo2setID(setInfo):
+    '''
+    Return set ID from setInfo
+
+    :param setInfo: a dictionary, containing the info on the set (a row in satellite_datasets.csv)
+    :return:
+    setID, a string, the ID of the set...
+    '''
+    setID = '_'.join([setInfo['Platform'],
+                      setInfo['Sensor'],
+                      setInfo['Level'],
+                      setInfo['Processor'],
+                      setInfo['Processor_version/AC'],
+                      setInfo['Collection'],
+                      setInfo['Resolution'],
+                      setInfo['Site ID']])
+
+    return setID
+
+def minifileSuffix(stationLat, stationLon, miniFile_winSize):
     '''
     Purpose of this function: Add minifile suffix, indicating station lat/lon and window size
 
@@ -117,6 +140,32 @@ def MFsuffix(stationLon, stationLat, miniFile_winSize):
     str(int(np.sign(stationLat))).replace('-1', 'S').replace('1', 'N'), np.abs(stationLat * 1000),
     miniFile_winSize, miniFile_winSize)
     return suffix
+
+def minifileSuffix2latLonWinSize(minifile):
+    '''
+    Purpose of this function: Obtain lat, lon and minifile_winSize from minifile name
+
+    :param minifile: a string, name of minifile (either full path or basename)
+    :return:
+    latIS: a float, latitude of station, decimal degrees North
+    lonIS: a float, longitude of station, decimal degrees East
+    minifile_winSize: an (odd) integer, size (px) of minifile
+    '''
+
+    try:
+        suffixPattern = minifile.split('.')[-2].split('_')
+        assert(len(suffixPattern) == 2)
+
+        latIS = float(suffixPattern[0][7:].replace('N', '').replace('S', '-'))/1000
+        lonIS = float(suffixPattern[0][:7].replace('E', '').replace('W', '-'))/1000
+
+        minifile_winSizePattern = suffixPattern[1].split('x')
+        assert(minifile_winSizePattern[0] == minifile_winSizePattern[1])
+        minifile_winSize = int(minifile_winSizePattern[0])
+    except:
+        raise IOError('Check if input string is actually the name of a minifile: %s' % minifile)
+
+    return latIS, lonIS, minifile_winSize
 
 def dateUTC(img,FS,product_stage='minifiles'):
     '''
@@ -145,8 +194,7 @@ def dateUTC(img,FS,product_stage='minifiles'):
 
     return dateUTC
 
-
-def imgSeries(setInfo,FS,options,winSize=None,product_stage='minifiles',Eprotocol='EUMETSAT'):
+def imgSeries(lat, lon, time_start, time_stop, setInfo, FS, options, product_stage='minifiles', winSize=None, Eprotocol='EUMETSAT'):
     '''
     Purpose of this function: Obtain which is the PDU/minifile dataset according to the specifications in setInfo
 
@@ -165,74 +213,77 @@ def imgSeries(setInfo,FS,options,winSize=None,product_stage='minifiles',Eprotoco
         naming convention: extractions_setID_yyyy_mm_dd_hh_mm_ss
     '''
 
-    siteID    = setInfo['Site ID']
-    platform  = setInfo['Platform']
-    sensor    = setInfo['Sensor']
-    level     = setInfo['Level']
-    processor = setInfo['Processor']
-    ac        = setInfo['Processor_version/AC']
-    coll      = setInfo['Collection']
-    res       = setInfo['Resolution']
-    latIS     = setInfo['Lat']
-    lonIS     = setInfo['Lon']
-
-    if winSize is not None:
-        winStr = '%sx%s' % (str(winSize), str(winSize))
-    else:
-        winStr = ''
-
-    if product_stage == 'minifiles':
-        extractions_setID = '_'.join(['EDB',platform,sensor,level,processor,ac,coll,res,Eprotocol,winStr,siteID])
-    elif product_stage == 'PDU':
-        extractions_setID = '_'.join([platform,sensor,level,processor,ac,coll,res,winStr,siteID])
-    elif product_stage == 'EDB':
-        extractions_setID = '_'.join(['EDB',platform,sensor,level,processor,ac,coll,res,Eprotocol,winStr,siteID])
-        extractions = False
-
-    if product_stage != 'EDB':
+    # Define "img" tag accroding to product_stage
+    if product_stage == 'PDU':
         imgTag    = FS['%s_name_format' % product_stage]
+    elif product_stage == 'minifiles':
+        imgTag = FS['%s_name_format' % product_stage]
+        miniFile_winSize = int(options['miniFile_winSize'])
+        minifiles_suffix = MFsuffix(float(lon), float(lat), miniFile_winSize)
+        imgTag = imgTag.replace('.?????????????_*x*.nc',minifiles_suffix)
+    elif product_stage == 'EDB':
+        startString = '_'.join(['EDB',
+                                setInfo['Platform'],
+                                setInfo['Sensor'],
+                                setInfo['Level'],
+                                setInfo['Processor'],
+                                setInfo['Processor_version/AC'],
+                                setInfo['Collection'],
+                                setInfo['Resolution']])
+        endString = setInfo['Site ID'] + '.nc'
 
-        if product_stage == 'minifiles':
-            miniFile_winSize = int(options['miniFile_winSize'])
-            minifiles_suffix = MFsuffix(float(lonIS), float(latIS), miniFile_winSize)
-            imgTag = imgTag.replace('.?????????????_*x*.nc',minifiles_suffix)
+        imgTag = '%s*%s' % (startString, endString)
+    else:
+        raise ValueError('product_stage must be either "PDU", or "minifiles", or "EDB"')
 
-        pathDB = setInfo['path_to_%s' % product_stage]
+    imgDir = setInfo['path_to_%s' % product_stage]
 
-        imgDir   = os.path.join(pathDB)
-        imgPaths = glob.glob(os.path.join(pathDB,imgTag))
+    if product_stage == 'PDU':
+        if imgDir.startswith('eumdac:'):
+            imgDir = imgDir.replace('eumdac:','')
+        elif imgDir == 'query_local_DB':
+            raise ValueError('Function not supported for path_to_%s option: %s' % (product_stage, imgDir))
 
-        if len(imgPaths) == 0:
-            print('No %s available in %s' % (product_stage,imgDir))
+    imgPaths = glob.glob(os.path.join(imgDir,imgTag))
 
-        extractions = {}
+    if len(imgPaths) == 0:
+        print('No %s available in %s' % (product_stage,imgDir))
 
-        for imgPath in imgPaths:
-            img        = os.path.basename(imgPath)
-            # Name checks
+    imgList = []
+    for imgPath in imgPaths:
+        img = os.path.basename(imgPath)
+        status = True
+        if product_stage in ['PDU', 'minifiles']:
+            # Check properties in name
             if '%s_name_check' % product_stage in FS.keys():
-                # Check properties in name
                 checks = splitS(FS['%s_name_check' % product_stage])
-                status = True
                 for check in checks:
                     try:
                         property = check.split('_')[0]
-                        start    = int(check.split('_')[1].split(':')[0])
-                        end      = int(check.split('_')[1].split(':')[1])
+                        start = int(check.split('_')[1].split(':')[0])
+                        end = int(check.split('_')[1].split(':')[1])
                         if not setInfo[property] == img[start:end]:
                             status = False
                     except:
-                        raise IOError('Check %s_name_check entry in %s_%s_%s_%s config file' % (product_stage,processor,level,platform,sensor))
-                # If any of the checks fails, drop file
-                if not status:
-                    continue
+                        raise IOError('Check %s_name_check entry in PDU_minifile_config/%s_%s_%s_%s' % (product_stage,
+                                                                                                        setInfo['Processor'],
+                                                                                                        setInfo['Level'],
+                                                                                                        setInfo['Platform'],
+                                                                                                        setInfo['Sensor']))
+            # Check time of product lies between time_start and time_stop:
+            imgTime = dateUTC(img, FS, product_stage=product_stage)
+            status = (pd.to_datetime(imgTime) > pd.to_datetime(time_start)) and (pd.to_datetime(imgTime) < pd.to_datetime(time_stop))
 
-            imgTime    = dateUTC(img,FS,product_stage=product_stage).replace(':','_').replace('-','_').replace(' ','_')
+        elif product_stage == 'EDB':
+            pass
+        else:
+            raise ValueError('product_stage must be either "PDU", or "minifiles", or "EDB".')
 
-            extrID     = '_'.join([extractions_setID,imgTime])
-            extractions[extrID] = imgPath
+        # If any of the checks fail, drop file, else keep it
+        if status:
+            imgList += [imgPath]
 
-    return extractions_setID,extractions
+    return imgList
 
 def fileStruct(setInfo,options):
     '''

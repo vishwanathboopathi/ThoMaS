@@ -18,7 +18,7 @@ minifile_dimension_replace: tie_rows:rows, tie_columns:columns
 minifiles_apply_BRDF: False
 minifiles_comment: Original S3A-OLCI L1 products imported and subset to a small grid, with tie_point data interpolated to nominal resolution, and compiled into a single file.
 minifiles_institution: European Organisation for the Exploitation of Meteorological Satellites (EUMETSAT).
-minifiles_centre: basename:_-4
+minifiles_centre: basename:_-5
 minifiles_source-attribute-list: absolute_orbit_number, ac_subsampling_factor, al_subsampling_factor, history, netCDF_version, product_name, references, resolution, source, start_time, stop_time
 
 [bands]

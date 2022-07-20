@@ -45,7 +45,7 @@ if __name__ == '__main__':
     config_file = parser.parse_args()
 
     # Manual test
-    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/Delgado_BahiaBlanca_20210629/config_extractions.ini'
+    config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/Delgado_BahiaBlanca_20210629/config_extractions.ini'
     # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/S3VTOCdemo_Gironde_20220712/config_extractions.ini'
     # config_file.config_file = '/full/path/to/config_extractions.ini'
     ####################################################################################################################
@@ -73,17 +73,18 @@ if __name__ == '__main__':
         raise IOError('%s is not an acceptable step in the EDB workflow: %s' % (task, ', '.join(workflow_full)))
 
     if 'insitu' in workflow:
-        print('Calculating timeRanges and satellite sets!')
+        print('\nCalculating timeRanges and satellite sets from input SeaBASS file (in situ)!')
         I2L.insitu2latLonTime_batch(options)
     if 'PDU' in workflow:
-        print('Creating list of PDUs!')
+        print('\nDownloading and creating lists of satellite data!')
         L2P.latLonTime2PDU_batch(options)
     if 'minifiles' in workflow:
-        print('Creating minifiles!')
+        print('\nCreating minifiles!')
         P2M.PDU2minifile_batch(options)
     if 'EDB' in workflow:
-        print('Creating EDBs!')
+        print('\nCreating EDBs!')
         M2E.minifile2EDB_main(options)
     if 'plots' in workflow:
-        print('Creating plots!')
+        print('\nCreating plots!')
         E2P.EDB2plot_main(options)
+    print('\nCode ran successfully!')

@@ -287,13 +287,13 @@ def regridTie2Full(PDUncfile,variable,varRaster,lat,lon,latTie,lonTie,setInfo,FS
         varRaster_regridded = varRaster.copy()
     return varRaster_regridded
 
-def MFspecifications(minifile_basename, setInfo, FS, options):
+def MFspecifications(minifile, setInfo, FS, options):
     '''
     Purpose of this function:
     Specify descriptive attributes in the minifile: institution, title, centre and comment.
     Specify attributes to be copied in the 'source' group in the minifile
 
-    :param minifile_basename: string, name of minifile (without path).
+    :param minifile: string, /full/path/to/minifile.
     :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of PDUs.
     :param FS: dictionary, containing info on PDU and minifile file structure.
     :param options: dictionary, containing the info of the config file used to run PDU2minifile_main.
@@ -301,6 +301,7 @@ def MFspecifications(minifile_basename, setInfo, FS, options):
         MF_Global_attrs0: dictionary, specifying a subset of global attributes to be added to minifile.
         MF_Source_attrs0: dictionary, specifying a subset of        attributes to be added to minifile in group 'Source'.
     '''
+    minifile_basename = os.path.basename(minifile)
 
     Platform   = setInfo['Platform']
     Sensor     = setInfo['Sensor']
@@ -325,9 +326,33 @@ def MFspecifications(minifile_basename, setInfo, FS, options):
 
     return MF_Global_attrs0, MF_Source_attrs0
 
+def minifileName(PDU,stationLat,stationLon,setInfo,options):
+    '''
+    Returns /full/path/to/minifile according to the inputs...
+
+    :param PDU: a string, /full/path/to/PDU
+    :param stationLat: a float, latitude of station, degrees North
+    :param stationLon: a float, longitude of station, degrees East
+    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of PDUs.
+    :param FS: dictionary, containing info on PDU and minifile file structure.
+    :param options: dictionary, containing the info of the config file used to run PDU2minifile_main.
+    :return:
+    minifile, a string, /full/path/to/minifile
+    '''
+
+    pathOut    = setInfo['path_to_minifiles']
+
+    # The name of the minifile follows the name of the original PDU, except that a suffix is added indicating the lat/lon of the centroid
+    minifiles_suffix = P2E.minifileSuffix(stationLat,stationLon,int(options['miniFile_winSize']))
+    minifile = os.path.basename(PDU) + minifiles_suffix
+
+    minifile = os.path.join(pathOut,minifile)
+
+    return minifile
+
 ############# MAIN FUNCTION #############
 
-def PDU2minifile_main(PDU, setInfo, FS, options):
+def PDU2minifile_main(PDU, minifile, stationLat, stationLon, setInfo, FS, options):
     '''
     Purpose of this function:
     Generate minifile from PDU.
@@ -355,6 +380,9 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
 
 
     :param PDU: string, /path/to/input/PDU
+    :param minifile: string, /path/to/output/minifile
+    :param stationLat: float, Latitude of the station, decimal degrees North
+    :param stationLon: float, Longitude of the station, decimal degrees East
     :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of PDUs.
     :param FS: dictionary, containing info on PDU and minifile file structure.
     :param options: dictionary, containing the info of the config file used to run PDU2minifile_main.
@@ -367,9 +395,6 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
 
     margin = 2
 
-    # Name without path
-    minifile_basename = os.path.basename(PDU)
-
     # miniFile_winSize should be an odd number
     miniFile_winSize = int(options['miniFile_winSize'])
     try:
@@ -377,24 +402,11 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
     except:
         raise IOError('miniFile_winSize should be an odd number, not %i' % miniFile_winSize)
 
-    Level = setInfo['Level']
-
-    stationLat = float(setInfo['Lat'])
-    stationLon = float(setInfo['Lon'])
-
-    pathOut    = setInfo['path_to_minifiles']
-
-    # The name of the minifile follows the name of the original PDU, except that a suffix is added indicating the lat/lon of the centroid
-    minifiles_suffix = P2E.MFsuffix(stationLon,stationLat,miniFile_winSize)
-    minifile = minifile_basename + minifiles_suffix
-
-    minifile = os.path.join(pathOut,minifile)
-
     # Do not execute if minifile already exists
     if os.path.exists(minifile):
         print('Minifile already exists!')
         status = 'AlreadyExists'
-        return status, minifile
+        return status
 
     ## Find centroid
     latFile = os.path.sep.join([PDU] + FS['PDU_latitude'].split(':')[:-1])
@@ -407,15 +419,15 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
     try:
         assert (lat.shape == lon.shape)
     except:
-        raise ValueError('Latitude and Longitude rasters should have the same shape! Something wrong with PDU :(')
+        raise ValueError('Latitude and Longitude rasters should have the same shape! Something wrong with PDU')
 
     rows0,columns0 = lat.shape
 
     centroid, Lat_centroid, Lon_centroid = locatePixel(lat, lon, stationLat, stationLon)
 
-    Location0 = {'Site'     :       setInfo['Site ID'],
-                 'Latitude' : float(setInfo['Lat'    ]),
-                 'Longitude': float(setInfo['Lon'    ])}
+    Location0 = {'Site'     : setInfo['Site ID'],
+                 'Latitude' : stationLat,
+                 'Longitude': stationLon}
 
     # CH
     # winSizeHalf = miniFile_winSize//2
@@ -437,7 +449,7 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
     # if np.shape(lat) != (miniFile_winSize,miniFile_winSize):
         status = 'outOfScene'
         print(status)
-        return status, minifile
+        return status
 
     MF = Dataset(minifile, 'w') # the output netCDF
 
@@ -530,7 +542,6 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
             varRaster = varRaster[tuple(slices)] # if slices not modified during above for loop, varRaster_regridded remains the same
             varRaster_regridded = regridTie2Full(PDUncfile,variable,varRaster,lat,lon,latTie,lonTie,setInfo, FS, options, margin)
 
-            # CH
             # Crop edge to recover the original size of the window:
             indx = [slice(None)] * variable[:].ndim
             for v0,varDim in enumerate(variable.dimensions):
@@ -559,7 +570,7 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
             Extraction_output = Extraction.createGroup("Output")
 
             Extraction_output_rows = Extraction_output.createGroup("rows")
-            Extraction_output_rows.Start = dimCrop['rows'][0] + margin # 2022.05.06: extra pixel supressed (an edge of width 1 px was added to avoid problems with tie2full re-gridding of SZA, OAA, etc)
+            Extraction_output_rows.Start = dimCrop['rows'][0] + margin # 2022.05.06: extra pixel supressed (an edge of width "margin" px was added to avoid problems with tie2full re-gridding of SZA, OAA, etc)
             Extraction_output_rows.Stop  = dimCrop['rows'][1] - margin
             Extraction_output_rows.Step  = 1
             Extraction_output_rows.Size  = dimCrop['rows'][1] - dimCrop['rows'][0] - 2*margin
@@ -577,7 +588,7 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
 
     # Add Global and Source attributes
 
-    MF_Global_attrs0, MF_Source_attrs0 = MFspecifications(minifile_basename, setInfo, FS, options)
+    MF_Global_attrs0, MF_Source_attrs0 = MFspecifications(minifile, setInfo, FS, options)
 
     MF_Global_attrs = {key: val for (key,val) in PDU0_Globals.items() if key not in MF_Source_attrs0}
     MF_Source_attrs = {key: val for (key,val) in PDU0_Globals.items() if key     in MF_Source_attrs0}
@@ -602,7 +613,7 @@ def PDU2minifile_main(PDU, setInfo, FS, options):
     MF.close()
 
     status = 'OK'
-    return status, minifile
+    return status
 
 def PDU2minifile_batch(options):
     '''
@@ -633,7 +644,7 @@ def PDU2minifile_batch(options):
         If i. and ii. log files already exist, files listed in either log won't be re-run.
     :return: (nothing)
     '''
-    sets = pd.read_csv(options['satellite_sets'],header=0, dtype=str).fillna('NA')
+    sets = pd.read_csv(options['satellite_sets'],header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
     path_to_PDUlists       = os.path.join(os.path.split(options['satellite_sets'])[0],'PDUlists')
     path_to_minifilesLists = os.path.join(os.path.split(options['satellite_sets'])[0],'minifilesLists')
 
@@ -647,51 +658,65 @@ def PDU2minifile_batch(options):
         if not os.path.exists(pathOut):
             os.makedirs(pathOut)
 
-        setID = '_'.join([setInfo['Platform'],
-                          setInfo['Sensor'],
-                          setInfo['Level'],
-                          setInfo['Processor'],
-                          setInfo['Processor_version/AC'],
-                          setInfo['Collection'],
-                          setInfo['Resolution'],
-                          setInfo['Site ID']])
+        setID = P2E.setInfo2setID(setInfo)
+
         path_to_PDUlist = os.path.join(path_to_PDUlists,'PDUlist_' + setID)
 
+        #############################################
         PDUs = [PDU.replace('\n','') for PDU in open(path_to_PDUlist, 'r').readlines()]
         if not PDUs:
             print('No PDUs found for %s!' % setID)
+        #############################################
+
 
         for PDU in PDUs:
-            print('Creating minifile: %s' % os.path.basename(PDU))
-            outOfScene = P2E.listlog(path_to_minifilesLists, 'outOfSceneLog_' + setID, PDU)
-            errorScene = P2E.listlog(path_to_minifilesLists, 'errorSceneLog_' + setID, PDU)
+            if ('Lat' in setInfo) and ('Lon' in setInfo):
+                stationLats = [float(setInfo['Lat'])]
+                stationLons = [float(setInfo['Lon'])]
+            elif 'path_to_latLonTimeRanges' in setInfo:
+                path_to_latLonTimeRanges = path_to_PDUlist + '_latLonTimeRanges'
+                try:
+                    latLonTimeRanges = pd.read_csv(path_to_latLonTimeRanges)
+                    # Stations to which the PDU is matched
+                    PDUsStation = latLonTimeRanges[setID].str.contains(os.path.basename(PDU)).fillna(False)
+                    stationLats = latLonTimeRanges.loc[PDUsStation,'Lat']
+                    stationLons = latLonTimeRanges.loc[PDUsStation,'Lon']
+                except:
+                    raise IOError('%s should exist! And it should at least contain columns "Lat", "Lon", and "%s"' % (path_to_latLonTimeRanges,setID))
+            else:
+                raise ValueError('Either "path_to_latLonTimeRanges" or both "Lat" and "Lon" fields must be determined in satellite_datasets.csv')
 
-            # status = PDU2minifile_main(PDU, setInfo, FS, options)
+            for stationLat,stationLon in zip(stationLats,stationLons):
+                minifile = minifileName(PDU,stationLat,stationLon,setInfo,options)
 
-            if outOfScene:
-                print('ROI out of PDU')
-                continue
-            if errorScene:
-                print('Problem processing minifile')
-                continue
+                print('Creating minifile: %s' % os.path.basename(minifile))
+                outOfScene = P2E.listlog(path_to_minifilesLists, 'outOfSceneLog_' + setID, minifile)
+                errorScene = P2E.listlog(path_to_minifilesLists, 'errorSceneLog_' + setID, minifile)
 
-            try:
-                status, minifile = PDU2minifile_main(PDU, setInfo, FS, options)
-                if status == 'outOfScene':
+                if outOfScene:
                     print('ROI out of PDU')
-                    P2E.append2listlog(path_to_minifilesLists, 'outOfSceneLog_' + setID, PDU)
-            except:
-                print('Problem processing minifile')
-                P2E.append2listlog(path_to_minifilesLists, 'errorSceneLog_' + setID, PDU)
-                continue
+                    continue
+                if errorScene:
+                    print('Problem processing minifile')
+                    continue
 
-            # if no error found, write to minifile list
-            outOfScene  = P2E.listlog(path_to_minifilesLists, 'outOfSceneLog_' + setID, PDU)
-            errorScene  = P2E.listlog(path_to_minifilesLists, 'errorSceneLog_' + setID, PDU)
-            inListScene = P2E.listlog(path_to_minifilesLists, 'minifilesList_' + setID, minifile)
+                try:
+                    status = PDU2minifile_main(PDU, minifile, stationLat, stationLon, setInfo, FS, options)
+                    if status == 'outOfScene':
+                        print('ROI out of PDU')
+                        P2E.append2listlog(path_to_minifilesLists, 'outOfSceneLog_' + setID, minifile)
+                except:
+                    print('Problem processing minifile')
+                    P2E.append2listlog(path_to_minifilesLists, 'errorSceneLog_' + setID, minifile)
+                    continue
 
-            if (not outOfScene) and (not errorScene) and (not inListScene):
-                P2E.append2listlog(path_to_minifilesLists, 'minifilesList_' + setID, minifile)
+                # if no error found, write to minifile list
+                outOfScene  = P2E.listlog(path_to_minifilesLists, 'outOfSceneLog_' + setID, minifile)
+                errorScene  = P2E.listlog(path_to_minifilesLists, 'errorSceneLog_' + setID, minifile)
+                inListScene = P2E.listlog(path_to_minifilesLists, 'minifilesList_' + setID, minifile)
+
+                if (not outOfScene) and (not errorScene) and (not inListScene):
+                    P2E.append2listlog(path_to_minifilesLists, 'minifilesList_' + setID, minifile)
 
 
 if __name__ == '__main__':

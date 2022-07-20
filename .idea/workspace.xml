@@ -2,7 +2,18 @@
 <project version="4">
   <component name="ChangeListManager">
     <list default="true" id="299c5018-a55b-46ae-ba2e-a0919513891c" name="Default Changelist" comment="">
-      <change beforePath="$PROJECT_DIR$/readme.md" beforeDir="false" afterPath="$PROJECT_DIR$/readme.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/PDU2EDB_common.py" beforeDir="false" afterPath="$PROJECT_DIR$/PDU2EDB_common.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/PDU2minifile.py" beforeDir="false" afterPath="$PROJECT_DIR$/PDU2minifile.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/IPF_L1_S3A_OLCI" beforeDir="false" afterPath="$PROJECT_DIR$/PDU_minifile_config/IPF_L1_S3A_OLCI" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/IPF_L1_S3B_OLCI" beforeDir="false" afterPath="$PROJECT_DIR$/PDU_minifile_config/IPF_L1_S3B_OLCI" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/IPF_L2_S3A_OLCI" beforeDir="false" afterPath="$PROJECT_DIR$/PDU_minifile_config/IPF_L2_S3A_OLCI" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/PDU_minifile_config/IPF_L2_S3B_OLCI" beforeDir="false" afterPath="$PROJECT_DIR$/PDU_minifile_config/IPF_L2_S3B_OLCI" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/examples/config_extractions.ini" beforeDir="false" afterPath="$PROJECT_DIR$/examples/config_extractions.ini" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/insitu2latLonTime.py" beforeDir="false" afterPath="$PROJECT_DIR$/insitu2latLonTime.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/latLonTime2PDU.py" beforeDir="false" afterPath="$PROJECT_DIR$/latLonTime2PDU.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/minifile2EDB.py" beforeDir="false" afterPath="$PROJECT_DIR$/minifile2EDB.py" afterDir="false" />
     </list>
     <option name="EXCLUDED_CONVERTED_TO_IGNORED" value="true" />
     <option name="SHOW_DIALOG" value="false" />
@@ -13,19 +24,10 @@
   <component name="FileEditorManager">
     <leaf SIDE_TABS_SIZE_LIMIT_KEY="300">
       <file pinned="false" current-in-tab="false">
-        <entry file="file://$PROJECT_DIR$/environment.yml">
-          <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="729">
-              <caret line="166" column="25" selection-start-line="166" selection-start-column="25" selection-end-line="166" selection-end-column="25" />
-            </state>
-          </provider>
-        </entry>
-      </file>
-      <file pinned="false" current-in-tab="false">
         <entry file="file://$PROJECT_DIR$/insitu2latLonTime.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="199">
-              <caret line="81" column="32" selection-start-line="81" selection-start-column="32" selection-end-line="81" selection-end-column="32" />
+            <state relative-caret-position="164">
+              <caret line="125" column="50" selection-start-line="125" selection-start-column="42" selection-end-line="125" selection-end-column="50" />
               <folding>
                 <element signature="e#0#18#0" expanded="true" />
               </folding>
@@ -36,8 +38,8 @@
       <file pinned="false" current-in-tab="false">
         <entry file="file://$PROJECT_DIR$/latLonTime2PDU.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="287">
-              <caret line="294" column="55" selection-start-line="294" selection-start-column="55" selection-end-line="294" selection-end-column="55" />
+            <state relative-caret-position="335">
+              <caret line="502" column="26" lean-forward="true" selection-start-line="502" selection-start-column="26" selection-end-line="502" selection-end-column="26" />
               <folding>
                 <element signature="e#0#18#0" expanded="true" />
               </folding>
@@ -48,8 +50,8 @@
       <file pinned="false" current-in-tab="false">
         <entry file="file://$PROJECT_DIR$/main.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="178">
-              <caret line="49" column="70" selection-start-line="49" selection-start-column="70" selection-end-line="49" selection-end-column="70" />
+            <state relative-caret-position="286">
+              <caret line="79" column="32" selection-start-line="79" selection-start-column="12" selection-end-line="79" selection-end-column="32" />
               <folding>
                 <element signature="e#0#15#0" expanded="true" />
               </folding>
@@ -60,8 +62,8 @@
       <file pinned="false" current-in-tab="false">
         <entry file="file://$PROJECT_DIR$/minifile2EDB.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="527">
-              <caret line="348" selection-start-line="348" selection-end-line="348" />
+            <state relative-caret-position="316">
+              <caret line="222" column="60" lean-forward="true" selection-start-line="222" selection-start-column="60" selection-end-line="222" selection-end-column="60" />
               <folding>
                 <element signature="e#43#52#0" expanded="true" />
               </folding>
@@ -72,8 +74,8 @@
       <file pinned="false" current-in-tab="false">
         <entry file="file://$PROJECT_DIR$/PDU2EDB_common.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="234">
-              <caret line="353" column="25" selection-start-line="353" selection-start-column="22" selection-end-line="353" selection-end-column="25" />
+            <state relative-caret-position="229">
+              <caret line="160" lean-forward="true" selection-start-line="160" selection-end-line="160" />
             </state>
           </provider>
         </entry>
@@ -81,8 +83,8 @@
       <file pinned="false" current-in-tab="false">
         <entry file="file://$PROJECT_DIR$/PDU2minifile.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="343">
-              <caret line="693" column="57" selection-start-line="693" selection-start-column="35" selection-end-line="693" selection-end-column="57" />
+            <state relative-caret-position="107">
+              <caret line="673" column="53" lean-forward="true" selection-start-line="673" selection-start-column="53" selection-end-line="673" selection-end-column="53" />
               <folding>
                 <element signature="e#42#69#0" expanded="true" />
               </folding>
@@ -93,7 +95,7 @@
       <file pinned="false" current-in-tab="false">
         <entry file="file://$PROJECT_DIR$/PDU2vertices.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="596">
+            <state relative-caret-position="531">
               <caret line="114" column="43" selection-start-line="114" selection-start-column="43" selection-end-line="114" selection-end-column="43" />
               <folding>
                 <element signature="e#42#51#0" expanded="true" />
@@ -102,12 +104,21 @@
           </provider>
         </entry>
       </file>
+      <file pinned="false" current-in-tab="false">
+        <entry file="file://$PROJECT_DIR$/PDU_sanity_check.py">
+          <provider selected="true" editor-type-id="text-editor">
+            <state relative-caret-position="76">
+              <caret line="4" column="2" selection-start-line="4" selection-start-column="2" selection-end-line="4" selection-end-column="2" />
+            </state>
+          </provider>
+        </entry>
+      </file>
       <file pinned="false" current-in-tab="true">
         <entry file="file://$PROJECT_DIR$/readme.md">
           <provider selected="true" editor-type-id="split-provider[text-editor;markdown-preview-editor]">
             <state split_layout="SPLIT">
-              <first_editor relative-caret-position="367">
-                <caret line="537" selection-start-line="537" selection-end-line="553" selection-end-column="33" />
+              <first_editor relative-caret-position="1792">
+                <caret line="540" column="4" lean-forward="true" selection-start-line="540" selection-start-column="4" selection-end-line="540" selection-end-column="4" />
               </first_editor>
               <second_editor />
             </state>
@@ -117,8 +128,8 @@
       <file pinned="false" current-in-tab="false">
         <entry file="file://$APPLICATION_CONFIG_DIR$/scratches/scratch_21.py">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="190">
-              <caret line="10" column="12" selection-start-line="10" selection-start-column="12" selection-end-line="10" selection-end-column="12" />
+            <state relative-caret-position="247">
+              <caret line="13" lean-forward="true" selection-start-line="13" selection-end-line="13" />
             </state>
           </provider>
         </entry>
@@ -134,36 +145,36 @@
   </component>
   <component name="FindInProjectRecents">
     <findStrings>
-      <find>path_EDB_credentials</find>
-      <find>EDBlist</find>
-      <find>config</find>
-      <find>path_lltConfig</find>
-      <find>yyyy-</find>
-      <find>vertices_outpu</find>
-      <find>sets</find>
-      <find>collections</find>
-      <find>llt_sets</find>
-      <find>collections_DSNNAS</find>
-      <find>setsCSV</find>
-      <find>[sets]</find>
+      <find>setInfo['La</find>
+      <find>MFspecifications</find>
+      <find>minifiles_centre</find>
+      <find>source</find>
+      <find>MF_Source_attrs0</find>
+      <find>basename</find>
+      <find>MFsuffix</find>
+      <find>Level</find>
+      <find>:param setInfo:</find>
+      <find>minifileName</find>
+      <find>setInfo2setID</find>
+      <find>setID</find>
+      <find>status =</find>
+      <find>PDU2minifile_main</find>
+      <find>return status</find>
+      <find>minifile_basename</find>
+      <find>siteID</find>
+      <find>suffix</find>
+      <find>imgPath</find>
+      <find>latIS</find>
+      <find>minifileSuffix</find>
+      <find>open_</find>
+      <find>alrea</find>
+      <find>insitu2latLonTime_batch</find>
       <find>eumdacSearchDownload</find>
-      <find>eumdacCollection</find>
-      <find>iter</find>
-      <find>EDL</find>
-      <find>timedelta</find>
-      <find>EUMETSATdataStore_IDs</find>
-      <find>satellite_sets</find>
-      <find>lat</find>
-      <find>options</find>
-      <find>print</find>
-      <find>['le</find>
+      <find>sets</find>
+      <find>strip()</find>
+      <find>read_csv</find>
       <find>path_to_minifilesLists</find>
-      <find>No mini</find>
-      <find>OCP</find>
-      <find>iqr</find>
-      <find>global</find>
-      <find>|</find>
-      <find>Region</find>
+      <find>read_</find>
     </findStrings>
     <replaceStrings>
       <replace>/</replace>
@@ -194,7 +205,6 @@
       <replace>satellite_sets</replace>
       <replace>EUMETSATdataStore</replace>
       <replace>|</replace>
-      <replace>|</replace>
       <replace>,</replace>
     </replaceStrings>
   </component>
@@ -222,16 +232,16 @@
         <option value="$APPLICATION_CONFIG_DIR$/scratches/scratch_18.py" />
         <option value="$APPLICATION_CONFIG_DIR$/scratches/scratch_19.py" />
         <option value="$APPLICATION_CONFIG_DIR$/scratches/scratch_20.py" />
-        <option value="$PROJECT_DIR$/PDU2EDB_common.py" />
         <option value="$PROJECT_DIR$/PDU2vertices.py" />
         <option value="$APPLICATION_CONFIG_DIR$/scratches/scratch_21.py" />
-        <option value="$PROJECT_DIR$/insitu2latLonTime.py" />
-        <option value="$PROJECT_DIR$/latLonTime2PDU.py" />
-        <option value="$PROJECT_DIR$/PDU2minifile.py" />
         <option value="$PROJECT_DIR$/environment.yml" />
-        <option value="$PROJECT_DIR$/main.py" />
-        <option value="$PROJECT_DIR$/minifile2EDB.py" />
         <option value="$PROJECT_DIR$/readme.md" />
+        <option value="$PROJECT_DIR$/PDU2EDB_common.py" />
+        <option value="$PROJECT_DIR$/insitu2latLonTime.py" />
+        <option value="$PROJECT_DIR$/main.py" />
+        <option value="$PROJECT_DIR$/latLonTime2PDU.py" />
+        <option value="$PROJECT_DIR$/minifile2EDB.py" />
+        <option value="$PROJECT_DIR$/PDU2minifile.py" />
       </list>
     </option>
   </component>
@@ -246,6 +256,7 @@
       <foldersAlwaysOnTop value="true" />
     </navigator>
     <panes>
+      <pane id="Scope" />
       <pane id="ProjectPane">
         <subPane>
           <expand>
@@ -257,7 +268,6 @@
           <select />
         </subPane>
       </pane>
-      <pane id="Scope" />
     </panes>
   </component>
   <component name="PropertiesComponent">
@@ -421,14 +431,15 @@
   </component>
   <component name="ToolWindowManager">
     <frame x="8" y="31" width="1920" height="1017" extended-state="0" />
+    <editor active="true" />
     <layout>
-      <window_info active="true" content_ui="combo" id="Project" order="0" visible="true" weight="0.09899947" />
+      <window_info content_ui="combo" id="Project" order="0" visible="true" weight="0.09899947" />
       <window_info id="Structure" order="1" side_tool="true" weight="0.25" />
       <window_info id="Favorites" order="2" side_tool="true" />
       <window_info anchor="bottom" id="Message" order="0" />
       <window_info anchor="bottom" id="Find" order="1" weight="0.32936078" />
-      <window_info anchor="bottom" id="Run" order="2" sideWeight="0.49921012" visible="true" weight="0.032502707" />
-      <window_info anchor="bottom" id="Debug" order="3" sideWeight="0.4997367" weight="0.4355363" />
+      <window_info anchor="bottom" id="Run" order="2" sideWeight="0.49921012" weight="0.42470205" />
+      <window_info active="true" anchor="bottom" id="Debug" order="3" sideWeight="0.4997367" visible="true" weight="0.47128928" />
       <window_info anchor="bottom" id="Cvs" order="4" weight="0.25" />
       <window_info anchor="bottom" id="Inspection" order="5" weight="0.4" />
       <window_info anchor="bottom" id="TODO" order="6" weight="0.32936078" />
@@ -477,11 +488,6 @@
           <url>file://$APPLICATION_CONFIG_DIR$/scratches/scratch_20.py</url>
           <line>15</line>
           <option name="timeStamp" value="79" />
-        </line-breakpoint>
-        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
-          <url>file://$PROJECT_DIR$/insitu2latLonTime.py</url>
-          <line>123</line>
-          <option name="timeStamp" value="117" />
         </line-breakpoint>
       </breakpoints>
       <default-breakpoints>
@@ -641,16 +647,6 @@
         </state>
       </provider>
     </entry>
-    <entry file="file://$PROJECT_DIR$/PDU_sanity_check.py">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="190">
-          <caret line="14" column="3" selection-start-line="14" selection-start-column="3" selection-end-line="14" selection-end-column="3" />
-          <folding>
-            <element signature="e#43#62#0" expanded="true" />
-          </folding>
-        </state>
-      </provider>
-    </entry>
     <entry file="file://$PROJECT_DIR$/OLCI_BRDF.py">
       <provider selected="true" editor-type-id="text-editor">
         <state relative-caret-position="1995">
@@ -658,46 +654,30 @@
         </state>
       </provider>
     </entry>
+    <entry file="file://$PROJECT_DIR$/environment.yml">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="3154">
+          <caret line="166" column="25" selection-start-line="166" selection-start-column="25" selection-end-line="166" selection-end-column="25" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/PDU_sanity_check.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="76">
+          <caret line="4" column="2" selection-start-line="4" selection-start-column="2" selection-end-line="4" selection-end-column="2" />
+        </state>
+      </provider>
+    </entry>
     <entry file="file://$APPLICATION_CONFIG_DIR$/scratches/scratch_21.py">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="190">
-          <caret line="10" column="12" selection-start-line="10" selection-start-column="12" selection-end-line="10" selection-end-column="12" />
-        </state>
-      </provider>
-    </entry>
-    <entry file="file://$PROJECT_DIR$/insitu2latLonTime.py">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="199">
-          <caret line="81" column="32" selection-start-line="81" selection-start-column="32" selection-end-line="81" selection-end-column="32" />
-          <folding>
-            <element signature="e#0#18#0" expanded="true" />
-          </folding>
-        </state>
-      </provider>
-    </entry>
-    <entry file="file://$PROJECT_DIR$/latLonTime2PDU.py">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="287">
-          <caret line="294" column="55" selection-start-line="294" selection-start-column="55" selection-end-line="294" selection-end-column="55" />
-          <folding>
-            <element signature="e#0#18#0" expanded="true" />
-          </folding>
-        </state>
-      </provider>
-    </entry>
-    <entry file="file://$PROJECT_DIR$/PDU2minifile.py">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="343">
-          <caret line="693" column="57" selection-start-line="693" selection-start-column="35" selection-end-line="693" selection-end-column="57" />
-          <folding>
-            <element signature="e#42#69#0" expanded="true" />
-          </folding>
+        <state relative-caret-position="247">
+          <caret line="13" lean-forward="true" selection-start-line="13" selection-end-line="13" />
         </state>
       </provider>
     </entry>
     <entry file="file://$PROJECT_DIR$/PDU2vertices.py">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="596">
+        <state relative-caret-position="531">
           <caret line="114" column="43" selection-start-line="114" selection-start-column="43" selection-end-line="114" selection-end-column="43" />
           <folding>
             <element signature="e#42#51#0" expanded="true" />
@@ -705,24 +685,27 @@
         </state>
       </provider>
     </entry>
-    <entry file="file://$PROJECT_DIR$/environment.yml">
+    <entry file="file://$PROJECT_DIR$/PDU2EDB_common.py">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="729">
-          <caret line="166" column="25" selection-start-line="166" selection-start-column="25" selection-end-line="166" selection-end-column="25" />
+        <state relative-caret-position="229">
+          <caret line="160" lean-forward="true" selection-start-line="160" selection-end-line="160" />
         </state>
       </provider>
     </entry>
-    <entry file="file://$PROJECT_DIR$/PDU2EDB_common.py">
+    <entry file="file://$PROJECT_DIR$/insitu2latLonTime.py">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="234">
-          <caret line="353" column="25" selection-start-line="353" selection-start-column="22" selection-end-line="353" selection-end-column="25" />
+        <state relative-caret-position="164">
+          <caret line="125" column="50" selection-start-line="125" selection-start-column="42" selection-end-line="125" selection-end-column="50" />
+          <folding>
+            <element signature="e#0#18#0" expanded="true" />
+          </folding>
         </state>
       </provider>
     </entry>
     <entry file="file://$PROJECT_DIR$/main.py">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="178">
-          <caret line="49" column="70" selection-start-line="49" selection-start-column="70" selection-end-line="49" selection-end-column="70" />
+        <state relative-caret-position="286">
+          <caret line="79" column="32" selection-start-line="79" selection-start-column="12" selection-end-line="79" selection-end-column="32" />
           <folding>
             <element signature="e#0#15#0" expanded="true" />
           </folding>
@@ -731,10 +714,30 @@
     </entry>
     <entry file="file://$PROJECT_DIR$/minifile2EDB.py">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="527">
-          <caret line="348" selection-start-line="348" selection-end-line="348" />
+        <state relative-caret-position="316">
+          <caret line="222" column="60" lean-forward="true" selection-start-line="222" selection-start-column="60" selection-end-line="222" selection-end-column="60" />
           <folding>
             <element signature="e#43#52#0" expanded="true" />
+          </folding>
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/latLonTime2PDU.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="335">
+          <caret line="502" column="26" lean-forward="true" selection-start-line="502" selection-start-column="26" selection-end-line="502" selection-end-column="26" />
+          <folding>
+            <element signature="e#0#18#0" expanded="true" />
+          </folding>
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/PDU2minifile.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="107">
+          <caret line="673" column="53" lean-forward="true" selection-start-line="673" selection-start-column="53" selection-end-line="673" selection-end-column="53" />
+          <folding>
+            <element signature="e#42#69#0" expanded="true" />
           </folding>
         </state>
       </provider>
@@ -742,8 +745,8 @@
     <entry file="file://$PROJECT_DIR$/readme.md">
       <provider selected="true" editor-type-id="split-provider[text-editor;markdown-preview-editor]">
         <state split_layout="SPLIT">
-          <first_editor relative-caret-position="367">
-            <caret line="537" selection-start-line="537" selection-end-line="553" selection-end-column="33" />
+          <first_editor relative-caret-position="1792">
+            <caret line="540" column="4" lean-forward="true" selection-start-line="540" selection-start-column="4" selection-end-line="540" selection-end-column="4" />
           </first_editor>
           <second_editor />
         </state>
