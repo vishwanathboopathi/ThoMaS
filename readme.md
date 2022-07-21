@@ -505,7 +505,7 @@ macropixel-screening: rhow:flag-free-fraction:<_0.5, rhow:cv:560:>_15
 Your file must look like:
 
     Site ID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData
-    --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
+    --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
     Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
     Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
     Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3A | OLCI | L1 | IPF | OL__L1_.002 | FR | eumdac:/home/myName/Gironde/SatData
@@ -543,7 +543,7 @@ the statistics of the extractions with this code. I am no longer interested in L
 1. Your 'satellite_datasets.csv' file must now look like:
 
     Site ID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData | path_to_minifiles | path_to_EDB
-    --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
+     --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
     Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData | /home/myName/Gironde/MINIFILES | /home/myName/Gironde/EDB
     Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData | /home/myName/Gironde/MINIFILES | /home/myName/Gironde/EDB
 
