@@ -212,10 +212,10 @@ def minifile2EDB_main(options):
 
     EDB file naming convention:
 
-        EDB_(Satellite)Platform_(Satellite)Sensor_Level_Processor_ProcessorVersion_Collection_Resolution_ExtractionProtocol_WinSizexWinSize_SiteID.nc
+        EDB_(Satellite)Platform_(Satellite)Sensor_Level_Processor_Collection_Resolution_ExtractionProtocol_WinSizexWinSize_SiteID.nc
 
         e.g.
-        EDB_S3A_OLCI_L2_IPF_07.01_OL_L2M.003.01_RR_SVC_VIS_PP_3x3_Perth.nc
+        EDB_S3A_OLCI_L2_IPF_OL_L2M.003.01_RR_SVC_VIS_PP_3x3_Perth.nc
 
 
 

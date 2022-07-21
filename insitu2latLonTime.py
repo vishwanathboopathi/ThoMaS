@@ -164,8 +164,8 @@ if __name__ == '__main__':
        [global]
        path_CODE_HOME: path to EDB workflow code
 
-       [sets]
-       setsCSV: /full/path/to/CSVfile containing specifications on the sets of interest
+       [satellite]
+       satellite_datasets: /full/path/to/satellite_datasets.csv containing specifications on the sets of interest
        (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB,path_to_timeRanges)
 
        NB: could contain other additional fields, but not mandatory at this stage

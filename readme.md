@@ -391,7 +391,7 @@ this flag equals **0**.
 
 5. EDB file naming convention:
 
-    EDB_(Satellite)Platform_(Satellite)Sensor_Level_Processor_ProcessorVersion_Collection_Resolution_ExtractionProtocol_WinSizexWinSize_SiteID.nc
+    EDB_(Satellite)Platform_(Satellite)Sensor_Level_Processor_Collection_Resolution_ExtractionProtocol_WinSizexWinSize_SiteID.nc
 
     e.g.
 
