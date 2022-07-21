@@ -120,11 +120,17 @@ These are fix for each user.
 Save this file in your local system.
 For each entry you must specify:
     
+    Example of satellite_datasets.csv file:
+    
     Site ID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData | path_to_minifiles | path_to_EDB
     --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
-    Site_A | Region_A | Country_A | 10 | -18.14 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory_A | /path/to/minifiles_A | /path/to/EDB_A
-    Site_B | Region_B | Country_B | -5.12 | -18.14 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory_B | /path/to/minifiles_B | /path/to/EDB_B
-    
+    Site_A | Region_A | Country_A | 40 | -18.14 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(1) | /path/to/minifilesDirectory(1) | /path/to/EDBdirectory(1)
+    Site_A | Region_A | Country_A | 40 | -18.14 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(2) | /path/to/minifilesDirectory(2) | /path/to/EDBdirectory(2)
+    Site_B | Region_B | Country_B | -5.12 | 180.123 | 2022-06-20 12:00:00 | 2022-06-30 15:00:00 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(3) | /path/to/minifilesDirectory(3) | /path/to/EDBdirectory(3)
+    Site_B | Region_B | Country_B | -5.12 | 180.123 | 2022-06-20 12:00:00 | 2022-06-30 15:00:00 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(4) | /path/to/minifilesDirectory(4) | /path/to/EDBdirectory(4)
+
+        NB: You can set a unique path for SatData, minifiles, EDB. All these directories will be created automatically if non-existent.
+
     a. **Site ID**: e.g. mySite, my_site, mySite1, ar all valid site IDs (just in case avoid spaces or special except for "_")
     
     b. **Region**: a region (not required)
