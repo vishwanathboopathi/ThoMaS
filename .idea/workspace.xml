@@ -2,6 +2,9 @@
 <project version="4">
   <component name="ChangeListManager">
     <list default="true" id="299c5018-a55b-46ae-ba2e-a0919513891c" name="Default Changelist" comment="">
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/examples/satellite_datasets.csv" beforeDir="false" afterPath="$PROJECT_DIR$/examples/satellite_datasets.csv" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/examples/satellite_datasets_multipleTimeRanges.csv" beforeDir="false" afterPath="$PROJECT_DIR$/examples/satellite_datasets_multipleTimeRanges.csv" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/readme.md" beforeDir="false" afterPath="$PROJECT_DIR$/readme.md" afterDir="false" />
     </list>
     <option name="EXCLUDED_CONVERTED_TO_IGNORED" value="true" />
@@ -33,48 +36,12 @@
           </provider>
         </entry>
       </file>
-      <file pinned="false" current-in-tab="false">
-        <entry file="file://$PROJECT_DIR$/latLonTime2SatData.py">
-          <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="-1664">
-              <caret line="424" column="52" selection-start-line="424" selection-start-column="52" selection-end-line="424" selection-end-column="52" />
-              <folding>
-                <element signature="e#0#18#0" expanded="true" />
-              </folding>
-            </state>
-          </provider>
-        </entry>
-      </file>
-      <file pinned="false" current-in-tab="false">
-        <entry file="file://$PROJECT_DIR$/minifile2EDB.py">
-          <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="-217">
-              <caret line="620" column="98" selection-start-line="620" selection-start-column="94" selection-end-line="620" selection-end-column="98" />
-              <folding>
-                <element signature="e#43#52#0" expanded="true" />
-              </folding>
-            </state>
-          </provider>
-        </entry>
-      </file>
-      <file pinned="false" current-in-tab="false">
-        <entry file="file://$PROJECT_DIR$/OLCI_BRDF.py">
-          <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="125">
-              <caret line="113" column="28" lean-forward="true" selection-start-line="113" selection-start-column="28" selection-end-line="113" selection-end-column="28" />
-              <folding>
-                <element signature="e#43#70#0" expanded="true" />
-              </folding>
-            </state>
-          </provider>
-        </entry>
-      </file>
       <file pinned="false" current-in-tab="true">
         <entry file="file://$PROJECT_DIR$/readme.md">
           <provider selected="true" editor-type-id="split-provider[text-editor;markdown-preview-editor]">
             <state split_layout="SPLIT">
-              <first_editor relative-caret-position="387">
-                <caret line="131" column="135" lean-forward="true" selection-start-line="131" selection-start-column="135" selection-end-line="131" selection-end-column="135" />
+              <first_editor relative-caret-position="304">
+                <caret line="174" column="60" lean-forward="true" selection-start-line="174" selection-start-column="60" selection-end-line="174" selection-end-column="60" />
               </first_editor>
               <second_editor />
             </state>
@@ -94,18 +61,6 @@
         </entry>
       </file>
       <file pinned="false" current-in-tab="false">
-        <entry file="file://$PROJECT_DIR$/SatData2vertices.py">
-          <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="84">
-              <caret line="100" lean-forward="true" selection-start-line="100" selection-end-line="100" />
-              <folding>
-                <element signature="e#42#51#0" expanded="true" />
-              </folding>
-            </state>
-          </provider>
-        </entry>
-      </file>
-      <file pinned="false" current-in-tab="false">
         <entry file="file://$PROJECT_DIR$/SatData_sanity_check.py">
           <provider selected="true" editor-type-id="text-editor">
             <state relative-caret-position="-2022">
@@ -113,6 +68,42 @@
               <folding>
                 <element signature="e#43#62#0" expanded="true" />
               </folding>
+            </state>
+          </provider>
+        </entry>
+      </file>
+      <file pinned="false" current-in-tab="false">
+        <entry file="file://$PROJECT_DIR$/examples/satellite_datasets.csv">
+          <provider selected="true" editor-type-id="text-editor">
+            <state relative-caret-position="76">
+              <caret line="4" column="53" lean-forward="true" selection-start-line="4" selection-start-column="53" selection-end-line="4" selection-end-column="53" />
+            </state>
+          </provider>
+        </entry>
+      </file>
+      <file pinned="false" current-in-tab="false">
+        <entry file="file://$PROJECT_DIR$/examples/readme_case1/satellite_datasets.csv">
+          <provider selected="true" editor-type-id="text-editor">
+            <state relative-caret-position="76">
+              <caret line="4" column="120" selection-start-line="4" selection-start-column="119" selection-end-line="4" selection-end-column="120" />
+            </state>
+          </provider>
+        </entry>
+      </file>
+      <file pinned="false" current-in-tab="false">
+        <entry file="file://$PROJECT_DIR$/examples/satellite_datasets_multipleTimeRanges.csv">
+          <provider selected="true" editor-type-id="text-editor">
+            <state relative-caret-position="38">
+              <caret line="2" column="204" lean-forward="true" selection-start-line="2" selection-start-column="204" selection-end-line="2" selection-end-column="204" />
+            </state>
+          </provider>
+        </entry>
+      </file>
+      <file pinned="false" current-in-tab="false">
+        <entry file="file://$PROJECT_DIR$/examples/timeRanges.csv">
+          <provider selected="true" editor-type-id="text-editor">
+            <state>
+              <caret selection-end-line="5" selection-end-column="39" />
             </state>
           </provider>
         </entry>
@@ -137,10 +128,6 @@
   </component>
   <component name="FindInProjectRecents">
     <findStrings>
-      <find>SatDataNcfile</find>
-      <find>PDUs</find>
-      <find>2P</find>
-      <find>PDUv</find>
       <find>PDUt</find>
       <find>P2E</find>
       <find>PDU</find>
@@ -162,11 +149,15 @@
       <find>csv</find>
       <find>configuration_file</find>
       <find>satellite_sets</find>
-      <find>config</find>
       <find>sets</find>
       <find>If non</find>
       <find>configur</find>
       <find>you must spe</find>
+      <find>timeRanges</find>
+      <find>config</find>
+      <find />
+      <find>Site_A</find>
+      <find>|</find>
     </findStrings>
     <replaceStrings>
       <replace>path_to_PDUvertices</replace>
@@ -179,7 +170,6 @@
       <replace>satellite_sets</replace>
       <replace>EUMETSATdataStore</replace>
       <replace>|</replace>
-      <replace>,</replace>
       <replace>import workflow_common as wfc</replace>
       <replace>SatDataVertices</replace>
       <replace>SatDataList</replace>
@@ -197,8 +187,9 @@
       <replace>EDB_winSize</replace>
       <replace>config_file</replace>
       <replace>1020</replace>
-      <replace>satellite_datasets</replace>
       <replace>_file</replace>
+      <replace>satellite_datasets</replace>
+      <replace>,</replace>
     </replaceStrings>
   </component>
   <component name="Git.Settings">
@@ -207,9 +198,6 @@
   <component name="IdeDocumentHistory">
     <option name="CHANGED_PATHS">
       <list>
-        <option value="$PROJECT_DIR$/SatData_minifile_config/IPF_L2_S3A_OLCI" />
-        <option value="$PROJECT_DIR$/SatData_minifile_config/IPF_L2_S3B_OLCI" />
-        <option value="$PROJECT_DIR$/SatData_minifile_config/SeaDAS_L2_Aqua_MODIS" />
         <option value="$PROJECT_DIR$/SatData_minifile_config/SeaDAS_L2_Suomi-NPP_VIIRS" />
         <option value="$PROJECT_DIR$/collections_DSNNAS.csv" />
         <option value="$PROJECT_DIR$/OLCI_BRDF.py" />
@@ -257,6 +245,9 @@
         <option value="$PROJECT_DIR$/main.py" />
         <option value="$PROJECT_DIR$/minifile2EDB.py" />
         <option value="$PROJECT_DIR$/SatData2minifile.py" />
+        <option value="$PROJECT_DIR$/examples/readme_case1/satellite_datasets.csv" />
+        <option value="$PROJECT_DIR$/examples/satellite_datasets_multipleTimeRanges.csv" />
+        <option value="$PROJECT_DIR$/examples/satellite_datasets.csv" />
         <option value="$PROJECT_DIR$/readme.md" />
       </list>
     </option>
@@ -521,34 +512,6 @@
     </breakpoint-manager>
   </component>
   <component name="editorHistoryManager">
-    <entry file="file://$PROJECT_DIR$/latLonTime2SatData_tests/dhusget.sh">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="317">
-          <caret line="185" column="39" selection-start-line="185" selection-start-column="39" selection-end-line="185" selection-end-column="39" />
-        </state>
-      </provider>
-    </entry>
-    <entry file="file://$PROJECT_DIR$/SatData_minifile_config/IPF_L2_S3B_OLCI">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="-76">
-          <caret line="5" column="19" lean-forward="true" selection-start-line="5" selection-start-column="19" selection-end-line="5" selection-end-column="19" />
-        </state>
-      </provider>
-    </entry>
-    <entry file="file://$PROJECT_DIR$/collections_DSNNAS.csv">
-      <provider selected="true" editor-type-id="text-editor">
-        <state>
-          <caret column="24" selection-start-column="24" selection-end-column="24" />
-        </state>
-      </provider>
-    </entry>
-    <entry file="file://$PROJECT_DIR$/collections_EUMETSATdataStore.csv">
-      <provider selected="true" editor-type-id="text-editor">
-        <state>
-          <caret column="45" selection-start-column="45" selection-end-column="45" />
-        </state>
-      </provider>
-    </entry>
     <entry file="file://$PROJECT_DIR$/examples/readme_case1/sets_info.csv">
       <provider selected="true" editor-type-id="text-editor">
         <state relative-caret-position="76">
@@ -876,16 +839,6 @@
         </state>
       </provider>
     </entry>
-    <entry file="file://$PROJECT_DIR$/SatData_sanity_check.py">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="-2022">
-          <caret line="185" lean-forward="true" selection-start-line="185" selection-end-line="185" />
-          <folding>
-            <element signature="e#43#62#0" expanded="true" />
-          </folding>
-        </state>
-      </provider>
-    </entry>
     <entry file="file://$PROJECT_DIR$/workflow_common.py">
       <provider selected="true" editor-type-id="text-editor">
         <state relative-caret-position="330">
@@ -900,11 +853,49 @@
         </state>
       </provider>
     </entry>
+    <entry file="file://$PROJECT_DIR$/SatData_sanity_check.py">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="-2022">
+          <caret line="185" lean-forward="true" selection-start-line="185" selection-end-line="185" />
+          <folding>
+            <element signature="e#43#62#0" expanded="true" />
+          </folding>
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/examples/readme_case1/satellite_datasets.csv">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="76">
+          <caret line="4" column="120" selection-start-line="4" selection-start-column="119" selection-end-line="4" selection-end-column="120" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/examples/timeRanges.csv">
+      <provider selected="true" editor-type-id="text-editor">
+        <state>
+          <caret selection-end-line="5" selection-end-column="39" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/examples/satellite_datasets_multipleTimeRanges.csv">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="38">
+          <caret line="2" column="204" lean-forward="true" selection-start-line="2" selection-start-column="204" selection-end-line="2" selection-end-column="204" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/examples/satellite_datasets.csv">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="76">
+          <caret line="4" column="53" lean-forward="true" selection-start-line="4" selection-start-column="53" selection-end-line="4" selection-end-column="53" />
+        </state>
+      </provider>
+    </entry>
     <entry file="file://$PROJECT_DIR$/readme.md">
       <provider selected="true" editor-type-id="split-provider[text-editor;markdown-preview-editor]">
         <state split_layout="SPLIT">
-          <first_editor relative-caret-position="387">
-            <caret line="131" column="135" lean-forward="true" selection-start-line="131" selection-start-column="135" selection-end-line="131" selection-end-column="135" />
+          <first_editor relative-caret-position="304">
+            <caret line="174" column="60" lean-forward="true" selection-start-line="174" selection-start-column="60" selection-end-line="174" selection-end-column="60" />
           </first_editor>
           <second_editor />
         </state>

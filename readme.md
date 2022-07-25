@@ -124,10 +124,10 @@ For each entry you must specify:
     
     Site ID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData | path_to_minifiles | path_to_EDB
     --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
-    Site_A | Region_A | Country_A | 40 | -18.14 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(1) | /path/to/minifilesDirectory(1) | /path/to/EDBdirectory(1)
-    Site_A | Region_A | Country_A | 40 | -18.14 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(2) | /path/to/minifilesDirectory(2) | /path/to/EDBdirectory(2)
-    Site_B | Region_B | Country_B | -5.12 | 180.123 | 2022-06-20 12:00:00 | 2022-06-30 15:00:00 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(3) | /path/to/minifilesDirectory(3) | /path/to/EDBdirectory(3)
-    Site_B | Region_B | Country_B | -5.12 | 180.123 | 2022-06-20 12:00:00 | 2022-06-30 15:00:00 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(4) | /path/to/minifilesDirectory(4) | /path/to/EDBdirectory(4)
+    North_Azores | Azores | Portugal | 39.694584 | -27.783415 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(1) | /path/to/minifilesDirectory(1) | /path/to/EDBdirectory(1)
+    North_Azores | Azores | Portugal | 39.694584 | -27.783415 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(2) | /path/to/minifilesDirectory(2) | /path/to/EDBdirectory(2)
+    South_Azores | Azores | Portugal | 37.012345 | -27.783415 | 2022-06-20 12:00:00 | 2022-06-30 15:00:00 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(3) | /path/to/minifilesDirectory(3) | /path/to/EDBdirectory(3)
+    South_Azores | Azores | Portugal | 37.012345 | -27.783415 | 2022-06-20 12:00:00 | 2022-06-30 15:00:00 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(4) | /path/to/minifilesDirectory(4) | /path/to/EDBdirectory(4)
 
         NB: You can set a unique path for SatData, minifiles, EDB. All these directories will be created automatically if non-existent.
 
@@ -143,8 +143,14 @@ For each entry you must specify:
     
     f. **time_start**: format must be yyyy-mm-dd hh:MM:ss, e.g. 2022-01-10 00:00:00
     
+        NB: Always use UTC time zone!
+
+        NB: If using Excel to compose file, Excel may change the format of time_start and time_stop and processing may fail! Check after saving with simple text editor.
+    
     g. **time_stop**: format must be yyyy-mm-dd hh:MM:ss, e.g. 2022-01-12 23:59:59
     
+        NB: Always use UTC time zone!
+
         NB: If using Excel to compose file, Excel may change the format of time_start and time_stop and processing may fail! Check after saving with simple text editor.
     
     h. **Platform**: either "S3A" or "S3B" (other platforms - Aqua, SuomiNPP - partially supported).
@@ -264,19 +270,56 @@ of SatData queried in each row of satellite_datasets is: ./collections_DSNNAS.cs
 This file contains the paths both to the corresponding DBs of SatData and to the "vertices" of these SatData 
 (over which the geographical query is performed, using a linear algebra procedure)
 
-3. Determination of composed time range(s):
-Alternative (to fields "time_start" and "time_stop" in satellite_datasets.csv). Define an extra table "time_ranges" 
-(see time_ranges.csv in examples): and give /full/path/to/time_ranges.csv in field "path_to_timeRanges" instead 
-of fields "time_start" and "time_stop", a file containing the time ranges you are interested in.
-
-    The "timeRanges.csv" file must contain a set of time ranges, following the format:
+3. Determination of composed time range(s) for a single run (row in satellite_datasets.csv):
+Alternative (to fields "time_start" and "time_stop" in satellite_datasets.csv).
+    
+    i. Define an extra table "timeRanges.csv" and save it somewhere. 
 
     time_start | time_stop
     --- | ---
-    yyyy1-mm1-dd1 hh1:mm1:ss1 | yyyy2-mm2-dd2 hh2:mm2:ss2
-    yyyy3-mm3-dd3 hh3:mm3:ss3 | yyyy4-mm4-dd4 hh4:mm4:ss4
-    ... | ...
+    2017-09-15 00:00:00 | 2017-11-23 23:59:59
+    2018-02-16 00:00:00 | 2018-05-21 23:59:59
+    2020-03-05 00:00:00 | 2020-03-27 23:59:59
+    2020-11-23 00:00:00 | 2020-12-14 23:59:59
+    2020-02-17 00:00:00 | 2020-02-24 23:59:59
     
+    (see ./examples directory)
+    
+    ii. Then in satellite_datasets.csv replace fields "time_start" and "time_stop" 
+    by field "path_to_timeRanges", where /full/path/to/timeRanges.csv 
+    must be given.
+
+    Site ID | Region | Country | Lat | Lon | path_to_timeRanges | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData | path_to_minifiles | path_to_EDB
+    --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
+    North_Azores | Azores | Portugal | 39.694584 | -27.783415 | /full/path/to/timeRanges.csv | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(1) | /path/to/minifilesDirectory(1) | /path/to/EDBdirectory(1)
+    North_Azores | Azores | Portugal | 39.694584 | -27.783415 | /full/path/to/timeRanges.csv | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(2) | /path/to/minifilesDirectory(2) | /path/to/EDBdirectory(2)
+
+    (see ./examples directory)
+
+4. Determination of composed lat/lon and time range(s) for a single run (row in satellite_datasets.csv):
+Alternative (to fields "Lat", "Lon", "time_start" and "time_stop" in satellite_datasets.csv).
+    
+    i. Define an extra table "latLonTimeRanges.csv" and save it somewhere. 
+
+    Lat | Lon | time_start | time_stop
+    --- | --- | --- | --- 
+    39.61 | -27.78 | 2022-03-21 12:00:00 | 2022-03-21 14:00:00
+    39.62 | -27.78 | 2022-03-21 14:00:00 | 2022-03-21 16:00:00
+    39.63 | -27.78 | 2022-03-21 16:00:00 | 2022-03-21 18:00:00
+    39.64 | -27.78 | 2022-03-21 18:00:00 | 2022-03-21 20:00:00
+    39.65 | -27.78 | 2022-03-21 20:00:00 | 2022-03-21 22:00:00
+    
+    (see ./examples directory)
+    
+    ii. Then in satellite_datasets.csv replace fields "time_start" and "time_stop" 
+    by field "path_to_timeRanges", where /full/path/to/timeRanges.csv 
+    must be given.
+
+    Site ID | Region | Country | Lat | Lon | path_to_latLonTimeRanges | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData | path_to_minifiles | path_to_EDB
+    --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
+    North_Azores_Transect | Azores | Portugal | /full/path/to/latLonTimeRanges.csv | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(1) | /path/to/minifilesDirectory(1) | /path/to/EDBdirectory(1)
+    North_Azores_Transect | Azores | Portugal | /full/path/to/latLonTimeRanges.csv | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(2) | /path/to/minifilesDirectory(2) | /path/to/EDBdirectory(2)
+
     (see ./examples directory)
 
 **Step "minifiles"**
