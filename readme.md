@@ -289,10 +289,10 @@ Alternative (to fields "time_start" and "time_stop" in satellite_datasets.csv).
     by field "path_to_timeRanges", where /full/path/to/timeRanges.csv 
     must be given.
 
-    Site ID | Region | Country | Lat | Lon | path_to_timeRanges | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData | path_to_minifiles | path_to_EDB
-    --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
-    North_Azores | Azores | Portugal | 39.694584 | -27.783415 | /full/path/to/timeRanges.csv | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(1) | /path/to/minifilesDirectory(1) | /path/to/EDBdirectory(1)
-    North_Azores | Azores | Portugal | 39.694584 | -27.783415 | /full/path/to/timeRanges.csv | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(2) | /path/to/minifilesDirectory(2) | /path/to/EDBdirectory(2)
+    Site ID | Region | Country | Lat | Lon | path_to_timeRanges | ...
+    --- | --- | --- | --- | --- | --- | --- 
+    North_Azores | Azores | Portugal | 39.694584 | -27.783415 | /full/path/to/timeRanges.csv | ...
+    North_Azores | Azores | Portugal | 39.694584 | -27.783415 | /full/path/to/timeRanges.csv | ...
 
     (see ./examples directory)
 
@@ -315,10 +315,10 @@ Alternative (to fields "Lat", "Lon", "time_start" and "time_stop" in satellite_d
     by field "path_to_timeRanges", where /full/path/to/timeRanges.csv 
     must be given.
 
-    Site ID | Region | Country | Lat | Lon | path_to_latLonTimeRanges | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData | path_to_minifiles | path_to_EDB
-    --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
-    North_Azores_Transect | Azores | Portugal | /full/path/to/latLonTimeRanges.csv | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(1) | /path/to/minifilesDirectory(1) | /path/to/EDBdirectory(1)
-    North_Azores_Transect | Azores | Portugal | /full/path/to/latLonTimeRanges.csv | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(2) | /path/to/minifilesDirectory(2) | /path/to/EDBdirectory(2)
+    Site ID | Region | Country | path_to_latLonTimeRanges | ...
+    --- | --- | --- | --- | --- 
+    North_Azores_Transect | Azores | Portugal | /full/path/to/latLonTimeRanges.csv | ...
+    North_Azores_Transect | Azores | Portugal | /full/path/to/latLonTimeRanges.csv | ...
 
     (see ./examples directory)
 
