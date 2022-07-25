@@ -1,0 +1,3 @@
+Site ID,Region,Country,Lat,Lon,path_to_timeRanges,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB
+North_Azores,Azores,Portugal,39.694584,-27.783415,/full/path/to/timeRanges.csv,S3A,OLCI,L2,IPF,OL__L2M.003,FR,eumdac:/path/to/SatDataDirectory(1),/path/to/minifilesDirectory(1),/path/to/EDBdirectory(1)
+North_Azores,Azores,Portugal,39.694584,-27.783415,/full/path/to/timeRanges.csv,S3B,OLCI,L2,IPF,OL__L2M.003,FR,eumdac:/path/to/SatDataDirectory(2),/path/to/minifilesDirectory(2),/path/to/EDBdirectory(2)

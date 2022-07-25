@@ -1,0 +1,3 @@
+Site ID,Region,Country,Lat,Lon,path_to_timeRanges,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB
+Gironde_outer,Gironde,France,45.6,-1.6,/home/myName/Gironde/timeRanges.csv,S3A,OLCI,L2,IPF,OL__L2M.003,FR,eumdac:/home/myName/Gironde/SatData,/home/myName/Gironde/MINIFILES,/home/myName/Gironde/EDB
+Gironde_outer,Gironde,France,45.6,-1.6,/home/myName/Gironde/timeRanges.csv,S3B,OLCI,L2,IPF,OL__L2M.003,FR,eumdac:/home/myName/Gironde/SatData,/home/myName/Gironde/MINIFILES,/home/myName/Gironde/EDB

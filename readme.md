@@ -34,11 +34,11 @@ The following steps can executed sequentially or independently if the result of 
 	
 	b. a requested time period (defined by a time start and time stop or series of time starts and stops),
 	
-	c. a requested resolution (FR or RR),
+	c. a requested resolution (```FR``` or ```RR```),
 	
-	d. a requested level (L1 or L2),
+	d. a requested level (```L1``` or ```L2```),
 	
-	e. a requested collection. Currently, for L1: OL__L1_.002, for L2: OL__L2M.003.
+	e. a requested collection. Currently, for L1: ```OL__L1_.002```, for L2: ```OL__L2M.003```.
 
 2. Step **minifiles**: Extract minifiles (defined below) from the retrieved/downloaded files in step SatData
 
@@ -52,9 +52,9 @@ The following steps can executed sequentially or independently if the result of 
 
     a. from the minifiles produced in step **minifiles**,
     
-    b. with varying window sizes (smaller or equal to minifile size),
+    b. with varying window sizes (smaller or equal to minifile window size),
     
-	c. following an extraction protocol to obtain the window statistics (e.g. EUMETSAT standard protocol for L2, see directory "protocols").
+	c. following an extraction protocol to obtain the window statistics (e.g. EUMETSAT standard protocol for L2, see directory ```protocols```).
 
 	d. These statistics will be stored in a netCDF file (EDB) with all the details of the statistics and the extraction protocol.
 
@@ -65,7 +65,7 @@ The following steps can executed sequentially or independently if the result of 
 
 **Minifile**: A single netCDF file containing all the relevant L1/L2 products from a single SatData, but only at the required location (and with a predefined window size)
 
-**EDB netCDF file**: All the statistical information (pixel-by-pixel flagging, outlier removal, central and dispersion values before/after outlier/mask removal, etc., details of the extraction protocol) is stored for all the extractions in one single netCDF file per extraction set (as defined in the satellite_datasets.csv file, see below).
+**EDB netCDF file**: All the statistical information (pixel-by-pixel flagging, outlier removal, central and dispersion values before/after outlier/mask removal, etc., details of the extraction protocol) is stored for all the extractions in one single netCDF file per extraction set (as defined in the ```satellite_datasets.csv``` file, see below).
 
 
 ## Run the code
@@ -86,7 +86,7 @@ The following steps can executed sequentially or independently if the result of 
 	git clone https://github.com/juanchossn/EDB.git .
 	```
    
-	NB: ' .' in the above command will avoid an unnecessary extra nesting of the EDB code directory.
+	NB: ``` .``` in the above command will avoid an unnecessary extra nesting of the EDB code directory.
 
 3. You can create the needed conda environment by using the environment.yml file given in the repository:
 	
@@ -112,15 +112,15 @@ These are fix for each user.
     
     d. Copy your EUMETSAT Data Store's consumer secret and key and store them in a plain text file using the format consumer_key,consumer_secret
     
-    e.g. of file: /your_home_dir/.eumdac/credentials:
+    e.g. of file: ```/your_home_dir/.eumdac/credentials```:
     
-    sar6lgwqpcF_ArsoFc_LQan0QxEa,D1g1Lx9aIqKv7HtZzyjeoeWW7s4x [fake credentials for the purpose of this example]
+    ```sar6lgwqpcF_ArsoFc_LQan0QxEa,D1g1Lx9aIqKv7HtZzyjeoeWW7s4x``` [fake credentials for the purpose of this example]
 
-6. Define your requests in a CSV file (e.g. in examples directory, "satellite_datasets.csv").
+6. Define your requests in a CSV file (e.g. in examples directory, ```satellite_datasets.csv```).
 Save this file in your local system.
 For each entry you must specify:
     
-    Example of satellite_datasets.csv file:
+    Example of ```satellite_datasets.csv``` file:
     
     Site ID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData | path_to_minifiles | path_to_EDB
     --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
@@ -131,9 +131,10 @@ For each entry you must specify:
 
         NB: You can set a unique path for SatData, minifiles, EDB. All these directories will be created automatically if non-existent.
 
-    a. **Site ID**: e.g. mySite, my_site, mySite1, ar all valid site IDs (just in case avoid spaces or special except for "_")
+    a. **Site ID**: e.g. mySite, my_site, mySite1, ar all valid site IDs (just in case avoid spaces or special characters except for "_")
     
-    b. **Region**: a region (not required)
+    b. **Region**: a region (not required, 
+    will be added to EDB netCDF as global attribute, as well as any field in ```satellite_datasets.csv```).
     
     c. **Country**: a country (not required)
     
@@ -141,27 +142,27 @@ For each entry you must specify:
     
     e. **Lon**: longitude (DECIMAL degrees East from Greenwich)
     
-    f. **time_start**: format must be yyyy-mm-dd hh:MM:ss, e.g. 2022-01-10 00:00:00
+    f. **time_start**: format must be ```yyyy-mm-dd hh:MM:ss```, e.g. ```2022-01-10 00:00:00```
     
         NB: Always use UTC time zone!
 
         NB: If using Excel to compose file, Excel may change the format of time_start and time_stop and processing may fail! Check after saving with simple text editor.
     
-    g. **time_stop**: format must be yyyy-mm-dd hh:MM:ss, e.g. 2022-01-12 23:59:59
+    g. **time_stop**: format must be ```yyyy-mm-dd hh:MM:ss```, e.g. ```2022-01-12 23:59:59```
     
         NB: Always use UTC time zone!
 
         NB: If using Excel to compose file, Excel may change the format of time_start and time_stop and processing may fail! Check after saving with simple text editor.
     
-    h. **Platform**: either "S3A" or "S3B" (other platforms - Aqua, SuomiNPP - partially supported).
+    h. **Platform**: either ```S3A``` or ```S3B``` (other platforms - ```Aqua```, ```SuomiNPP``` - partially supported).
     
         NB You have to create separate rows in the file for S3A and S3B!
     
-    i. **Sensor**: "OLCI" (other sensors - MODIS, VIIRS - partially supported).
+    i. **Sensor**: ```OLCI``` (other sensors - ```MODIS```, ```VIIRS``` - partially supported).
     
-    j. **Level**: Either "L1" or "L2".
+    j. **Level**: Either ```L1``` or ```L2```.
     
-    k. **Processor**: "IPF" for standard OLCI products (SeaDAS partially supported - for MODIS and VIIRS)
+    k. **Processor**: ```IPF``` for standard OLCI products (```SeaDAS``` partially supported - for MODIS and VIIRS)
     
     l. **Collection**: Currently
         
@@ -169,10 +170,10 @@ For each entry you must specify:
         
         For L2: OL__L2M.003
     
-    m. **Resolution**: Either "FR" (full) or "RR" (reduced).
+    m. **Resolution**: Either ```FR``` (full) or ```RR``` (reduced).
     
     n. **path_to_SatData**: where you wish the downloaded L1/L2 files to be stored.
-    The **standard option** "eumdac:/path/to/SatData/directory" will perform a search accodring to the queried lat,lon and time ranges in EUMETSAT's Data Store using eumdac functionality and store the SatData at /path/to/SatData/directory.
+    The **standard option** ```eumdac:/path/to/SatData/directory``` will perform a search accodring to the queried lat,lon and time ranges in EUMETSAT's Data Store using eumdac functionality and store the SatData at /path/to/SatData/directory.
 
         **Alternative 1**: if just inserting "/path/to/SatData/directory" (i.e. without "eumdac:"), the code will assume that the SatData are already located in that directory.
     
@@ -200,7 +201,7 @@ For each entry you must specify:
         NB: If not interested in obtaining EDB, it's not necessary to define this field.
     
 7. Define the configuration of your run in a configuration file and save it somewhere in your local system.
-(see "config_file.ini" under directory "examples"). The file structure must be as follows
+(see ```config_file.ini``` under directory ```examples```). The file structure must be as follows
 
 ```bash
 [global]
@@ -223,7 +224,7 @@ EDB_protocols_L2: EUMETSAT_standard_L2, test_protocol_L2 [a list of ', ' (COMMA+
 EDB_winSizes: 3, 5 [a list of ', ' (COMMA+SPACE) separated odd integers (smaller or equal than miniFile_winSize) representing the window sizes over which you intend to calculate the statistics.]
 ```
 
-8. To execute the code (from EDB directory, with edb environment activated):
+8. To execute the code (from ```EDB``` directory, with ```edb``` environment activated):
 
 ```bash
 python main.py -cf /path/to/config_file.ini
@@ -245,35 +246,35 @@ The EDB workflow is divided into several steps:
     workflow: SatData, minifiles, EDB
     ```
 
-2. Only step "minifiles" will be executed, assumes SatData list was already created:
+2. Only step ```minifiles``` will be executed, assumes SatData list was already created:
     ```bash
     [workflow]
     workflow: minifiles
     ```
 
-3. Only step "EDB" will be executed, assumes minifiles were already created:
+3. Only step ```EDB``` will be executed, assumes minifiles were already created:
     ```bash
     [workflow]
     workflow: EDB
     ```
 
-## Further comments on each of the steps ("SatData", "minifiles" and "EDB") [Advanced]
+## Further comments on each of the steps (```SatData```, ```minifiles``` and ```EDB```) [Advanced]
 
 **Step "SatData"**
 
 1. The link between your requested set and the corresponding EUMETSAT Data Store Collection ID can be found at /path/to/EDBcode/collections_EUMETSATdataStore.csv
 
-2. [Only for internal use at EUMETSAT] Alternatively, if 'query_local_DB' is introduced, a search on 
+2. [Only for internal use at EUMETSAT] Alternatively, if ```query_local_DB``` is introduced, a search on 
 the local database (organised into trees of the form /yyyy/mm/dd) will occur to match the queried 
 lat/lon and time range (see below). The file containing the necessary paths according to the set 
 of SatData queried in each row of satellite_datasets is: ./collections_DSNNAS.csv
 This file contains the paths both to the corresponding DBs of SatData and to the "vertices" of these SatData 
 (over which the geographical query is performed, using a linear algebra procedure)
 
-3. Determination of composed time range(s) for a single run (row in satellite_datasets.csv):
-Alternative (to fields "time_start" and "time_stop" in satellite_datasets.csv).
+3. Determination of composed time range(s) for a single run (row in ```satellite_datasets.csv```):
+Alternative (to fields ```time_start``` and ```time_stop``` in ```satellite_datasets.csv```).
     
-    i. Define an extra table "timeRanges.csv" and save it somewhere. 
+    i. Define an extra table ```timeRanges.csv``` and save it somewhere. 
 
     time_start | time_stop
     --- | ---
@@ -283,23 +284,22 @@ Alternative (to fields "time_start" and "time_stop" in satellite_datasets.csv).
     2020-11-23 00:00:00 | 2020-12-14 23:59:59
     2020-02-17 00:00:00 | 2020-02-24 23:59:59
     
-    (see ./examples directory)
+    (see ```./examples``` directory)
     
-    ii. Then in satellite_datasets.csv replace fields "time_start" and "time_stop" 
-    by field "path_to_timeRanges", where /full/path/to/timeRanges.csv 
-    must be given.
+    ii. Then in ```satellite_datasets.csv``` replace fields ```time_start``` and ```time_stop``` 
+    by field ```path_to_timeRanges```, where ```/full/path/to/timeRanges.csv``` must be given.
 
     Site ID | Region | Country | Lat | Lon | path_to_timeRanges | ...
     --- | --- | --- | --- | --- | --- | --- 
     North_Azores | Azores | Portugal | 39.694584 | -27.783415 | /full/path/to/timeRanges.csv | ...
     North_Azores | Azores | Portugal | 39.694584 | -27.783415 | /full/path/to/timeRanges.csv | ...
 
-    (see ./examples directory)
+    (see ```./examples``` directory)
 
-4. Determination of composed lat/lon and time range(s) for a single run (row in satellite_datasets.csv):
-Alternative (to fields "Lat", "Lon", "time_start" and "time_stop" in satellite_datasets.csv).
+4. Determination of composed lat/lon and time range(s) for a single run (row in ```satellite_datasets.csv```):
+Alternative (to fields ```Lat```, ```Lon```, ```time_start``` and ```time_stop``` in ```satellite_datasets.csv```).
     
-    i. Define an extra table "latLonTimeRanges.csv" and save it somewhere. 
+    i. Define an extra table ```latLonTimeRanges.csv``` and save it somewhere.
 
     Lat | Lon | time_start | time_stop
     --- | --- | --- | --- 
@@ -309,18 +309,17 @@ Alternative (to fields "Lat", "Lon", "time_start" and "time_stop" in satellite_d
     39.64 | -27.78 | 2022-03-21 18:00:00 | 2022-03-21 20:00:00
     39.65 | -27.78 | 2022-03-21 20:00:00 | 2022-03-21 22:00:00
     
-    (see ./examples directory)
+    (see ```./examples``` directory)
     
-    ii. Then in satellite_datasets.csv replace fields "time_start" and "time_stop" 
-    by field "path_to_timeRanges", where /full/path/to/timeRanges.csv 
-    must be given.
+    ii. Then in ```satellite_datasets.csv``` replace fields ```time_start``` and ```time_stop``` 
+    by field ```path_to_timeRanges```, where ```/full/path/to/timeRanges.csv``` must be given.
 
     Site ID | Region | Country | path_to_latLonTimeRanges | ...
     --- | --- | --- | --- | --- 
     North_Azores_Transect | Azores | Portugal | /full/path/to/latLonTimeRanges.csv | ...
     North_Azores_Transect | Azores | Portugal | /full/path/to/latLonTimeRanges.csv | ...
 
-    (see ./examples directory)
+    (see ```./examples``` directory)
 
 **Step "minifiles"**
 
@@ -484,7 +483,7 @@ this flag equals **0**.
 NB: The currently existing protocols can be found under the "protocols" directory.
 These are further organised into subdirectories according to processor, level, sensor and platform.
 
-We will take the "EUMETSAT_standard protocol file" (under /protocols/IPF_L2_S3A_OLCI) 
+We will take the "EUMETSAT_standard protocol file" (under ```/protocols/IPF_L2_S3A_OLCI```) 
 as an example. Clarifications will be given below a given row - if required - by an arrow "-->"
 
 ```bash
@@ -533,34 +532,35 @@ macropixel-screening: rhow:flag-free-fraction:<_0.5, rhow:cv:560:>_15
 
 ### Example case 1
 
-1. I want to download Sen-3 data from the outer Gironde estuary at location  (45.610317N, 1.098682W) from 2020 to 2021.
+1. I want to download Sen-3 data from the outer Gironde estuary at location (45.6N, 1.6W), where a deployed an 
+in situ instrument measuring continuously during the first 5 days of September 2021.
 
 2. I want data from both S3A and S3B, and both L1 and L2 of the recent collection. Only full resolution (FR).
 
 3. I just want to obtain the S3 files (SatData), since I am not interested in obtaining minifiles and I have my own way of computing statistics of the extractions.
 
-4. I already cloned successfully the code into /home/myName/EDB
+4. I already cloned successfully the code into ```/home/myName/EDB```
 
 5. I already created successfully the edb conda environment from the provided environment.yml, and activated this environment (```conda activate edb```).
 
-6. My EUMETSAT Data Store credentials are already stored at /home/myName/.eumdac/credentials
+6. My EUMETSAT Data Store credentials are already stored at ```/home/myName/.eumdac/credentials```
 
-7. I want everything related to the run to be stored at /home/myName/Gironde
+7. I want everything related to the run to be stored at ```/home/myName/Gironde```
 
 
 **Solution**:
 
-1. Create 'satellite_datasets.csv'. Store it at /home/myName/Gironde for convenience.
+1. Create ```satellite_datasets.csv```. Store it at ```/home/myName/Gironde``` for convenience.
 Your file must look like:
 
     Site ID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData
     --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
-    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
-    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
-    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3A | OLCI | L1 | IPF | OL__L1_.002 | FR | eumdac:/home/myName/Gironde/SatData
-    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3B | OLCI | L1 | IPF | OL__L1_.002 | FR | eumdac:/home/myName/Gironde/SatData
+    Gironde_outer | Gironde | France | 45.6 | -1.6 | 2021-09-01 00:00:00 | 2021-09-05 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
+    Gironde_outer | Gironde | France | 45.6 | -1.6 | 2021-09-01 00:00:00 | 2021-09-05 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
+    Gironde_outer | Gironde | France | 45.6 | -1.6 | 2021-09-01 00:00:00 | 2021-09-05 23:59:59 | S3A | OLCI | L1 | IPF | OL__L1_.002 | FR | eumdac:/home/myName/Gironde/SatData
+    Gironde_outer | Gironde | France | 45.6 | -1.6 | 2021-09-01 00:00:00 | 2021-09-05 23:59:59 | S3B | OLCI | L1 | IPF | OL__L1_.002 | FR | eumdac:/home/myName/Gironde/SatData
 
-2. Create configuration file 'config_file.ini'. Store it at /home/myName/Gironde for convenience.
+2. Create configuration file ```config_file.ini```. Store it at ```/home/myName/Gironde``` for convenience.
 
     ```bash
     [global]
@@ -589,14 +589,14 @@ the statistics of the extractions with this code. I am no longer interested in L
 
 **Solution**
 
-1. Your 'satellite_datasets.csv' file must now look like:
+1. Your ```satellite_datasets.csv``` file must now look like:
 
     Site ID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData | path_to_minifiles | path_to_EDB
      --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
-    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData | /home/myName/Gironde/MINIFILES | /home/myName/Gironde/EDB
-    Gironde_outer | Gironde | France | 45.610317 | -1.098682 | 2020-01-01 00:00:00 | 2021-12-31 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData | /home/myName/Gironde/MINIFILES | /home/myName/Gironde/EDB
+    Gironde_outer | Gironde | France | 45.6 | -1.6 | 2021-09-01 00:00:00 | 2021-09-05 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData | /home/myName/Gironde/MINIFILES | /home/myName/Gironde/EDB
+    Gironde_outer | Gironde | France | 45.6 | -1.6 | 2021-09-01 00:00:00 | 2021-09-05 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData | /home/myName/Gironde/MINIFILES | /home/myName/Gironde/EDB
 
-2. Your configuration file 'config_file.ini' must now look like:
+2. Your configuration file ```config_file.ini``` must now look like:
 
     ```bash
     [global]
@@ -630,7 +630,7 @@ the statistics of the extractions with this code. I am no longer interested in L
 
 2. My protocol will be as EUMETSAT standard protocol, but:
 
-    i. I want to keep extractions with 100 % valid pixels inside the extraction window.
+    i. I want to keep extractions only with 100% valid pixels inside the extraction window.
     
     ii. I want to discard extractions with median chlorophyll-a greater than 0.1 mg.m-3
 
@@ -638,20 +638,21 @@ the statistics of the extractions with this code. I am no longer interested in L
 
 1. Create the new protocol config file, e.g. "myProtocol", and store it under 
     
-    i. /home/myName/EDB/protocols/IPF_L2_S3A_OLCI, and
-    ii. /home/myName/EDB/protocols/IPF_L2_S3B_OLCI
+    i. ```/home/myName/EDB/protocols/IPF_L2_S3A_OLCI```, and
+
+    ii. ```/home/myName/EDB/protocols/IPF_L2_S3B_OLCI```
 
     The protocol file will look exactly the same as EUMETSAT's standard protocol 
-    (see /home/myName/EDB/protocols/IPF_L2_S3A_OLCI/EUMETSAT_standard_L2), except for:
+    (see ```/home/myName/EDB/protocols/IPF_L2_S3A_OLCI/EUMETSAT_standard_L2```), except for:
     
     ```bash
     [macropixel-screening]
     macropixel-screening: rhow:flag-free-fraction:<_1, rhow:cv:560:>_15, chl:median:>_0.1
     ```
 
-2. Your 'satellite_datasets.csv' file must look exactly the same as in case 2.
+2. Your ```satellite_datasets.csv``` file must look exactly the same as in case 2.
 
-3. Your configuration file 'config_file.ini' must look exactly the same as in case 2,
+3. Your configuration file ```config_file.ini``` must look exactly the same as in case 2,
  except that now:
  
     ```bash
@@ -664,3 +665,54 @@ the statistics of the extractions with this code. I am no longer interested in L
     ```bash
     python /home/myName/EDB/main.py -cf /home/myName/Gironde/config_file.ini
     ```
+
+### Example case 4
+
+I have another hypothetical in situ instrument measuring only at 10:30 UTC, again during the first five days of September 2021,
+ so I am only interested in data acquired around this time (with a tolerance of +/- 3 hours) on each day.
+
+**Solution**
+
+1. Create a separate file ```timeRanges.csv``` and store it under ```/home/myName/Gironde```:
+
+    time_start | time_stop
+    --- | ---
+    2021-09-01 07:30:00 | 2021-09-01 13:30:00
+    2021-09-02 07:30:00 | 2021-09-02 13:30:00
+    2021-09-03 07:30:00 | 2021-09-03 13:30:00
+    2021-09-04 07:30:00 | 2021-09-04 13:30:00
+    2021-09-05 07:30:00 | 2021-09-05 13:30:00
+
+2. Your ```satellite_datasets.csv``` file must now look like:
+
+    Site ID | Region | Country | Lat | Lon | path_to_timeRanges | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData
+    --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
+    Gironde_outer | Gironde | France | 45.6 | -1.6 | /home/myName/Gironde/timeRanges.csv | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
+    Gironde_outer | Gironde | France | 45.6 | -1.6 | /home/myName/Gironde/timeRanges.csv | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
+
+        NB: path_to_timeRanges replaces time_start and time_stop
+
+### Example case 5
+
+Same as case 4, but now your instrument is on a buoy that is drifting North-West.
+
+**Solution**
+
+1. Create a separate file ```latLonTimeRanges.csv``` and store it under ```/home/myName/Gironde```:
+
+    Lat | Lon | time_start | time_stop
+    --- | --- | --- | ---
+    45.6 | -1.6 | 2021-09-01 07:30:00 | 2021-09-01 13:30:00
+    45.7 | -1.7 | 2021-09-02 07:30:00 | 2021-09-02 13:30:00
+    45.8 | -1.8 | 2021-09-03 07:30:00 | 2021-09-03 13:30:00
+    45.9 | -1.9 | 2021-09-04 07:30:00 | 2021-09-04 13:30:00
+    46.0 | -2.0 | 2021-09-05 07:30:00 | 2021-09-05 13:30:00
+    
+2. Your ```satellite_datasets.csv``` file must now look like:
+
+    Site ID | Region | Country | path_to_latLonTimeRanges | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData
+    --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
+    Gironde_outer | Gironde | France | /home/myName/Gironde/latLonTimeRanges.csv | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
+    Gironde_outer | Gironde | France | /home/myName/Gironde/latLonTimeRanges.csv | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
+
+        NB: path_to_latLonTimeRanges replaces Lat, Lon, time_start and time_stop

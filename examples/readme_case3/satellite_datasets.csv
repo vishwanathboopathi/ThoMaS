@@ -1,3 +1,3 @@
 Site ID,Region,Country,Lat,Lon,time_start,time_stop,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB
-Gironde_outer,Gironde,France,45.610317,-1.098682,2020-01-01 00:00:00,2021-12-31 23:59:59,S3A,OLCI,L2,IPF,OL__L2M.003,FR,eumdac:/home/myName/Gironde/SatData,/home/myName/Gironde/MINIFILES,/home/myName/Gironde/EDB
-Gironde_outer,Gironde,France,45.610317,-1.098682,2020-01-01 00:00:00,2021-12-31 23:59:59,S3B,OLCI,L2,IPF,OL__L2M.003,FR,eumdac:/home/myName/Gironde/SatData,/home/myName/Gironde/MINIFILES,/home/myName/Gironde/EDB
+Gironde_outer,Gironde,France,45.6,-1.6,2021-09-01 00:00:00,2021-09-05 23:59:59,S3A,OLCI,L2,IPF,OL__L2M.003,FR,eumdac:/home/myName/Gironde/SatData,/home/myName/Gironde/MINIFILES,/home/myName/Gironde/EDB
+Gironde_outer,Gironde,France,45.6,-1.6,2021-09-01 00:00:00,2021-09-05 23:59:59,S3B,OLCI,L2,IPF,OL__L2M.003,FR,eumdac:/home/myName/Gironde/SatData,/home/myName/Gironde/MINIFILES,/home/myName/Gironde/EDB
