@@ -2,10 +2,6 @@
 <project version="4">
   <component name="ChangeListManager">
     <list default="true" id="299c5018-a55b-46ae-ba2e-a0919513891c" name="Default Changelist" comment="">
-      <change beforePath="$PROJECT_DIR$/examples/readme_case1/satellite_datasets.csv" beforeDir="false" afterPath="$PROJECT_DIR$/examples/readme_case1/satellite_datasets.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/examples/readme_case2/satellite_datasets.csv" beforeDir="false" afterPath="$PROJECT_DIR$/examples/readme_case2/satellite_datasets.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/examples/readme_case3/satellite_datasets.csv" beforeDir="false" afterPath="$PROJECT_DIR$/examples/readme_case3/satellite_datasets.csv" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/examples/satellite_datasets_multipleTimeRanges.csv" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/readme.md" beforeDir="false" afterPath="$PROJECT_DIR$/readme.md" afterDir="false" />
     </list>
     <option name="EXCLUDED_CONVERTED_TO_IGNORED" value="true" />
@@ -30,12 +26,12 @@
           </provider>
         </entry>
       </file>
-      <file pinned="false" current-in-tab="false">
+      <file pinned="false" current-in-tab="true">
         <entry file="file://$PROJECT_DIR$/readme.md">
           <provider selected="true" editor-type-id="split-provider[text-editor;markdown-preview-editor]">
             <state split_layout="SPLIT">
-              <first_editor relative-caret-position="86">
-                <caret line="679" selection-start-line="679" selection-end-line="683" selection-end-column="45" />
+              <first_editor relative-caret-position="265">
+                <caret line="453" column="84" lean-forward="true" selection-start-line="453" selection-start-column="84" selection-end-line="453" selection-end-column="84" />
               </first_editor>
               <second_editor />
             </state>
@@ -82,7 +78,7 @@
         <entry file="file://$PROJECT_DIR$/examples/readme_case5/satellite_datasets.csv">
           <provider selected="true" editor-type-id="text-editor">
             <state relative-caret-position="38">
-              <caret line="2" column="7" selection-start-line="2" selection-start-column="7" selection-end-line="2" selection-end-column="7" />
+              <caret line="2" column="17" lean-forward="true" selection-start-line="2" selection-start-column="17" selection-end-line="2" selection-end-column="17" />
             </state>
           </provider>
         </entry>
@@ -96,11 +92,11 @@
           </provider>
         </entry>
       </file>
-      <file pinned="false" current-in-tab="true">
+      <file pinned="false" current-in-tab="false">
         <entry file="file://$PROJECT_DIR$/examples/readme_case4/timeRanges.csv">
           <provider selected="true" editor-type-id="text-editor">
-            <state relative-caret-position="57">
-              <caret line="3" column="16" selection-start-line="3" selection-start-column="16" selection-end-line="3" selection-end-column="16" />
+            <state relative-caret-position="95">
+              <caret line="5" column="39" lean-forward="true" selection-start-line="5" selection-start-column="39" selection-end-line="5" selection-end-column="39" />
             </state>
           </provider>
         </entry>
@@ -116,9 +112,6 @@
   </component>
   <component name="FindInProjectRecents">
     <findStrings>
-      <find>Eprotocol</find>
-      <find>winSizes</find>
-      <find>winSize</find>
       <find>1016</find>
       <find>open_dataset</find>
       <find>csv</find>
@@ -144,8 +137,11 @@
       <find>45.592534,-1.679182</find>
       <find>45.592534,-1.679182,2020-01-01 00:00:00,2021-12-31</find>
       <find>45.592534,-1.679182,2020-01-01 00:00:00,2021</find>
-      <find>679182</find>
       <find>|</find>
+      <find>679182</find>
+      <find>flags_maco</find>
+      <find>DSN</find>
+      <find>/</find>
     </findStrings>
     <replaceStrings>
       <replace>EUMETSATdataStore</replace>
@@ -229,7 +225,6 @@
         <option value="$PROJECT_DIR$/examples/latLonTimeRanges.csv" />
         <option value="$PROJECT_DIR$/examples/satellite_datasets_latLonTimeRanges.csv" />
         <option value="$PROJECT_DIR$/examples/satellite_datasets_timeRanges.csv" />
-        <option value="$PROJECT_DIR$/readme.md" />
         <option value="$PROJECT_DIR$/examples/readme_case1/satellite_datasets.csv" />
         <option value="$PROJECT_DIR$/examples/readme_case2/satellite_datasets.csv" />
         <option value="$PROJECT_DIR$/examples/readme_case3/satellite_datasets.csv" />
@@ -237,6 +232,7 @@
         <option value="$PROJECT_DIR$/examples/readme_case5/satellite_datasets.csv" />
         <option value="$PROJECT_DIR$/examples/readme_case5/latLonTimeRanges.csv" />
         <option value="$PROJECT_DIR$/examples/readme_case4/timeRanges.csv" />
+        <option value="$PROJECT_DIR$/readme.md" />
       </list>
     </option>
   </component>
@@ -262,18 +258,6 @@
               <item name="EDB" type="b2602c69:ProjectViewProjectNode" />
               <item name="EDB" type="462c0819:PsiDirectoryNode" />
               <item name="examples" type="462c0819:PsiDirectoryNode" />
-            </path>
-            <path>
-              <item name="EDB" type="b2602c69:ProjectViewProjectNode" />
-              <item name="EDB" type="462c0819:PsiDirectoryNode" />
-              <item name="examples" type="462c0819:PsiDirectoryNode" />
-              <item name="readme_case4" type="462c0819:PsiDirectoryNode" />
-            </path>
-            <path>
-              <item name="EDB" type="b2602c69:ProjectViewProjectNode" />
-              <item name="EDB" type="462c0819:PsiDirectoryNode" />
-              <item name="examples" type="462c0819:PsiDirectoryNode" />
-              <item name="readme_case5" type="462c0819:PsiDirectoryNode" />
             </path>
           </expand>
           <select />
@@ -445,7 +429,7 @@
     <frame x="8" y="31" width="1920" height="1017" extended-state="0" />
     <editor active="true" />
     <layout>
-      <window_info active="true" content_ui="combo" id="Project" order="0" visible="true" weight="0.15271196" />
+      <window_info active="true" content_ui="combo" id="Project" order="0" visible="true" weight="0.26698261" />
       <window_info id="Structure" order="1" side_tool="true" weight="0.25" />
       <window_info id="Favorites" order="2" side_tool="true" />
       <window_info anchor="bottom" id="Message" order="0" />
@@ -852,23 +836,6 @@
         </state>
       </provider>
     </entry>
-    <entry file="file://$PROJECT_DIR$/examples/readme_case5/satellite_datasets.csv">
-      <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="38">
-          <caret line="2" column="7" selection-start-line="2" selection-start-column="7" selection-end-line="2" selection-end-column="7" />
-        </state>
-      </provider>
-    </entry>
-    <entry file="file://$PROJECT_DIR$/readme.md">
-      <provider selected="true" editor-type-id="split-provider[text-editor;markdown-preview-editor]">
-        <state split_layout="SPLIT">
-          <first_editor relative-caret-position="86">
-            <caret line="679" selection-start-line="679" selection-end-line="683" selection-end-column="45" />
-          </first_editor>
-          <second_editor />
-        </state>
-      </provider>
-    </entry>
     <entry file="file://$PROJECT_DIR$/examples/satellite_datasets_latLonTimeRanges.csv">
       <provider selected="true" editor-type-id="text-editor">
         <state relative-caret-position="38">
@@ -892,8 +859,25 @@
     </entry>
     <entry file="file://$PROJECT_DIR$/examples/readme_case4/timeRanges.csv">
       <provider selected="true" editor-type-id="text-editor">
-        <state relative-caret-position="57">
-          <caret line="3" column="16" selection-start-line="3" selection-start-column="16" selection-end-line="3" selection-end-column="16" />
+        <state relative-caret-position="95">
+          <caret line="5" column="39" lean-forward="true" selection-start-line="5" selection-start-column="39" selection-end-line="5" selection-end-column="39" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/examples/readme_case5/satellite_datasets.csv">
+      <provider selected="true" editor-type-id="text-editor">
+        <state relative-caret-position="38">
+          <caret line="2" column="17" lean-forward="true" selection-start-line="2" selection-start-column="17" selection-end-line="2" selection-end-column="17" />
+        </state>
+      </provider>
+    </entry>
+    <entry file="file://$PROJECT_DIR$/readme.md">
+      <provider selected="true" editor-type-id="split-provider[text-editor;markdown-preview-editor]">
+        <state split_layout="SPLIT">
+          <first_editor relative-caret-position="265">
+            <caret line="453" column="84" lean-forward="true" selection-start-line="453" selection-start-column="84" selection-end-line="453" selection-end-column="84" />
+          </first_editor>
+          <second_editor />
         </state>
       </provider>
     </entry>

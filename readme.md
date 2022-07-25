@@ -162,24 +162,20 @@ For each entry you must specify:
     
     j. **Level**: Either ```L1``` or ```L2```.
     
-    k. **Processor**: ```IPF``` for standard OLCI products (```SeaDAS``` partially supported - for MODIS and VIIRS)
+    k. **Processor**: ```IPF``` for standard OLCI products (```SeaDAS``` partially supported - for ```MODIS``` and ```VIIRS```).
     
-    l. **Collection**: Currently
-        
-        For L1: OL__L1_.002
-        
-        For L2: OL__L2M.003
+    l. **Collection**: Currently, for L1: ```OL__L1_.002```, for L2: ```OL__L2M.003```.
     
     m. **Resolution**: Either ```FR``` (full) or ```RR``` (reduced).
     
     n. **path_to_SatData**: where you wish the downloaded L1/L2 files to be stored.
-    The **standard option** ```eumdac:/path/to/SatData/directory``` will perform a search accodring to the queried lat,lon and time ranges in EUMETSAT's Data Store using eumdac functionality and store the SatData at /path/to/SatData/directory.
+    The **standard option** ```eumdac:/path/to/SatData/directory``` will perform a search accodring to the queried lat,lon and time ranges in EUMETSAT's Data Store using eumdac functionality and store the SatData at ```/path/to/SatData/directory```.
 
-        **Alternative 1**: if just inserting "/path/to/SatData/directory" (i.e. without "eumdac:"), the code will assume that the SatData are already located in that directory.
+        **Alternative 1**: if just inserting ```/path/to/SatData/directory``` (i.e. without ```eumdac:```), the code will assume that the SatData are already located in that directory (eumdac won't be executed).
     
-        **Alternative 2** [only for internal use at EUMETSAT]: the option "query_local_DB" will perform a search according to the queried lat, lon and time ranges using the "SatData vertices" method.
+        **Alternative 2** [only for internal use at EUMETSAT]: the option ```query_local_DB``` will perform a search according to the queried lat, lon and time ranges using the "SatData vertices" method.
 
-        NB: If non-existent, this directory will be created automatically by the code. 
+        NB: If non-existent, this directory will be created automatically by the code.
     
         NB: Products won't be downloaded if the products already exist under the given path.
    
@@ -262,12 +258,12 @@ The EDB workflow is divided into several steps:
 
 **Step "SatData"**
 
-1. The link between your requested set and the corresponding EUMETSAT Data Store Collection ID can be found at /path/to/EDBcode/collections_EUMETSATdataStore.csv
+1. The link between your requested set and the corresponding EUMETSAT Data Store Collection ID can be found at ```/path/to/EDBcode/collections_EUMETSATdataStore.csv```
 
 2. [Only for internal use at EUMETSAT] Alternatively, if ```query_local_DB``` is introduced, a search on 
 the local database (organised into trees of the form /yyyy/mm/dd) will occur to match the queried 
 lat/lon and time range (see below). The file containing the necessary paths according to the set 
-of SatData queried in each row of satellite_datasets is: ./collections_DSNNAS.csv
+of SatData queried in each row of satellite_datasets is: ```/path/to/EDBcode/collections_DSNNAS.csv```
 This file contains the paths both to the corresponding DBs of SatData and to the "vertices" of these SatData 
 (over which the geographical query is performed, using a linear algebra procedure)
 
@@ -346,6 +342,18 @@ These LUTs are indexed by:
 
     The current ADF file used is under the examples directory (in this repo directory)
 
+4. minifile naming convention:
+
+    SatData_name.latLonTag_minifile_winSizexminifile_winSize.nc
+
+    where latLonTag = [W|E1000*lon_absoluteValue][S|N1000*lat_absoluteValue]
+
+    e.g.
+
+    ```S3A_OL_2_WFR____20180301T135122_20180301T135422_20210722T043925_0179_028_238______MAR_R_NT_003.SEN3.W062331S38742_5x5.nc```
+
+    Here ```W062331S38742``` means that the query location was (38.724S,62.331W), and ```5x5``` is the size - in px. - of minifile (```minifile_winSize```=5)
+
 **Step EDB**
 
 1. An EDB file is obtained per:
@@ -356,7 +364,7 @@ These LUTs are indexed by:
     
     3. Each window size specified in config file (not minifile window size!).
 
-2. The statistics in an EDB are presented at three stages ("stats_stages" dimension):
+2. The statistics in an EDB are presented at three stages (```stats_stages``` dimension):
     
     1. Before flag and outlier removal ("BFOR"). This is equivalent to the full window.
     
@@ -366,7 +374,7 @@ These LUTs are indexed by:
     
 3. **[IMPORTANT]** The EDB netCDF file will keep all the extractions, regardless if a particular extraction window 
 suprassed or not the "macro-pixel" screening criteria of a given protocol. To see which macro-pixel criteria were 
-surpassed by each extraction see variable "flags_macropixel" in the EDB netCDF. A given extraction is valid only if
+surpassed by each extraction see variable ```flags_macropixel``` in the EDB netCDF. A given extraction is valid only if
 this flag equals **0**.
 
 4. All the details of the protocol, window size, etc., are provided as global attributes in the EDB file.
@@ -443,7 +451,7 @@ this flag equals **0**.
 
     e.g.
 
-    EDB_S3A_OLCI_L2_IPF_OL_L2M.003.01_RR_SVC_VIS_PP_3x3_Perth.nc
+    ```EDB_S3A_OLCI_L2_IPF_OL__L2M.003_FR_EUMETSAT_standard_L2_3x3_BahiaBlanca.nc```
 
 5. Definition of products and statistics present in an EDB file:
 
@@ -692,6 +700,14 @@ I have another hypothetical in situ instrument measuring only at 10:30 UTC, agai
 
         NB: path_to_timeRanges replaces time_start and time_stop
 
+3. Your configuration file ```config_file.ini``` must look exactly the same as in case 2:
+ 
+4. Run the code in the exact same way as previous cases:
+
+    ```bash
+    python /home/myName/EDB/main.py -cf /home/myName/Gironde/config_file.ini
+    ```
+
 ### Example case 5
 
 Same as case 4, but now your instrument is on a buoy that is drifting North-West.
@@ -716,3 +732,11 @@ Same as case 4, but now your instrument is on a buoy that is drifting North-West
     Gironde_outer | Gironde | France | /home/myName/Gironde/latLonTimeRanges.csv | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
 
         NB: path_to_latLonTimeRanges replaces Lat, Lon, time_start and time_stop
+
+3. Your configuration file ```config_file.ini``` must look exactly the same as in case 2:
+ 
+4. Run the code in the exact same way as previous cases:
+
+    ```bash
+    python /home/myName/EDB/main.py -cf /home/myName/Gironde/config_file.ini
+    ```
