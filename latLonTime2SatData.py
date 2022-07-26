@@ -238,13 +238,14 @@ def eumdacCollection(setInfo, options):
 
     return EUMETSATdataStore_IDs
 
-def eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EUMETSATdataStore_IDs, path_EUMETSATdataStore_credentials, path_to_SatData):
+def eumdacSearchDownload(platform, collection, lat, lon, time_start, time_stop, EUMETSATdataStore_IDs, path_EUMETSATdataStore_credentials, path_to_SatData):
     '''
     Retrieves a series of products from EUMETSAT's Data Store that corresponds to the user's specific search:
         a single point lat/lon, a time range, and a product "collection" (i.e. specific sensor, level, processing baseline, resolution)
         The product collection is related to EUMETSATdataStore_IDs (this mapping is specified at eumdacCollection).
 
     :param platform: a string, indicating the satellite platform. Current possible inputs are: S3A, S3B.
+    :param collection: a string, indicating the collection baseline.
     :param lat: a string, indicating the latitude of the point of interest (decimal degrees North)
     :param lon: a string, indicating the latitude of the point of interest (decimal degrees East)
     :param time_start: a string, indicating the start time of the period of interest: format yyyy-mm-dd hh:mm:ss
@@ -264,6 +265,9 @@ def eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EUMETSATdata
     token = eumdac.AccessToken((consumer_key, consumer_secret))
 
     datastore = eumdac.DataStore(token)
+
+    # Collection number
+    collNum = collection.split('.')[-1]
 
     # Single location bounding box, E=W, N=S
     W = lon
@@ -286,22 +290,32 @@ def eumdacSearchDownload(platform, lat, lon, time_start, time_stop, EUMETSATdata
         products = selected_collection.search(bbox=bbox, dtstart=time_start.replace(' ','T'), dtend=time_stop.replace(' ','T'), sat=sat)
 
         # Download full products
-        for product in products:
-            # Do not include NR (near real time) products
-            if '_NR_' in str(product):
+        for product0 in products:
+
+            product = str(product0)
+
+            # Do not include NR (near real time) products, and products whose collection does not coincide with the requested one...
+            if not '_NT_' + collNum in product:
                 continue
-            dst = os.path.join(path_to_SatData,str(product))
+
+            # TODO (to improve): Workaround to circumvent incorrect products in the operational collection
+            if glob.glob(os.path.join(path_to_SatData,product[:31] + '*')):
+                continue
+
+            dst = os.path.join(path_to_SatData,product)
             SatDataList += [dst]
+
             if os.path.exists(dst):
-                print('%s already exists!' % product)
+                print('%s: Product already exists, skipping...' % product)
                 continue
-            print('Downloading %s' % product)
+
+            print('%s: Downloading product!' % product)
 
             # If HTTP error is raised (due to lack of connection), re-try process several (kmax) times
             flag = True; k = 0; kMax=10
             while (flag and k<kMax):
                 try:
-                    with product.open() as fsrc, open(dst + '.zip', mode='wb') as fdst:
+                    with product0.open() as fsrc, open(dst + '.zip', mode='wb') as fdst:
                         shutil.copyfileobj(fsrc, fdst)
                 except:
                     print('HTTP error, retrying!')
@@ -423,6 +437,8 @@ def latLonTime2SatData_batch(options):
 
     latLonTimeRanges = {}
     for s0,setInfo in satellite_datasets.iterrows():
+        collection = setInfo['Collection']
+
         setID = wfc.setInfo2setID(setInfo)
 
         FS = wfc.fileStruct(setInfo, options)
@@ -467,7 +483,7 @@ def latLonTime2SatData_batch(options):
 
             SatDataList = []
             for l0, llt in latLonTimeRanges[s0].iterrows():
-                SatDatas_timeRange = eumdacSearchDownload(platform, llt['Lat'],llt['Lon'],llt['time_start'],llt['time_stop'], EUMETSATdataStore_IDs, path_EUMETSATdataStore_credentials, path_to_SatData)
+                SatDatas_timeRange = eumdacSearchDownload(platform, collection, llt['Lat'],llt['Lon'],llt['time_start'],llt['time_stop'], EUMETSATdataStore_IDs, path_EUMETSATdataStore_credentials, path_to_SatData)
                 SatDataList += SatDatas_timeRange
                 latLonTimeRanges[s0].loc[l0, setID] = ';'.join([os.path.basename(SatData) for SatData in SatDatas_timeRange])
         elif setInfo['path_to_SatData'] == 'query_local_DB':# Option only valid at EUMETSAT's offline infrastructure

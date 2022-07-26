@@ -45,7 +45,7 @@ if __name__ == '__main__':
     config_file = parser.parse_args()
 
     # Manual test
-    # config_file.config_file = '/full/path/to/config_extractions.ini'
+    # config_file.config_file = '/full/path/to/config_file.ini'
     ####################################################################################################################
 
     options = wfc.config2options(config_file.config_file)
