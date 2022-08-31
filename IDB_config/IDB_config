@@ -1,0 +1,163 @@
+[fields]
+fields_exclude: delimiter, missing, station
+fields_body_mandatory: date, lat, lon, time
+
+[affiliations]
+affiliations_long_name: Name of PI's affiliation.
+affiliations_units: unitless
+affiliations_description: All investigator affiliations list. Format: Full_affiliation_name. Please do not exceed 25 characters.
+affiliations_dtype: str
+
+[acquisition_time]
+acquisition_time_long_name: Time of acquisition of the station (UTC).
+acquisition_time_units: yyyy-mm-ddThh:MM:ss
+acquisition_time_description: NB: Provide this time in UTC so matchups are done correctly.
+acquisition_time_dtype: str
+
+[calibration_date]
+calibration_date_long_name: Date of calibration file.
+calibration_date_units: unitless
+calibration_date_description: The most recent relevant calibration date for the primary instrument (format: ‘YYYYMMDD’).
+calibration_date_dtype: str
+
+[calibration_files]
+calibration_files_long_name: Name (or full path to) calibration file(s).
+calibration_files_units: unitless
+calibration_files_description: Comma separated list of files containing coefficients and techniques used to calibrate the instruments used in data collection, also attached to submission.
+calibration_files_dtype: str
+
+[cloud_percent]
+cloud_percent_long_name: Percentage of sky covered by clouds.
+cloud_percent_units: %%
+cloud_percent_description: Percent cloud cover for the entire sky: 0 indicates no clouds and 100 indicates completely overcast.
+cloud_percent_dtype: float64
+
+[comment]
+comment_long_name: Comment (as appears in SeaBASS/OCDB submission).
+comment_units: unitless
+comment_dtype: str
+
+[contact]
+contact_long_name: Email or phone of contact.
+contact_units: unitless
+contact_description: An email address for one of the investigator(s) or a point of contact for the data file.
+contact_dtype: str
+
+[cruise]
+cruise_long_name: Name of cruise or platform.
+cruise_units: unitless
+cruise_description: The name of the specific cruise (or subset of the experiment) to which measurements are related to. Please do not exceed 25 characters.
+cruise_dtype: str
+
+[data_status]
+data_status_long_name: Status of data.
+data_status_units: unitless
+data_status_description: "preliminary": data are new and the investigator intends to analyze further. "update": data are being resubmitted, an additional resubmission will occur. "final": investigator has no intention of revisiting the data.
+data_status_dtype: str
+
+[data_type]
+data_type_long_name: Type of data.
+data_type_units: unitless
+data_type_description: Method used for the measurements. Accepted values include: see https://ocdb.readthedocs.io/en/latest/ocdb-metadata-headers.html.
+data_type_dtype: str
+
+[date]
+date_long_name: Date of acquisition (in UTC).
+date_units: yyyymmdd
+data_dtype: str
+
+[documents]
+documents_long_name: Name of documents presented with SeaBASS/OCDB submission.
+documents_units: unitless
+documents_description: Comma separated list of documents provided during the submission process, related to the measurements included in the file.
+documents_dtype: str
+
+[experiment]
+experiment_long_name: Name of field experiment.
+experiment_units: unitless
+experiment_description: Full name long-term research project or funding program. It should be the same used in submission path. Please do not exceed 25 characters.
+experiment_dtype: str
+
+[instrument_manufacturer]
+instrument_manufacturer_long_name: Name of instrument manufacturer.
+instrument_manufacturer_units: unitless
+instrument_manufacturer_dtype: str
+
+[instrument_model]
+instrument_model_long_name: Name of instrument model.
+instrument_model_units: unitless
+instrument_model_description: Comma separated list of the model of the instruments whose measurements are being reported. Replace any spaces in the names with underscores.
+instrument_model_dtype: str
+
+[investigators]
+investigators_long_name: Name(s) of investigators.
+investigators_units: unitless
+investigators_description: Full name of the contributor(s) of the data file. Principal investigator is listed first. Format: Name_Surname.
+investigators_dtype: str
+
+[lat]
+lat_long_name: Latitude of in situ measurement.
+lat_units: degrees
+lat_dtype: float64
+
+[lon]
+lon_long_name: Longitude of in situ measurement.
+lon_units: degrees
+lon_dtype: float64
+
+[secchi_depth]
+secchi_depth_long_name: Depth of Secchi disk.
+secchi_depth_units: m
+secchi_depth_description: The secchi depth is the depth of water beyond which a high-contrast pattern on a submerged disk is no longer visible.
+secchi_depth_dtype: float64
+
+[spm]
+SPM_alias: spm
+spm_long_name: Total Suspended Matter concentration.
+spm_long_description: 
+spm_units: mg/L
+spm_description:
+spm_convert_name: tsm
+spm_convert_units: g.m-3
+spm_convert_units_factor: 1
+tsm_dtype: float64
+
+[time]
+time_long_name: Time of acquisition (in UTC).
+time_units: hh:mm:ss
+time_dtype: str
+
+[time_start]
+time_start_long_name: Initial time (in UTC) to look for matchup satellite data according to acquisiton time and tolerance.
+time_start_units: yyyy-mm-dd hh:mm:ss
+time_start_dtype: str
+
+[time_stop]
+time_stop_long_name: Final time (in UTC) to look for matchup satellite data according to acquisiton time and tolerance.
+time_stop_units: yyyy-mm-dd hh:mm:ss
+time_stop_dtype: str
+
+[water_depth]
+water_depth_long_name: Water depth.
+water_depth_units: m
+water_depth_description:
+water_depth_dtype: float64
+
+[wave_height]
+wave_height_long_name: Wave height.
+wave_height_units: m
+wave_height_long_description: 
+wave_height_dtype: float64
+
+[wavelength_option]
+wavelength_option_long_name: Wavelength option.
+wavelength_option_description: Wavelength option. Set to "hyperspectral" or "multispectral". Required for products that have an associated wavelength.
+wavelength_option_units: unitless
+wavelength_option_dtype: str
+
+[wind]
+wind_speed_alias: wind
+wind_long_name: Horizontal wind speed, close to the surface.
+wind_units: m.s-1
+wind_description:
+wind_dtype: float64

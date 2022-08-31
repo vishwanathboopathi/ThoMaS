@@ -425,7 +425,7 @@ def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS
 
     centroid, Lat_centroid, Lon_centroid = locatePixel(lat, lon, stationLat, stationLon)
 
-    Location0 = {'Site'     : setInfo['Site ID'],
+    Location0 = {'Site'     : setInfo['SetID'],
                  'Latitude' : stationLat,
                  'Longitude': stationLon}
 
@@ -623,7 +623,7 @@ def SatData2minifile_batch(options):
     :param options: dictionary, obtained from parsing config.ini file.
         satellite_datasets: a CSV whose entries (rows) correspond to each of the sets of minifiles to be created.
             This CSV must contain the following fields (columns):
-                Site ID: a site name, e.g. 'Perth'
+                SetID: a site name, e.g. 'Perth'
                 Lat: a float, reported in situ latitude
                 Lon: a float, reported in situ longitude
                 Platform: Satellite platform (e.g. S3A, Aqua, Suomi-NPP)
@@ -727,7 +727,7 @@ if __name__ == '__main__':
 
     [satellite]
     satellite_datasets: /full/path/to/satellite_datasets.csv containing specifications on the sets of interest
-    (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB,path_to_timeRanges)
+    (SetID,Lat,Lon,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB,path_to_timeRanges)
 
     [minifiles]
     path_BRDF_ADF: /full/path/to/BRDF_ADF file (in case of IPF_OLCI)

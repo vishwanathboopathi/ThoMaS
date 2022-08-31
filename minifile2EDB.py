@@ -6,7 +6,7 @@ import pandas as pd
 import numpy as np
 import argparse
 import xarray as xr
-
+import datetime
 import workflow_common as wfc
 
 import operator
@@ -125,7 +125,7 @@ def EDBlist(setInfo, FS, options, EDB_protocol, EDB_winSize):
     path_to_minifilesLists = os.path.join(os.path.split(options['satellite_datasets'])[0], 'minifilesLists')
 
 
-    siteID    = setInfo['Site ID']
+    setID     = setInfo['SetID']
     platform  = setInfo['Platform']
     sensor    = setInfo['Sensor']
     level     = setInfo['Level']
@@ -135,9 +135,9 @@ def EDBlist(setInfo, FS, options, EDB_protocol, EDB_winSize):
 
     winStr = '%sx%s' % (str(EDB_winSize), str(EDB_winSize))
 
-    extractions_setID = '_'.join(['EDB',platform,sensor,level,processor,coll,res,EDB_protocol,winStr,siteID])
+    extractions_setID = '_'.join(['EDB',platform,sensor,level,processor,coll,res,EDB_protocol,winStr,setID])
 
-    minifilesList0 = os.path.join(path_to_minifilesLists, '_'.join(['minifilesList',platform,sensor,level,processor,coll,res,siteID]))
+    minifilesList0 = os.path.join(path_to_minifilesLists, '_'.join(['minifilesList',platform,sensor,level,processor,coll,res,setID]))
     try:
         minifilesList = sorted([minifile.replace('\n','') for minifile in open(minifilesList0, 'r').readlines()])
         minifilesList.remove('')
@@ -150,11 +150,13 @@ def EDBlist(setInfo, FS, options, EDB_protocol, EDB_winSize):
     extractions = {}
 
     for minifile in minifilesList:
-        img        = os.path.basename(minifile)
+        minifile_name = os.path.basename(minifile)
 
-        imgTime    = wfc.dateUTC(img,FS,product_stage='minifiles').replace(':','_').replace('-','_').replace(' ','_')
+        minifile_time = wfc.dateUTC(minifile_name,FS,product_stage='minifiles').replace(':','_').replace('-','_').replace(' ','_')
 
-        extrID     = '_'.join([extractions_setID,imgTime])
+        minifile_latLonTag = minifile_name.split('_')[-2].split('.')[-1]
+
+        extrID     = '_'.join([extractions_setID,minifile_time,minifile_latLonTag])
         extractions[extrID] = minifile
 
     return extractions_setID,extractions
@@ -263,7 +265,6 @@ def minifile2EDB_main(options):
             EDB_coordinates = {}
 
             EDB_coordinates['stats_stages' ] = stats_stages
-            EDB_coordinates['ancillary_set'] = ['lat site','lon site'] + [anc + '_centroid' for anc in ancillary]
 
             # Macropixel screening criteria
             macro_cond = wfc.splitS(EPS['macropixel-screening'])
@@ -323,6 +324,11 @@ def minifile2EDB_main(options):
                 EDB_coordinates['extractions'] = list(extractions.keys())
 
                 EDB = xr.Dataset()
+
+                EDB.attrs['description'] = 'Extraction database file (EDB) for set %s, satellite platform %s, satellite sensor %s, product level %s, processor %s, collection %s, resolution %s, extraction protocol %s and window size "%s' % (setInfo['SetID'],setInfo['Platform'],setInfo['Sensor'],setInfo['Level'],setInfo['Processor'],setInfo['Collection'],setInfo['Resolution'],EDB_protocol, EDB_winSize)
+
+                EDB.attrs = wfc.MDB_create_general_attributes(EDB.attrs)
+
                 EDB.attrs['EDB_protocol'] = EDB_protocol
                 EDB.attrs['EDB_winSize' ] = EDB_winSize
 
@@ -337,9 +343,13 @@ def minifile2EDB_main(options):
                     EDB.attrs[key.replace('/','_').replace(' ','_')] = val
 
                 # Defining data array dimensions to be stored in EDB
-                data_arrays_dims = {'ancillary_info'   : ['extractions','ancillary_set'],
-                                    'acquisition_time' : ['extractions'],
-                                    'flags_macropixel' : ['extractions']}
+                data_arrays_dims = {'acquisition_time' : ['extractions'],
+                                    'flags_macropixel' : ['extractions'],
+                                    'query_lat' : ['extractions'],
+                                    'query_lon' : ['extractions']}
+                for prod in ancillary:
+                    data_arrays_dims['centroid_%s' % prod] = ['extractions']
+
                 for prod in products:
                     data_arrays_dims[prod] = ['extractions', 'rows', 'columns']
                     if prod in spectral + nonSpectral:
@@ -392,15 +402,23 @@ def minifile2EDB_main(options):
                     # Fill EDB with data...
                     # 0) Ancillary info
                     # 0.1) Acquisition time
-                    EDB['acquisition_time'].loc[{'extractions': extrID}] = wfc.dateUTC(os.path.basename(imgPath), FS, product_stage='minifiles')
+                    EDB['acquisition_time'].loc[{'extractions': extrID}] = wfc.dateUTC(os.path.basename(imgPath), FS, product_stage='minifiles').replace(' ','T')
                     # 0.2) lat, lon of station, i.e. as reported in the minifile suffix
-                    EDB['ancillary_info'].loc[{'extractions': extrID, 'ancillary_set': 'lat site'}] = latIS
-                    EDB['ancillary_info'].loc[{'extractions': extrID, 'ancillary_set': 'lon site'}] = lonIS
+                    EDB['query_lat'].loc[{'extractions': extrID}] = latIS
+                    EDB['query_lon'].loc[{'extractions': extrID}] = lonIS
+
+                    EDB['query_lat'].attrs['units'] = 'degrees'
+                    EDB['query_lon'].attrs['units'] = 'degrees'
+
+                    EDB['query_lat'].attrs['standard-name'] = 'Queried latitude  (e.g. of insitu measurement).'
+                    EDB['query_lon'].attrs['standard-name'] = 'Queried longitude (e.g. of insitu measurement).'
 
                     # 0.3) values of all ancillary products at the centroid of the macropixel
                     for prod in ancillary:
                         centroid_value = minifile[FS['%s_name' % (prod)]].values[EDB_winSize//2,EDB_winSize//2]
-                        EDB['ancillary_info'].loc[{'extractions': extrID, 'ancillary_set': '%s_centroid' % prod}] = centroid_value
+                        EDB['centroid_%s' % prod].loc[{'extractions': extrID}] = centroid_value
+                        EDB['centroid_%s' % prod].attrs['units'        ] = FS['%s_units'         % prod]
+                        EDB['centroid_%s' % prod].attrs['standard-name'] = FS['%s_standard-name' % prod] + ' (at centroid of extraction window).'
 
                     # 1) Add products in raw as they are in the minifiles (eventually apply correponding gain, offset and scale transformation).
                     for prod in products:
@@ -537,7 +555,11 @@ def minifile2EDB_main(options):
                                 if prod in spectral:
                                     statSlice.update({'%s_bands' % prod: band})
                                 EDB['%s_%s' % (prod,stat)].loc[statSlice] = stats_data[stat]
-
+                                units = wfc.statsUnits(stat)
+                                if units == 'keep':
+                                    units = EDB[prod].attrs['units']
+                                EDB['%s_%s' % (prod, stat)].attrs['units'] = units
+                                EDB['%s_%s' % (prod, stat)].attrs['standard-name'] = '%s of %s' % (stat,EDB[prod].attrs['standard-name'])
                     # 4) Macropixel flagging
                     if not flag_attrs:
                         EDB['flags_macropixel'].attrs['flag_meanings'] = ''
@@ -619,7 +641,7 @@ if __name__ == '__main__':
 
     [satellite]
     satellite_datasets: /full/path/to/satellite_datasets.csv containing specifications on the sets of interest
-    (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB,path_to_timeRanges)
+    (SetID,Lat,Lon,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB,path_to_timeRanges)
 
     [minifiles]
     path_BRDF_ADF: /full/path/to/BRDF_ADF file (in case of IPF_OLCI)

@@ -122,7 +122,7 @@ For each entry you must specify:
     
     Example of ```satellite_datasets.csv``` file:
     
-    Site ID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData | path_to_minifiles | path_to_EDB
+    SetID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData | path_to_minifiles | path_to_EDB
     --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
     North_Azores | Azores | Portugal | 39.694584 | -27.783415 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(1) | /path/to/minifilesDirectory(1) | /path/to/EDBdirectory(1)
     North_Azores | Azores | Portugal | 39.694584 | -27.783415 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(2) | /path/to/minifilesDirectory(2) | /path/to/EDBdirectory(2)
@@ -131,7 +131,7 @@ For each entry you must specify:
 
         NB: You can set a unique path for SatData, minifiles, EDB. All these directories will be created automatically if non-existent.
 
-    a. **Site ID**: e.g. mySite, my_site, mySite1, ar all valid site IDs (just in case avoid spaces or special characters except for "_")
+    a. **SetID**: e.g. mySite, my_site, mySite1, ar all valid site IDs (just in case avoid spaces or special characters except for "_")
     
     b. **Region**: a region (not required, 
     will be added to EDB netCDF as global attribute, as well as any field in ```satellite_datasets.csv```).
@@ -285,7 +285,7 @@ Alternative (to fields ```time_start``` and ```time_stop``` in ```satellite_data
     ii. Then in ```satellite_datasets.csv``` replace fields ```time_start``` and ```time_stop``` 
     by field ```path_to_timeRanges```, where ```/full/path/to/timeRanges.csv``` must be given.
 
-    Site ID | Region | Country | Lat | Lon | path_to_timeRanges | ...
+    SetID | Region | Country | Lat | Lon | path_to_timeRanges | ...
     --- | --- | --- | --- | --- | --- | --- 
     North_Azores | Azores | Portugal | 39.694584 | -27.783415 | /full/path/to/timeRanges.csv | ...
     North_Azores | Azores | Portugal | 39.694584 | -27.783415 | /full/path/to/timeRanges.csv | ...
@@ -310,7 +310,7 @@ Alternative (to fields ```Lat```, ```Lon```, ```time_start``` and ```time_stop``
     ii. Then in ```satellite_datasets.csv``` replace fields ```time_start``` and ```time_stop``` 
     by field ```path_to_timeRanges```, where ```/full/path/to/timeRanges.csv``` must be given.
 
-    Site ID | Region | Country | path_to_latLonTimeRanges | ...
+    SetID | Region | Country | path_to_latLonTimeRanges | ...
     --- | --- | --- | --- | --- 
     North_Azores_Transect | Azores | Portugal | /full/path/to/latLonTimeRanges.csv | ...
     North_Azores_Transect | Azores | Portugal | /full/path/to/latLonTimeRanges.csv | ...
@@ -561,7 +561,7 @@ in situ instrument measuring continuously during the first 5 days of September 2
 1. Create ```satellite_datasets.csv```. Store it at ```/home/myName/Gironde``` for convenience.
 Your file must look like:
 
-    Site ID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData
+    SetID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData
     --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
     Gironde_outer | Gironde | France | 45.6 | -1.6 | 2021-09-01 00:00:00 | 2021-09-05 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
     Gironde_outer | Gironde | France | 45.6 | -1.6 | 2021-09-01 00:00:00 | 2021-09-05 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
@@ -599,7 +599,7 @@ the statistics of the extractions with this code. I am no longer interested in L
 
 1. Your ```satellite_datasets.csv``` file must now look like:
 
-    Site ID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData | path_to_minifiles | path_to_EDB
+    SetID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData | path_to_minifiles | path_to_EDB
      --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
     Gironde_outer | Gironde | France | 45.6 | -1.6 | 2021-09-01 00:00:00 | 2021-09-05 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData | /home/myName/Gironde/MINIFILES | /home/myName/Gironde/EDB
     Gironde_outer | Gironde | France | 45.6 | -1.6 | 2021-09-01 00:00:00 | 2021-09-05 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData | /home/myName/Gironde/MINIFILES | /home/myName/Gironde/EDB
@@ -693,7 +693,7 @@ I have another hypothetical in situ instrument measuring only at 10:30 UTC, agai
 
 2. Your ```satellite_datasets.csv``` file must now look like:
 
-    Site ID | Region | Country | Lat | Lon | path_to_timeRanges | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData
+    SetID | Region | Country | Lat | Lon | path_to_timeRanges | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData
     --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
     Gironde_outer | Gironde | France | 45.6 | -1.6 | /home/myName/Gironde/timeRanges.csv | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
     Gironde_outer | Gironde | France | 45.6 | -1.6 | /home/myName/Gironde/timeRanges.csv | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
@@ -726,7 +726,7 @@ Same as case 4, but now your instrument is on a buoy that is drifting North-West
     
 2. Your ```satellite_datasets.csv``` file must now look like:
 
-    Site ID | Region | Country | path_to_latLonTimeRanges | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData
+    SetID | Region | Country | path_to_latLonTimeRanges | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData
     --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
     Gironde_outer | Gironde | France | /home/myName/Gironde/latLonTimeRanges.csv | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
     Gironde_outer | Gironde | France | /home/myName/Gironde/latLonTimeRanges.csv | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData

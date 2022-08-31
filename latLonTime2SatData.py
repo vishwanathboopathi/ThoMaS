@@ -261,7 +261,19 @@ def eumdacSearchDownload(platform, collection, lat, lon, time_start, time_stop, 
     SatDataList: a list, containing the list of SatData that satisfy the search
     '''
 
-    consumer_key, consumer_secret = open(path_EUMETSATdataStore_credentials, 'r').read().strip().split(',')
+    if not os.path.exists(path_EUMETSATdataStore_credentials):
+        raise IOError('Credentials file not found at: %s' % path_EUMETSATdataStore_credentials)
+
+    try:
+        credentials = open(path_EUMETSATdataStore_credentials, 'r').read().strip().split(',')
+    except:
+        raise ValueError('Problem reading credentials file. Please check format')
+
+    if len(credentials)<2:
+        raise ValueError('consumer secret and consumer key must be separated by a comma ","')
+
+    consumer_key, consumer_secret = credentials
+
     token = eumdac.AccessToken((consumer_key, consumer_secret))
 
     datastore = eumdac.DataStore(token)
@@ -294,13 +306,19 @@ def eumdacSearchDownload(platform, collection, lat, lon, time_start, time_stop, 
 
             product = str(product0)
 
+            ## TODO (to improve) remove products whose nominal acquisiton time is not between time_start and time_stop
+            product_time = datetime.strptime(product[16:31], '%Y%m%dT%H%M%S')
+            if (product_time < datetime.strptime(time_start, '%Y-%m-%dT%H:%M:%S')) or (product_time > datetime.strptime(time_stop, '%Y-%m-%dT%H:%M:%S')):
+                print('Skipping %s because it is out of time_start-time_stop bound)' % product)
+                continue
+
             # Do not include NR (near real time) products, and products whose collection does not coincide with the requested one...
             if not '_NT_' + collNum in product:
                 continue
 
-            # TODO (to improve): Workaround to circumvent incorrect products in the operational collection
-            if glob.glob(os.path.join(path_to_SatData,product[:31] + '*')):
-                continue
+            # # TODO (to improve): Workaround to circumvent incorrect products in the operational collection
+            # if glob.glob(os.path.join(path_to_SatData,product[:31] + '*')):
+            #     continue
 
             dst = os.path.join(path_to_SatData,product)
             SatDataList += [dst]
@@ -524,10 +542,10 @@ if __name__ == '__main__':
 
        [satellite]
        satellite_datasets: /full/path/to/satellite_datasets.csv containing specifications on the sets of interest
-       (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB,path_to_timeRanges)
+       (SetID,Lat,Lon,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB,path_to_timeRanges)
 
        NB: could contain other additional fields, but not mandatory at this stage
-       '''
+    '''
 
     parser = argparse.ArgumentParser(description="Obtain a list of SatData according to specifications.")
     parser.add_argument('-cf', '--config_file',

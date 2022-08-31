@@ -1,9 +1,11 @@
 import argparse
 import workflow_common as wfc
+
 import insitu2latLonTime as I2L
 import latLonTime2SatData as L2S
 import SatData2minifile as S2M
 import minifile2EDB as M2E
+import MDB
 import EDB2plot as E2P
 
 
@@ -46,11 +48,12 @@ if __name__ == '__main__':
 
     # Manual test
     # config_file.config_file = '/full/path/to/config_file.ini'
+    config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/Delgado_BahiaBlanca_20210629/config_file.ini'
     ####################################################################################################################
 
     options = wfc.config2options(config_file.config_file)
 
-    workflow_full = ['insitu', 'SatData','minifiles', 'EDB', 'plots']
+    workflow_full = ['insitu','SatData','minifiles', 'EDB', 'plots']
 
     for config_input in ['path_CODE_HOME', 'satellite_datasets', 'workflow']:
         if config_input not in options:
@@ -71,8 +74,9 @@ if __name__ == '__main__':
         raise IOError('%s is not an acceptable step in the EDB workflow: %s' % (task, ', '.join(workflow_full)))
 
     if 'insitu' in workflow:
-        print('\nCalculating timeRanges and satellite datasets from input SeaBASS file (in situ)!')
-        I2L.insitu2latLonTime_batch(options)
+        print('\nGenerating IDB (in situ database) netcdf file and calculating timeRanges and satellite datasets '
+              'from input SeaBASS file (in situ)!')
+        I2L.insitu2latLonTime_main(options)
     if 'SatData' in workflow:
         print('\nDownloading and creating lists of satellite data!')
         L2S.latLonTime2SatData_batch(options)
@@ -82,7 +86,9 @@ if __name__ == '__main__':
     if 'EDB' in workflow:
         print('\nCreating EDBs!')
         M2E.minifile2EDB_main(options)
-    if 'plots' in workflow:
-        print('\nCreating plots!')
-        E2P.EDB2plot_main(options)
+    if 'insitu' in workflow:
+        print('\nCreating MDBs!')
+        MDB.MDB_batch(options)
+        print('\nCreating MDB plots!')
+        MDB.MDB_plot_batch(options)
     print('\nCode ran successfully!')

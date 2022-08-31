@@ -402,7 +402,7 @@ def EDB2plot_main(options):
         print('Overall results: barplots and tables')
 
         grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Collection', 'Resolution', 'EDB_winSize', 'EDB_protocol']
-        index    = 'Site ID'
+        index    = 'SetID'
         groupsDF = DFs2groups(DFs,EDBsMeta,grouping,index)
 
         for groupIdx, groupDF in groupsDF.items():
@@ -447,7 +447,7 @@ def EDB2plot_main(options):
         print('Overall results: radar graphs')
 
         grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Collection', 'Resolution', 'EDB_winSize']
-        index    = ['Site ID','EDB_protocol']
+        index    = ['SetID','EDB_protocol']
         groupsDF = DFs2groups(DFs,EDBsMeta,grouping,index)
 
         for groupIdx, groupDF in groupsDF.items():
@@ -486,7 +486,7 @@ def EDB2plot_main(options):
         seasonsLabels = {'DJF':'r', 'MAM':'g', 'JJA':'b', 'SON':'m', 'Combined':'k'}
 
         grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Collection', 'Resolution', 'EDB_winSize', 'EDB_protocol']
-        index    = 'Site ID'
+        index    = 'SetID'
         groupsDF = DFs2groups(DFs,EDBsMeta,grouping,index)
 
 
@@ -532,7 +532,7 @@ def EDB2plot_main(options):
         for idx,DF in DFs.items():
             Platform = EDBsMeta.loc[idx,'Platform']
             PlatformNum = PlatformNums[Platform]
-            siteID = EDBsMeta.loc[idx,'Site ID']
+            siteID = EDBsMeta.loc[idx,'SetID']
             if EDBsMeta.loc[idx,'EDB_protocol'] != 'SVC_VIS_PP':
                 continue
             seasons,_,_ = seasons_months(np.array(DF.index))
@@ -547,7 +547,7 @@ def EDB2plot_main(options):
                 fig = plt.figure(figsize=(10, 6), dpi=300)
                 c0 = 0
                 Sensor = EDBsMeta.loc[idx,'Sensor']
-                titStr = '%s, %s/%s (Protocol: %s)' % tuple(EDBsMeta.loc[idx,['Site ID','Platform','Sensor','EDB_protocol']].values)
+                titStr = '%s, %s/%s (Protocol: %s)' % tuple(EDBsMeta.loc[idx,['SetID','Platform','Sensor','EDB_protocol']].values)
                 for season, color in seasonsLabels.items():
                     for prod, bandProp in bandsHistogram.items():
                         binEdges = np.linspace(bandProp['min'], bandProp['max'], bandProp['N'])
@@ -635,7 +635,7 @@ def EDB2plot_main(options):
         for idx,DF in DFs.items():
             Platform = EDBsMeta.loc[idx,'Platform']
             PlatformNum = PlatformNums[Platform]
-            siteID = EDBsMeta.loc[idx,'Site ID']
+            siteID = EDBsMeta.loc[idx,'SetID']
             if EDBsMeta.loc[idx,'EDB_protocol'] != 'SVC_VIS_PP':
                 continue
             seasons,_,_ = seasons_months(np.array(DF.index))
@@ -658,7 +658,7 @@ def EDB2plot_main(options):
                 fig = plt.figure(figsize=(14, 14), dpi=300)
                 c0 = 0
                 ylim = [np.nan, np.nan]
-                titStr = '%s, %s/%s (Protocol: %s)' % tuple(EDBsMeta.loc[idx, ['Site ID', 'Platform', 'Sensor', 'EDB_protocol']].values)
+                titStr = '%s, %s/%s (Protocol: %s)' % tuple(EDBsMeta.loc[idx, ['SetID', 'Platform', 'Sensor', 'EDB_protocol']].values)
                 for season, color in seasonsLabels.items():
                     for q0, QC in enumerate(screen0):
                         c0 += 1
@@ -764,14 +764,14 @@ def EDB2plot_main(options):
 
         group0 = ['not CLOUD', 'not GLINT', 'not HI-SZA']
 
-        sitesID = sorted(list(set(EDBsMeta['Site ID'])), key=str.casefold)
+        sitesID = sorted(list(set(EDBsMeta['SetID'])), key=str.casefold)
         for siteID in sitesID:
             for g0,group in enumerate(['Pix_by_Pix', 'MacroPixel']):
                 yMax = 0
                 fig = plt.figure(figsize=(12, 6), dpi=300)
                 for platform, platNum in PlatformNums.items():
                     plt.subplot(2, 2, platNum)
-                    cond = (EDBsMeta['Site ID'] == siteID) & (EDBsMeta['EDB_protocol'] == 'SVC_VIS_PP') & (
+                    cond = (EDBsMeta['SetID'] == siteID) & (EDBsMeta['EDB_protocol'] == 'SVC_VIS_PP') & (
                                 EDBsMeta['Platform'] == platform)
                     idx = EDBsMeta.loc[cond, :].index[0]
 
@@ -826,7 +826,7 @@ def EDB2plot_main(options):
 
         group0 = ['not CLOUD', 'not GLINT', 'not HI-SZA', 'Valid Pixels=100%', 'CV<15%', 'AOT[NIR]<0.15', 'CHL<0.2',
                   'Valid Extraction (all crit.)']
-        sitesID = sorted(list(set(EDBsMeta['Site ID'])), key=str.casefold)
+        sitesID = sorted(list(set(EDBsMeta['SetID'])), key=str.casefold)
         for flag in group0:
             yMax = 0
             fig = plt.figure(flag, figsize=(12, 6), dpi=300)
@@ -837,7 +837,7 @@ def EDB2plot_main(options):
 
                 for platform, platNum in PlatformNums.items():
 
-                    cond = (EDBsMeta['Site ID'] == siteID) & (EDBsMeta['EDB_protocol'] == 'SVC_VIS_PP') & (
+                    cond = (EDBsMeta['SetID'] == siteID) & (EDBsMeta['EDB_protocol'] == 'SVC_VIS_PP') & (
                             EDBsMeta['Platform'] == platform)
                     idx = EDBsMeta.loc[cond, :].index[0]
                     DF = DFs[idx]
@@ -886,7 +886,7 @@ def EDB2plot_main(options):
         font = {'size': fontSize}
         matplotlib.rc('font', **font)
 
-        sitesID = sorted(list(set(EDBsMeta['Site ID'])), key=str.casefold)
+        sitesID = sorted(list(set(EDBsMeta['SetID'])), key=str.casefold)
         yMax = 0
         fig = plt.figure(figsize=(12, 6), dpi=300)
 
@@ -896,7 +896,7 @@ def EDB2plot_main(options):
 
             for platform, platNum in PlatformNums.items():
 
-                cond = (EDBsMeta['Site ID'] == siteID) & (EDBsMeta['EDB_protocol'] == 'SVC_VIS_PP') & (
+                cond = (EDBsMeta['SetID'] == siteID) & (EDBsMeta['EDB_protocol'] == 'SVC_VIS_PP') & (
                         EDBsMeta['Platform'] == platform)
                 idx = EDBsMeta.loc[cond, :].index[0]
                 DF = DFs[idx]
@@ -938,7 +938,7 @@ def EDB2plot_main(options):
 
         grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Collection', 'Resolution',
                     'EDB_winSize', 'EDB_protocol']
-        index = 'Site ID'
+        index = 'SetID'
         groupsDF = DFs2groups(DFs, EDBsMeta, grouping, index)
 
         for groupIdx, groupDF in groupsDF.items():
@@ -1011,7 +1011,7 @@ def EDB2plot_main(options):
 
         grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Collection', 'Resolution',
                     'EDB_winSize', 'EDB_protocol']
-        index = 'Site ID'
+        index = 'SetID'
         groupsDF = DFs2groups(DFs, EDBsMeta, grouping, index)
 
         for groupIdx, groupDF in groupsDF.items():
@@ -1121,7 +1121,7 @@ def EDB2plot_main(options):
 
         grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Collection', 'Resolution',
                     'EDB_winSize', 'EDB_protocol']
-        index = 'Site ID'
+        index = 'SetID'
         groupsDF = DFs2groups(DFs, EDBsMeta, grouping, index)
 
         fontSize = 12
@@ -1208,7 +1208,7 @@ def EDB2plot_main(options):
     print('Monthly series, per screening criterion')
 
     grouping = ['Platform', 'Sensor', 'Level', 'Processor', 'Collection', 'Resolution', 'EDB_winSize', 'EDB_protocol']
-    index    = 'Site ID'
+    index    = 'SetID'
     groupsDF = DFs2groups(DFs,EDBsMeta,grouping,index)
 
     for groupIdx, groupDF in groupsDF.items():
@@ -1256,7 +1256,7 @@ if __name__ == '__main__':
 
     [satellite_datasets]
     satellite_datasets: /full/path/to/satellite_datasets.csv containing specifications on the sets of interest
-    (Site ID,Lat,Lon,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB,path_to_timeRanges)
+    (SetID,Lat,Lon,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB,path_to_timeRanges)
 
     [workflow]
     workflow: minifiles, EDB

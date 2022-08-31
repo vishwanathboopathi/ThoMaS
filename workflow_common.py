@@ -9,13 +9,13 @@ import datetime
 import configparser
 import os
 import pandas as pd
+from scipy import stats
 
 '''
 This script contains all the 'common' functions used by more than one routine inside the EDB worflow code.
 
 author: Juan Ignacio Gossn (EUMETSAT)
 '''
-
 def listlog(pathFile,logfileName,fileName):
     '''
     Purpose of this function:
@@ -68,11 +68,12 @@ def splitS(string):
         a = []
     return a
 
-def config2options(path_to_config):
+def config2options(path_to_config, sections=False):
     '''
     Purpose of this function: Parse config file (located in path_to_config) to a dictionary (options)
 
     :param path_to_config: a string, /full/path/to/configFile
+    :param str2list: optional, a boolean, if True all values in the output dictionary are converted to strings following the "splitS" method
     :return: options, a dictionary (containing all the options defined in the config file).
     '''
     if type(path_to_config) != str:
@@ -84,7 +85,9 @@ def config2options(path_to_config):
 
     options = {}
 
-    for section in Config.sections():
+    sections_list = list(Config.sections())
+
+    for section in sections_list:
         options_section = Config.options(section)
         for option in options_section:
             options[option] = Config.get(section, option)
@@ -96,6 +99,9 @@ def config2options(path_to_config):
 
     if not options:
         raise IOError('No (or empty) file found in %s' % path_to_config)
+
+    if sections:
+        return options, sections_list
 
     return options
 
@@ -113,7 +119,7 @@ def setInfo2setID(setInfo):
                       setInfo['Processor'],
                       setInfo['Collection'],
                       setInfo['Resolution'],
-                      setInfo['Site ID']])
+                      setInfo['SetID']])
 
     return setID
 
@@ -134,9 +140,9 @@ def minifileSuffix(stationLat, stationLon, miniFile_winSize):
     :return:
         suffix, a string
     '''
-    suffix = '.%s%06d%s%05d_%ix%i.nc' % (
-    str(int(np.sign(stationLon))).replace('-1', 'W').replace('1', 'E'), np.abs(stationLon * 1000),
-    str(int(np.sign(stationLat))).replace('-1', 'S').replace('1', 'N'), np.abs(stationLat * 1000),
+    suffix = '.%s%08d%s%07d_%ix%i.nc' % (
+    str(int(np.sign(stationLon))).replace('-1', 'W').replace('1', 'E'), np.abs(stationLon * 100000),
+    str(int(np.sign(stationLat))).replace('-1', 'S').replace('1', 'N'), np.abs(stationLat * 100000),
     miniFile_winSize, miniFile_winSize)
     return suffix
 
@@ -155,8 +161,8 @@ def minifileSuffix2latLonWinSize(minifile):
         suffixPattern = minifile.split('.')[-2].split('_')
         assert(len(suffixPattern) == 2)
 
-        latIS = float(suffixPattern[0][7:].replace('N', '').replace('S', '-'))/1000
-        lonIS = float(suffixPattern[0][:7].replace('E', '').replace('W', '-'))/1000
+        latIS = int(suffixPattern[0][9:].replace('N', '').replace('S', '-'))/100000
+        lonIS = int(suffixPattern[0][:9].replace('E', '').replace('W', '-'))/100000
 
         minifile_winSizePattern = suffixPattern[1].split('x')
         assert(minifile_winSizePattern[0] == minifile_winSizePattern[1])
@@ -228,7 +234,7 @@ def imgSeries(lat, lon, time_start, time_stop, setInfo, FS, options, product_sta
                                 setInfo['Processor'],
                                 setInfo['Collection'],
                                 setInfo['Resolution']])
-        endString = setInfo['Site ID'] + '.nc'
+        endString = setInfo['SetID'] + '.nc'
 
         imgTag = '%s*%s' % (startString, endString)
     else:
@@ -359,6 +365,31 @@ def flag_data(flags,flags_we_want,flag_meanings='standard',flag_masks='standard'
 
     return flag_mask, flag_info
 
+def statsUnits(stat):
+    '''
+    Purpose: Retrieve units of statistic
+    if 'keep', the units are kept from the original data
+
+    :param stat: a string, the statistic
+    :return:
+    units of the statistic, a string.
+    '''
+
+    units = {}
+    units['mean'  ] = 'keep'
+    units['median'] = 'keep'
+    units['std'   ] = 'keep'
+    units['iqr'   ] = 'keep'
+    units['cv'    ] = '%'
+    units['qcd'   ] = '%'
+    units['q1'    ] = 'keep'
+    units['q3'    ] = 'keep'
+    units['N'     ] = 'unitless'
+    units['N_flagged'] = 'unitless'
+    units['N_outliers'] = 'unitless'
+
+    return units[stat]
+
 def statsArray(data,mask=False,stats_set=['mean', 'std', 'cv'],outliercond=None,ignore_nan=True):
     '''
     Purpose of this function: Compute statistics listed in 'stats_set' over 'data'.
@@ -441,5 +472,88 @@ def statsArray(data,mask=False,stats_set=['mean', 'std', 'cv'],outliercond=None,
     stats['N_outliers'] = np.sum(outlierFlag)
 
     return stats, outlierFlag
+
+def MDB_create_general_attributes(D):
+
+    D['institution'] = 'European Agency for the Exploitation of Meteorological Satellites (EUMETSAT)'
+    D['contact'] = 'Juan Ignacio Gossn, juanignacio.gossn@eumetsat.int'
+    D['creation_time'] = str(datetime.datetime.utcnow()).replace(' ', 'T')
+
+    return D
+
+def differenceStat(insitu,satell,central,log10scale,absolute,percentual):
+
+    if not log10scale:
+        mag = satell-insitu
+    else:
+        mag = np.log10(satell)-np.log10(insitu)
+
+    if percentual:
+        mag = mag/insitu
+
+    if absolute:
+        mag = np.abs(mag)
+
+    if central == 'mean':
+        stat = np.mean(mag)
+    elif central == 'median':
+        stat = np.median(mag)
+
+    if log10scale:
+        stat = 10**stat
+
+    if percentual:
+        stat = 100*stat
+
+    acronym = ''
+
+    if log10scale:
+        acronym = 'Log'
+
+    if central == 'mean':
+        acronym += 'M'
+    elif central == 'median':
+        acronym += 'Md'
+
+    if absolute:
+        acronym += 'A'
+
+    if percentual:
+        acronym += 'P'
+
+    acronym += 'D'
+
+    return stat,acronym
+
+def statsMetrics1D(insitu,satell,prod):
+
+    assert(np.shape(insitu) == np.shape(satell))
+    assert(np.squeeze(insitu).ndim  == np.squeeze(satell).ndim == 1)
+
+    notNans = ~(np.isnan(insitu) | np.isnan(satell))
+
+    insitu = insitu[notNans,...]
+    satell = satell[notNans,...]
+
+    statistics = pd.DataFrame()
+    statistics.index.name = 'product_singleband'
+
+    statistics.loc[prod,'N'] = len(insitu)
+    statistics['N'] = statistics['N'].astype(int)
+
+    gradient, intercept, r_value, p_value, std_err = stats.linregress(insitu, satell)
+
+    statistics.loc[prod,'slope'] = gradient
+    statistics.loc[prod,'intercept'] = intercept
+    statistics.loc[prod,'R2'] = r_value
+    for central in ['mean', 'median']:
+        for log10scale in [False,True]:
+            for absolute in [False,True]:
+                for percentual in [False, True]:
+                    if not (percentual and log10scale):
+                        value,acronym = differenceStat(insitu,satell,central,log10scale,absolute,percentual)
+                        statistics.loc[prod,acronym] = value
+
+    return statistics
 
 ########## END ##########
