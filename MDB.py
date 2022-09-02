@@ -163,6 +163,13 @@ def MDB_plot_nonSpectral_main(fileMDB,options):
         prod_insitu = MDB['insitu_%s' % prod].values
         prod_satell = MDB['satellite_%s_%s' % (prod, MDB.attrs['EDB_%s_central' % prod])].values
 
+        if 'insitu_%s_unc' % prod in MDB:
+            prod_insitu_unc = MDB['insitu_%s_unc' % prod].values
+        else:
+            prod_insitu_unc = np.full(np.shape(prod_insitu),np.nan)
+
+        prod_satell_unc = MDB['satellite_%s_%s' % (prod,MDB.attrs['EDB_%s_dispersion' % prod])].values
+
         units = MDB['insitu_%s'    % prod].units
         assert( MDB['satellite_%s' % prod].units == units)
 
@@ -170,6 +177,8 @@ def MDB_plot_nonSpectral_main(fileMDB,options):
 
         prod_insitu = prod_insitu[notNans, ...]
         prod_satell = prod_satell[notNans, ...]
+        prod_insitu_unc = prod_insitu_unc[notNans, ...]
+        prod_satell_unc = prod_satell_unc[notNans, ...]
 
         xMin = np.min([np.min(prod_insitu),np.min(prod_satell)])
         xMax = np.max([np.max(prod_insitu),np.max(prod_satell)])
@@ -179,9 +188,11 @@ def MDB_plot_nonSpectral_main(fileMDB,options):
 
         fig = plt.figure(figsize=(10, 10), dpi=300)
 
-        plt.plot(prod_insitu, prod_satell, '.r',
-                 markersize=10,
-                 linewidth=0.5,
+        plt.errorbar(prod_insitu, prod_satell,
+                 xerr=prod_insitu_unc,
+                 yerr=prod_satell_unc, fmt="or",
+                 markersize=3,
+                 linewidth=1,
                  color='r',
                  label='Spectra')
 

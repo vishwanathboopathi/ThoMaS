@@ -11,14 +11,36 @@ import get_ancillary as anc
 '''
 author: Juan Ignacio Gossn (EUMETSAT)
 '''
+def field2rootNsuffix(field,IDB_config):
+    specialSuffixes = IDB_config['fields_suffixes']
+    fieldSuffix = '_' + field.split('_')[-1]
+    if fieldSuffix in specialSuffixes:
+        fieldRoot = field[:(-len(fieldSuffix))]
+    else:
+        fieldRoot = field
+        fieldSuffix = ''
+    return fieldRoot,fieldSuffix
+
 def replace_alias(dataset, IDB_config):
     fields = list(dataset.keys())
     for field in fields:
-        if field + '_alias' in IDB_config:
+        fieldRoot, fieldSuffix = field2rootNsuffix(field,IDB_config)
+
+        replaceFlag = False
+        # replace suffix alias:
+        if fieldSuffix + '_alias' in IDB_config:
+            fieldSuffix = IDB_config[fieldSuffix + '_alias']
+            replaceFlag = True
+        # replace root alias
+        if fieldRoot + '_alias' in IDB_config:
+            fieldRoot = IDB_config[fieldRoot + '_alias']
+            replaceFlag = True
+
+        if replaceFlag:
             if type(dataset) == dict:
-                dataset[IDB_config[field + '_alias']] = dataset.pop(field)
+                dataset[fieldRoot + fieldSuffix] = dataset.pop(field)
             elif type(dataset) == pd.core.frame.DataFrame:
-                dataset = dataset.rename({field: IDB_config[field + '_alias']}, axis=1)
+                dataset = dataset.rename({field: fieldRoot + fieldSuffix}, axis=1)
     return dataset
 
 def readOCDBsubmission(insitu_input):
@@ -60,9 +82,10 @@ def readOCDBsubmission(insitu_input):
                 comment += lineContent.replace('!','')
         line += 1
     try:
-        insitu_data_units = dict(zip(fields, units))
+        assert(len(fields)==len(units))
     except:
         raise ValueError('Check header inputs: /fields, /units. Both must exist and have the same length as the number of columns in the file.')
+    insitu_data_units = dict(zip(fields, units))
     try:
         insitu_metadata['comment'] = comment
     except:
@@ -103,11 +126,14 @@ def insitu2IDB(options):
     IDB_config_path = os.path.join(options['path_CODE_HOME'], 'IDB_config', 'IDB_config')
     IDB_config, IDB_config_sections = wfc.config2options(IDB_config_path, sections=True)
 
-    # Field aliases: If field given as an alias instead of "official" name (e.g. SPM instead of spm),
-    # replace alias by official name. Apply this for: insitu_header, insitu_data, insitu_data_units
-    insitu_header     = replace_alias(insitu_header    , IDB_config)
-    insitu_data       = replace_alias(insitu_data      , IDB_config)
-    insitu_data_units = replace_alias(insitu_data_units, IDB_config)
+    # Remove all sections of IDB_config before 'fields_specifications', this one included
+    IDB_config_sections_aux = []; removeFlag = True
+    for field in IDB_config_sections:
+        if not removeFlag:
+            IDB_config_sections_aux.append(field)
+        if field == 'fields_specifications':
+            removeFlag = False
+    IDB_config_sections = IDB_config_sections_aux
 
     # IDB_config: Split fields_body_mandatory and fields_exclude into lists.
     for key, value in IDB_config.items():
@@ -116,10 +142,17 @@ def insitu2IDB(options):
         else:
             IDB_config[key] = value
 
+    # Field aliases: If field given as an alias instead of "official" name (e.g. SPM instead of spm),
+    # replace alias by official name. Apply this for: insitu_header, insitu_data, insitu_data_units
+    insitu_header     = replace_alias(insitu_header    , IDB_config)
+    insitu_data       = replace_alias(insitu_data      , IDB_config)
+    insitu_data_units = replace_alias(insitu_data_units, IDB_config)
+
     # Now that field aliases are replaced, check whether fields in header and body are valid:
     for dataset in [insitu_header, insitu_data]:
         for field in dataset:
-            if (field not in IDB_config_sections) and (field not in IDB_config['fields_exclude']):
+            fieldRoot,_ = field2rootNsuffix(field,IDB_config)
+            if (fieldRoot not in IDB_config_sections) and (fieldRoot not in IDB_config['fields_exclude']):
                 raise ValueError('Field "%s" is not valid (according to %s). Check header and body of submission: %s' % (field, IDB_config_path, insitu_input))
 
     # Check if mandatory fields are there...
@@ -127,19 +160,27 @@ def insitu2IDB(options):
         if field not in insitu_data.columns:
             raise IOError('%s should be a column of the submission %s and should have units: %s' % (field,options['insitu_input'],IDB_config[field + '_units']))
 
+
     # Check that units are correct
     for field in insitu_data.columns:
         if field not in IDB_config['fields_exclude']:
-            units_shouldBe = IDB_config[field + '_units']
+            fieldRoot, fieldSuffix = field2rootNsuffix(field, IDB_config)
+            if fieldSuffix:
+                units_shouldBe = IDB_config[fieldSuffix + '_units']
+                if units_shouldBe == 'keep':
+                    units_shouldBe = IDB_config[fieldRoot + '_units']
+            else:
+                units_shouldBe = IDB_config[field + '_units']
             units_are = insitu_data_units[field]
+            units_are = units_are.replace('none','unitless')
             if units_are != units_shouldBe:
                 raise IOError('Units of %s are incorrect in the body of submission: %s'
                               '\nShould be %s, are %s instead.' % (field, insitu_input, units_shouldBe, units_are))
 
     # Add some fields from insitu_header to insitu_data
-    for field in insitu_header.keys():
-        if field not in IDB_config['fields_exclude']:
-            insitu_data[field] = insitu_header[field]
+    for field in insitu_data.columns:
+        if field in IDB_config['fields_exclude']:
+            insitu_data = insitu_data.drop(columns=[field])
 
     # Replace 'NA' (string) with proper np.nan:
     insitu_data = insitu_data.replace('NA', np.NaN)
@@ -183,26 +224,44 @@ def insitu2IDB(options):
     # Convert fields to standard IDB/EDB/MDB names and units
     insitu_data_metadata = {}
     for field in insitu_data:
-        if field + '_convert_name' in IDB_config:
-            new_field_name = IDB_config[field + '_convert_name']
-            new_field_units = IDB_config[field + '_convert_units']
-            convert_factor = float(IDB_config[field + '_convert_units_factor'])
-
-            insitu_data[field] = convert_factor*insitu_data[field]
+        fieldRoot,fieldSuffix = field2rootNsuffix(field,IDB_config)
+        if fieldRoot + '_convert_name' in IDB_config:
+            new_field_name = IDB_config[fieldRoot + '_convert_name'] + fieldSuffix
             insitu_data = insitu_data.rename({field: new_field_name}, axis=1)
         else:
             new_field_name = field
+
+        if (fieldRoot + '_convert_units' in IDB_config) and ((not fieldSuffix) or (IDB_config[fieldSuffix + '_units'] == 'keep')):
+            new_field_units = IDB_config[fieldRoot + '_convert_units']
+            convert_factor = float(IDB_config[fieldRoot + '_convert_units_factor'])
+            insitu_data[new_field_name] = convert_factor*insitu_data[new_field_name]
+        elif not fieldSuffix:
             new_field_units = IDB_config[field + '_units']
+        else:
+            new_field_units = IDB_config[fieldSuffix + '_units']
 
         insitu_data_metadata[new_field_name] = {}
         insitu_data_metadata[new_field_name]['units'] = new_field_units
-        insitu_data_metadata[new_field_name]['long_name'] = IDB_config[field + '_long_name']
+
+        if fieldSuffix:
+            suffix_long_name = IDB_config[fieldSuffix + '_long_name']
+            suffix_description = IDB_config[fieldSuffix + '_description']
+        else:
+            suffix_long_name = ''; suffix_description = ''
+
+        insitu_data_metadata[new_field_name]['long_name'] = suffix_long_name + ' ' + IDB_config[fieldRoot + '_long_name']
         if field + '_description' in IDB_config:
-            insitu_data_metadata[new_field_name]['desc'] = IDB_config[field + '_description']
+            insitu_data_metadata[new_field_name]['desc'] = suffix_description + ' ' + IDB_config[fieldRoot + '_description']
 
     # Assign correct dtype to all columns:
     for field in insitu_data.keys():
-        insitu_data[field] = insitu_data[field].astype(IDB_config[field + '_dtype'])
+        fieldRoot, fieldSuffix = field2rootNsuffix(field, IDB_config)
+        if not fieldSuffix:
+            insitu_data[field] = insitu_data[field].astype(IDB_config[field + '_dtype'])
+        elif IDB_config[fieldSuffix + '_dtype'] == 'keep':
+            insitu_data[field] = insitu_data[field].astype(IDB_config[fieldRoot + '_dtype'])
+        else:
+            insitu_data[field] = insitu_data[field].astype(IDB_config[fieldSuffix + '_dtype'])
 
     # latLonTime
     latLonTime = insitu_data[['lat','lon','time_start','time_stop']]

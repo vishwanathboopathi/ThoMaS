@@ -1,6 +1,24 @@
 [fields]
-fields_exclude: delimiter, missing, station
+fields_exclude: data_file_name, delimiter, east_longitude, end_date, end_time, identifier_product_doi, missing, north_latitude, profile, row_size, south_latitude, station, station_index, start_date, start_time, west_longitude
 fields_body_mandatory: date, lat, lon, time
+fields_suffixes: _qa, _quality, _unc
+
+[suffixes]
+
+[_qa]
+_quality_alias: _qa
+_qa_long_name: Analyst-defined quality flag of 
+_qa_description: A definition of the quality flags should be provided as metadata header comments and within accompanying documentation files.
+_qa_units: unitless
+_qa_dtype: float64
+
+[_unc]
+_unc_long_name: Accumulated estimate of standard uncertainty (k=1) associated with the derivation of 
+_unc_description: Accumulated estimate of standard uncertainty (k=1) associated with the derivation of 
+_unc_units: keep
+_unc_dtype: keep
+
+[fields_specifications]
 
 [affiliations]
 affiliations_long_name: Name of PI's affiliation.
@@ -25,6 +43,16 @@ calibration_files_long_name: Name (or full path to) calibration file(s).
 calibration_files_units: unitless
 calibration_files_description: Comma separated list of files containing coefficients and techniques used to calibrate the instruments used in data collection, also attached to submission.
 calibration_files_dtype: str
+
+[Chl-a]
+chl_a_alias: Chl-a
+Chl-a_long_name: HPLC Chlorophyll a (MV_Chl_a plus allomers and epimers).
+Chl-a_units: mg/m^3
+Chl-a_description:
+Chl-a_convert_name: chl
+Chl-a_convert_units: mg.m-3
+Chl-a_convert_units_factor: 1
+chl_dtype: float64
 
 [cloud_percent]
 cloud_percent_long_name: Percentage of sky covered by clouds.
@@ -64,7 +92,12 @@ data_type_dtype: str
 [date]
 date_long_name: Date of acquisition (in UTC).
 date_units: yyyymmdd
-data_dtype: str
+date_dtype: str
+
+[depth]
+depth_long_name: Depth of measurement.
+depth_units: m
+depth_dtype: float64
 
 [documents]
 documents_long_name: Name of documents presented with SeaBASS/OCDB submission.
@@ -105,6 +138,18 @@ lon_long_name: Longitude of in situ measurement.
 lon_units: degrees
 lon_dtype: float64
 
+[processed]
+processed_long_name: Date [UTC] when submission was processed.
+processed_units: yyyymmdd
+processed_description: 
+processed_dtype: str
+
+[received]
+received_long_name: Date [UTC] when submission was received.
+received_units: yyyymmdd
+received_description: 
+received_dtype: str
+
 [secchi_depth]
 secchi_depth_long_name: Depth of Secchi disk.
 secchi_depth_units: m
@@ -114,7 +159,6 @@ secchi_depth_dtype: float64
 [spm]
 SPM_alias: spm
 spm_long_name: Total Suspended Matter concentration.
-spm_long_description: 
 spm_units: mg/L
 spm_description:
 spm_convert_name: tsm
