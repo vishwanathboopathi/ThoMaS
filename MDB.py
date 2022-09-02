@@ -6,6 +6,7 @@ import pandas as pd
 import datetime
 import glob
 import os
+import matplotlib.pyplot as plt
 
 def MDB_main(IDBfile,EDBfile,MDBfile,options):
 
@@ -30,7 +31,7 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
 
     if len(MU) == 0:
         print('No matchups found! Skipping...')
-        # return
+        return
 
     MU_index = [('I%04d_S%04d' % (MU[mu,0]+1,MU[mu,1]+1)) for mu in range(MU.shape[0])]
 
@@ -76,6 +77,14 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
 
     MDB = MDB.merge(IDB.merge(EDB, combine_attrs='no_conflicts'),combine_attrs='no_conflicts')
 
+    time_difference = np.array([pd.Timestamp(t) for t in MDB.insitu_acquisition_time.values.flatten()]) - np.array([pd.Timestamp(t) for t in MDB.satellite_acquisition_time.values.flatten()])
+    time_difference = np.array([str(t) for t in time_difference])
+
+
+    MDB['time_difference'] = xr.DataArray(time_difference, dims='matchup_id', coords={'matchup_id':MDB.matchup_id})
+    MDB['time_difference'].attrs['long_name'] = 'Time difference between insitu and satellite acquisitions (Positive: in situ before satellite).'
+    MDB['time_difference'].attrs['units'] = 'days hh:MM:ss'
+
     IDB.close(); EDB.close(); del IDB; del EDB
 
     ## Metrics non-spectral data
@@ -119,15 +128,6 @@ def MDB_batch(options):
             else:
                 print('Creating MDB file: %s!' % MDBfile)
                 MDB_main(IDBfile, EDBfile, MDBfile, options)
-
-import workflow_common as wfc
-import xarray as xr
-import argparse
-import numpy as np
-import matplotlib.pyplot as plt
-import glob
-import os
-
 
 def MDB_plot_nonSpectral_main(fileMDB,options):
 
