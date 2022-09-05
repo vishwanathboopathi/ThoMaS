@@ -6,7 +6,11 @@ import pandas as pd
 import datetime
 import glob
 import os
+import matplotlib
 import matplotlib.pyplot as plt
+
+matplotlib.rc('xtick', labelsize=20)
+matplotlib.rc('ytick', labelsize=20)
 
 def MDB_main(IDBfile,EDBfile,MDBfile,options):
 
@@ -201,15 +205,15 @@ def MDB_plot_nonSpectral_main(fileMDB,options):
 
         for ds,statistic in enumerate(statsNonSpectral):
             value = prod_stats.sel({'statistics_singleband':statistic}).values
-            plt.text(1,1-0.035*ds,'%s=%s' % (statistic,float('%.3g' % value)),ha='left',va='top',fontsize=15,transform = plt.gca().transAxes)
+            plt.text(1,0.95-0.04*ds,'%s=%s' % (statistic,float('%.3g' % value)),ha='left',va='top',fontsize=20,transform = plt.gca().transAxes)
 
-        plt.title(plotTitle,fontsize=15)
+        plt.title(plotTitle,fontsize=20)
 
         plt.xlim(xMin,xMax)
         plt.ylim(xMin,xMax)
 
-        plt.ylabel('Satellite %s [%s]' % (prod,units),fontsize=15)
-        plt.xlabel('In situ %s [%s]' % (prod,units),fontsize=15)
+        plt.ylabel('Satellite %s [%s]' % (prod,units),fontsize=20)
+        plt.xlabel('In situ %s [%s]' % (prod,units),fontsize=20)
 
         plt.savefig(pathPlot, bbox_inches='tight',dpi=fig.dpi)
         plt.close('all')

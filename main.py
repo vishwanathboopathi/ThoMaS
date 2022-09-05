@@ -48,7 +48,7 @@ if __name__ == '__main__':
 
     # Manual test
     # config_file.config_file = '/full/path/to/config_file.ini'
-    config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/Delgado_BahiaBlanca_20210629/config_file.ini'
+    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/Schaffelkle_CoralReefBarrier_20220902/config_file.ini'
 
     ####################################################################################################################
 
