@@ -1,7 +1,8 @@
 [fields]
-fields_exclude: data_file_name, delimiter, east_longitude, end_date, end_time, identifier_product_doi, missing, north_latitude, profile, row_size, south_latitude, station, station_index, start_date, start_time, west_longitude
+fields_exclude: data_file_name, delimiter, east_longitude, end_date, end_time, identifier_product_doi, missing, north_latitude, ogc_fid, profile, row_size, south_latitude, station, station_index, start_date, start_time, system, west_longitude
 fields_body_mandatory: date, lat, lon, time
 fields_suffixes: _qa, _quality, _unc
+fields_spectral: Rrs, nLw
 
 [suffixes]
 
@@ -155,6 +156,14 @@ secchi_depth_long_name: Depth of Secchi disk.
 secchi_depth_units: m
 secchi_depth_description: The secchi depth is the depth of water beyond which a high-contrast pattern on a submerged disk is no longer visible.
 secchi_depth_dtype: float64
+
+[Rrs]
+Rrs_long_name: Remote-sensing reflectance
+Rrs_units: 1/sr
+Rrs_descritpion: Ratio of directional water-leaving radiance to downwelling plane irradiance at surface. Uncorrected for BRDF effects.
+Rrs_convert_units: sr-1
+Rrs_convert_units_factor: 1
+Rrs_dtype: spectral
 
 [spm]
 SPM_alias: spm

@@ -1,16 +1,16 @@
 [products]
 products_level: L2
-products_spectral: rhow, aot
+products_spectral: Rrs, aot
 products_nonSpectral: chl, tsm, par
 products_ancillary: lat, lon, sza, oza, flags
 
 [products_bands]
-rhow_bands: 400, 412, 443, 490, 510, 560, 620, 665, 674, 681, 709, 754, 779, 865, 885, 1020
-aot_bands: 865
+Rrs_bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0, 673.75, 681.25, 708.75, 753.75, 778.75, 865.0, 885.0, 1020.0
+aot_bands: 865.0
 
 [pixel-by-pixel-screening]
 global_flags-exclude: nonOp_sza_>_70, nonOp_oza_>_60, LAND, CLOUD, CLOUD_AMBIGUOUS, CLOUD_MARGIN, INVALID, COSMETIC, SATURATED, SUSPECT, HISOLZEN, HIGHGLINT, SNOW_ICE
-rhow_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8
+Rrs_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8
 chl_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, OC4ME_FAIL
 tsm_flags-exclude: OCNN_FAIL
 par_flags-exclude: PAR_FAIL
@@ -23,4 +23,4 @@ global_stats_dispersion: std
 global_stats_percentual-dispersion: cv
 
 [macropixel-screening]
-macropixel-screening: rhow:flag-free-fraction:<_0.5, rhow:cv:560:>_15
+macropixel-screening: Rrs:flag-free-fraction:<_0.5, Rrs:cv:560.0:>_15

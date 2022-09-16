@@ -1,12 +1,12 @@
 [products]
 products_level: L2
-products_spectral: rhow, aot
+products_spectral: Rrs, aot
 products_nonSpectral: chl
 products_ancillary: lat, lon, sza, oza, flags
 
 [products_bands]
-rhow_bands: 400, 412, 443, 490, 510, 560, 620, 665, 674, 681, 709, 754, 779, 865, 885, 1020
-aot_bands: 865
+Rrs_bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0, 673.75, 681.25, 708.75, 753.75, 778.75, 865.0, 885.0, 1020.0
+aot_bands: 865.0
 
 [pixel-by-pixel-screening]
 global_flags-exclude: nonOp_sza_>_70, nonOp_oza_>_56, CLOUD, CLOUD_AMBIGUOUS, CLOUD_MARGIN, INVALID, COSMETIC, SATURATED, SUSPECT, HISOLZEN, MEGLINT, HIGHGLINT, SNOW_ICE, WHITECAPS, ANNOT_ABSO_D, ANNOT_MIXR1, ANNOT_TAU06
@@ -20,4 +20,4 @@ global_stats_dispersion: std
 global_stats_percentual-dispersion: cv
 
 [macropixel-screening]
-macropixel-screening: rhow:flag-free-fraction:<_1, rhow:cv:412:>_15, rhow:cv:443:>_15, rhow:cv:490:>_15, rhow:cv:510:>_15, rhow:cv:560:>_15, chl:median:>_0.1, aot:median:865:>_0.15
+macropixel-screening: Rrs:flag-free-fraction:<_1, Rrs:cv:412.5:>_15, Rrs:cv:442.5:>_15, Rrs:cv:490.0:>_15, Rrs:cv:510.0:>_15, Rrs:cv:560.0:>_15, chl:median:>_0.1, aot:median:865.0:>_0.15

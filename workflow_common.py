@@ -473,7 +473,14 @@ def statsArray(data,mask=False,stats_set=['mean', 'std', 'cv'],outliercond=None,
 
     return stats, outlierFlag
 
-def MDB_create_general_attributes(D):
+def DB_general_attributes(D):
+    '''
+    Add general attributes (institution, contact, creation time) to attributes dictionary
+    :param D: a dictionary, containing attributes
+    :return:
+    The same dictionary but with attributes institution, contact and creation_time added...
+    '''
+
 
     D['institution'] = 'European Agency for the Exploitation of Meteorological Satellites (EUMETSAT)'
     D['contact'] = 'Juan Ignacio Gossn, juanignacio.gossn@eumetsat.int'
@@ -482,6 +489,28 @@ def MDB_create_general_attributes(D):
     return D
 
 def differenceStat(insitu,satell,central,log10scale,absolute,percentual):
+    '''
+    Calculate the following comparison metrics:
+        (Log) Mean/Median (Absolute) (Percentual) Difference
+    for insitu vs. satellite. An acronym for each of these metrics is retrieved.
+
+    Some examples
+    i)   Mean Difference (MD) = sum(insitu-satell)/N [N = number of data points]
+    ii)  Median Difference (MdD) = median(insitu-satell)
+    iii) Median Absolute Difference (MdAD) = median(|insitu-satell|)
+    iv)  Log10-transformed Mean Absolute Difference (LogMAD) = 10^sum(log_10(|satell|)-log_10(|insitu|))/N
+    v)   Median Absolute Percentual Difference = 100*median(|(insitu-satell)/insitu|)
+
+    :param insitu: np.array, 1D array with the insitu data.
+    :param satell: np.array, 1D array with the satellite data.
+    :param central: a string, either 'mean' or 'median' (see examples above)
+    :param log10scale: a boolean, if True, apply log10-transform (see examples above)
+    :param absolute: a boolean, if True, take absolute value (see examples above)
+    :param percentual: a boolean, if True, take percentual value (see examples above)
+    :return:
+    stat: a float, the value of the requested metric, according to the input parameters
+    acronym: a string, the acronym of the requested metric (see examples above)
+    '''
 
     if not log10scale:
         mag = satell-insitu
@@ -498,6 +527,8 @@ def differenceStat(insitu,satell,central,log10scale,absolute,percentual):
         stat = np.mean(mag)
     elif central == 'median':
         stat = np.median(mag)
+    else:
+        raise IOError('%s must be either "mean" or "median"' % central)
 
     if log10scale:
         stat = 10**stat
@@ -525,10 +556,16 @@ def differenceStat(insitu,satell,central,log10scale,absolute,percentual):
 
     return stat,acronym
 
-def statsMetrics1D(insitu,satell,prod):
-
+def statsMetrics1D(insitu,satell,prod,stats_prod_singleBand):
+    '''
+    Compute several comparison metrics, see function: differenceStat
+    :param insitu: np.array, 1D array with the insitu data.
+    :param satell: np.array, 1D array with the satellite data.
+    :param prod: a string, representing the name of the comparison product.
+    :return:
+    '''
     assert(np.shape(insitu) == np.shape(satell))
-    assert(np.squeeze(insitu).ndim  == np.squeeze(satell).ndim == 1)
+    assert(np.squeeze(insitu).ndim  == np.squeeze(satell).ndim <= 1)
 
     notNans = ~(np.isnan(insitu) | np.isnan(satell))
 
@@ -541,7 +578,12 @@ def statsMetrics1D(insitu,satell,prod):
     statistics.loc[prod,'N'] = len(insitu)
     statistics['N'] = statistics['N'].astype(int)
 
-    gradient, intercept, r_value, p_value, std_err = stats.linregress(insitu, satell)
+    try:
+        assert(statistics.loc[prod,'N'] >= 3)
+        gradient, intercept, r_value, p_value, std_err = stats.linregress(insitu, satell)
+    except:
+        print('prod Cannot perform linear regression with less than 3 points')
+        gradient, intercept, r_value, p_value, std_err = (np.nan,np.nan,np.nan,np.nan,np.nan)
 
     statistics.loc[prod,'slope'] = gradient
     statistics.loc[prod,'intercept'] = intercept
@@ -553,7 +595,51 @@ def statsMetrics1D(insitu,satell,prod):
                     if not (percentual and log10scale):
                         value,acronym = differenceStat(insitu,satell,central,log10scale,absolute,percentual)
                         statistics.loc[prod,acronym] = value
-
+    statistics[statistics.columns.difference(stats_prod_singleBand)] = np.nan
     return statistics
 
+def statsMetrics2D(insitu,satell,prod_bands,prod_chi2_band,stats_prod_spectral,prod):
+    '''
+    Compute several comparison metrics, see function: differenceStat
+    :param insitu: np.array, 1D array with the insitu data.
+    :param satell: np.array, 1D array with the satellite data.
+    :param prod: a string, representing the name of the comparison product.
+    :return:
+    '''
+    assert(np.shape(insitu) == np.shape(satell))
+
+    notNans = ~(np.all(np.isnan(insitu),axis=1) | np.all(np.isnan(satell),axis=1))
+
+    insitu = insitu[notNans,...]
+    satell = satell[notNans,...]
+
+    statistics = pd.DataFrame()
+    statistics.index.name = 'product_spectral'
+
+    statistics.loc[prod,'N'] = insitu.shape[0]
+    statistics['N'] = statistics['N'].astype(int)
+
+    statistics.loc[prod,'Nbands'] = insitu.shape[1]
+    statistics['Nbands'] = statistics['Nbands'].astype(int)
+
+    # SAM: Spectral Angle Mapper
+    scalarProd = np.sum(np.multiply(insitu, satell), axis=1)
+    insitu_norm = np.linalg.norm(insitu, axis=1)
+    satell_norm = np.linalg.norm(satell, axis=1)
+    statistics.loc[prod,'SAM'] = np.mean(180/np.pi*np.arccos(np.divide(scalarProd,np.multiply(insitu_norm,satell_norm))))
+
+    # chi2
+    prod_chi2_band_index = np.where(prod_bands == prod_chi2_band)[0][0]
+    insitu_Y = np.divide(insitu,insitu[:,prod_chi2_band_index][:,np.newaxis])
+    satell_Y = np.divide(satell,satell[:,prod_chi2_band_index][:,np.newaxis])
+    statistics.loc[prod,'chi2'] = np.mean(np.sum(np.divide((insitu_Y-satell_Y)**2,insitu_Y),axis=1))
+
+    statistics[statistics.columns.difference(stats_prod_spectral)] = np.nan
+    return statistics
+
+def reshuffleDatasetVariables(DB):
+    # TODO
+    variables = sorted(list(DB.coords)) + sorted([v for v in list(DB.variables) if (v not in list(DB.coords)) and not (v[0].isnumeric())]) + sorted([v for v in list(DB.variables) if (v not in list(DB.coords)) and (v[0].isnumeric())])
+    DB = DB[variables]
+    return DB
 ########## END ##########

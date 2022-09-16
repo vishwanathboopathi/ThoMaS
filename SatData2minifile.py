@@ -141,7 +141,7 @@ def BRDF2MF(MF, setInfo, FS, options):
 
             specBRDF, BRDF_Bands_wavelengths = OLCI_BRDF.BRDF(options['path_BRDF_ADF'], BRDF_inputs)
 
-            bands = [int(b) for b in wfc.splitS(FS['bands'])]
+            bands = [float(b) for b in wfc.splitS(FS['bands'])]
             BRDF_Bands = []
             for band in BRDF_Bands_wavelengths:
                 BRDF_Bands += [i + 1 for i, x in enumerate(np.abs(bands - band) < 1) if x]

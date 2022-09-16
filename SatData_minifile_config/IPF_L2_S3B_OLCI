@@ -22,27 +22,28 @@ minifiles_centre: basename:_-5
 minifiles_source-attribute-list: absolute_orbit_number, ac_subsampling_factor, al_subsampling_factor, history, netCDF_version, product_name, references, resolution, source, start_time, stop_time
 
 [bands]
-bands: 400, 412, 443, 490, 510, 560, 620, 665, 674, 681, 709, 754, 779, 865, 885, 1020
+bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0, 673.5, 681.25, 708.75, 753.75, 778.75, 865.0, 885.0, 1020.0
 
-[rhow]
-rhow_400_name: Oa01_reflectance
-rhow_412_name: Oa02_reflectance
-rhow_443_name: Oa03_reflectance
-rhow_490_name: Oa04_reflectance
-rhow_510_name: Oa05_reflectance
-rhow_560_name: Oa06_reflectance
-rhow_620_name: Oa07_reflectance
-rhow_665_name: Oa08_reflectance
-rhow_674_name: Oa09_reflectance
-rhow_681_name: Oa10_reflectance
-rhow_709_name: Oa11_reflectance
-rhow_754_name: Oa12_reflectance
-rhow_779_name: Oa16_reflectance
-rhow_865_name: Oa17_reflectance
-rhow_885_name: Oa18_reflectance
-rhow_1020_name: Oa21_reflectance
-rhow_units: unitless
-rhow_standard-name: Spectral water-leaving radiance reflectance
+[Rrs]
+Rrs_400.0_name: Oa01_reflectance
+Rrs_412.5_name: Oa02_reflectance
+Rrs_442.5_name: Oa03_reflectance
+Rrs_490.0_name: Oa04_reflectance
+Rrs_510.0_name: Oa05_reflectance
+Rrs_560.0_name: Oa06_reflectance
+Rrs_620.0_name: Oa07_reflectance
+Rrs_665.0_name: Oa08_reflectance
+Rrs_673.75_name: Oa09_reflectance
+Rrs_681.25_name: Oa10_reflectance
+Rrs_708.75_name: Oa11_reflectance
+Rrs_753.75_name: Oa12_reflectance
+Rrs_778.75_name: Oa16_reflectance
+Rrs_865.0_name: Oa17_reflectance
+Rrs_885.0_name: Oa18_reflectance
+Rrs_1020.0_name: Oa21_reflectance
+Rrs_gain: 1/pi
+Rrs_units: sr-1
+Rrs_standard-name: Spectral remote-sensing reflectance
 
 [chl]
 chl_name: CHL_OC4ME
@@ -62,12 +63,12 @@ par_units: microeinstein.m-2.s-1
 par_standard-name: Photosynthetically active radiation
 
 [aot]
-aot_865_name: T865
+aot_865.0_name: T865
 aot_units: unitless
 aot_standard-name: Aerosol Optical Thickness
 
 [ang]
-ang_865_name: A865
+ang_865.0_name: A865
 ang_units: untiless
 ang_standard-name: Angstrom Aerosol exponent
 

@@ -1,12 +1,12 @@
 [products]
 products_level: L2
-products_spectral: rhow, aot
+products_spectral: Rrs, aot
 products_nonSpectral: chl
 products_ancillary: lat, lon, flags
 
 [products_bands]
-rhow_bands: 412, 443, 469, 488, 531, 547, 555, 645, 667, 678
-aot_bands: 869
+Rrs_bands: 412.0, 443.0, 469.0, 488.0, 531.0, 547.0, 555.0, 645.0, 667.0, 678.0
+aot_bands: 869.0
 
 [pixel-by-pixel-screening]
 global_flags-exclude: ATMFAIL, LAND, HIGLINT, HILT, HISATZEN, STRAYLIGHT, CLDICE, COCCOLITH, HISOLZEN, LOWLW, CHLFAIL, NAVWARN, MAXAERITER, CHLWARN, ATMWARN, SEAICE, NAVFAIL, ABSAER, MODGLINT
@@ -19,4 +19,4 @@ global_stats_dispersion: std
 global_stats_percentual-dispersion: cv
 
 [macropixel-screening]
-macropixel-screening: rhow:flag-free-fraction:<_1, rhow:cv:412:>_15, rhow:cv:443:>_15, rhow:cv:488:>_15, rhow:cv:531:>_15, rhow:cv:547:>_15, chl:median:>_0.1, aot:median:869:>_0.15
+macropixel-screening: Rrs:flag-free-fraction:<_1, Rrs:cv:412.0:>_15, Rrs:cv:443.0:>_15, Rrs:cv:488.0:>_15, Rrs:cv:531.0:>_15, Rrs:cv:547.0:>_15, chl:median:>_0.1, aot:median:869.0:>_0.15

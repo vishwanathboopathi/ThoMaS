@@ -245,7 +245,7 @@ def ERA5_download_ensembles(lat, lon, timeStamp, ERA5_product_type, ERA5_variabl
             print('ERA5 dataset not available before 1959, skipping')
         else:
             try:
-                c = cdsapi.Client()
+                c = cdsapi.Client(timeout=5)
                 c.retrieve(
                     'reanalysis-era5-single-levels',
                     {
@@ -287,7 +287,7 @@ def EAC4_download_ensembles(lat, lon, timeStamp, EAC4_variables, pathOut):
             print('EAC4 dataset not available before 2003, skipping')
         else:
             try:
-                c = cdsapi.Client()
+                c = cdsapi.Client(timeout=5)
                 c.retrieve(
                     'cams-global-reanalysis-eac4',
                     {

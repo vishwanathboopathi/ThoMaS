@@ -21,17 +21,16 @@ minifiles_centre: Goddard Space Flight Centre
 minifiles_source-attribute-list: 
 
 [bands]
-bands: 410, 443, 486, 551, 671, 862
+bands: 410.0, 443.0, 486.0, 551.0, 671.0, 862.0
 
-[rhow]
-rhow_410_name: Rrs_410
-rhow_443_name: Rrs_443
-rhow_486_name: Rrs_486
-rhow_551_name: Rrs_551
-rhow_671_name: Rrs_671
-rhow_gain: pi
-rhow_units: unitless
-rhow_standard-name: Spectral water-leaving radiance reflectance
+[Rrs]
+Rrs_410.0_name: Rrs_410
+Rrs_443.0_name: Rrs_443
+Rrs_486.0_name: Rrs_486
+Rrs_551.0_name: Rrs_551
+Rrs_671.0_name: Rrs_671
+Rrs_units: sr-1
+Rrs_standard-name: Remote sensing reflectance
 
 [chl]
 chl_name: chlor_a
@@ -39,12 +38,12 @@ chl_units: mg.m-3
 chl_standard-name: Chlorophyll-a mass-to-volume concentration
 
 [aot]
-aot_862_name: aot_862
+aot_862.0_name: aot_862
 aot_units: unitless
 aot_standard-name: Aerosol Optical Thickness
 
 [ang]
-ang_862_name: angstrom
+ang_862.0_name: angstrom
 ang_units: untiless
 ang_standard-name: Angstrom Aerosol exponent
 

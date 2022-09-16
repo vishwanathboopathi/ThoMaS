@@ -16,7 +16,7 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
 
     MDB = xr.Dataset()
     MDB.attrs['description'] = 'Matchup Data Base (MDB) file from In situ Data Base (IDB) file %s and Extraction Data Base (EDB) file %s' % (IDBfile,EDBfile)
-    MDB.attrs = wfc.MDB_create_general_attributes(MDB.attrs)
+    MDB.attrs = wfc.DB_general_attributes(MDB.attrs)
 
     IDB = xr.open_dataset(IDBfile, engine='netcdf4')
     EDB = xr.open_dataset(EDBfile, engine='netcdf4')
@@ -49,7 +49,6 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
     IDB['insitu_stations'] = IDB.stations
     IDB = IDB.rename({'stations':'matchup_id'})
     IDB = IDB.assign_coords(matchup_id=MU_index)
-
 
     IDB_rename = {var: 'insitu_' + var for var in IDB.variables if (var != 'matchup_id' and not var.startswith('insitu_'))}
 
@@ -84,7 +83,6 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
     time_difference = np.array([pd.Timestamp(t) for t in MDB.insitu_acquisition_time.values.flatten()]) - np.array([pd.Timestamp(t) for t in MDB.satellite_acquisition_time.values.flatten()])
     time_difference = np.array([str(t) for t in time_difference])
 
-
     MDB['time_difference'] = xr.DataArray(time_difference, dims='matchup_id', coords={'matchup_id':MDB.matchup_id})
     MDB['time_difference'].attrs['long_name'] = 'Time difference between insitu and satellite acquisitions (Positive: in situ before satellite).'
     MDB['time_difference'].attrs['units'] = 'days hh:MM:ss'
@@ -92,19 +90,69 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
     IDB.close(); EDB.close(); del IDB; del EDB
 
     ## Metrics non-spectral data
+    spectral = wfc.splitS(MDB.EDB_products_spectral)
     nonSpectral = wfc.splitS(MDB.EDB_products_nonSpectral)
-    matchup_statistics_singleband = pd.DataFrame()
-    matchup_statistics_singleband.index.name = 'product_singleband'
-    for prod in nonSpectral:
+    commonBands = {}
+    satell_platform = MDB.EDB_Platform
+    satell_sensor = MDB.EDB_Sensor
+
+    # Matchup statistics
+    MDBstatsOptions = wfc.config2options(os.path.join(options['path_CODE_HOME'],'MDB_stats_protocols',options['MDB_stats_protocol']))
+
+    statistics_sets = {}
+    statistics_sets['singleBand'] = {'products':spectral + nonSpectral,'metrics_set':[],'desc':'Statistics of non-spectral products or spectral products at a single-wavelength.'}
+    statistics_sets['spectral'  ] = {'products':spectral              ,'metrics_set':[],'desc':'Statistics of spectral products.'}
+
+    matchup_statistics_DFs = {}
+    for statistics_set,statistics_set_spec in statistics_sets.items():
+        for prod in statistics_set_spec['products']:
+            statistics_set_spec['metrics_set'] = statistics_set_spec['metrics_set'] + wfc.splitS(MDBstatsOptions['%s_%s' % (prod,statistics_set)])
+        statistics_set_spec['metrics_set'] = list(dict.fromkeys(statistics_set_spec['metrics_set']))
+        matchup_statistics_DFs[statistics_set] = pd.DataFrame(columns=statistics_set_spec['metrics_set'])
+
+    for prod in nonSpectral + spectral:
         central = MDB.attrs['EDB_%s_central' % prod]
-        if ('insitu_%s' % prod in MDB) and ('satellite_%s_%s' % (prod,central) in MDB):
-            matchup_statistics_singleband = pd.concat([matchup_statistics_singleband,wfc.statsMetrics1D(MDB['insitu_%s' % prod].values,MDB['satellite_%s_%s' % (prod,central)].values,prod)],axis=0)
+        if prod in spectral:
+            insitu_prod = 'insitu_%s_%s_%s' % (prod,satell_platform,satell_sensor)
+        else:
+            insitu_prod = 'insitu_%s' % (prod)
+        satell_prod = 'satellite_%s_%s' % (prod,central)
+        stats_prod_singleBand = wfc.splitS(MDBstatsOptions['%s_singleBand' % prod])
+        if (insitu_prod in MDB) and (satell_prod in MDB):
+            if prod in nonSpectral:
+                commonBands[prod] = ['nonSpectral']
+            else:
+                insitu_bands = 'insitu_%s_%s_%s_bands' % (prod,satell_platform,satell_sensor)
+                satell_bands = 'satellite_%s_bands' % prod
+                commonBands[prod] = np.intersect1d(MDB[insitu_bands], MDB[satell_bands])
+                stats_prod_spectral = wfc.splitS(MDBstatsOptions['%s_spectral' % prod])
+                prod_chi2_band = float(MDBstatsOptions['%s_bandChi2' % prod])
+                metrics2D = wfc.statsMetrics2D(MDB[insitu_prod].sel({insitu_bands: commonBands[prod]}).values,
+                                               MDB[satell_prod].sel({satell_bands: commonBands[prod]}).values,
+                                               commonBands[prod],prod_chi2_band,stats_prod_spectral,prod)
+                matchup_statistics_DFs['spectral'] = pd.concat([matchup_statistics_DFs['spectral'], metrics2D], axis=0)
+            for band in commonBands[prod]:
+                if band == 'nonSpectral':
+                    insitu_sel = {}
+                    satell_sel = {}
+                    prod_band  = prod
+                    prod_spectral = False
+                else:
+                    insitu_sel = {insitu_bands: band}
+                    satell_sel = {satell_bands: band}
+                    prod_band  = '%s_%s' % (prod,str(band))
+                    prod_spectral = True
+                metrics1D = wfc.statsMetrics1D(MDB[insitu_prod].sel(insitu_sel).values,
+                                               MDB[satell_prod].sel(satell_sel).values, prod_band, stats_prod_singleBand)
+                metrics1D['spectral'] = prod_spectral
+                matchup_statistics_DFs['singleBand'] = pd.concat([matchup_statistics_DFs['singleBand'],metrics1D],axis=0)
 
-    matchup_statistics_singleband = xr.DataArray(matchup_statistics_singleband)
-    matchup_statistics_singleband = matchup_statistics_singleband.rename({'dim_1':'statistics_singleband'})
-    matchup_statistics_singleband.attrs['desc'] = 'Statistics of non-spectral products or spectral products at a single-wavelength.'
-
-    MDB['matchup_statistics_singleband'] = matchup_statistics_singleband
+    for statistics_set,statistics_set_spec in statistics_sets.items():
+        coords = {'products_%s'   % statistics_set:list(matchup_statistics_DFs[statistics_set].index),
+                  'statistics_%s' % statistics_set:list(matchup_statistics_DFs[statistics_set].columns)}
+        matchup_statistics_DFs[statistics_set] = xr.DataArray(matchup_statistics_DFs[statistics_set],coords=coords)
+        matchup_statistics_DFs[statistics_set].attrs['desc'] = statistics_set_spec['desc']
+        MDB['matchup_statistics_%s' % statistics_set] = matchup_statistics_DFs[statistics_set]
 
     MDB.to_netcdf(path=MDBfile,mode='w',engine='netcdf4')
     MDB.close(); del MDB
@@ -135,21 +183,152 @@ def MDB_batch(options):
 
 def MDB_plot_nonSpectral_main(fileMDB,options):
 
+    MDB = xr.open_dataset(fileMDB,engine='netcdf4')
+
+    statsOptions = wfc.config2options(os.path.join(options['path_CODE_HOME'],'MDB_stats_protocols',options['MDB_stats_protocol']))
+
+    spectral    = wfc.splitS(statsOptions['products_spectral'])
+    nonSpectral = wfc.splitS(statsOptions['products_nonSpectral'])
+    commonBands = {}
+    satell_platform = MDB.EDB_Platform
+    satell_sensor   = MDB.EDB_Sensor
+
+    for prod in spectral + nonSpectral:
+        if prod in nonSpectral:
+            insitu_prod = 'insitu_%s' % (prod)
+            insitu_prod_unc = 'insitu_%s_unc' % (prod)
+        else:
+            insitu_bands = 'insitu_%s_%s_%s_bands' % (prod, satell_platform, satell_sensor)
+            satell_bands = 'satellite_%s_bands'    %  prod
+            insitu_prod = 'insitu_%s_%s_%s' % (prod, satell_platform, satell_sensor)
+            insitu_prod_unc = 'insitu_%s_unc_%s_%s' % (prod, satell_platform, satell_sensor)
+
+        satell_prod     = 'satellite_%s_%s' % (prod, MDB.attrs['EDB_%s_central' % prod])
+        satell_prod_unc = 'satellite_%s_%s' % (prod, MDB.attrs['EDB_%s_dispersion' % prod])
+
+        if (insitu_prod not in MDB) or (satell_prod not in MDB):
+            continue
+
+        if prod in nonSpectral:
+            commonBands[prod] = ['nonSpectral']
+        else:
+            commonBands[prod] = np.intersect1d(MDB[insitu_bands], MDB[satell_bands])
+
+        plotTitle = '_'.join(os.path.basename(fileMDB).split('_')[1:])[:-3]
+
+        for band in commonBands[prod]:
+            if band == 'nonSpectral':
+                insitu_sel = {}
+                satell_sel = {}
+                prod_band = prod
+            else:
+                insitu_sel = {insitu_bands: band}
+                satell_sel = {satell_bands: band}
+                prod_band = '%s_%s' % (prod, str(band))
+
+            pathPlot = os.path.join(options['MDB_path-to-MDB'], 'Scatter_%s_%s.png' % (plotTitle,prod_band))
+
+            if os.path.exists(pathPlot):
+                print('MDB plot already exists: %s' % pathPlot)
+                continue
+
+            print('Creating MDB plot: %s' % pathPlot)
+
+            prod_stats = MDB['matchup_statistics_singleBand'].sel({'products_singleBand':prod_band})
+
+            statsNonSpectral = wfc.splitS(statsOptions['%s_singleBand' % prod])
+
+            slope     = float(prod_stats.sel({'statistics_singleBand':'slope'}).values)
+            intercept = float(prod_stats.sel({'statistics_singleBand':'intercept'}).values)
+
+            prod_insitu = MDB[insitu_prod].sel(insitu_sel).values
+            prod_satell = MDB[satell_prod].sel(satell_sel).values
+
+            if 'insitu_%s_unc' % prod in MDB:
+                prod_insitu_unc = MDB[insitu_prod_unc].sel(insitu_sel).values
+            else:
+                prod_insitu_unc = np.full(np.shape(prod_insitu),np.nan)
+
+            prod_satell_unc = MDB[satell_prod_unc].sel(satell_sel).values
+
+            units = MDB['insitu_%s'    % prod].units
+            assert( MDB['satellite_%s' % prod].units == units)
+
+            notNans = ~(np.isnan(prod_insitu) | np.isnan(prod_satell))
+
+            prod_insitu = prod_insitu[notNans, ...]
+            prod_satell = prod_satell[notNans, ...]
+            prod_insitu_unc = prod_insitu_unc[notNans, ...]
+            prod_satell_unc = prod_satell_unc[notNans, ...]
+
+            xMin = np.min([np.min(prod_insitu),np.min(prod_satell)])
+            xMax = np.max([np.max(prod_insitu),np.max(prod_satell)])
+
+            xMin = xMin - 0.1*(xMax-xMin)
+            xMax = xMax + 0.1*(xMax-xMin)
+
+            fig = plt.figure(figsize=(10, 10), dpi=300)
+
+            plt.errorbar(prod_insitu, prod_satell,
+                     xerr=prod_insitu_unc,
+                     yerr=prod_satell_unc, fmt="or",
+                     markersize=3,
+                     linewidth=1,
+                     color='r',
+                     label='Spectra')
+
+            plt.plot(np.array([xMin,xMax]),np.array([xMin,xMax]),'--k',linewidth=1)
+            plt.plot(np.array([xMin,xMax]),slope*np.array([xMin,xMax])+intercept,'--r',linewidth=1)
+
+            for ds,statistic in enumerate(statsNonSpectral):
+                value = prod_stats.sel({'statistics_singleBand':statistic}).values
+                plt.text(1,0.95-0.04*ds,'%s=%s' % (statistic,float('%.3g' % value)),ha='left',va='top',fontsize=20,transform = plt.gca().transAxes)
+
+            plt.title(plotTitle,fontsize=20)
+
+            plt.xlim(xMin,xMax)
+            plt.ylim(xMin,xMax)
+
+            plt.ylabel('Satellite %s [%s]' % (prod_band,units),fontsize=20)
+            plt.xlabel('In situ %s [%s]'   % (prod_band,units),fontsize=20)
+
+            plt.savefig(pathPlot, bbox_inches='tight',dpi=fig.dpi)
+            plt.close('all')
+
+def MDB_plot_spectral_main(fileMDB,options):
 
     MDB = xr.open_dataset(fileMDB,engine='netcdf4')
 
     statsOptions = wfc.config2options(os.path.join(options['path_CODE_HOME'],'MDB_stats_protocols',options['MDB_stats_protocol']))
 
-    nonSpectral = wfc.splitS(statsOptions['products_nonSpectral'])
+    spectral    = wfc.splitS(statsOptions['products_spectral'])
+    commonBands = {}
+    satell_platform = MDB.EDB_Platform
+    satell_sensor   = MDB.EDB_Sensor
 
+    for prod in spectral:
+        statsSpectral = wfc.splitS(statsOptions['%s_spectral' % prod])
 
-    for prod in nonSpectral:
-        if not prod in MDB.product_singleband:
+        insitu_bands = 'insitu_%s_%s_%s_bands' % (prod, satell_platform, satell_sensor)
+        satell_bands = 'satellite_%s_bands'    %  prod
+
+        insitu_prod = 'insitu_%s_%s_%s' % (prod, satell_platform, satell_sensor)
+        insitu_prod_unc = 'insitu_%s_unc_%s_%s' % (prod, satell_platform, satell_sensor)
+
+        satell_prod     = 'satellite_%s_%s' % (prod, MDB.attrs['EDB_%s_central' % prod])
+        satell_prod_unc = 'satellite_%s_%s' % (prod, MDB.attrs['EDB_%s_dispersion' % prod])
+
+        if (insitu_prod not in MDB) or (satell_prod not in MDB):
             continue
+
+        commonBands[prod] = np.intersect1d(MDB[insitu_bands], MDB[satell_bands])
 
         plotTitle = '_'.join(os.path.basename(fileMDB).split('_')[1:])[:-3]
 
-        pathPlot = os.path.join(options['MDB_path-to-MDB'], 'Scatter_%s_%s.png' % (prod,plotTitle))
+        insitu_sel = {insitu_bands: commonBands[prod]}
+        satell_sel = {satell_bands: commonBands[prod]}
+
+        pathPlot = os.path.join(options['MDB_path-to-MDB'], 'Spectral_%s_%s.png' % (plotTitle,prod))
 
         if os.path.exists(pathPlot):
             print('MDB plot already exists: %s' % pathPlot)
@@ -157,63 +336,67 @@ def MDB_plot_nonSpectral_main(fileMDB,options):
 
         print('Creating MDB plot: %s' % pathPlot)
 
-        prod_stats = MDB['matchup_statistics_singleband'].sel({'product_singleband':prod})
+        prod_stats = MDB['matchup_statistics_spectral'].sel({'products_spectral':prod})
 
-        statsNonSpectral = wfc.splitS(statsOptions['%s_singleBand' % prod])
-
-        slope     = float(prod_stats.sel({'statistics_singleband':'slope'}).values)
-        intercept = float(prod_stats.sel({'statistics_singleband':'intercept'}).values)
-
-        prod_insitu = MDB['insitu_%s' % prod].values
-        prod_satell = MDB['satellite_%s_%s' % (prod, MDB.attrs['EDB_%s_central' % prod])].values
+        prod_insitu = MDB[insitu_prod].sel(insitu_sel).values
+        prod_satell = MDB[satell_prod].sel(satell_sel).values
 
         if 'insitu_%s_unc' % prod in MDB:
-            prod_insitu_unc = MDB['insitu_%s_unc' % prod].values
+            prod_insitu_unc = MDB[insitu_prod_unc].sel(insitu_sel).values
         else:
             prod_insitu_unc = np.full(np.shape(prod_insitu),np.nan)
 
-        prod_satell_unc = MDB['satellite_%s_%s' % (prod,MDB.attrs['EDB_%s_dispersion' % prod])].values
+        prod_satell_unc = MDB[satell_prod_unc].sel(satell_sel).values
 
         units = MDB['insitu_%s'    % prod].units
         assert( MDB['satellite_%s' % prod].units == units)
 
-        notNans = ~(np.isnan(prod_insitu) | np.isnan(prod_satell))
+        notNans = ~(np.all(np.isnan(prod_insitu),axis=1) | np.all(np.isnan(prod_satell),axis=1))
 
         prod_insitu = prod_insitu[notNans, ...]
         prod_satell = prod_satell[notNans, ...]
         prod_insitu_unc = prod_insitu_unc[notNans, ...]
         prod_satell_unc = prod_satell_unc[notNans, ...]
 
-        xMin = np.min([np.min(prod_insitu),np.min(prod_satell)])
-        xMax = np.max([np.max(prod_insitu),np.max(prod_satell)])
+        yMin = np.min([np.min(prod_insitu),np.min(prod_satell)])
+        yMax = np.max([np.max(prod_insitu),np.max(prod_satell)])
 
-        xMin = xMin - 0.1*(xMax-xMin)
-        xMax = xMax + 0.1*(xMax-xMin)
+        yMin = yMin - 0.1*(yMax-yMin)
+        yMax = yMax + 0.1*(yMax-yMin)
 
         fig = plt.figure(figsize=(10, 10), dpi=300)
 
-        plt.errorbar(prod_insitu, prod_satell,
-                 xerr=prod_insitu_unc,
-                 yerr=prod_satell_unc, fmt="or",
-                 markersize=3,
-                 linewidth=1,
-                 color='r',
-                 label='Spectra')
+        for spec in range(prod_insitu.shape[0]):
+            plt.errorbar(commonBands[prod], prod_insitu[spec,:],
+                     yerr=prod_insitu_unc[spec,:], fmt="ok",
+                     markersize=3,
+                     linewidth=1,
+                     color='k',
+                     label='_',
+                     ls='-.')
 
-        plt.plot(np.array([xMin,xMax]),np.array([xMin,xMax]),'--k',linewidth=1)
-        plt.plot(np.array([xMin,xMax]),slope*np.array([xMin,xMax])+intercept,'--r',linewidth=1)
+            plt.errorbar(commonBands[prod], prod_satell[spec,:],
+                     yerr=prod_satell_unc[spec,:], fmt="or",
+                     markersize=3,
+                     linewidth=1,
+                     color='r',
+                     label='_',
+                     ls='-.')
 
-        for ds,statistic in enumerate(statsNonSpectral):
-            value = prod_stats.sel({'statistics_singleband':statistic}).values
-            plt.text(1,0.95-0.04*ds,'%s=%s' % (statistic,float('%.3g' % value)),ha='left',va='top',fontsize=20,transform = plt.gca().transAxes)
+        plt.plot(np.nan,np.nan,'-k',label='In situ')
+        plt.plot(np.nan,np.nan,'-r',label='Satellite')
 
+        plt.legend(fontsize=20)
         plt.title(plotTitle,fontsize=20)
 
-        plt.xlim(xMin,xMax)
-        plt.ylim(xMin,xMax)
+        plt.ylim(yMin,yMax)
 
-        plt.ylabel('Satellite %s [%s]' % (prod,units),fontsize=20)
-        plt.xlabel('In situ %s [%s]' % (prod,units),fontsize=20)
+        for ds,statistic in enumerate(statsSpectral):
+            value = prod_stats.sel({'statistics_spectral':statistic}).values
+            plt.text(1,0.95-0.04*ds,'%s=%s' % (statistic,float('%.3g' % value)),ha='left',va='top',fontsize=20,transform = plt.gca().transAxes)
+
+        plt.ylabel('%s [%s]' % (prod,units),fontsize=20)
+        plt.xlabel('Wavelength [nm]',fontsize=20)
 
         plt.savefig(pathPlot, bbox_inches='tight',dpi=fig.dpi)
         plt.close('all')
@@ -226,6 +409,7 @@ def MDB_plot_batch(options):
 
     for fileMDB in filesMDB:
        MDB_plot_nonSpectral_main(fileMDB, options)
+       MDB_plot_spectral_main(fileMDB, options)
 
 if __name__ == '__main__':
     ############################################# CONFIG FILE #################################################

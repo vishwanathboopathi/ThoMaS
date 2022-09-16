@@ -1,16 +1,22 @@
 [products]
 products_level: L2
-products_spectral: rhow, aot
+products_spectral: Rrs, aot
 products_nonSpectral: chl, tsm, par
 products_ancillary: lat, lon, sza, oza, flags
 
 [products_bands]
-rhow_bands: 400, 412, 443, 490, 510, 560, 620, 665, 674, 681, 709, 754, 779, 865, 885, 1020
-aot_bands: 865
+Rrs_bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0, 673.75, 681.25, 708.75, 753.75, 778.75, 865.0, 885.0, 1020.0
+aot_bands: 865.0
 
-[stats]
-rhow_singleBand: N, slope, intercept, R2, MdD, MdAD, MdPD, MdAPD
+[MDB_stats_singleBand]
+Rrs_singleBand: N, slope, intercept, R2, MdD, MdAD, MdPD, MdAPD
 aot_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
 chl_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
 tsm_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
 par_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
+
+[MDB_stats_spectral]
+Rrs_spectral: N, Nbands, SAM, chi2
+Rrs_bandChi2: 560.0
+aot_spectral: N, Nbands, SAM, chi2
+aot_bandChi2: 560.0

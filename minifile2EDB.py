@@ -279,7 +279,7 @@ def minifile2EDB_main(options):
             for prod in spectral + nonSpectral:
                 # bands
                 if prod in spectral:
-                    bands = prod_specs(EPS, prod, 'bands', mandatory=True)
+                    bands = [float(b) for b in prod_specs(EPS, prod, 'bands', mandatory=True)]
                     EDB_coordinates['%s_bands' % prod] = bands
 
                 stats_prod = prod_specs(EPS, prod, 'stats', mandatory=True)
@@ -325,9 +325,14 @@ def minifile2EDB_main(options):
 
                 EDB = xr.Dataset()
 
-                EDB.attrs['description'] = 'Extraction database file (EDB) for set %s, satellite platform %s, satellite sensor %s, product level %s, processor %s, collection %s, resolution %s, extraction protocol %s and window size "%s' % (setInfo['SetID'],setInfo['Platform'],setInfo['Sensor'],setInfo['Level'],setInfo['Processor'],setInfo['Collection'],setInfo['Resolution'],EDB_protocol, EDB_winSize)
+                EDB.attrs['description'] = 'Extraction database file (EDB) for set %s, satellite platform %s, satellite ' \
+                                           'sensor %s, product level %s, processor %s, collection %s, resolution %s, ' \
+                                           'extraction protocol %s and window size %s' % \
+                                           (setInfo['SetID'],setInfo['Platform'],setInfo['Sensor'],
+                                            setInfo['Level'],setInfo['Processor'],setInfo['Collection'],
+                                            setInfo['Resolution'],EDB_protocol, EDB_winSize)
 
-                EDB.attrs = wfc.MDB_create_general_attributes(EDB.attrs)
+                EDB.attrs = wfc.DB_general_attributes(EDB.attrs)
 
                 EDB.attrs['EDB_protocol'] = EDB_protocol
                 EDB.attrs['EDB_winSize' ] = EDB_winSize
@@ -424,7 +429,7 @@ def minifile2EDB_main(options):
                     for prod in products:
                         if prod in spectral:
                             # bands
-                            bands = prod_specs(EPS, prod, 'bands', mandatory=False)
+                            bands = [float(band) for band in prod_specs(EPS, prod, 'bands', mandatory=False)]
                             for band in bands:
                                 EDB[prod].loc[{'extractions': extrID,'%s_bands' % prod: band}] = minifile[FS['%s_%s_name' % (prod,band)]].values
                         else:
@@ -480,6 +485,8 @@ def minifile2EDB_main(options):
                             gain = float(FS['%s_gain' % prod])
                         elif FS['%s_gain' % prod] == 'pi':
                             gain = np.pi
+                        elif FS['%s_gain' % prod] == '1/pi':
+                            gain = 1/np.pi
                         else:
                             raise ValueError('Check gain for %s: %s' % (prod, FS['%s_gain' % prod]))
                         EDB[prod] = gain * EDB[prod]
@@ -510,7 +517,7 @@ def minifile2EDB_main(options):
                     spectral    = wfc.splitS(EPS['products_spectral'])
                     nonSpectral = wfc.splitS(EPS['products_nonSpectral'])
                     for prod in spectral:
-                        bands = prod_specs(EPS, prod, 'bands', mandatory=False)
+                        bands = [float(band) for band in prod_specs(EPS, prod, 'bands', mandatory=False)]
                         for band in bands:
                             extraction_slices['%s_%s' % (prod, band)] = {'extractions': extrID, '%s_bands' % prod: band}
                     for prod in nonSpectral:
@@ -594,9 +601,9 @@ def minifile2EDB_main(options):
                             if prod in spectral:
                                 band = cond0[2]
                                 try:
-                                    assert(int(band)>0)
+                                    assert(float(band)>0)
                                 except:
-                                    raise IOError('%s should be an integer. Check macropixel-screeing criterion %s in %s' % (band,flag,EPS_file))
+                                    raise IOError('%s should be an positive number. Check macropixel-screeing criterion %s in %s' % (band,flag,EPS_file))
 
                                 statSlice.update({'%s_bands' % prod: band})
                             flagIndex = EDB['%s_%s' % (prod,stat)].sel(statSlice).values[()]
