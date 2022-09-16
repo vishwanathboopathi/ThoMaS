@@ -12,6 +12,56 @@ import matplotlib.pyplot as plt
 matplotlib.rc('xtick', labelsize=20)
 matplotlib.rc('ytick', labelsize=20)
 
+
+def wave2rgb(wave):
+    # This is a port of javascript code from  http://stackoverflow.com/a/14917481
+    gamma = 0.8
+    intensity_max = 1
+
+    if wave < 380:
+        red, green, blue = 0, 0, 0
+    elif wave < 440:
+        red = -(wave - 440) / (440 - 380)
+        green, blue = 0, 1
+    elif wave < 490:
+        red = 0
+        green = (wave - 440) / (490 - 440)
+        blue = 1
+    elif wave < 510:
+        red, green = 0, 1
+        blue = -(wave - 510) / (510 - 490)
+    elif wave < 580:
+        red = (wave - 510) / (580 - 510)
+        green, blue = 1, 0
+    elif wave < 645:
+        red = 1
+        green = -(wave - 645) / (645 - 580)
+        blue = 0
+    elif wave <= 780:
+        red, green, blue = 1, 0, 0
+    else:
+        red, green, blue = 0, 0, 0
+
+    # let the intensity fall of near the vision limits
+    if wave < 380:
+        factor = 0
+    elif wave < 420:
+        factor = 0.3 + 0.7 * (wave - 380) / (420 - 380)
+    elif wave < 700:
+        factor = 1
+    elif wave <= 780:
+        factor = 0.3 + 0.7 * (780 - wave) / (780 - 700)
+    else:
+        factor = 0
+
+    def f(c):
+        if c == 0:
+            return 0
+        else:
+            return intensity_max * pow(c * factor, gamma)
+
+    return f(red), f(green), f(blue)
+
 def MDB_main(IDBfile,EDBfile,MDBfile,options):
 
     MDB = xr.Dataset()
@@ -241,37 +291,37 @@ def MDB_plot_nonSpectral_main(fileMDB,options):
             slope     = float(prod_stats.sel({'statistics_singleBand':'slope'}).values)
             intercept = float(prod_stats.sel({'statistics_singleBand':'intercept'}).values)
 
-            prod_insitu = MDB[insitu_prod].sel(insitu_sel).values
-            prod_satell = MDB[satell_prod].sel(satell_sel).values
+            insitu_prod_values = MDB[insitu_prod].sel(insitu_sel).values
+            satell_prod_values = MDB[satell_prod].sel(satell_sel).values
 
             if 'insitu_%s_unc' % prod in MDB:
-                prod_insitu_unc = MDB[insitu_prod_unc].sel(insitu_sel).values
+                insitu_prod_values_unc = MDB[insitu_prod_unc].sel(insitu_sel).values
             else:
-                prod_insitu_unc = np.full(np.shape(prod_insitu),np.nan)
+                insitu_prod_values_unc = np.full(np.shape(insitu_prod_values),np.nan)
 
-            prod_satell_unc = MDB[satell_prod_unc].sel(satell_sel).values
+            satell_prod_values_unc = MDB[satell_prod_unc].sel(satell_sel).values
 
-            units = MDB['insitu_%s'    % prod].units
-            assert( MDB['satellite_%s' % prod].units == units)
+            units = MDB[insitu_prod].units
+            assert( MDB[satell_prod].units == units)
 
-            notNans = ~(np.isnan(prod_insitu) | np.isnan(prod_satell))
+            notNans = ~(np.isnan(insitu_prod_values) | np.isnan(satell_prod_values))
 
-            prod_insitu = prod_insitu[notNans, ...]
-            prod_satell = prod_satell[notNans, ...]
-            prod_insitu_unc = prod_insitu_unc[notNans, ...]
-            prod_satell_unc = prod_satell_unc[notNans, ...]
+            insitu_prod_values = insitu_prod_values[notNans, ...]
+            satell_prod_values = satell_prod_values[notNans, ...]
+            insitu_prod_values_unc = insitu_prod_values_unc[notNans, ...]
+            satell_prod_values_unc = satell_prod_values_unc[notNans, ...]
 
-            xMin = np.min([np.min(prod_insitu),np.min(prod_satell)])
-            xMax = np.max([np.max(prod_insitu),np.max(prod_satell)])
+            xMin = np.min([np.min(insitu_prod_values),np.min(satell_prod_values)])
+            xMax = np.max([np.max(insitu_prod_values),np.max(satell_prod_values)])
 
             xMin = xMin - 0.1*(xMax-xMin)
             xMax = xMax + 0.1*(xMax-xMin)
 
             fig = plt.figure(figsize=(10, 10), dpi=300)
 
-            plt.errorbar(prod_insitu, prod_satell,
-                     xerr=prod_insitu_unc,
-                     yerr=prod_satell_unc, fmt="or",
+            plt.errorbar(insitu_prod_values, satell_prod_values,
+                     xerr=insitu_prod_values_unc,
+                     yerr=satell_prod_values_unc, fmt="or",
                      markersize=3,
                      linewidth=1,
                      color='r',
@@ -288,6 +338,8 @@ def MDB_plot_nonSpectral_main(fileMDB,options):
 
             plt.xlim(xMin,xMax)
             plt.ylim(xMin,xMax)
+
+            plt.xticks(rotation=35)
 
             plt.ylabel('Satellite %s [%s]' % (prod_band,units),fontsize=20)
             plt.xlabel('In situ %s [%s]'   % (prod_band,units),fontsize=20)
@@ -307,6 +359,15 @@ def MDB_plot_spectral_main(fileMDB,options):
     satell_sensor   = MDB.EDB_Sensor
 
     for prod in spectral:
+
+        plotTitle = '_'.join(os.path.basename(fileMDB).split('_')[1:])[:-3]
+        pathPlot0 = os.path.join(options['MDB_path-to-MDB'], 'Spectral_%s_%s.png' % (plotTitle,prod))
+        pathPlot1 = os.path.join(options['MDB_path-to-MDB'], 'SpectralScatter_%s_%s.png' % (plotTitle,prod))
+
+        if os.path.exists(pathPlot0):
+            print('MDB plot already exists: %s' % pathPlot0)
+            continue
+
         statsSpectral = wfc.splitS(statsOptions['%s_spectral' % prod])
 
         insitu_bands = 'insitu_%s_%s_%s_bands' % (prod, satell_platform, satell_sensor)
@@ -321,62 +382,55 @@ def MDB_plot_spectral_main(fileMDB,options):
         if (insitu_prod not in MDB) or (satell_prod not in MDB):
             continue
 
-        commonBands[prod] = np.intersect1d(MDB[insitu_bands], MDB[satell_bands])
+        print('Creating MDB plot: %s' % pathPlot0)
+        print('Creating MDB plot: %s' % pathPlot1)
 
-        plotTitle = '_'.join(os.path.basename(fileMDB).split('_')[1:])[:-3]
+        commonBands[prod] = np.intersect1d(MDB[insitu_bands], MDB[satell_bands])
 
         insitu_sel = {insitu_bands: commonBands[prod]}
         satell_sel = {satell_bands: commonBands[prod]}
 
-        pathPlot = os.path.join(options['MDB_path-to-MDB'], 'Spectral_%s_%s.png' % (plotTitle,prod))
-
-        if os.path.exists(pathPlot):
-            print('MDB plot already exists: %s' % pathPlot)
-            continue
-
-        print('Creating MDB plot: %s' % pathPlot)
-
         prod_stats = MDB['matchup_statistics_spectral'].sel({'products_spectral':prod})
 
-        prod_insitu = MDB[insitu_prod].sel(insitu_sel).values
-        prod_satell = MDB[satell_prod].sel(satell_sel).values
+        insitu_prod_values = MDB[insitu_prod].sel(insitu_sel).values
+        satell_prod_values = MDB[satell_prod].sel(satell_sel).values
 
         if 'insitu_%s_unc' % prod in MDB:
-            prod_insitu_unc = MDB[insitu_prod_unc].sel(insitu_sel).values
+            insitu_prod_values_unc = MDB[insitu_prod_unc].sel(insitu_sel).values
         else:
-            prod_insitu_unc = np.full(np.shape(prod_insitu),np.nan)
+            insitu_prod_values_unc = np.full(np.shape(insitu_prod_values),np.nan)
 
-        prod_satell_unc = MDB[satell_prod_unc].sel(satell_sel).values
+        satell_prod_values_unc = MDB[satell_prod_unc].sel(satell_sel).values
 
-        units = MDB['insitu_%s'    % prod].units
-        assert( MDB['satellite_%s' % prod].units == units)
+        units = MDB[insitu_prod].units
+        assert (MDB[satell_prod].units == units)
 
-        notNans = ~(np.all(np.isnan(prod_insitu),axis=1) | np.all(np.isnan(prod_satell),axis=1))
+        notNans = ~(np.all(np.isnan(insitu_prod_values),axis=1) | np.all(np.isnan(satell_prod_values),axis=1))
 
-        prod_insitu = prod_insitu[notNans, ...]
-        prod_satell = prod_satell[notNans, ...]
-        prod_insitu_unc = prod_insitu_unc[notNans, ...]
-        prod_satell_unc = prod_satell_unc[notNans, ...]
+        insitu_prod_values = insitu_prod_values[notNans, ...]
+        satell_prod_values = satell_prod_values[notNans, ...]
+        insitu_prod_values_unc = insitu_prod_values_unc[notNans, ...]
+        satell_prod_values_unc = satell_prod_values_unc[notNans, ...]
 
-        yMin = np.min([np.min(prod_insitu),np.min(prod_satell)])
-        yMax = np.max([np.max(prod_insitu),np.max(prod_satell)])
+        yMin = np.min([np.min(insitu_prod_values),np.min(satell_prod_values)])
+        yMax = np.max([np.max(insitu_prod_values),np.max(satell_prod_values)])
 
         yMin = yMin - 0.1*(yMax-yMin)
         yMax = yMax + 0.1*(yMax-yMin)
 
         fig = plt.figure(figsize=(10, 10), dpi=300)
 
-        for spec in range(prod_insitu.shape[0]):
-            plt.errorbar(commonBands[prod], prod_insitu[spec,:],
-                     yerr=prod_insitu_unc[spec,:], fmt="ok",
+        for spec in range(insitu_prod_values.shape[0]):
+            plt.errorbar(commonBands[prod], insitu_prod_values[spec,:],
+                     yerr=insitu_prod_values_unc[spec,:], fmt="ok",
                      markersize=3,
                      linewidth=1,
                      color='k',
                      label='_',
                      ls='-.')
 
-            plt.errorbar(commonBands[prod], prod_satell[spec,:],
-                     yerr=prod_satell_unc[spec,:], fmt="or",
+            plt.errorbar(commonBands[prod], satell_prod_values[spec,:],
+                     yerr=satell_prod_values_unc[spec,:], fmt="or",
                      markersize=3,
                      linewidth=1,
                      color='r',
@@ -386,19 +440,59 @@ def MDB_plot_spectral_main(fileMDB,options):
         plt.plot(np.nan,np.nan,'-k',label='In situ')
         plt.plot(np.nan,np.nan,'-r',label='Satellite')
 
+        for ds,statistic in enumerate(statsSpectral):
+            value = prod_stats.sel({'statistics_spectral':statistic}).values
+            plt.text(1,0.95-0.04*ds,'%s=%s' % (statistic,float('%.3g' % value)),ha='left',va='top',fontsize=20,transform = plt.gca().transAxes)
+
         plt.legend(fontsize=20)
         plt.title(plotTitle,fontsize=20)
 
         plt.ylim(yMin,yMax)
+        plt.xticks(rotation=35)
+
+        plt.ylabel('%s [%s]' % (prod,units),fontsize=20)
+        plt.xlabel('Wavelength [nm]',fontsize=20)
+
+        plt.savefig(pathPlot0, bbox_inches='tight',dpi=fig.dpi)
+        plt.close('all')
+
+        fig = plt.figure(figsize=(10, 10), dpi=300)
+
+        xMin = np.min([np.min(insitu_prod_values), np.min(satell_prod_values)])
+        xMax = np.max([np.max(insitu_prod_values), np.max(satell_prod_values)])
+
+        for b,band in enumerate(commonBands[prod]):
+
+            R,G,B = wave2rgb(band)
+            plt.errorbar(insitu_prod_values[:,b], satell_prod_values[:,b],
+                         xerr=insitu_prod_values_unc[:,b],
+                         yerr=satell_prod_values_unc[:,b], fmt="or",
+                         markersize=3,
+                         linewidth=1,
+                         color=np.array([R,G,B]),
+                         label=str(band))
+
+        plt.legend(fontsize=12)
+
+        xMin = xMin - 0.1 * (xMax - xMin)
+        xMax = xMax + 0.1 * (xMax - xMin)
+
+        plt.xlim(xMin, xMax)
+        plt.ylim(xMin, xMax)
+
+        plt.xticks(rotation=35)
+
+        plt.title(plotTitle,fontsize=20)
+        plt.plot(np.array([xMin, xMax]), np.array([xMin, xMax]), '--k', linewidth=1)
+
+        plt.ylabel('Satellite %s [%s]' % (prod, units), fontsize=20)
+        plt.xlabel('In situ %s [%s]' % (prod, units), fontsize=20)
 
         for ds,statistic in enumerate(statsSpectral):
             value = prod_stats.sel({'statistics_spectral':statistic}).values
             plt.text(1,0.95-0.04*ds,'%s=%s' % (statistic,float('%.3g' % value)),ha='left',va='top',fontsize=20,transform = plt.gca().transAxes)
 
-        plt.ylabel('%s [%s]' % (prod,units),fontsize=20)
-        plt.xlabel('Wavelength [nm]',fontsize=20)
-
-        plt.savefig(pathPlot, bbox_inches='tight',dpi=fig.dpi)
+        plt.savefig(pathPlot1, bbox_inches='tight',dpi=fig.dpi)
         plt.close('all')
 
 def MDB_plot_batch(options):

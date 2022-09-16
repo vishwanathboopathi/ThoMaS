@@ -112,4 +112,6 @@ def convolutionSpectralProds(DB,options):
                                          dims = ('stations',DBvarConv + '_bands'),
                                          coords = {'stations':DB.stations.values,
                                                    DBvarConv + '_bands':spectraBandsSatNominal})
+            DB[DBvarConv].attrs['units']     = DB[DBvar].attrs['units']
+            DB[DBvarConv].attrs['long_name'] = DB[DBvar].attrs['long_name'] + ' (convolution to %s/%s bands)' % (platform,sensor)
     return DB
