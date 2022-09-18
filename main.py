@@ -54,7 +54,7 @@ if __name__ == '__main__':
 
     options = wfc.config2options(config_file.config_file)
 
-    workflow_full = ['insitu','SatData','minifiles', 'EDB', 'plots']
+    workflow_full = ['insitu','SatData','minifiles', 'EDB', 'MDB']
 
     for config_input in ['path_CODE_HOME', 'satellite_datasets', 'workflow']:
         if config_input not in options:
@@ -76,20 +76,20 @@ if __name__ == '__main__':
 
     if 'insitu' in workflow:
         print('\nGenerating IDB (in situ database) netcdf file and calculating timeRanges and satellite datasets '
-              'from input SeaBASS file (in situ)!')
+              'from input SeaBASS file (in situ)')
         I2L.insitu2latLonTime_main(options)
     if 'SatData' in workflow:
-        print('\nDownloading and creating lists of satellite data!')
+        print('\nDownloading and creating lists of satellite data')
         L2S.latLonTime2SatData_batch(options)
     if 'minifiles' in workflow:
-        print('\nCreating minifiles!')
+        print('\nCreating minifiles')
         S2M.SatData2minifile_batch(options)
     if 'EDB' in workflow:
-        print('\nCreating EDBs!')
+        print('\nCreating EDBs')
         M2E.minifile2EDB_main(options)
-    if 'insitu' in workflow:
-        print('\nCreating MDBs!')
+    if 'MDB' in workflow:
+        print('\nCreating MDBs')
         MDB.MDB_batch(options)
-        print('\nCreating MDB plots!')
+        print('\nCreating MDB plots')
         MDB.MDB_plot_batch(options)
     print('\nCode ran successfully!')

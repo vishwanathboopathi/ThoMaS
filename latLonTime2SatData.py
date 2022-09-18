@@ -489,11 +489,11 @@ def latLonTime2SatData_batch(options):
 
         platform = setInfo['Platform']
 
-        if setInfo['path_to_SatData'].startswith('eumdac'):
+        if setInfo['path_to_SatData'].startswith('EUMETSATdataStore'):
             try:
                 path_to_SatData = setInfo['path_to_SatData'].split(':')[1]
             except:
-                raise ValueError('If choosing the eumdac option, then path_to_SatData must be written as eumdac:/full/path/to/SatData')
+                raise ValueError('If choosing the EUMETSATdataStore option, then path_to_SatData must be written as EUMETSATdataStore:/full/path/to/SatData')
 
             path_EUMETSATdataStore_credentials = options['path_EUMETSATdataStore_credentials']
 
@@ -504,6 +504,12 @@ def latLonTime2SatData_batch(options):
                 SatDatas_timeRange = eumdacSearchDownload(platform, collection, llt['Lat'],llt['Lon'],llt['time_start'],llt['time_stop'], EUMETSATdataStore_IDs, path_EUMETSATdataStore_credentials, path_to_SatData)
                 SatDataList += SatDatas_timeRange
                 latLonTimeRanges[s0].loc[l0, setID] = ';'.join([os.path.basename(SatData) for SatData in SatDatas_timeRange])
+        elif setInfo['path_to_SatData'].startswith('local'):
+            SatDataList = []
+            for l0, llt in latLonTimeRanges[s0].iterrows():
+                SatDatas_timeRange = wfc.imgSeries(llt['Lat'], llt['Lon'], llt['time_start'], llt['time_stop'], setInfo, FS, options, product_stage='SatData')
+                SatDataList += SatDatas_timeRange
+                latLonTimeRanges[s0].loc[l0,setID] = ';'.join([os.path.basename(SatData) for SatData in SatDatas_timeRange])
         elif setInfo['path_to_SatData'] == 'query_local_DB':# Option only valid at EUMETSAT's offline infrastructure
 
             path_to_DB, path_to_SatDataVertices = setInfo2verticesDB(setInfo, options)
@@ -517,12 +523,6 @@ def latLonTime2SatData_batch(options):
             SatDataList = SatDatas['pathSatData'].to_list()
             SatDatas.index.name = 'timeStampUTC'
             SatDatas.to_csv(os.path.join(path_to_SatDataLists, 'vertices_output_%s.csv' % setID))
-        else:
-            SatDataList = []
-            for l0, llt in latLonTimeRanges[s0].iterrows():
-                SatDatas_timeRange = wfc.imgSeries(llt['Lat'], llt['Lon'], llt['time_start'], llt['time_stop'], setInfo, FS, options, product_stage='SatData')
-                SatDataList += SatDatas_timeRange
-                latLonTimeRanges[s0].loc[l0,setID] = ';'.join([os.path.basename(SatData) for SatData in SatDatas_timeRange])
 
         SatDataList = sorted(list(set(SatDataList)))
 

@@ -9,6 +9,8 @@ import workflow_common as wfc
 import get_ancillary as anc
 import hyp2satBands as h2s
 
+import BRDF
+
 import re
 
 '''
@@ -416,6 +418,7 @@ def insitu2IDB(options):
             IDB[da].attrs[attribute] = val
 
     IDB = h2s.convolutionSpectralProds(IDB,options)
+    IDB = BRDF.ApplyBRDF(IDB,options)
     IDB = wfc.reshuffleDatasetVariables(IDB)
 
     IDB.to_netcdf(path=fileIDB,mode='w',engine='netcdf4')
@@ -459,7 +462,7 @@ def insitu2satellite_datasets(options):
                     satellite_datasets.loc[setNum,'Collection'          ] = EUMETSATdataStoreCollections.loc[cond,'Collection' ].values[0]
                     satellite_datasets.loc[setNum,'Resolution'          ] = EUMETSATdataStoreCollections.loc[cond,'Resolution' ].values[0]
                     satellite_datasets.loc[setNum,'path_to_latLonTimeRanges'] =             options['satellite_path-to-latLonTimeRanges']
-                    satellite_datasets.loc[setNum,'path_to_SatData'         ] = 'eumdac:' + options['satellite_path-to-SatData'         ]
+                    satellite_datasets.loc[setNum,'path_to_SatData'         ] = '%s:%s'  % (options['satellite_source'],options['satellite_path-to-SatData'])
                     satellite_datasets.loc[setNum,'path_to_minifiles'       ] =             options['satellite_path-to-minifiles'       ]
                     satellite_datasets.loc[setNum,'path_to_EDB'             ] =             options['satellite_path-to-EDB'             ]
 

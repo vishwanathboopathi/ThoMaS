@@ -1,15 +1,20 @@
-# Scripts for Sentinel-3 OLCI Ocean Colour data download and multi-mission extractions
-## [Extraction Data Base (EDB) workflow]
+# **T**h**oMaS** - a **To**ol to generate **Ma**tchups of OC products with **S**entinel-3/OLCI
 
-These scripts are developed to download satellite OC products from S3/OLCI from EUMETSAT's Data Store, 
-extract "minifiles" at the desired locations and time periods,
-and calculate statistics under various extraction protocols.
+These scripts are developed to create matchups of bio-geophysical insitu data (in SeaBASS/OCDB-like format) with satellite 
+OC products from S3/OLCI from EUMETSAT's Data Store. From the inputted insitu time stamps and geographic location, the 
+tool will ingest the necessary ancillary information, download the matching satellite products,
+extract "minifiles" from the satellite products at the desired locations and time periods,
+and calculate the statistics of the insitu-satellite comparison under various extraction protocols.
 
 **Author**: Juan Ignacio Gossn (EUMETSAT)
 
 **Contact**: JuanIgnacio.Gossn@eumetsat.int
 
 ## Related online sources:
+
+**Ocean Colour Data Base**: https://www.ocdb.eumetsat.int
+
+**Recommendations for Sentinel-3 OLCI Ocean Colour Product Validations in comparison with in situ measurements  Matchup Protocols**: https://www.eumetsat.int/media/44087
 
 **EUMETSAT Ocean Colour Services**: https://www.eumetsat.int/ocean-colour-services 
 
@@ -28,16 +33,30 @@ and calculate statistics under various extraction protocols.
 
 The following steps can executed sequentially or independently if the result of previous step exists.
 
+0. Step **insitu**: Read the insitu data in a SeaBASS/OCDB-compatible format and standardise it to a format directly
+comparable with satellite products. This step will:
+
+    a. read the SeaBASS/OCDB submission (See OCDB and SeaBASS webpages to check formats or the examples directory),
+
+    b. standardise the fields to a common format to establish comparison with satellite data,
+
+    c. ingest ancillary information of meteorological and atmospheric composition variables from ECMWF re-analysis 
+    datasets, asociated to the time-space coordinates of the insitu measurements,
+
+    d. convolute spectral measurements (e.g. Rrs) to the queried satellite bands (according to sensor and platform),
+
+    e. store all the insitu-related information into a standardised netCDF file, the "IDB" (In situ Data Base).
+
 1. Step **SatData**: Download satellite standard S3/OLCI L1 and L2 OC products given:
 	
-	a. a requested location (currently a single lat-lon pair), 
-	
+	a. a requested location (currently a single lat-lon pair),
+
 	b. a requested time period (defined by a time start and time stop or series of time starts and stops),
-	
+
 	c. a requested resolution (```FR``` or ```RR```),
-	
+
 	d. a requested level (```L1``` or ```L2```),
-	
+
 	e. a requested collection. Currently, for L1: ```OL__L1_.002```, for L2: ```OL__L2M.003```.
 
 2. Step **minifiles**: Extract minifiles (defined below) from the retrieved/downloaded files in step SatData
@@ -58,6 +77,21 @@ The following steps can executed sequentially or independently if the result of 
 
 	d. These statistics will be stored in a netCDF file (EDB) with all the details of the statistics and the extraction protocol.
 
+4. Step **MDB**: Ingest both insitu (IDB) and satellite (EDB) data into a common file, re-index by match-up occurrence,
+and calculate the statistics and plots of the comparison. 
+
+    a. For each EDB (i.e. for each queried satellite sensor, platform, resolution, level, extraction protocol, and 
+    extraction window size), a new MDB (Match-up Data Base) file will be created.
+    
+    b. Associated to this MDB file, comparison statistics will be calculated, both in 
+        
+        i. a band-by-band basis e.g. Mean Absolute Percentual Difference (MAPD) for Remote-sensing reflectance at 400 nm (Rrs_412.5),
+        and also non-spectral products, e.g. MAPD of Total Suspended Matter Concentration (tsm).
+        
+        ii. a spectral basis e.g. Spectral Angle Mapper (SAM) for Remote-sensing reflectance.
+
+    NB: The statistics correspond to the selected matchup protocol. See, e.g. https://www.eumetsat.int/media/44087
+
 ## Some definitions:
 
 **SatData**: We will use "SatData" to refer to an image file/directory. In the case of standard L1/L2 OLCI products, it is composed of a directory containing several netCDF files, each containing one/several products + a manifest.xml file 
@@ -65,8 +99,11 @@ The following steps can executed sequentially or independently if the result of 
 
 **Minifile**: A single netCDF file containing all the relevant L1/L2 products from a single SatData, but only at the required location (and with a predefined window size)
 
+**IDB netCDF file**: All the statistical information (pixel-by-pixel flagging, outlier removal, central and dispersion values before/after outlier/mask removal, etc., details of the extraction protocol) is stored for all the extractions in one single netCDF file per extraction set (as defined in the ```satellite_datasets.csv``` file, see below).
+
 **EDB netCDF file**: All the statistical information (pixel-by-pixel flagging, outlier removal, central and dispersion values before/after outlier/mask removal, etc., details of the extraction protocol) is stored for all the extractions in one single netCDF file per extraction set (as defined in the ```satellite_datasets.csv``` file, see below).
 
+**MDB netCDF file**: All the statistical information (pixel-by-pixel flagging, outlier removal, central and dispersion values before/after outlier/mask removal, etc., details of the extraction protocol) is stored for all the extractions in one single netCDF file per extraction set (as defined in the ```satellite_datasets.csv``` file, see below).
 
 ## Run the code
 
@@ -77,13 +114,13 @@ The following steps can executed sequentially or independently if the result of 
 	a. Set a working directory for the repo.
 	
 	```bash
-	mkdir EDB
-	cd EDB
+	mkdir ThoMaS
+	cd ThoMaS
 	```
 
 	b. Clone the repo [from Juan Gossn's github]
 	```bash
-	git clone https://github.com/juanchossn/EDB.git .
+	git clone https://github.com/juanchossn/ThoMaS.git .
 	```
    
 	NB: ``` .``` in the above command will avoid an unnecessary extra nesting of the EDB code directory.
@@ -91,13 +128,13 @@ The following steps can executed sequentially or independently if the result of 
 3. You can create the needed conda environment by using the environment.yml file given in the repository:
 	
 	```bash
-	conda env create -f environment.yml -n edb
+	conda env create -f environment.yml -n thomas
 	```
 
 4. Once this is created, simply activate this environment:
 
 	```bash
-	conda activate edb
+	conda activate thomas
 	```
 
 5. Obtain EUMETSAT's consumer key and secret, only if downloading products from EUMETSAT's Data Store, https://data.eumetsat.int/.

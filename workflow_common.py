@@ -243,8 +243,10 @@ def imgSeries(lat, lon, time_start, time_stop, setInfo, FS, options, product_sta
     imgDir = setInfo['path_to_%s' % product_stage]
 
     if product_stage == 'SatData':
-        if imgDir.startswith('eumdac:'):
-            imgDir = imgDir.replace('eumdac:','')
+        if imgDir.startswith('EUMETSATdataStore:'):
+            imgDir = imgDir.replace('EUMETSATdataStore:','')
+        elif imgDir.startswith('local:'):
+            imgDir = imgDir.replace('local:','')
         elif imgDir == 'query_local_DB':
             raise ValueError('Function not supported for path_to_%s option: %s' % (product_stage, imgDir))
 
@@ -480,7 +482,6 @@ def DB_general_attributes(D):
     :return:
     The same dictionary but with attributes institution, contact and creation_time added...
     '''
-
 
     D['institution'] = 'European Agency for the Exploitation of Meteorological Satellites (EUMETSAT)'
     D['contact'] = 'Juan Ignacio Gossn, juanignacio.gossn@eumetsat.int'

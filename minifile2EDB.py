@@ -11,6 +11,7 @@ import workflow_common as wfc
 
 import operator
 
+import BRDF
 '''
 Extraction Data Base (EDB) file creation from minifiles
 
@@ -637,6 +638,9 @@ def minifile2EDB_main(options):
                         EDB[da] = EDB[da].astype('uint64')
 
                 # Store EDB in netcdf4
+
+                EDB = BRDF.ApplyBRDF(EDB,options=options)
+
                 EDB.to_netcdf(path=pathEDB,mode='w',engine='netcdf4')
 
 if __name__ == '__main__':
