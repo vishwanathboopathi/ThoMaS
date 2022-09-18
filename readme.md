@@ -99,11 +99,11 @@ and calculate the statistics and plots of the comparison.
 
 **Minifile**: A single netCDF file containing all the relevant L1/L2 products from a single SatData, but only at the required location (and with a predefined window size)
 
-**IDB netCDF file**: All the statistical information (pixel-by-pixel flagging, outlier removal, central and dispersion values before/after outlier/mask removal, etc., details of the extraction protocol) is stored for all the extractions in one single netCDF file per extraction set (as defined in the ```satellite_datasets.csv``` file, see below).
+**IDB netCDF file**: All the information related to the inputted insitu data (+ ancillary information from ECMWF reanalysis datasets, see below).
 
 **EDB netCDF file**: All the statistical information (pixel-by-pixel flagging, outlier removal, central and dispersion values before/after outlier/mask removal, etc., details of the extraction protocol) is stored for all the extractions in one single netCDF file per extraction set (as defined in the ```satellite_datasets.csv``` file, see below).
 
-**MDB netCDF file**: All the statistical information (pixel-by-pixel flagging, outlier removal, central and dispersion values before/after outlier/mask removal, etc., details of the extraction protocol) is stored for all the extractions in one single netCDF file per extraction set (as defined in the ```satellite_datasets.csv``` file, see below).
+**MDB netCDF file**: All the information from IDB and EDB combined and re-indexed according to matchup pairs + matchup statistics (see below).
 
 ## Run the code
 
@@ -137,7 +137,25 @@ and calculate the statistics and plots of the comparison.
 	conda activate thomas
 	```
 
-5. Obtain EUMETSAT's consumer key and secret, only if downloading products from EUMETSAT's Data Store, https://data.eumetsat.int/.
+5. Obtain ECMWF url and keys, both for "ads" and "cds" datasets, only if processing insitu data:
+    
+    a. Obtain your cds url and key at: https://cds.climate.copernicus.eu/api-how-to. [Register and log in first]
+
+    b. Obtain your ads url and key at: https://ads.atmosphere.copernicus.eu/api-how-to. [Register and log in first]
+
+    c. Store this information in a file your HOME directory: ```HOME/.ecmwf_api_config```, with the following structure:
+    
+    ```
+    [cds]
+    cds_url: CDS_UR
+    cds_key: YOUR_CDS_KEY
+
+    [ads]
+    ads_url: ADS_URL
+    ads_key: YOUR_ADS_KEY
+    ```
+
+6. Obtain EUMETSAT's consumer key and secret, only if downloading products from EUMETSAT's Data Store, https://data.eumetsat.int/.
 To do this, you must have an EO Portal user, and find out your API keys (consumer_key,consumer_secret). 
 These are fix for each user.
     
@@ -152,8 +170,51 @@ These are fix for each user.
     e.g. of file: ```/your_home_dir/.eumdac/credentials```:
     
     ```sar6lgwqpcF_ArsoFc_LQan0QxEa,D1g1Lx9aIqKv7HtZzyjeoeWW7s4x``` [fake credentials for the purpose of this example]
+    
+7. Define the configuration of your run in a configuration file and save it somewhere in your local system.
+(see ```config_file.ini``` under directory ```examples```). The file structure must be as follows
 
-6. Define your requests in a CSV file (e.g. in examples directory, ```satellite_datasets.csv```).
+```bash
+[global]
+path_CODE_HOME: /full/path/to/EDB workflow code [the directory where this repository is contained, e.g. where main.py is contained]
+path_EUMETSATdataStore_credentials: /full/path/to/EUMETSAT_Data_Store_credentials [in the example above /your_home_dir/.eumdac/credentials]
+
+[insitu] [only needed if intending to start from a dataset of insitu measurements]
+insitu_input: /full/path/to/yourSubmission.txt
+insitu_SetID: Your_set_name
+insitu_path-to-IDB: /full/path/to/IDB_directory
+insitu_satelliteTimeToleranceSeconds: 3600
+
+[satellite]
+satellite_source: EUMETSATdataStore
+satellite_datasets: /full/path/to/satellite_datasets.csv
+satellite_collections: OL__L2M.003
+satellite_platforms: S3A, S3B
+satellite_resolutions: FR
+satellite_path-to-SatData: /full/path/to/SatData_directory
+satellite_path-to-minifiles: /full/path/to/MINIFILES_directory
+satellite_path-to-EDB: /full/path/to/EDB_directory
+satellite_path-to-latLonTimeRanges: /full/path/to/latLonTimeRanges.csv
+
+[workflow]
+workflow: insitu, SatData, minifiles, EDB, MDB [a list of ', ' (COMMA+SPACE) separated strings indicating which steps you intend to perform, see section "Workflow Steps"]
+
+[minifiles] [only needed if intending to produce minifiles]
+path_BRDF_ADF: /full/path/to/BRDF_ADF file [this file is contained in the examples directory, named "OL_2_OCP_AX.nc". NB: these BRDF coefficients are NOT yet applied in the process, this will be updated soon]
+miniFile_winSize: 25 [or any other odd integer (1, 3, 5, ...) specifying the miniFile window size, in pixels.]
+
+[EDB] [only needed if intending to produce EDB, with the extracions statistics]
+EDB_protocols_L1: test_protocol_L1 [a list of ', ' (COMMA+SPACE) separated protocol names for L1 (whose attributes are detailed in path_CODE_HOME/protocols, see section on protocols below). Keep undefined or empty if not necessary.]
+EDB_protocols_L2: EUMETSAT_standard_L2, test_protocol_L2 [a list of ', ' (COMMA+SPACE) separated protocol names for L2 (whose attributes are detailed in path_CODE_HOME/protocols, see section on protocols below). Keep undefined or empty if not necessary.]
+EDB_winSizes: 3, 5 [a list of ', ' (COMMA+SPACE) separated odd integers (smaller or equal than miniFile_winSize) representing the window sizes over which you intend to calculate the statistics.]
+
+[MDB] [Only needed if intending to generate the matchup statistics, by concatenating IDB and EDB files and re-indexing according to matchup_pair]
+MDB_time-interpolation: noTimeInterp
+MDB_path-to-MDB: /tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/TestRrsSubmission_20220909/MDB
+MDB_stats_protocol: EUMETSAT_standard_L2
+```
+
+9. Define your requests in a CSV file (e.g. in examples directory, ```satellite_datasets.csv```).
 Save this file in your local system.
 For each entry you must specify:
     
@@ -232,30 +293,6 @@ For each entry you must specify:
         NB: EDB won't be re-processed if already existing in the specified directory.
         
         NB: If not interested in obtaining EDB, it's not necessary to define this field.
-    
-7. Define the configuration of your run in a configuration file and save it somewhere in your local system.
-(see ```config_file.ini``` under directory ```examples```). The file structure must be as follows
-
-```bash
-[global]
-path_CODE_HOME: /full/path/to/EDB workflow code [the directory where this repository is contained, e.g. where main.py is contained]
-path_EUMETSATdataStore_credentials: /full/path/to/EUMETSAT_Data_Store_credentials [in the example above /your_home_dir/.eumdac/credentials]
-
-[satellite]
-satellite_datasets: /full/path/to/satellite_datasets.csv [see point 6.]
-
-[workflow]
-workflow: SatData, minifiles, EDB [a list of ', ' (COMMA+SPACE) separated strings indicating which steps you intend to perform, see section "Workflow Steps"]
-
-[minifiles] [only needed if intending to produce minifiles]
-path_BRDF_ADF: /full/path/to/BRDF_ADF file [this file is contained in the examples directory, named "OL_2_OCP_AX.nc". NB: these BRDF coefficients are NOT yet applied in the process, this will be updated soon]
-miniFile_winSize: 25 [or any other odd integer (1, 3, 5, ...) specifying the miniFile window size, in pixels.]
-
-[EDB] [only needed if intending to produce EDB, with the extracions statistics]
-EDB_protocols_L1: test_protocol_L1 [a list of ', ' (COMMA+SPACE) separated protocol names for L1 (whose attributes are detailed in path_CODE_HOME/protocols, see section on protocols below). Keep undefined or empty if not necessary.]
-EDB_protocols_L2: EUMETSAT_standard_L2, test_protocol_L2 [a list of ', ' (COMMA+SPACE) separated protocol names for L2 (whose attributes are detailed in path_CODE_HOME/protocols, see section on protocols below). Keep undefined or empty if not necessary.]
-EDB_winSizes: 3, 5 [a list of ', ' (COMMA+SPACE) separated odd integers (smaller or equal than miniFile_winSize) representing the window sizes over which you intend to calculate the statistics.]
-```
 
 8. To execute the code (from ```EDB``` directory, with ```edb``` environment activated):
 
@@ -265,7 +302,7 @@ python main.py -cf /path/to/config_file.ini
 
 ## Workflow steps
 
-The EDB workflow is divided into several steps:
+The ThoMaS workflow is divided into several steps:
 
 1. Step "SatData": latLonTime ---> SatData
 2. Step "minifiles": SatData ---> minifiles 
