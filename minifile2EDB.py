@@ -123,7 +123,7 @@ def EDBlist(setInfo, FS, options, EDB_protocol, EDB_winSize):
     extractions, a dictionary, containing the ID of each extraction belonging to the EDB identified with "extractions_setID" and the path to the
     corresponding minifile.
     '''
-    path_to_minifilesLists = os.path.join(os.path.split(options['satellite_datasets'])[0], 'minifilesLists')
+    path_to_minifilesLists = os.path.join(options['path_output'], 'minifilesLists')
 
 
     setID     = setInfo['SetID']
@@ -227,7 +227,8 @@ def minifile2EDB_main(options):
     '''
     path_CODE_HOME = options['path_CODE_HOME']
 
-    satellite_datasets = pd.read_csv(options['satellite_datasets'],header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
+    path_satellite_datasets = os.path.join(options['path_output'],'satellite_datasets.csv')
+    satellite_datasets = pd.read_csv(path_satellite_datasets,header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
     EDB_winSizes = [int(w) for w in wfc.splitS(options['EDB_winSizes'])]
 
     # Loop over the different satellite_datasets (entries or rows of the satellite_datasets file).
@@ -308,9 +309,10 @@ def minifile2EDB_main(options):
                 # Find all the minifiles associated to this set
                 extractions_setID, extractions = EDBlist(setInfo, FS, options, EDB_protocol, EDB_winSize)
 
-                if not os.path.exists(setInfo['path_to_EDB']):
-                    os.makedirs(setInfo['path_to_EDB'])
-                pathEDB = os.path.join(setInfo['path_to_EDB'], extractions_setID + '.nc')
+                path_EDB = os.path.join(options['path_output'],'EDB')
+                if not os.path.exists(path_EDB):
+                    os.makedirs(path_EDB)
+                pathEDB = os.path.join(path_EDB, extractions_setID + '.nc')
                 print('creating EDB: %s' % extractions_setID)
 
                 # If EDB exists, skip the process

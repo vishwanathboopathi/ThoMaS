@@ -209,12 +209,12 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
 
 def MDB_batch(options):
 
-    pathIDB = options['insitu_path-to-IDB']
-    pathEDB = options['satellite_path-to-EDB']
+    pathIDB = os.path.join(options['path_output'],'IDB')
+    pathEDB = os.path.join(options['path_output'],'EDB')
 
-    insitu_SetID = options['insitu_SetID']
+    insitu_SetID = options['SetID']
 
-    pathMDB = options['MDB_path-to-MDB']
+    pathMDB = os.path.join(options['path_output'],'MDB')
     if not os.path.exists(pathMDB):
         os.makedirs(pathMDB)
 
@@ -276,7 +276,7 @@ def MDB_plot_nonSpectral_main(fileMDB,options):
                 satell_sel = {satell_bands: band}
                 prod_band = '%s_%s' % (prod, str(band))
 
-            pathPlot = os.path.join(options['MDB_path-to-MDB'], 'Scatter_%s_%s.png' % (plotTitle,prod_band))
+            pathPlot = os.path.join(options['path_output'],'MDB', 'Scatter_%s_%s.png' % (plotTitle,prod_band))
 
             if os.path.exists(pathPlot):
                 print('MDB plot already exists: %s' % pathPlot)
@@ -361,8 +361,8 @@ def MDB_plot_spectral_main(fileMDB,options):
     for prod in spectral:
 
         plotTitle = '_'.join(os.path.basename(fileMDB).split('_')[1:])[:-3]
-        pathPlot0 = os.path.join(options['MDB_path-to-MDB'], 'Spectral_%s_%s.png' % (plotTitle,prod))
-        pathPlot1 = os.path.join(options['MDB_path-to-MDB'], 'SpectralScatter_%s_%s.png' % (plotTitle,prod))
+        pathPlot0 = os.path.join(options['path_output'],'MDB', 'Spectral_%s_%s.png' % (plotTitle,prod))
+        pathPlot1 = os.path.join(options['path_output'],'MDB', 'SpectralScatter_%s_%s.png' % (plotTitle,prod))
 
         if os.path.exists(pathPlot0):
             print('MDB plot already exists: %s' % pathPlot0)
@@ -497,7 +497,7 @@ def MDB_plot_spectral_main(fileMDB,options):
 
 def MDB_plot_batch(options):
 
-    pathMDB = options['MDB_path-to-MDB']
+    pathMDB = os.path.join(options['path_output'],'MDB')
 
     filesMDB = glob.glob(os.path.join(pathMDB,'MDB_*.nc'))
 

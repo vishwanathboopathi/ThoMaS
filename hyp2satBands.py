@@ -91,7 +91,7 @@ def hyp2satBands(waveInp,spectraInp,platform,sensor,pathSRF):
 
 def convolutionSpectralProds(DB,options):
 
-    satellite_datasets = pd.read_csv(options['satellite_datasets'])
+    satellite_datasets = pd.read_csv(os.path.join(options['path_output'],'satellite_datasets.csv'))
     pathSRF = os.path.join(options['path_CODE_HOME'],'SRF')
 
     DBvars0 = list(DB.variables)

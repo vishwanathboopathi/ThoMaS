@@ -340,7 +340,7 @@ def minifileName(SatData,stationLat,stationLon,setInfo,options):
     minifile, a string, /full/path/to/minifile
     '''
 
-    pathOut    = setInfo['path_to_minifiles']
+    pathOut    = os.path.join(options['path_output'],'MINIFILES')
 
     # The name of the minifile follows the name of the original SatData, except that a suffix is added indicating the lat/lon of the centroid
     minifiles_suffix = wfc.minifileSuffix(stationLat,stationLon,int(options['miniFile_winSize']))
@@ -643,9 +643,9 @@ def SatData2minifile_batch(options):
         If i. and ii. log files already exist, files listed in either log won't be re-run.
     :return: (nothing)
     '''
-    satellite_datasets = pd.read_csv(options['satellite_datasets'],header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
-    path_to_SatDataLists       = os.path.join(os.path.split(options['satellite_datasets'])[0],'SatDataLists')
-    path_to_minifilesLists = os.path.join(os.path.split(options['satellite_datasets'])[0],'minifilesLists')
+    satellite_datasets = pd.read_csv(os.path.join(options['path_output'],'satellite_datasets.csv'),header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
+    path_to_SatDataLists   = os.path.join(options['path_output'],'SatDataLists')
+    path_to_minifilesLists = os.path.join(options['path_output'],'minifilesLists')
 
     if not os.path.exists(path_to_minifilesLists):
         os.mkdir(path_to_minifilesLists)
@@ -653,7 +653,7 @@ def SatData2minifile_batch(options):
     for _,setInfo in satellite_datasets.iterrows():
         FS = wfc.fileStruct(setInfo,options)
 
-        pathOut = setInfo['path_to_minifiles']
+        pathOut = os.path.join(options['path_output'],'MINIFILES')
         if not os.path.exists(pathOut):
             os.makedirs(pathOut)
 

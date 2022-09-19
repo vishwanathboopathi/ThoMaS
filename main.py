@@ -1,13 +1,12 @@
 import argparse
 import workflow_common as wfc
 
+import buildSatelliteDatasets
 import insitu2latLonTime as I2L
 import latLonTime2SatData as L2S
 import SatData2minifile as S2M
 import minifile2EDB as M2E
 import MDB
-import EDB2plot as E2P
-
 
 if __name__ == '__main__':
     ############################################# CONFIG FILE #################################################
@@ -56,7 +55,7 @@ if __name__ == '__main__':
 
     workflow_full = ['insitu','SatData','minifiles', 'EDB', 'MDB']
 
-    for config_input in ['path_CODE_HOME', 'satellite_datasets', 'workflow']:
+    for config_input in ['path_CODE_HOME', 'workflow']:
         if config_input not in options:
             raise IOError('%s should be defined!' % config_input)
 
@@ -74,10 +73,12 @@ if __name__ == '__main__':
     except:
         raise IOError('%s is not an acceptable step in the EDB workflow: %s' % (task, ', '.join(workflow_full)))
 
+    buildSatelliteDatasets.buildSatelliteDatasets(options)
+
     if 'insitu' in workflow:
         print('\nGenerating IDB (in situ database) netcdf file and calculating timeRanges and satellite datasets '
               'from input SeaBASS file (in situ)')
-        I2L.insitu2latLonTime_main(options)
+        I2L.insitu2latLonTimeRanges_IDB(options)
     if 'SatData' in workflow:
         print('\nDownloading and creating lists of satellite data')
         L2S.latLonTime2SatData_batch(options)

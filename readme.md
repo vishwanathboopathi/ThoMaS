@@ -1,10 +1,16 @@
 # **T**h**oMaS** - a **To**ol to generate **Ma**tchups of OC products with **S**entinel-3/OLCI
 
 These scripts are developed to create matchups of bio-geophysical insitu data (in SeaBASS/OCDB-like format) with satellite 
-OC products from S3/OLCI from EUMETSAT's Data Store. From the inputted insitu time stamps and geographic location, the 
-tool will ingest the necessary ancillary information, download the matching satellite products,
-extract "minifiles" from the satellite products at the desired locations and time periods,
-and calculate the statistics of the insitu-satellite comparison under various extraction protocols.
+OC products. From the inputted insitu time stamps and geographic location, the tool will ingest the necessary ancillary
+information (from ECMWF reanalysis datastes), download the matching satellite products (from EUMETSAT's Data Store in the 
+case of S3/OLCI standard L1/L2 products), extract "minifiles" from the satellite products at the desired locations and
+time periods, and calculate the statistics of the insitu-satellite comparison under various extraction protocols. This 
+tool can currently provide satellite extractions and insitu-satellite matchups for S3/OLCI, MODIS and VIIRS standard
+products. Downloading capabilities are only available for S3/OLCI. For MODIS and VIIRS, the user should have an image
+repository in their local system.
+
+This tool can also be executed in the absence of in situ data in case the user is interested in studying satellite-borne
+time series, see step EDB TODO.
 
 **Author**: Juan Ignacio Gossn (EUMETSAT)
 
@@ -14,7 +20,10 @@ and calculate the statistics of the insitu-satellite comparison under various ex
 
 **Ocean Colour Data Base**: https://www.ocdb.eumetsat.int
 
-**Recommendations for Sentinel-3 OLCI Ocean Colour Product Validations in comparison with in situ measurements  Matchup Protocols**: https://www.eumetsat.int/media/44087
+**SeaBASS**: https://seabass.gsfc.nasa.gov/
+
+**Recommendations for Sentinel-3 OLCI Ocean Colour Product Validations in comparison with in situ measurements -
+ Matchup Protocols**: https://www.eumetsat.int/media/44087
 
 **EUMETSAT Ocean Colour Services**: https://www.eumetsat.int/ocean-colour-services 
 
@@ -31,23 +40,27 @@ and calculate the statistics of the insitu-satellite comparison under various ex
 
 ## Description of the steps:
 
-The following steps can executed sequentially or independently if the result of previous step exists.
+The following steps can be executed sequentially or independently if the result of previous step exists.
 
-0. Step **insitu**: Read the insitu data in a SeaBASS/OCDB-compatible format and standardise it to a format directly
-comparable with satellite products. This step will:
+0. Step **insitu**: Read the - SeaBASS/OCDB-compatible - inputted insitu data, ingest the co-located ancillary information
+from ECMWF reanalysis data sets, and do the pertinent processes to the data (BRDF, band-shifting, convolution, format 
+adaptation) to make it directly comparable with satellite products. This step will:
 
-    a. read the SeaBASS/OCDB submission (See OCDB and SeaBASS webpages to check formats or the examples directory),
+    a. read the SeaBASS/OCDB submission (See OCDB and SeaBASS webpages to check formats or the examples directory TODO),
 
     b. standardise the fields to a common format to establish comparison with satellite data,
 
     c. ingest ancillary information of meteorological and atmospheric composition variables from ECMWF re-analysis 
-    datasets, asociated to the time-space coordinates of the insitu measurements,
+    datasets, associated to the time-space coordinates of the in situ measurements,
 
-    d. convolute spectral measurements (e.g. Rrs) to the queried satellite bands (according to sensor and platform),
+    d. convolve spectral measurements (e.g. Rrs) to the queried satellite bands (according to sensor and platform),
 
     e. store all the insitu-related information into a standardised netCDF file, the "IDB" (In situ Data Base).
 
-1. Step **SatData**: Download satellite standard S3/OLCI L1 and L2 OC products given:
+1. Step **SatData**: Create lists of the satellite products that match the time-space coordinates of the in situ data.
+These lists can be created from a local repository of images or in the case of S3/OLCI L1 and L2 OC standard products,
+the lists are obtained from querying EUMESTAT's Data Store - as well as the satellite data are downloaded to a specified 
+local directory. The lists are created based on:
 	
 	a. a requested location (currently a single lat-lon pair),
 
@@ -57,7 +70,7 @@ comparable with satellite products. This step will:
 
 	d. a requested level (```L1``` or ```L2```),
 
-	e. a requested collection. Currently, for L1: ```OL__L1_.002```, for L2: ```OL__L2M.003```.
+	e. a requested collection. Currently, for S3/OLCI L1: ```OL__L1_.002```, for L2: ```OL__L2M.003```.
 
 2. Step **minifiles**: Extract minifiles (defined below) from the retrieved/downloaded files in step SatData
 
@@ -65,17 +78,22 @@ comparable with satellite products. This step will:
 
 	b. following the same resolution, level and collection of the associated SatData file,
 
-	c. with a given user-defined window size in pixels (must be an odd number: 1px, 3px, 5px...).
+	c. with a given user-defined window size in pixels (must be an odd number: 3px, 5px...).
 
 3. Step **EDB**: Calculate statistics inside the window for a predefined set of satellite data
 
     a. from the minifiles produced in step **minifiles**,
     
-    b. with varying window sizes (smaller or equal to minifile window size),
+    b. with varying window sizes (odd numbers, smaller or equal to minifile window size),
     
-	c. following an extraction protocol to obtain the window statistics (e.g. EUMETSAT standard protocol for L2, see directory ```protocols```).
+	c. applying BRDF normalisation factors where required. TODO
+	
+	d. following an extraction protocol to obtain the window statistics (e.g. EUMETSAT standard protocol for L2, see
+	 directory ```protocols```).
 
-	d. These statistics will be stored in a netCDF file (EDB) with all the details of the statistics and the extraction protocol.
+	e. These statistics will be stored in a netCDF file (EDB) with all the details of the statistics and the extraction 
+	protocol.
+	
 
 4. Step **MDB**: Ingest both insitu (IDB) and satellite (EDB) data into a common file, re-index by match-up occurrence,
 and calculate the statistics and plots of the comparison. 
@@ -94,20 +112,27 @@ and calculate the statistics and plots of the comparison.
 
 ## Some definitions:
 
-**SatData**: We will use "SatData" to refer to an image file/directory. In the case of standard L1/L2 OLCI products, it is composed of a directory containing several netCDF files, each containing one/several products + a manifest.xml file 
+**SatData**: We will use "SatData" to refer to an image file/directory. In the case of standard L1/L2 OLCI products, it 
+is composed of a directory containing several netCDF files, each containing one/several products + a manifest.xml file 
 (see OLCI User Manual at https://earth.esa.int/eogateway/documents/20142/1564943/Sentinel-3-OLCI-Marine-User-Handbook.pdf).
 
-**Minifile**: A single netCDF file containing all the relevant L1/L2 products from a single SatData, but only at the required location (and with a predefined window size)
+**Minifile**: A single netCDF file containing all the relevant L1/L2 products from a single SatData, but only at the
+required location (and with a predefined window size, see below).
 
-**IDB netCDF file**: All the information related to the inputted insitu data (+ ancillary information from ECMWF reanalysis datasets, see below).
+**IDB netCDF file**: All the information related to the inputted insitu data (+ ancillary information from ECMWF
+reanalysis datasets, see below).
 
-**EDB netCDF file**: All the statistical information (pixel-by-pixel flagging, outlier removal, central and dispersion values before/after outlier/mask removal, etc., details of the extraction protocol) is stored for all the extractions in one single netCDF file per extraction set (as defined in the ```satellite_datasets.csv``` file, see below).
+**EDB netCDF file**: All the statistical information (pixel-by-pixel flagging, outlier removal, central and dispersion
+values before/after outlier/mask removal, etc., details of the extraction protocol) is stored for all the extractions in
+one single netCDF file per extraction set (as defined in the ```satellite_datasets.csv``` file, see below).
 
-**MDB netCDF file**: All the information from IDB and EDB combined and re-indexed according to matchup pairs + matchup statistics (see below).
+**MDB netCDF file**: All the information from IDB and EDB combined and re-indexed according to matchup pairs + matchup
+statistics (see below).
 
 ## Run the code
 
-1. You need a Linux environment (not tested on Mac or Windows, though it should be easily adaptable), and have conda and git installed in it.
+1. You need a Linux environment (not tested on Mac or Windows, though it should be easily adaptable), and have conda and
+git installed in it.
 
 2. Clone the repo to a local directory. Open a terminal and...
 	
@@ -123,7 +148,7 @@ and calculate the statistics and plots of the comparison.
 	git clone https://github.com/juanchossn/ThoMaS.git .
 	```
    
-	NB: ``` .``` in the above command will avoid an unnecessary extra nesting of the EDB code directory.
+	NB: ``` .``` in the above command will avoid an unnecessary extra nesting of the ThoMaS code directory.
 
 3. You can create the needed conda environment by using the environment.yml file given in the repository:
 	
@@ -137,13 +162,33 @@ and calculate the statistics and plots of the comparison.
 	conda activate thomas
 	```
 
-5. Obtain ECMWF url and keys, both for "ads" and "cds" datasets, only if processing insitu data:
+5. Obtain EUMETSAT's consumer key and secret, only if downloading products from EUMETSAT's Data Store, 
+https://data.eumetsat.int/. To do this, you must have an EO Portal user, and find out your API keys 
+(consumer_key,consumer_secret). These are fix for each user.
+    
+    a. Go to https://data.eumetsat.int/. If you can login, then you already have a EO Portal user :).
+    
+    b. In case you can't, create an EO Portal account by clicking at "NEW USER - CREATE NEW ACCOUNT"
+    
+    c. Once you created an account, go back to https://data.eumetsat.int/ and login. You will find you credentials by 
+    clicking at the user icon --> API key
+    
+    d. Copy your EUMETSAT Data Store's consumer secret and key and store them in a plain text file using the format 
+    consumer_key,consumer_secret under ```~/.eumdac/credentials``` (```~``` stands for your home directory, type ```cd```
+    in your terminal to go to your HOME directory)
+    
+    e.g. of file: ```~/.eumdac/credentials```:
+    
+    ```sar6lgwqpcF_ArsoFc_LQan0QxEa,D1g1Lx9aIqKv7HtZzyjeoeWW7s4x``` [fake credentials for the purpose of this example]
+
+6. Obtain ECMWF url and keys, both for "ads" and "cds" datasets, only if processing in situ data:
     
     a. Obtain your cds url and key at: https://cds.climate.copernicus.eu/api-how-to. [Register and log in first]
 
     b. Obtain your ads url and key at: https://ads.atmosphere.copernicus.eu/api-how-to. [Register and log in first]
 
-    c. Store this information in a file your HOME directory: ```HOME/.ecmwf_api_config```, with the following structure:
+    c. Store this information in a file your HOME directory: ```~/.ecmwf_api_config``` (```~``` stands for your home 
+    directory, type ```cd``` in your terminal to go to your HOME directory), with the following structure:
     
     ```
     [cds]
@@ -155,46 +200,25 @@ and calculate the statistics and plots of the comparison.
     ads_key: YOUR_ADS_KEY
     ```
 
-6. Obtain EUMETSAT's consumer key and secret, only if downloading products from EUMETSAT's Data Store, https://data.eumetsat.int/.
-To do this, you must have an EO Portal user, and find out your API keys (consumer_key,consumer_secret). 
-These are fix for each user.
-    
-    a. Go to https://data.eumetsat.int/. If you can login, then you already have a EO Portal user :).
-    
-    b. In case you can't, create an EO Portal account by clicking at "NEW USER - CREATE NEW ACCOUNT"
-    
-    c. Once you created an account, go back to https://data.eumetsat.int/ and login. You will find you credentials by clicking at the user icon --> API key
-    
-    d. Copy your EUMETSAT Data Store's consumer secret and key and store them in a plain text file using the format consumer_key,consumer_secret
-    
-    e.g. of file: ```/your_home_dir/.eumdac/credentials```:
-    
-    ```sar6lgwqpcF_ArsoFc_LQan0QxEa,D1g1Lx9aIqKv7HtZzyjeoeWW7s4x``` [fake credentials for the purpose of this example]
-    
 7. Define the configuration of your run in a configuration file and save it somewhere in your local system.
 (see ```config_file.ini``` under directory ```examples```). The file structure must be as follows
 
 ```bash
 [global]
 path_CODE_HOME: /full/path/to/EDB workflow code [the directory where this repository is contained, e.g. where main.py is contained]
-path_EUMETSATdataStore_credentials: /full/path/to/EUMETSAT_Data_Store_credentials [in the example above /your_home_dir/.eumdac/credentials]
+path_output: /full/path/to/output_dir
+SetID: Your_set_name
 
-[insitu] [only needed if intending to start from a dataset of insitu measurements]
+[insitu] [only needed if intending to start from an inputted dataset of insitu measurements]
 insitu_input: /full/path/to/yourSubmission.txt
-insitu_SetID: Your_set_name
-insitu_path-to-IDB: /full/path/to/IDB_directory
 insitu_satelliteTimeToleranceSeconds: 3600
 
-[satellite]
+[satellite] [only needed if executing the satellite option in the workflow]
 satellite_source: EUMETSATdataStore
-satellite_datasets: /full/path/to/satellite_datasets.csv
 satellite_collections: OL__L2M.003
 satellite_platforms: S3A, S3B
 satellite_resolutions: FR
 satellite_path-to-SatData: /full/path/to/SatData_directory
-satellite_path-to-minifiles: /full/path/to/MINIFILES_directory
-satellite_path-to-EDB: /full/path/to/EDB_directory
-satellite_path-to-latLonTimeRanges: /full/path/to/latLonTimeRanges.csv
 
 [workflow]
 workflow: insitu, SatData, minifiles, EDB, MDB [a list of ', ' (COMMA+SPACE) separated strings indicating which steps you intend to perform, see section "Workflow Steps"]
@@ -210,7 +234,6 @@ EDB_winSizes: 3, 5 [a list of ', ' (COMMA+SPACE) separated odd integers (smaller
 
 [MDB] [Only needed if intending to generate the matchup statistics, by concatenating IDB and EDB files and re-indexing according to matchup_pair]
 MDB_time-interpolation: noTimeInterp
-MDB_path-to-MDB: /tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/TestRrsSubmission_20220909/MDB
 MDB_stats_protocol: EUMETSAT_standard_L2
 ```
 

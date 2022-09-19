@@ -439,17 +439,20 @@ def latLonTime2SatData(lat, lon, time_start, time_stop, path_to_SatDataVertices,
 
 def latLonTime2SatData_batch(options):
     '''
-    Purpose: Batch process each of the queried sets (each of the rows in options['satellite_datasets'])
+    Purpose: Batch process each of the queried sets (each of the rows in )
     :param options: a dictionary (obtained from parsing config_file.ini
     :return: Nothing
 
     Creates two files containing:
-        1) A list of the SatData that correspond to the queried lat/lon and time ranges (/path/to/options['satellite_datasets']/SatDataList_setID)
-        2) Same as 1 but with more detailed information (/path/to/options['satellite_datasets']/vertices_output_setID)
+        1) A list of the SatData that correspond to the queried lat/lon and time ranges (/path/to//SatDataList_setID)
+        2) Same as 1 but with more detailed information (/path/to/TODO/vertices_output_setID)
     '''
-    satellite_datasets = pd.read_csv(options['satellite_datasets'],header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
 
-    path_to_SatDataLists = os.path.join(os.path.split(options['satellite_datasets'])[0],'SatDataLists')
+    path_satellite_datasets = os.path.join(options['path_output'],'satellite_datasets.csv')
+
+    satellite_datasets = pd.read_csv(path_satellite_datasets,header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
+
+    path_to_SatDataLists = os.path.join(options['path_output'],'SatDataLists')
     if not os.path.exists(path_to_SatDataLists):
         os.mkdir(path_to_SatDataLists)
 
@@ -495,7 +498,11 @@ def latLonTime2SatData_batch(options):
             except:
                 raise ValueError('If choosing the EUMETSATdataStore option, then path_to_SatData must be written as EUMETSATdataStore:/full/path/to/SatData')
 
-            path_EUMETSATdataStore_credentials = options['path_EUMETSATdataStore_credentials']
+            homeDir = os.path.expanduser('~')
+
+            path_EUMETSATdataStore_credentials = os.path.join(homeDir, '.eumdac','credentials')
+            if not os.path.exists(path_EUMETSATdataStore_credentials):
+                raise IOError('file not found: %s!' % path_EUMETSATdataStore_credentials)
 
             EUMETSATdataStore_IDs = eumdacCollection(setInfo, options)
 

@@ -224,7 +224,7 @@ def imgSeries(lat, lon, time_start, time_stop, setInfo, FS, options, product_sta
     elif product_stage == 'minifiles':
         imgTag = FS['%s_name_format' % product_stage]
         miniFile_winSize = int(options['miniFile_winSize'])
-        minifiles_suffix = MFsuffix(float(lon), float(lat), miniFile_winSize)
+        minifiles_suffix = minifileSuffix(float(lon), float(lat), miniFile_winSize)
         imgTag = imgTag.replace('.?????????????_*x*.nc',minifiles_suffix)
     elif product_stage == 'EDB':
         startString = '_'.join(['EDB',
@@ -250,6 +250,7 @@ def imgSeries(lat, lon, time_start, time_stop, setInfo, FS, options, product_sta
         elif imgDir == 'query_local_DB':
             raise ValueError('Function not supported for path_to_%s option: %s' % (product_stage, imgDir))
 
+    # TODO
     imgPaths = glob.glob(os.path.join(imgDir,imgTag))
 
     if len(imgPaths) == 0:

@@ -188,7 +188,7 @@ def extractSpectralFields(IDB_DF,IDB_metadata,IDB_config):
 
     return IDB_DF_out,IDB_metadata_out
 
-def insitu2IDB(options):
+def insitu2latLonTimeRanges_IDB(options):
     '''
     Create Insitu Data Base file.
 
@@ -197,26 +197,24 @@ def insitu2IDB(options):
     '''
 
     # If non-existent, create path to IDB
-    pathIDB = options['insitu_path-to-IDB']
+    pathIDB = os.path.join(options['path_output'],'IDB')
     # If non-existent, create subdirectories in the ancillary directory
     if not os.path.exists(pathIDB):
         os.makedirs(pathIDB)
 
     try:
         insitu_input = options['insitu_input']
-        insitu_SetID = options['insitu_SetID']
+        SetID = options['SetID']
     except:
-        raise ValueError('insitu_SetID and insitu_input must be defined in config_file.ini')
+        raise ValueError('SetID and insitu_input must be defined in config_file.ini')
 
-    fileIDB = os.path.join(pathIDB, 'IDB_%s.nc' % insitu_SetID)
-    fileLatLonTimeRanges = options['satellite_path-to-latLonTimeRanges']
+    fileIDB = os.path.join(pathIDB, 'IDB_%s.nc' % SetID)
 
-    print('creating IDB: %s' % insitu_SetID)
-    print('creating latLonTimeRanges: %s' % insitu_SetID)
+    print('creating IDB: %s' % SetID)
 
     # If IDB exists, skip the process
-    if os.path.exists(fileIDB) and os.path.exists(fileLatLonTimeRanges):
-        print('Files already exists: %s and %s !' % (fileIDB, fileLatLonTimeRanges))
+    if os.path.exists(fileIDB):
+        print('File already exists!: %s' % (fileIDB))
         return
 
     insitu_header, insitu_data, insitu_data_units = readOCDBsubmission(insitu_input)
@@ -290,8 +288,8 @@ def insitu2IDB(options):
         else:
             insitu_data['station'] = [('%05d' % st) for st in range(insitu_data.shape[0])]
 
-    # Station prefix comes from 'insitu_SetID' (defined in config_file.ini)
-    insitu_data['station'] = insitu_SetID + '-' + insitu_data['station'].astype(str)
+    # Station prefix comes from 'SetID' (defined in config_file.ini)
+    insitu_data['station'] = SetID + '-' + insitu_data['station'].astype(str)
     insitu_data = insitu_data.set_index('station')
 
     # Create fields "acquisition_time", "time_start" and "time_stop" from fields "time" and "date" and the tolerance
@@ -366,7 +364,7 @@ def insitu2IDB(options):
     latLonTime = insitu_data[['lat','lon','time_start','time_stop']]
     latLonTime = latLonTime.rename({'lat': 'Lat', 'lon': 'Lon'}, axis=1)
     latLonTime.index.name = 'StationID'
-    latLonTime.to_csv(options['satellite_path-to-latLonTimeRanges'])
+    latLonTime.to_csv(os.path.join(options['path_output'],'latLonTimeRanges.csv'))
 
     # # Ancillary data
     ancillary_allStations,ancillary_allStations_metadata = anc.get_ancillary_batch(insitu_data, pathIDB)
@@ -390,7 +388,7 @@ def insitu2IDB(options):
 
     IDB = xr.Dataset()
     IDB.attrs['description'] = 'In situ database file (IDB) for insitu set %s (in situ information from %s combined with ' \
-                               'ancillary information (astronomical, meteorological, atmospheric composition).' % (insitu_SetID,insitu_input)
+                               'ancillary information (astronomical, meteorological, atmospheric composition).' % (SetID,insitu_input)
 
     IDB.attrs = wfc.DB_general_attributes(IDB.attrs)
 
@@ -423,55 +421,6 @@ def insitu2IDB(options):
 
     IDB.to_netcdf(path=fileIDB,mode='w',engine='netcdf4')
 
-def insitu2satellite_datasets(options):
-    # Generate satellite_datasets file
-    if os.path.exists(options['satellite_datasets']):
-        print('satellite_datasets file already exists! %s' % options['satellite_datasets'])
-    else:
-
-        insitu_SetID = options['insitu_SetID']
-
-        EUMETSATdataStoreCollectionsPath = os.path.join(options['path_CODE_HOME'], 'collections_EUMETSATdataStore.csv')
-        EUMETSATdataStoreCollections = pd.read_csv(EUMETSATdataStoreCollectionsPath, dtype=str)
-        EUMETSATdataStorePlatforms = EUMETSATdataStoreCollections['Platforms'].str.split(';', expand=True)
-
-        satellite_datasets_columns = ['SetID','Platform','Sensor','Level','Processor','Collection','Resolution','path_to_latLonTimeRanges','path_to_SatData','path_to_minifiles','path_to_EDB']
-        satellite_datasets = pd.DataFrame(columns=satellite_datasets_columns)
-        setNum = -1
-
-        collections = wfc.splitS(options['satellite_collections'])
-        resolutions = wfc.splitS(options['satellite_resolutions'])
-        platforms   = wfc.splitS(options['satellite_platforms'  ])
-
-        for collection in collections:
-            for resolution in resolutions:
-                for platform in platforms:
-                    setNum += 1
-                    cond = (EUMETSATdataStoreCollections['Collection'] == collection) & \
-                           (EUMETSATdataStoreCollections['Resolution'] == resolution) & \
-                           (EUMETSATdataStorePlatforms == platform).any(axis=1)
-                    if np.sum(cond) != 1:
-                        raise IOError('The combination (collection = %s, resolution = %s, platform = %s) is not defined or multiply defined at %s'
-                                      % (collection, resolution, platform, EUMETSATdataStoreCollectionsPath))
-
-                    satellite_datasets.loc[setNum,'SetID'               ] = insitu_SetID
-                    satellite_datasets.loc[setNum,'Platform'            ] = platform
-                    satellite_datasets.loc[setNum,'Sensor'              ] = EUMETSATdataStoreCollections.loc[cond,'Sensor'].values[0]
-                    satellite_datasets.loc[setNum,'Level'               ] = EUMETSATdataStoreCollections.loc[cond,'Level'].values[0]
-                    satellite_datasets.loc[setNum,'Processor'           ] = EUMETSATdataStoreCollections.loc[cond,'Processor'].values[0]
-                    satellite_datasets.loc[setNum,'Collection'          ] = EUMETSATdataStoreCollections.loc[cond,'Collection' ].values[0]
-                    satellite_datasets.loc[setNum,'Resolution'          ] = EUMETSATdataStoreCollections.loc[cond,'Resolution' ].values[0]
-                    satellite_datasets.loc[setNum,'path_to_latLonTimeRanges'] =             options['satellite_path-to-latLonTimeRanges']
-                    satellite_datasets.loc[setNum,'path_to_SatData'         ] = '%s:%s'  % (options['satellite_source'],options['satellite_path-to-SatData'])
-                    satellite_datasets.loc[setNum,'path_to_minifiles'       ] =             options['satellite_path-to-minifiles'       ]
-                    satellite_datasets.loc[setNum,'path_to_EDB'             ] =             options['satellite_path-to-EDB'             ]
-
-        satellite_datasets.to_csv(options['satellite_datasets'],index=False)
-
-def insitu2latLonTime_main(options):
-    insitu2satellite_datasets(options)
-    insitu2IDB(options)
-
 
 if __name__ == '__main__':
     ############################################# CONFIG FILE #################################################
@@ -502,4 +451,4 @@ if __name__ == '__main__':
 
     options = wfc.config2options(config_file.config_file)
 
-    insitu2latLonTime_main(options)
+    insitu2latLonTimeRanges_IDB(options)
