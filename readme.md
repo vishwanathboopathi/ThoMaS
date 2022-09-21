@@ -212,6 +212,8 @@ SetID: Your_set_name
 [insitu] [only needed if intending to start from an inputted dataset of insitu measurements]
 insitu_input: /full/path/to/yourSubmission.txt
 insitu_satelliteTimeToleranceSeconds: 3600
+insitu_BRDF: MorelAntoineGentili2002
+insitu_BandShifting: MelinSclep
 
 [satellite] [only needed if executing the satellite option in the workflow]
 satellite_source: EUMETSATdataStore
@@ -219,6 +221,7 @@ satellite_collections: OL__L2M.003
 satellite_platforms: S3A, S3B
 satellite_resolutions: FR
 satellite_path-to-SatData: /full/path/to/SatData_directory
+satellite_BRDF: MorelAntoineGentili2002
 
 [workflow]
 workflow: insitu, SatData, minifiles, EDB, MDB [a list of ', ' (COMMA+SPACE) separated strings indicating which steps you intend to perform, see section "Workflow Steps"]
@@ -227,7 +230,7 @@ workflow: insitu, SatData, minifiles, EDB, MDB [a list of ', ' (COMMA+SPACE) sep
 path_BRDF_ADF: /full/path/to/BRDF_ADF file [this file is contained in the examples directory, named "OL_2_OCP_AX.nc". NB: these BRDF coefficients are NOT yet applied in the process, this will be updated soon]
 miniFile_winSize: 25 [or any other odd integer (1, 3, 5, ...) specifying the miniFile window size, in pixels.]
 
-[EDB] [only needed if intending to produce EDB, with the extracions statistics]
+[EDB] [only needed if intending to produce Extraction Data Base (EDB) files, with several extractions (minifiles) concatenated into a single netCDF, and the statistics following the chosen extraction protocol]
 EDB_protocols_L1: test_protocol_L1 [a list of ', ' (COMMA+SPACE) separated protocol names for L1 (whose attributes are detailed in path_CODE_HOME/protocols, see section on protocols below). Keep undefined or empty if not necessary.]
 EDB_protocols_L2: EUMETSAT_standard_L2, test_protocol_L2 [a list of ', ' (COMMA+SPACE) separated protocol names for L2 (whose attributes are detailed in path_CODE_HOME/protocols, see section on protocols below). Keep undefined or empty if not necessary.]
 EDB_winSizes: 3, 5 [a list of ', ' (COMMA+SPACE) separated odd integers (smaller or equal than miniFile_winSize) representing the window sizes over which you intend to calculate the statistics.]
@@ -243,12 +246,12 @@ For each entry you must specify:
     
     Example of ```satellite_datasets.csv``` file:
     
-    SetID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData | path_to_minifiles | path_to_EDB
+    SetID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData
     --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
-    North_Azores | Azores | Portugal | 39.694584 | -27.783415 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(1) | /path/to/minifilesDirectory(1) | /path/to/EDBdirectory(1)
-    North_Azores | Azores | Portugal | 39.694584 | -27.783415 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(2) | /path/to/minifilesDirectory(2) | /path/to/EDBdirectory(2)
-    South_Azores | Azores | Portugal | 37.012345 | -27.783415 | 2022-06-20 12:00:00 | 2022-06-30 15:00:00 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(3) | /path/to/minifilesDirectory(3) | /path/to/EDBdirectory(3)
-    South_Azores | Azores | Portugal | 37.012345 | -27.783415 | 2022-06-20 12:00:00 | 2022-06-30 15:00:00 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(4) | /path/to/minifilesDirectory(4) | /path/to/EDBdirectory(4)
+    North_Azores | Azores | Portugal | 39.694584 | -27.783415 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(1)
+    North_Azores | Azores | Portugal | 39.694584 | -27.783415 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(2)
+    South_Azores | Azores | Portugal | 37.012345 | -27.783415 | 2022-06-20 12:00:00 | 2022-06-30 15:00:00 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(3)
+    South_Azores | Azores | Portugal | 37.012345 | -27.783415 | 2022-06-20 12:00:00 | 2022-06-30 15:00:00 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(4)
 
         NB: You can set a unique path for SatData, minifiles, EDB. All these directories will be created automatically if non-existent.
 
@@ -299,25 +302,8 @@ For each entry you must specify:
         NB: If non-existent, this directory will be created automatically by the code.
     
         NB: Products won't be downloaded if the products already exist under the given path.
-   
-    o. **path_to_minifiles**: where you wish to place the minifiles. (can be different for different "rows" if you wish). This directory will be created by the code if non-existent.
-    
-        NB: If non-existent, this directory will be created automatically by the code.
 
-        NB: Minifiles won't be re-processed if already existing in the specified directory.
-        
-        NB: If not interested in obtaining minifiles, it's not necessary to define this field.
-    
-    p. **path_to_EDB**: where you wish to place the EDB netcdf files, where all the statistics are stored for a given 
-    row in satellite_datasets.csv and a given window size and protocol. (can be different for different "rows" if you wish)
-
-        NB: If non-existent, this directory will be created automatically by the code.    
-
-        NB: EDB won't be re-processed if already existing in the specified directory.
-        
-        NB: If not interested in obtaining EDB, it's not necessary to define this field.
-
-8. To execute the code (from ```EDB``` directory, with ```edb``` environment activated):
+8. To execute the code (from ```ThoMaS``` directory, with ```thomas``` environment activated):
 
 ```bash
 python main.py -cf /path/to/config_file.ini
@@ -325,11 +311,13 @@ python main.py -cf /path/to/config_file.ini
 
 ## Workflow steps
 
-The ThoMaS workflow is divided into several steps:
+The ThoMaS workflow is divided into several steps which can be run sequentially or independently:
 
-1. Step "SatData": latLonTime ---> SatData
-2. Step "minifiles": SatData ---> minifiles 
-3. Step "EDB": minifiles ---> EDB
+0. Step "insitu": This step ingests insitu data (stored in SeaBASS/OCDB-compatible format) as well as ECMWF reanalysis data 
+1. Step "SatData":
+2. Step "minifiles":
+3. Step "EDB":
+4. Step "MDB":
 
 ## Workflow: some examples of "workflow" section in "config_file.ini":
 
@@ -628,7 +616,7 @@ global_stats_percentual-dispersion: cv
 [macropixel-screening]
 macropixel-screening: rhow:flag-free-fraction:<_0.5, rhow:cv:560:>_15
 --> These are given by: PROD:STAT(or CRITERION):BAND(if spectral):comparisonOperator_Threshold
---> e.g. "rhow:flag-free-fraction:<_0.5" means "discard window if flag-free fraction is less than 0.5" (i.e. flag-free fraction must be MORE than 0.5)
+--> e.g. "rhow:flag-free-fraction:<_0.5" means "discard window if flag-free fraction is less than 0.5" (i.e. flag-free fraction must be MORE or EQUAL than 0.5)
 --> e.g. "rhow:cv:560:>_15" means "discard window if CV(rho_w(560)) is more than 15%"
 --> e.g. "chl:median:>_0.1" means "discard window if median(chl) is more than 0.1 mg.m-3"
 ```
@@ -637,7 +625,7 @@ macropixel-screening: rhow:flag-free-fraction:<_0.5, rhow:cv:560:>_15
 
 ### Example case 1
 
-1. I want to download Sen-3 data from the outer Gironde estuary at location (45.6N, 1.6W), where a deployed an 
+1. I want to download Sen-3 data from the outer Gironde estuary at location (45.6N, 1.6W), where I deployed an 
 in situ instrument measuring continuously during the first 5 days of September 2021.
 
 2. I want data from both S3A and S3B, and both L1 and L2 of the recent collection. Only full resolution (FR).
@@ -696,10 +684,10 @@ the statistics of the extractions with this code. I am no longer interested in L
 
 1. Your ```satellite_datasets.csv``` file must now look like:
 
-    SetID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData | path_to_minifiles | path_to_EDB
+    SetID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData
      --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
-    Gironde_outer | Gironde | France | 45.6 | -1.6 | 2021-09-01 00:00:00 | 2021-09-05 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData | /home/myName/Gironde/MINIFILES | /home/myName/Gironde/EDB
-    Gironde_outer | Gironde | France | 45.6 | -1.6 | 2021-09-01 00:00:00 | 2021-09-05 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData | /home/myName/Gironde/MINIFILES | /home/myName/Gironde/EDB
+    Gironde_outer | Gironde | France | 45.6 | -1.6 | 2021-09-01 00:00:00 | 2021-09-05 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
+    Gironde_outer | Gironde | France | 45.6 | -1.6 | 2021-09-01 00:00:00 | 2021-09-05 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
 
 2. Your configuration file ```config_file.ini``` must now look like:
 
@@ -715,7 +703,6 @@ the statistics of the extractions with this code. I am no longer interested in L
     workflow: SatData, minifiles, EDB
 
     [minifiles]
-    path_BRDF_ADF: /home/myName/EDB/examples/OL_2_OCP_AX.nc
     miniFile_winSize: 7
 
     [EDB]
