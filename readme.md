@@ -1,4 +1,4 @@
-# **T**h**oMaS** - a **To**ol to generate **Ma**tchups of OC products with **S**entinel-3/OLCI
+# **T**h**oMaS** - a **To**ol to generate **Ma**tchups of insitu OC with **S**entinel-3/OLCI
 
 These scripts are developed to create matchups of bio-geophysical insitu data (in SeaBASS/OCDB-like format) with satellite 
 OC products. From the inputted insitu time stamps and geographic location, the tool will ingest the necessary ancillary
