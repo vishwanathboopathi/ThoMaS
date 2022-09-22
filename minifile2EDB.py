@@ -162,6 +162,54 @@ def EDBlist(setInfo, FS, options, EDB_protocol, EDB_winSize):
 
     return extractions_setID,extractions
 
+
+def flagMatrices_combine(minifile, FS):
+    '''
+    Fuse two flag matrices if required
+    :param minifile:
+    :param FS:
+    :return:
+    '''
+
+    flags_name = wfc.splitS(FS['flags_name'])
+    for flag in flags_name:
+        if flag not in minifile:
+            raise IOError('flag variable %s not found in minifile. Please check input in SatData_minifile_config' % flag)
+
+    if len(flags_name)>1:
+        if not (FS['flag_meanings'] == FS['flag_masks'] == 'standard'):
+            raise IOError('flagMatrices_combine only supported if flag_meanings and flag_masks follow the "standard" definition.')
+        add_bit = 0
+        new_flag = xr.DataArray(dims=('rows','columns'),coords={'rows':minifile.rows.values,'columns':minifile.columns.values}).astype('uint64')
+        new_flag[:] = 0
+        new_flag_masks = np.array([],dtype='uint64')
+        new_flag_meanings = ''
+        for flags_name_set in flags_name:
+            flag_set = minifile[flags_name_set].values
+            flag_set[np.isnan(flag_set)] = 0
+            flag_set = flag_set.astype('uint64')
+            flag_set_masks = minifile[flags_name_set].flag_masks
+            flag_set_meanings = minifile[flags_name_set].flag_meanings
+
+            new_flag_set = np.zeros(np.shape(flag_set)).astype('uint64')
+            new_flag_masks = np.concatenate([new_flag_masks,2**(np.log2(flag_set_masks).astype('uint64') + add_bit)])
+            new_flag_meanings = '%s %s' % (new_flag_meanings,flag_set_meanings)
+            for bit0,flag in zip(flag_set_masks,flag_set_meanings.split(' ')):
+                bit = int(np.log2(bit0))
+                flagged, _ = wfc.flag_data(flag_set, [flag], flag_meanings=flag_set_meanings, flag_masks=flag_set_masks)
+                new_flag_set+= (flagged*(2**(bit+add_bit))).astype('uint64')
+            new_flag[:] += new_flag_set.astype('uint64')
+            add_bit += int(np.log2(np.max(flag_set_masks))+1)
+            if add_bit > 64:
+                raise IOError('This function supports fused "flag matrices" with bits upto 64 (9223372036854775808)')
+
+        new_flag.attrs['flag_masks'] = new_flag_masks
+        new_flag.attrs['flag_meanings'] = new_flag_meanings.strip()
+
+        new_flag_name = ', '.join(flags_name)
+        minifile[new_flag_name] = new_flag
+
+    return minifile
 ########### MAIN FUNCTION ###########
 
 def minifile2EDB_main(options):
@@ -421,6 +469,7 @@ def minifile2EDB_main(options):
                     EDB['query_lat'].attrs['standard-name'] = 'Queried latitude  (e.g. of insitu measurement).'
                     EDB['query_lon'].attrs['standard-name'] = 'Queried longitude (e.g. of insitu measurement).'
 
+                    minifile = flagMatrices_combine(minifile, FS)
                     # 0.3) values of all ancillary products at the centroid of the macropixel
                     for prod in ancillary:
                         centroid_value = minifile[FS['%s_name' % (prod)]].values[EDB_winSize//2,EDB_winSize//2]

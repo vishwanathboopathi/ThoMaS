@@ -1,0 +1,162 @@
+[SatData]
+SatData_name_format: S3B_OL_2_W?R____????????T??????_????????T??????_????????T??????_*.SEN3
+SatData_name_check: Resolution_10:12
+SatData_name_time: %%Y%%m%%dT%%H%%M%%S, 16:31
+SatData_single_netcdf: False
+SatData_latitude: geo_coordinates.nc:/latitude
+SatData_longitude: geo_coordinates.nc:/longitude
+SatData_expected-files: Oa01_reflectance.nc, Oa02_reflectance.nc, Oa03_reflectance.nc, Oa04_reflectance.nc, Oa05_reflectance.nc, Oa06_reflectance.nc, Oa07_reflectance.nc, Oa08_reflectance.nc, Oa09_reflectance.nc, Oa10_reflectance.nc, Oa11_reflectance.nc, Oa12_reflectance.nc, Oa16_reflectance.nc, Oa17_reflectance.nc, Oa18_reflectance.nc, Oa21_reflectance.nc, chl_nn.nc, chl_oc4me.nc, geo_coordinates.nc, instrument_data.nc, iop_nn.nc, iwv.nc, par.nc, tie_geo_coordinates.nc, tie_geometries.nc, tie_meteo.nc, time_coordinates.nc, trsp.nc, tsm_nn.nc, w_aer.nc, wqsf.nc, xfdumanifest.xml
+
+[minfiles]
+minifiles_name_format: S3B_OL_2_W?R____????????T??????_????????T??????_????????T??????_*.SEN3.?????????????_*x*.nc
+minifiles_name_check: Resolution_10:12
+minifiles_name_time: %%Y%%m%%dT%%H%%M%%S, 16:31
+minifiles_except-files: tie_geo_coordinates.nc, xfdumanifest.xml
+minifiles_except-variables:
+minifiles_apply_tie-point-regridding: True
+minifile_dimension_replace: tie_rows:rows, tie_columns:columns
+minifiles_apply_BRDF: True
+minifiles_comment: Original S3B-OLCI L2 products imported and subset to a small grid, with tie_point data interpolated to nominal resolution, and compiled into a single file.
+minifiles_institution: European Organisation for the Exploitation of Meteorological Satellites (EUMETSAT).
+minifiles_centre: basename:_-5
+minifiles_source-attribute-list: absolute_orbit_number, ac_subsampling_factor, al_subsampling_factor, history, netCDF_version, product_name, references, resolution, source, start_time, stop_time
+
+[bands]
+bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0, 673.5, 681.25, 708.75, 753.75, 778.75, 865.0, 885.0, 1020.0
+
+[Rrs]
+Rrs_400.0_name: Oa01_reflectance
+Rrs_412.5_name: Oa02_reflectance
+Rrs_442.5_name: Oa03_reflectance
+Rrs_490.0_name: Oa04_reflectance
+Rrs_510.0_name: Oa05_reflectance
+Rrs_560.0_name: Oa06_reflectance
+Rrs_620.0_name: Oa07_reflectance
+Rrs_665.0_name: Oa08_reflectance
+Rrs_673.75_name: Oa09_reflectance
+Rrs_681.25_name: Oa10_reflectance
+Rrs_708.75_name: Oa11_reflectance
+Rrs_753.75_name: Oa12_reflectance
+Rrs_778.75_name: Oa16_reflectance
+Rrs_865.0_name: Oa17_reflectance
+Rrs_885.0_name: Oa18_reflectance
+Rrs_1020.0_name: Oa21_reflectance
+Rrs_gain: 1/pi
+Rrs_units: sr-1
+Rrs_standard-name: Spectral remote-sensing reflectance
+
+[chl]
+chl_name: CHL_OC4ME
+chl_scale: log-10
+chl_units: mg.m-3
+chl_standard-name: Chlorophyll-a mass-to-volume concentration
+
+[tsm]
+tsm_name: TSM_NN
+tsm_scale: log-10
+tsm_units: g.m-3
+tsm_standard-name: Total suspended matter mass-to-volume concentration
+
+[par]
+par_name: PAR
+par_units: microeinstein.m-2.s-1
+par_standard-name: Photosynthetically active radiation
+
+[aot]
+aot_865.0_name: T865
+aot_units: unitless
+aot_standard-name: Aerosol Optical Thickness
+
+[ang]
+ang_865.0_name: A865
+ang_units: untiless
+ang_standard-name: Angstrom Aerosol exponent
+
+[sza]
+sza_name: SZA
+sza_units: degrees
+sza_standard-name: Sun Zenith Angle
+
+[oza]
+oza_name: OZA
+oza_units: degrees
+oza_standard-name: Observation (Viewing) Zenith Angle
+
+[saa]
+saa_name: SAA
+saa_units: degrees
+saa_standard-name: Sun Azimuth Angle
+
+[oaa]
+oaa_name: OAA
+oaa_units: degrees
+oaa_standard-name: Observation (Viewing) Azimuth Angle
+
+[lat]
+lat_name: latitude
+lat_units: degrees
+lat_standard-name: DEM-corrected latitude
+
+[lon]
+lon_name: longitude
+lon_units: degrees
+lon_standard-name: DEM-corrected longitude
+
+[alt]
+alt_name: altitude
+alt_units: m
+alt_standard-name: DEM-corrected altitude
+
+[anw]
+anw_442.5_name: anw_443
+anw_scale: log-10
+anw_units: m-1
+anw_standard-name: (Loisel et al 2018) Non water absorption coefficient
+
+[Kd]
+Kd_490.0_name: Kd_490
+Kd_scale: log-10
+Kd_units: m-1
+Kd_standard-name: Diffuse attenuation coefficient for downwelling plane irradiance
+
+[bbp]
+bbp_442.5_name: bbp_443
+bbp_scale: log-10
+bbp_units: m-1
+bbp_standard-name: (Loisel et al 2018) Particulate back-scattering coefficient
+
+[aphy]
+aphy_442.5_name: aphy_443
+aphy_scale: log-10
+aphy_units: m-1
+aphy_standard-name: (Zhang et al modified) Phytoplankton absorption coefficient
+
+[acdm]
+acdm_442.5_name: acdm_443
+acdm_scale: log-10
+acdm_units: m-1
+acdm_standard-name: (Zhang et al modified) CDM absorption coefficient
+
+[acdom]
+acdom_442.5_name: acdom_443
+acdom_scale: log-10
+acdom_units: m-1
+acdom_standard-name: (Loisel et al 2018) Colored dissolved organic matters coefficient
+
+[RetDiff]
+RetDiff_name: RetDiff
+RetDiff_units: %%
+RetDiff_standard-name: Absolute percentage of difference between measured Rrs and Rrs reconstructed from bbp and atot
+
+[flags]
+flags_name: WQSF, Flag_validation
+flag_meanings: standard
+flag_masks: standard
+flags_units: unitless
+flags_standard-name: Standard quality flags
+flags_groups_HI-SZA: nonOp_sza
+flags_groups_HI-OZA: nonOp_oza
+flags_groups_CLOUD: CLOUD, CLOUD_AMBIGUOUS, CLOUD_MARGIN
+flags_groups_GLINT: MEGLINT, HIGHGLINT
+flags_groups_CHL-FAIL: OC4ME_FAIL
+flags_groups_ABS-AER: ANNOT_ABSO_D

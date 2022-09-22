@@ -350,13 +350,11 @@ def insitu2latLonTimeRanges_IDB(options):
     # Assign correct dtype to all columns:
     for field in insitu_data.keys():
         fieldRoot, _, fieldSuffix = field2RootWaveSuffix(field, IDB_config)
-        if not fieldSuffix:
+        if (not fieldSuffix) or (IDB_config[fieldSuffix + '_dtype'] == 'keep'):
             if IDB_config[fieldRoot + '_dtype'] != 'spectral':
                 insitu_data[field] = insitu_data[field].astype(IDB_config[fieldRoot + '_dtype'])
             else:
                 insitu_data[field] = insitu_data[field].astype('float64')
-        elif IDB_config[fieldSuffix + '_dtype'] == 'keep':
-            insitu_data[field] = insitu_data[field].astype(IDB_config[fieldRoot + '_dtype'])
         else:
             insitu_data[field] = insitu_data[field].astype(IDB_config[fieldSuffix + '_dtype'])
 
@@ -384,7 +382,8 @@ def insitu2latLonTimeRanges_IDB(options):
 
     for field,metadata in IDB_metadata.items():
         if 'bands' in metadata:
-            IDB_coordinates[field + '_bands'] = [float(b) for b in metadata['bands']]
+            fieldRoot,_,_ = field2RootWaveSuffix(field,IDB_config)
+            IDB_coordinates[fieldRoot + '_bands'] = [float(b) for b in metadata['bands']]
 
     IDB = xr.Dataset()
     IDB.attrs['description'] = 'In situ database file (IDB) for insitu set %s (in situ information from %s combined with ' \
@@ -393,10 +392,11 @@ def insitu2latLonTimeRanges_IDB(options):
     IDB.attrs = wfc.DB_general_attributes(IDB.attrs)
 
     data_arrays_dims = {}
-    for prod in IDB_DF:
-        data_arrays_dims[prod] = ['stations']
-        if 'bands' in IDB_metadata[prod]:
-            data_arrays_dims[prod].append(prod + '_bands')
+    for field in IDB_DF:
+        data_arrays_dims[field] = ['stations']
+        if 'bands' in IDB_metadata[field]:
+            fieldRoot,_,_ = field2RootWaveSuffix(field,IDB_config)
+            data_arrays_dims[field].append(fieldRoot + '_bands')
 
     # Initialize the data arrays in IDB according to the dimensions specified above
     for da, dims in data_arrays_dims.items():
@@ -415,7 +415,7 @@ def insitu2latLonTimeRanges_IDB(options):
         for attribute,val in IDB_metadata[da].items():
             IDB[da].attrs[attribute] = val
 
-    IDB = h2s.convolutionSpectralProds(IDB,options)
+    IDB = h2s.convolutionSpectralProds(IDB,options,IDB_config)
     IDB = BRDF.ApplyBRDF(IDB,options)
     IDB = wfc.reshuffleDatasetVariables(IDB)
 

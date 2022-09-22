@@ -327,8 +327,7 @@ def flag_data(flags,flags_we_want,flag_meanings='standard',flag_masks='standard'
 
     :param flags: a numpy array, containing the flag-to-bit mapping
         e.g. if a certain pixel/element is 21, then flags associated to bits 1, 4 and 16 are turned on for that pixel/element (1+4+16=21)
-    :param flags_we_want: a string of "flag meanings" or "flag names" separated by spaces
-        e.g. 'COAST CLOUD LAND'
+    :param flags_we_want: a list of "flag meanings" or "flag names" e.g. ['COAST','CLOUD','LAND']
     :param flag_meanings: list of flag meanings (if 'standard', taken from the homonymous attribute of the "flags" data array)
     :param flag_masks: list of bits assigned to each flag in flag_meanings (if 'standard', taken from the homonymous attribute of the "flags" data array)
     :param ignore_flag_missing if True, simply skip this flag if missing from the list of flags, otherwise raise error!

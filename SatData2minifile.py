@@ -135,11 +135,12 @@ def BRDF2MF(MF, setInfo, FS, options):
         Processor = setInfo['Processor']
         Sensor    = setInfo['Sensor']
 
-        if (Processor == 'IPF') and (Sensor == 'OLCI'):
+        if (Processor.split('-')[0] == 'IPF') and (Sensor == 'OLCI'):
             # BRDF
             BRDF_inputs = OLCI_BRDF.OLCIL2_2_BRDF_inputs(MF, L2type='minifile')
 
-            specBRDF, BRDF_Bands_wavelengths = OLCI_BRDF.BRDF(options['path_BRDF_ADF'], BRDF_inputs)
+            path_BRDF_ADF = os.path.join(options['path_CODE_HOME'],'BRDF','OL_2_OCP_AX.nc')
+            specBRDF, BRDF_Bands_wavelengths = OLCI_BRDF.BRDF(path_BRDF_ADF, BRDF_inputs)
 
             bands = [float(b) for b in wfc.splitS(FS['bands'])]
             BRDF_Bands = []
@@ -200,7 +201,7 @@ def sliceTie2minifileWindow(SatData, dimCrop, setInfo, FS, options):
     Sensor    = setInfo['Sensor']
 
     if FS['minifiles_apply_tie-point-regridding']:
-        if (Processor == 'IPF') and (Sensor == 'OLCI'):
+        if (Processor.split('-')[0] == 'IPF') and (Sensor == 'OLCI'):
             coordTie = Dataset(os.path.join(SatData, 'tie_geo_coordinates.nc'), 'r', format='NETCDF4')
             latTie = coordTie['latitude'][:, :]
             lonTie = coordTie['longitude'][:, :]
@@ -260,7 +261,7 @@ def regridTie2Full(SatDataNcfile,variable,varRaster,lat,lon,latTie,lonTie,setInf
 
     if FS['minifiles_apply_tie-point-regridding']:
         miniFile_winSize = int(options['miniFile_winSize'])
-        if (Processor == 'IPF') and (Sensor == 'OLCI'):
+        if (Processor.split('-')[0] == 'IPF') and (Sensor == 'OLCI'):
             if ('tie_rows' in variable.dimensions) and ('tie_columns' in variable.dimensions) and os.path.basename(SatDataNcfile).startswith('tie_'):
                 if len(np.shape(varRaster))>2: # 3D variable (e.g. winds, tie_meteo.nc)
                     Z = np.shape(varRaster)[2]

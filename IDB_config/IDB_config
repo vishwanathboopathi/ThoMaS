@@ -33,6 +33,12 @@ acquisition_time_units: yyyy-mm-ddThh:MM:ss
 acquisition_time_description: NB: Provide this time in UTC so matchups are done correctly.
 acquisition_time_dtype: str
 
+[AOT]
+AOT_long_name: Aerosol Optical Thickness at 550 nm.
+AOT_units: unitless
+AOT_description: 
+AOT_dtype: float64
+
 [calibration_date]
 calibration_date_long_name: Date of calibration file.
 calibration_date_units: unitless
@@ -55,11 +61,12 @@ Chl-a_convert_units: mg.m-3
 Chl-a_convert_units_factor: 1
 chl_dtype: float64
 
-[cloud_percent]
-cloud_percent_long_name: Percentage of sky covered by clouds.
-cloud_percent_units: %%
-cloud_percent_description: Percent cloud cover for the entire sky: 0 indicates no clouds and 100 indicates completely overcast.
-cloud_percent_dtype: float64
+[cloud]
+cloud_percent_alias: cloud
+cloud_long_name: Percentage of sky covered by clouds.
+cloud_units: %%
+cloud_description: Percent cloud cover for the entire sky: 0 indicates no clouds and 100 indicates completely overcast.
+cloud_dtype: float64
 
 [comment]
 comment_long_name: Comment (as appears in SeaBASS/OCDB submission).
@@ -160,10 +167,16 @@ secchi_depth_dtype: float64
 [Rrs]
 Rrs_long_name: Remote-sensing reflectance
 Rrs_units: 1/sr
-Rrs_descritpion: Ratio of directional water-leaving radiance to downwelling plane irradiance at surface. Uncorrected for BRDF effects.
+Rrs_description: Ratio of directional water-leaving radiance to downwelling plane irradiance at surface. Uncorrected for BRDF effects.
 Rrs_convert_units: sr-1
 Rrs_convert_units_factor: 1
 Rrs_dtype: spectral
+
+[RelAz]
+RelAz_long_name: Relative azimuth angle between Sun and above-water radiometric Lu and Lsky sensors.
+RelAz_units: degrees
+RelAz_description: The azimuth angle between vector pointing from measuring location to Sun and vector pointing from measuring location to viewing target.
+RelAz_dtype: float64
 
 [spm]
 SPM_alias: spm
@@ -174,6 +187,12 @@ spm_convert_name: tsm
 spm_convert_units: g.m-3
 spm_convert_units_factor: 1
 tsm_dtype: float64
+
+[SZA]
+SZA_long_name: Solar Zenith Angle.
+SZA_description:
+SZA_units: degrees
+SZA_dtype: float64
 
 [time]
 time_long_name: Time of acquisition (in UTC).

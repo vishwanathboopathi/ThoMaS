@@ -325,29 +325,29 @@ def get_ancillary_main(lat, lon, timeStamp, pathAncillary):
     #################### Sun position ####################
     SZA, SAA, dSZA, dSAA = solarPosition(lat,lon,timeStamp)
 
-    ancillary['SZA'] = {}
-    ancillary['SZA']['value'] = SZA
-    ancillary['SZA']['units'] = 'Degrees'
-    ancillary['SZA']['long_name'] = 'Local solar zenith angle. SZA = 0 --> Sun at zenith. SZA>90 --> Sun below horizon.'
-    ancillary['SZA']['source'] = 'pysolar. https://pypi.org/project/pysolar/'
+    ancillary['SZA_pysolar'] = {}
+    ancillary['SZA_pysolar']['value'] = SZA
+    ancillary['SZA_pysolar']['units'] = 'Degrees'
+    ancillary['SZA_pysolar']['long_name'] = 'Local solar zenith angle. SZA = 0 --> Sun at zenith. SZA>90 --> Sun below horizon.'
+    ancillary['SZA_pysolar']['source'] = 'pysolar. https://pypi.org/project/pysolar/'
 
-    ancillary['SZA_unc'] = {}
-    ancillary['SZA_unc']['value'] = dSZA
-    ancillary['SZA_unc']['units'] = 'Degrees'
-    ancillary['SZA_unc']['long_name'] = 'Uncertainty (k=1) of solar zenith angle.'
-    ancillary['SZA_unc']['source'] = 'pysolar. https://pypi.org/project/pysolar/'
+    ancillary['SZA_pysolar_unc'] = {}
+    ancillary['SZA_pysolar_unc']['value'] = dSZA
+    ancillary['SZA_pysolar_unc']['units'] = 'Degrees'
+    ancillary['SZA_pysolar_unc']['long_name'] = 'Uncertainty (k=1) of solar zenith angle.'
+    ancillary['SZA_pysolar_unc']['source'] = 'pysolar. https://pypi.org/project/pysolar/'
 
-    ancillary['SAA'] = {}
-    ancillary['SAA']['value'] = SAA
-    ancillary['SAA']['units'] = 'Degrees'
-    ancillary['SAA']['long_name'] = 'Local solar azimuth angle. SAA = 0 --> Sun at North. SZA=90 --> Sun at East.'
-    ancillary['SAA']['source'] = 'pysolar. https://pypi.org/project/pysolar/'
+    ancillary['SAA_pysolar'] = {}
+    ancillary['SAA_pysolar']['value'] = SAA
+    ancillary['SAA_pysolar']['units'] = 'Degrees'
+    ancillary['SAA_pysolar']['long_name'] = 'Local solar azimuth angle. SAA = 0 --> Sun at North. SZA=90 --> Sun at East.'
+    ancillary['SAA_pysolar']['source'] = 'pysolar. https://pypi.org/project/pysolar/'
 
-    ancillary['SAA_unc'] = {}
-    ancillary['SAA_unc']['value'] = dSAA
-    ancillary['SAA_unc']['units'] = 'Degrees'
-    ancillary['SAA_unc']['long_name'] = 'Uncertainty (k=1) of solar azimuth angle.'
-    ancillary['SAA_unc']['source'] = 'pysolar. https://pypi.org/project/pysolar/'
+    ancillary['SAA_pysolar_unc'] = {}
+    ancillary['SAA_pysolar_unc']['value'] = dSAA
+    ancillary['SAA_pysolar_unc']['units'] = 'Degrees'
+    ancillary['SAA_pysolar_unc']['long_name'] = 'Uncertainty (k=1) of solar azimuth angle.'
+    ancillary['SAA_pysolar_unc']['source'] = 'pysolar. https://pypi.org/project/pysolar/'
 
     #################### Sun-Earth distance ####################
 

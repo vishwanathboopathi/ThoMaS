@@ -3,6 +3,7 @@ import xarray as xr
 from scipy import interpolate
 import numpy as np
 import os
+import insitu2latLonTime as I2L
 
 #%% weightedAverage
 def weightedAverage(magnitude,weight):
@@ -89,29 +90,31 @@ def hyp2satBands(waveInp,spectraInp,platform,sensor,pathSRF):
 
     return satBandNominal,satBandMean,spectraSatBand
 
-def convolutionSpectralProds(DB,options):
+def convolutionSpectralProds(DB,options,IDB_config):
 
     satellite_datasets = pd.read_csv(os.path.join(options['path_output'],'satellite_datasets.csv'))
     pathSRF = os.path.join(options['path_CODE_HOME'],'SRF')
 
-    DBvars0 = list(DB.variables)
+    fields = list(DB.variables)
 
     for satSet,satVal in satellite_datasets.iterrows():
         platform = satVal['Platform']
         sensor   = satVal['Sensor']
-        for DBvar in DBvars0:
-            DBvarConv = '%s_%s_%s' % (DBvar, platform, sensor)
-            if (DBvar + '_bands' not in DB[DBvar].dims) or (DBvarConv in DB.variables):
+        for field in fields:
+            fieldRoot,_,_ = I2L.field2RootWaveSuffix(field,IDB_config)
+            fieldConv = '%s_%s_%s' % (field, platform, sensor)
+            fieldConvBands = '%s_%s_%s_bands' % (fieldRoot, platform, sensor)
+            if (fieldRoot + '_bands' not in DB[field].dims) or (fieldConv in DB.variables):
                 continue
-            spectraBands = DB[DBvar + '_bands'].values
-            spectra      = DB[DBvar].values
+            spectraBands = DB[fieldRoot + '_bands'].values
+            spectra      = DB[field].values
 
             spectraBandsSatNominal, _, spectraConvoluted = hyp2satBands(spectraBands,spectra,platform,sensor,pathSRF)
 
-            DB[DBvarConv] = xr.DataArray(spectraConvoluted,
-                                         dims = ('stations',DBvarConv + '_bands'),
+            DB[fieldConv] = xr.DataArray(spectraConvoluted,
+                                         dims = ('stations',fieldConvBands),
                                          coords = {'stations':DB.stations.values,
-                                                   DBvarConv + '_bands':spectraBandsSatNominal})
-            DB[DBvarConv].attrs['units']     = DB[DBvar].attrs['units']
-            DB[DBvarConv].attrs['long_name'] = DB[DBvar].attrs['long_name'] + ' (convolution to %s/%s bands)' % (platform,sensor)
+                                                   fieldConvBands :spectraBandsSatNominal})
+            DB[fieldConv].attrs['units']     = DB[field].attrs['units']
+            DB[fieldConv].attrs['long_name'] = DB[field].attrs['long_name'] + ' (convolution to %s/%s bands)' % (platform,sensor)
     return DB
