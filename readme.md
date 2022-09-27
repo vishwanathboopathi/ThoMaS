@@ -1,4 +1,4 @@
-# **T**h**oMaS** - a **To**ol to generate **Ma**tchups of insitu OC with **S**entinel-3/OLCI
+# **T**h**oMaS** - a **To**ol to generate **Ma**tchups of OC products with **S**entinel-3/OLCI
 
 These scripts are developed to create matchups of bio-geophysical insitu data (in SeaBASS/OCDB-like format) with satellite 
 OC products. From the inputted insitu time stamps and geographic location, the tool will ingest the necessary ancillary
@@ -10,7 +10,7 @@ products. Downloading capabilities are only available for S3/OLCI. For MODIS and
 repository in their local system.
 
 This tool can also be executed in the absence of in situ data in case the user is interested in studying satellite-borne
-time series, see step EDB TODO.
+time series, see step EDB .
 
 **Author**: Juan Ignacio Gossn (EUMETSAT)
 
@@ -46,7 +46,7 @@ The following steps can be executed sequentially or independently if the result 
 from ECMWF reanalysis data sets, and do the pertinent processes to the data (BRDF, band-shifting, convolution, format 
 adaptation) to make it directly comparable with satellite products. This step will:
 
-    a. read the SeaBASS/OCDB submission (See OCDB and SeaBASS webpages to check formats or the examples directory TODO),
+    a. read the SeaBASS/OCDB submission (See OCDB and SeaBASS webpages to check formats or the examples directory ),
 
     b. standardise the fields to a common format to establish comparison with satellite data,
 
@@ -86,7 +86,7 @@ local directory. The lists are created based on:
     
     b. with varying window sizes (odd numbers, smaller or equal to minifile window size),
     
-	c. applying BRDF normalisation factors where required. TODO
+	c. applying BRDF normalisation factors where required. 
 	
 	d. following an extraction protocol to obtain the window statistics (e.g. EUMETSAT standard protocol for L2, see
 	 directory ```protocols```).
