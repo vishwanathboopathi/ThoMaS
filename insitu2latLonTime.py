@@ -9,6 +9,9 @@ import workflow_common as wfc
 import get_ancillary as anc
 import hyp2satBands as h2s
 
+# Only if dealing with AERONET insitu data
+from AERONET import AERONET_standard2OCDB as AERONET
+
 import BRDF
 
 import re
@@ -216,6 +219,16 @@ def insitu2latLonTimeRanges_IDB(options):
     if os.path.exists(fileIDB):
         print('File already exists!: %s' % (fileIDB))
         return
+
+    if 'insitu_convert_OCDB' in options:
+        if options['insitu_convert_OCDB'] == 'AERONET-OC':
+            insitu_output = insitu_input + '_OCDB.csv'
+            pathThuillier = os.path.join(options['path_CODE_HOME'],'ANC','Irradiance_thuillier.csv')
+            AERONET_OCDB  = AERONET.AERONETv3_main(insitu_input,insitu_output,pathThuillier,options['insitu_BRDF'])
+            insitu_input  = insitu_output
+        else:
+            raise IOError('Not supported: insitu_convert_OCDB:%s' % options['insitu_convert_OCDB'])
+
 
     insitu_header, insitu_data, insitu_data_units = readOCDBsubmission(insitu_input)
 

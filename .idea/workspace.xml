@@ -3,14 +3,20 @@
   <component name="ChangeListManager">
     <list default="true" id="299c5018-a55b-46ae-ba2e-a0919513891c" name="Default Changelist" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/SatData2minifile.py" beforeDir="false" afterPath="$PROJECT_DIR$/SatData2minifile.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/get_ancillary.py" beforeDir="false" afterPath="$PROJECT_DIR$/get_ancillary.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/AERONET_standard2OCDB.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/SRF/SpectralResponse_Aqua_MODIS.csv" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/SRF/SpectralResponse_EnviSat_MERIS.csv" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/SRF/SpectralResponse_LandSat8_OLI.csv" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/SRF/SpectralResponse_NOAA20_VIIRS.csv" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/SRF/SpectralResponse_S2A_MSI.csv" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/SRF/SpectralResponse_S2B_MSI.csv" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/SRF/SpectralResponse_S3A_OLCI.csv" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/SRF/SpectralResponse_S3B_OLCI.csv" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/SRF/SpectralResponse_SuomiNPP_VIIRS.csv" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/SRF/SpectralResponse_Terra_MODIS.csv" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/hyp2satBands.py" beforeDir="false" afterPath="$PROJECT_DIR$/hyp2satBands.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/insitu2latLonTime.py" beforeDir="false" afterPath="$PROJECT_DIR$/insitu2latLonTime.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/minifile2EDB.py" beforeDir="false" afterPath="$PROJECT_DIR$/minifile2EDB.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/readme.md" beforeDir="false" afterPath="$PROJECT_DIR$/readme.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/workflow_common.py" beforeDir="false" afterPath="$PROJECT_DIR$/workflow_common.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -46,8 +52,8 @@
       <recent name="$USER_HOME$" />
     </key>
   </component>
-  <component name="RunManager" selected="Python.scratch_27">
-    <configuration name="MDB" type="PythonConfigurationType" factoryName="Python" temporary="true">
+  <component name="RunManager" selected="Python.main">
+    <configuration name="AERONET_standard2OCDB (1)" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
       <module name="EDB" />
       <option name="INTERPRETER_OPTIONS" value="" />
       <option name="PARENT_ENVS" value="true" />
@@ -55,12 +61,34 @@
         <env name="PYTHONUNBUFFERED" value="1" />
       </envs>
       <option name="SDK_HOME" value="" />
-      <option name="WORKING_DIRECTORY" value="$APPLICATION_CONFIG_DIR$/scratches" />
-      <option name="IS_MODULE_SDK" value="false" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/AERONET" />
+      <option name="IS_MODULE_SDK" value="true" />
       <option name="ADD_CONTENT_ROOTS" value="true" />
       <option name="ADD_SOURCE_ROOTS" value="true" />
       <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
-      <option name="SCRIPT_NAME" value="$APPLICATION_CONFIG_DIR$/scratches/MDB.py" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/AERONET/AERONET_standard2OCDB.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <configuration name="AERONET_standard2OCDB" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+      <module name="EDB" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/AERONET_standard2OCDB.py" />
       <option name="PARAMETERS" value="" />
       <option name="SHOW_COMMAND_LINE" value="false" />
       <option name="EMULATE_TERMINAL" value="false" />
@@ -113,28 +141,6 @@
       <option name="INPUT_FILE" value="" />
       <method v="2" />
     </configuration>
-    <configuration name="scratch_25" type="PythonConfigurationType" factoryName="Python" temporary="true">
-      <module name="EDB" />
-      <option name="INTERPRETER_OPTIONS" value="" />
-      <option name="PARENT_ENVS" value="true" />
-      <envs>
-        <env name="PYTHONUNBUFFERED" value="1" />
-      </envs>
-      <option name="SDK_HOME" value="" />
-      <option name="WORKING_DIRECTORY" value="$APPLICATION_CONFIG_DIR$/scratches" />
-      <option name="IS_MODULE_SDK" value="false" />
-      <option name="ADD_CONTENT_ROOTS" value="true" />
-      <option name="ADD_SOURCE_ROOTS" value="true" />
-      <EXTENSION ID="PythonCoverageRunConfigurationExtension" runner="coverage.py" />
-      <option name="SCRIPT_NAME" value="$APPLICATION_CONFIG_DIR$/scratches/scratch_25.py" />
-      <option name="PARAMETERS" value="" />
-      <option name="SHOW_COMMAND_LINE" value="false" />
-      <option name="EMULATE_TERMINAL" value="false" />
-      <option name="MODULE_MODE" value="false" />
-      <option name="REDIRECT_INPUT" value="false" />
-      <option name="INPUT_FILE" value="" />
-      <method v="2" />
-    </configuration>
     <configuration name="scratch_27" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
       <module name="EDB" />
       <option name="INTERPRETER_OPTIONS" value="" />
@@ -159,18 +165,18 @@
     </configuration>
     <list>
       <item itemvalue="Python.main" />
-      <item itemvalue="Python.MDB" />
       <item itemvalue="Python.MDB_plot" />
-      <item itemvalue="Python.scratch_25" />
       <item itemvalue="Python.scratch_27" />
+      <item itemvalue="Python.AERONET_standard2OCDB" />
+      <item itemvalue="Python.AERONET_standard2OCDB (1)" />
     </list>
     <recent_temporary>
       <list>
-        <item itemvalue="Python.scratch_27" />
         <item itemvalue="Python.main" />
+        <item itemvalue="Python.AERONET_standard2OCDB (1)" />
+        <item itemvalue="Python.AERONET_standard2OCDB" />
+        <item itemvalue="Python.scratch_27" />
         <item itemvalue="Python.MDB_plot" />
-        <item itemvalue="Python.scratch_25" />
-        <item itemvalue="Python.MDB" />
       </list>
     </recent_temporary>
   </component>
@@ -191,6 +197,7 @@
       <workItem from="1663502633669" duration="22547000" />
       <workItem from="1663603807916" duration="1209000" />
       <workItem from="1663676327948" duration="42862000" />
+      <workItem from="1664436087073" duration="52214000" />
     </task>
     <servers />
   </component>
@@ -206,46 +213,50 @@
       <screen x="0" y="0" width="1920" height="1040" />
     </state>
     <state x="438" y="154" key="FileChooserDialogImpl/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1663576787713" />
-    <state width="1878" height="275" key="GridCell.Tab.0.bottom" timestamp="1664204230303">
-      <screen x="0" y="0" width="1920" height="1800" />
+    <state width="1878" height="333" key="GridCell.Tab.0.bottom" timestamp="1664974907288">
+      <screen x="0" y="0" width="1920" height="1040" />
     </state>
     <state width="1878" height="275" key="GridCell.Tab.0.bottom/0.0.1920.1800@0.0.1920.1800" timestamp="1664204230303" />
-    <state width="1242" height="300" key="GridCell.Tab.0.bottom/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1663602743748" />
-    <state width="1878" height="275" key="GridCell.Tab.0.center" timestamp="1664204230297">
-      <screen x="0" y="0" width="1920" height="1800" />
+    <state width="1878" height="333" key="GridCell.Tab.0.bottom/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1664974907288" />
+    <state width="1238" height="45" key="GridCell.Tab.0.bottom/0.1080.1280.720/0.0.1920.1040@0.1080.1280.720" timestamp="1664974226535" />
+    <state width="1878" height="333" key="GridCell.Tab.0.center" timestamp="1664974907288">
+      <screen x="0" y="0" width="1920" height="1040" />
     </state>
     <state width="1878" height="275" key="GridCell.Tab.0.center/0.0.1920.1800@0.0.1920.1800" timestamp="1664204230297" />
-    <state width="1242" height="300" key="GridCell.Tab.0.center/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1663602743748" />
-    <state width="1878" height="275" key="GridCell.Tab.0.left" timestamp="1664204230292">
-      <screen x="0" y="0" width="1920" height="1800" />
+    <state width="1878" height="333" key="GridCell.Tab.0.center/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1664974907288" />
+    <state width="1238" height="45" key="GridCell.Tab.0.center/0.1080.1280.720/0.0.1920.1040@0.1080.1280.720" timestamp="1664974226535" />
+    <state width="1878" height="333" key="GridCell.Tab.0.left" timestamp="1664974907288">
+      <screen x="0" y="0" width="1920" height="1040" />
     </state>
     <state width="1878" height="275" key="GridCell.Tab.0.left/0.0.1920.1800@0.0.1920.1800" timestamp="1664204230292" />
-    <state width="1242" height="300" key="GridCell.Tab.0.left/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1663602743748" />
-    <state width="1878" height="275" key="GridCell.Tab.0.right" timestamp="1664204230300">
-      <screen x="0" y="0" width="1920" height="1800" />
+    <state width="1878" height="333" key="GridCell.Tab.0.left/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1664974907288" />
+    <state width="1238" height="45" key="GridCell.Tab.0.left/0.1080.1280.720/0.0.1920.1040@0.1080.1280.720" timestamp="1664974226535" />
+    <state width="1878" height="333" key="GridCell.Tab.0.right" timestamp="1664974907288">
+      <screen x="0" y="0" width="1920" height="1040" />
     </state>
     <state width="1878" height="275" key="GridCell.Tab.0.right/0.0.1920.1800@0.0.1920.1800" timestamp="1664204230300" />
-    <state width="1242" height="300" key="GridCell.Tab.0.right/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1663602743748" />
-    <state width="1878" height="275" key="GridCell.Tab.1.bottom" timestamp="1664204236018">
-      <screen x="0" y="0" width="1920" height="1800" />
+    <state width="1878" height="333" key="GridCell.Tab.0.right/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1664974907288" />
+    <state width="1238" height="45" key="GridCell.Tab.0.right/0.1080.1280.720/0.0.1920.1040@0.1080.1280.720" timestamp="1664974226535" />
+    <state width="1878" height="352" key="GridCell.Tab.1.bottom" timestamp="1664969379941">
+      <screen x="0" y="0" width="1920" height="1040" />
     </state>
     <state width="1878" height="275" key="GridCell.Tab.1.bottom/0.0.1920.1800@0.0.1920.1800" timestamp="1664204236018" />
-    <state width="1874" height="336" key="GridCell.Tab.1.bottom/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1663495914401" />
-    <state width="1878" height="275" key="GridCell.Tab.1.center" timestamp="1664204236011">
-      <screen x="0" y="0" width="1920" height="1800" />
+    <state width="1878" height="352" key="GridCell.Tab.1.bottom/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1664969379941" />
+    <state width="1878" height="352" key="GridCell.Tab.1.center" timestamp="1664969379941">
+      <screen x="0" y="0" width="1920" height="1040" />
     </state>
     <state width="1878" height="275" key="GridCell.Tab.1.center/0.0.1920.1800@0.0.1920.1800" timestamp="1664204236011" />
-    <state width="1874" height="336" key="GridCell.Tab.1.center/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1663495914401" />
-    <state width="1878" height="275" key="GridCell.Tab.1.left" timestamp="1664204236008">
-      <screen x="0" y="0" width="1920" height="1800" />
+    <state width="1878" height="352" key="GridCell.Tab.1.center/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1664969379941" />
+    <state width="1878" height="352" key="GridCell.Tab.1.left" timestamp="1664969379941">
+      <screen x="0" y="0" width="1920" height="1040" />
     </state>
     <state width="1878" height="275" key="GridCell.Tab.1.left/0.0.1920.1800@0.0.1920.1800" timestamp="1664204236008" />
-    <state width="1874" height="336" key="GridCell.Tab.1.left/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1663495914401" />
-    <state width="1878" height="275" key="GridCell.Tab.1.right" timestamp="1664204236015">
-      <screen x="0" y="0" width="1920" height="1800" />
+    <state width="1878" height="352" key="GridCell.Tab.1.left/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1664969379941" />
+    <state width="1878" height="352" key="GridCell.Tab.1.right" timestamp="1664969379941">
+      <screen x="0" y="0" width="1920" height="1040" />
     </state>
     <state width="1878" height="275" key="GridCell.Tab.1.right/0.0.1920.1800@0.0.1920.1800" timestamp="1664204236015" />
-    <state width="1874" height="336" key="GridCell.Tab.1.right/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1663495914401" />
+    <state width="1878" height="352" key="GridCell.Tab.1.right/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1664969379941" />
     <state x="460" y="303" key="SettingsEditor" timestamp="1663686848894">
       <screen x="0" y="0" width="1920" height="1800" />
     </state>
@@ -255,10 +266,14 @@
       <screen x="0" y="0" width="1920" height="1040" />
     </state>
     <state x="494" y="136" key="com.intellij.openapi.editor.actions.MultiplePasteAction$ClipboardContentChooser/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1663512427942" />
-    <state x="623" y="246" width="672" height="678" key="search.everywhere.popup" timestamp="1663318781908">
+    <state x="763" y="470" key="com.intellij.openapi.vcs.update.UpdateOrStatusOptionsDialogupdate-v2" timestamp="1664883343861">
       <screen x="0" y="0" width="1920" height="1040" />
     </state>
-    <state x="623" y="246" width="672" height="678" key="search.everywhere.popup/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1663318781908" />
+    <state x="763" y="470" key="com.intellij.openapi.vcs.update.UpdateOrStatusOptionsDialogupdate-v2/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1664883343861" />
+    <state x="623" y="246" width="672" height="678" key="search.everywhere.popup" timestamp="1664463876509">
+      <screen x="0" y="0" width="1920" height="1040" />
+    </state>
+    <state x="623" y="246" width="672" height="678" key="search.everywhere.popup/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1664463876509" />
   </component>
   <component name="XDebuggerManager">
     <breakpoint-manager>
@@ -288,6 +303,11 @@
           <line>7</line>
           <option name="timeStamp" value="106" />
         </line-breakpoint>
+        <line-breakpoint enabled="true" suspend="THREAD" type="python-line">
+          <url>file://$PROJECT_DIR$/insitu2latLonTime.py</url>
+          <line>466</line>
+          <option name="timeStamp" value="129" />
+        </line-breakpoint>
       </breakpoints>
       <default-breakpoints>
         <breakpoint type="python-exception">
@@ -299,7 +319,9 @@
     </breakpoint-manager>
   </component>
   <component name="com.intellij.coverage.CoverageDataManagerImpl">
+    <SUITE FILE_PATH="coverage/EDB$AERONET_standard2OCDB__1_.coverage" NAME="AERONET_standard2OCDB (1) Coverage Results" MODIFIED="1664964236200" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="true" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/AERONET" />
     <SUITE FILE_PATH="coverage/EDB$scratch_27.coverage" NAME="scratch_27 Coverage Results" MODIFIED="1664204228901" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="true" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$APPLICATION_CONFIG_DIR$/scratches" />
-    <SUITE FILE_PATH="coverage/EDB$main.coverage" NAME="main Coverage Results" MODIFIED="1663845745231" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="true" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/EDB$main.coverage" NAME="main Coverage Results" MODIFIED="1664974907270" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="true" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/EDB$AERONET_standard2OCDB.coverage" NAME="AERONET_standard2OCDB Coverage Results" MODIFIED="1664444666747" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="true" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
   </component>
 </project>
