@@ -78,8 +78,8 @@ def AERONETv3_main(pathAERONETinput,pathAERONEToutput,pathThuillier,BRDF_option)
     :param pathThuillier: a string, /full/path/to/the/SRF
     :param BRDF_option: a string, indicating which BRDF correction to consider for the calculation of Rrs.'
         Two options are currently supported:
-            i)  BRDF_option = 'Applied_MO2' --> Take Lwn_f/Q as input, following approach by Morel, Antoine and Gentili 2002
-            ii) BRDF_option = 'Applied_L11' --> Tale Lwn_IOP as input, following approach by Lee et al. 2011.
+            i)  BRDF_option = 'MO2' --> Take Lwn_f/Q as input, following approach by Morel, Antoine and Gentili 2002
+            ii) BRDF_option = 'L11' --> Tale Lwn_IOP as input, following approach by Lee et al. 2011.
     :return:
     Nothing.
     Stores output created SeaBASS/OCDB-like file into 'pathAERONEToutput'
@@ -125,29 +125,29 @@ def AERONETv3_main(pathAERONETinput,pathAERONEToutput,pathThuillier,BRDF_option)
     AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Li_mean','Lsky','uW/cm^2/nm/sr')
     AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Rho','Rho','unitless') # Missing OCDB fields
     AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Aerosol_Optical_Depth','AOT','unitless')
-    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Ozone_Optical_Depth','OzOT','unitless') # Missing OCDB fields
+    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Ozone_Optical_Depth','O3OT','unitless') # Missing OCDB fields
     AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Rayleigh_Optical_Depth','ROT','unitless') # Missing OCDB fields
-    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'NO2_Optical_Depth','NdiOxOT','unitless') # Missing OCDB fields
+    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'NO2_Optical_Depth','NO2OT','unitless') # Missing OCDB fields
     AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Water_Vapor_Optical_Depth','WvpOT','unitless') # Missing OCDB fields
 
     AERONET_OCDB['Oz'] = AERONET_original['Total_Ozone(Du)']
     AERONET_OCDB_units['Oz'] = 'dobson'
-    AERONET_OCDB['TNdiOx'] = AERONET_original['Total_NO2(DU)'] # Missing OCDB fields
-    AERONET_OCDB_units['TNdiOx'] = 'dobson'
+    AERONET_OCDB['TNO2'] = AERONET_original['Total_NO2(DU)'] # Missing OCDB fields
+    AERONET_OCDB_units['TNO2'] = 'dobson'
     AERONET_OCDB['TPW'] = AERONET_original['Total_Precipitable_Water(cm)'] # Missing OCDB fields
     AERONET_OCDB_units['TPW'] = 'cm'
     AERONET_OCDB['Chl-a'] = AERONET_original['Chlorophyll-a']
-    AERONET_OCDB_units['Chl-a'] = 'mg.m-3'
+    AERONET_OCDB_units['Chl-a'] = 'mg/m^3'
     AERONET_OCDB['wind'] = AERONET_original['Wind_Speed(m/s)']
-    AERONET_OCDB_units['wind'] = 'm.s-1'
-    AERONET_OCDB['pressure_atm'] = AERONET_original['Pressure(hPa)']/100 # 1 hPa = 0.01 dbar
-    AERONET_OCDB_units['pressure_atm'] = 'dbar'
+    AERONET_OCDB_units['wind'] = 'm/s'
+    AERONET_OCDB['pressure_atm'] = AERONET_original['Pressure(hPa)'] # 1 hPa = 1 mbar
+    AERONET_OCDB_units['pressure_atm'] = 'mbar'
 
     AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Lw','Lw','uW/cm^2/nm/sr')
     AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Lwn','Lwn','uW/cm^2/nm/sr')
-    if BRDF_option == 'Applied_M02':
+    if BRDF_option == 'M02':
         AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Lwn_f/Q','Lwnex','uW/cm^2/nm/sr')
-    elif BRDF_option == 'Applied_L11':
+    elif BRDF_option == 'L11':
         AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Lwn_IOP','Lwnex','uW/cm^2/nm/sr')
     else:
         raise IOError('Script still does not support BRDF_option: %s' % BRDF_option)
@@ -172,7 +172,7 @@ def AERONETv3_main(pathAERONETinput,pathAERONEToutput,pathThuillier,BRDF_option)
     F0_AERONET = np.sum(AERONET_SRF * F0['F0[mW.cm-2.um]'].values[:, None, None],axis=0)
 
     # Obtain Rrs = Lwn/F0_AERONET
-    if BRDF_option in ['Applied_M02','Applied_L11']:
+    if BRDF_option in ['M02','L11']:
         Rrs = (AERONET_OCDB[[col for col in AERONET_OCDB.columns if col.startswith('Lwnex')]]/F0_AERONET).rename(columns={('Lwnex' + wave):('Rrs' + wave) for wave in waveNominal})
     else:
         raise IOError('Script still does not support BRDF_option: %s' % BRDF_option)
@@ -196,18 +196,21 @@ def AERONETv3_main(pathAERONETinput,pathAERONEToutput,pathThuillier,BRDF_option)
                         '/experiment=AErosol-RObotic-NETwork',
                         '/cruise=%s' % headerLines_Original[1],
                         '/data_file_name=%s' % os.path.basename(pathAERONETinput),
-                        '! Comments:',
-                        '! ' + headerLines_Original[2].split('. ')[0],
-                        '! ' + headerLines_Original[2].split('. ')[1],
-                        '! ' + headerLines_Original[2].split('. ')[2],
-                        '! ' + headerLines_Original[2].split('. ')[3],
-                        '! ' + headerLines_Original[2].split('. ')[4],
+                        '! Comments:']
+
+    comments_original = headerLines_Original[2].split('. ')
+
+    for comment in comments_original:
+        headerLines_OCDB.append('! ' + comment)
+
+    headerLines_OCDB = headerLines_OCDB + [
                         '! Calibration file:See https://aeronet.gsfc.nasa.gov/new_web/system_descriptions_calibration.html',
                         '/calibration_files=system_descriptions_calibration.html',
                         '/station=' + headerLines_Original[1],
                         '/documents=' + headerLines_Original[1] + '.html',
                         '/data_type=above_water',
                         '/wavelength_option=multispectral',
+                        '/BRDF_option=%s' % BRDF_option,
                         '/start_date=' + AERONET_OCDB['date'].min(),
                         '/end_date='   + AERONET_OCDB['date'].max(),
                         '/north_latitude=%s' % AERONET_OCDB['lat'].max(),
@@ -236,5 +239,5 @@ def AERONETv3_main(pathAERONETinput,pathAERONEToutput,pathThuillier,BRDF_option)
 # pathAERONETinput = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/TestAERONET_20220926/20020101_20220903_Helsinki_Lighthouse.LWN_lev20'
 # pathAERONEToutput = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/TestAERONET_20220926/20020101_20220903_Helsinki_Lighthouse_OCDB.csv'
 # pathThuillier = '/tcenas/s3optcal/workdata/ocean_colour/mdb/MDBOCDB_tools/EDB/ANC/Irradiance_thuillier.csv'
-# BRDF_option = 'Applied_M02'
+# BRDF_option = 'M02'
 # AERONET_OCDB = AERONETv3_main(pathAERONETinput,pathAERONEToutput,pathThuillier,BRDF_option)

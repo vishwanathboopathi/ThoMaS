@@ -6,6 +6,7 @@ SatData_single_netcdf: False
 SatData_latitude: geo_coordinates.nc:/latitude
 SatData_longitude: geo_coordinates.nc:/longitude
 SatData_expected-files: Oa01_reflectance.nc, Oa02_reflectance.nc, Oa03_reflectance.nc, Oa04_reflectance.nc, Oa05_reflectance.nc, Oa06_reflectance.nc, Oa07_reflectance.nc, Oa08_reflectance.nc, Oa09_reflectance.nc, Oa10_reflectance.nc, Oa11_reflectance.nc, Oa12_reflectance.nc, Oa16_reflectance.nc, Oa17_reflectance.nc, Oa18_reflectance.nc, Oa21_reflectance.nc, chl_nn.nc, chl_oc4me.nc, geo_coordinates.nc, instrument_data.nc, iop_nn.nc, iwv.nc, par.nc, tie_geo_coordinates.nc, tie_geometries.nc, tie_meteo.nc, time_coordinates.nc, trsp.nc, tsm_nn.nc, w_aer.nc, wqsf.nc, xfdumanifest.xml
+SatData_BRDF: None
 
 [minfiles]
 minifiles_name_format: S3B_OL_2_W?R____????????T??????_????????T??????_????????T??????_*.SEN3.?????????????_*x*.nc
@@ -15,7 +16,6 @@ minifiles_except-files: tie_geo_coordinates.nc, xfdumanifest.xml
 minifiles_except-variables:
 minifiles_apply_tie-point-regridding: True
 minifile_dimension_replace: tie_rows:rows, tie_columns:columns
-minifiles_apply_BRDF: True
 minifiles_comment: Original S3B-OLCI L2 products imported and subset to a small grid, with tie_point data interpolated to nominal resolution, and compiled into a single file.
 minifiles_institution: European Organisation for the Exploitation of Meteorological Satellites (EUMETSAT).
 minifiles_centre: basename:_-5

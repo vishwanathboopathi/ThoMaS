@@ -1,8 +1,9 @@
 [fields]
-fields_exclude: data_file_name, delimiter, east_longitude, end_date, end_time, identifier_product_doi, missing, north_latitude, ogc_fid, profile, row_size, south_latitude, station, station_index, start_date, start_time, system, west_longitude
+fields_exclude: BRDF_option, data_file_name, delimiter, east_longitude, end_date, end_time, identifier_product_doi, missing, north_latitude, ogc_fid, profile, row_size, south_latitude, station, station_index, start_date, start_time, system, west_longitude
+fields_ECMWF: 10m_u_component_of_wind, 10m_u_component_of_wind_unc, 10m_v_component_of_wind, 10m_v_component_of_wind_unc, 10m_windDir, 10m_windDir_unc, 10m_windSpeed, 10m_windSpeed_unc, 2m_temperature, 2m_temperature_unc, D_SunEarth, D_SunEarth_unc, SAA_pysolar, SAA_pysolar_unc, SZA_pysolar, SZA_pysolar_unc, black_carbon_aerosol_optical_depth_550nm, dust_aerosol_optical_depth_550nm, mean_sea_level_pressure, mean_sea_level_pressure_unc, mean_wave_direction, mean_wave_direction_unc, mean_wave_period, mean_wave_period_unc, organic_matter_aerosol_optical_depth_550nm, particulate_matter_10um, particulate_matter_1um, particulate_matter_2.5um, sea_salt_aerosol_optical_depth_550nm, sea_surface_temperature, sea_surface_temperature_unc, significant_height_of_combined_wind_waves_and_swell, significant_height_of_combined_wind_waves_and_swell_unc, sulphate_aerosol_optical_depth_550nm, surface_pressure, surface_pressure_unc, total_aerosol_optical_depth_1240nm, total_aerosol_optical_depth_469nm, total_aerosol_optical_depth_550nm, total_aerosol_optical_depth_670nm, total_aerosol_optical_depth_865nm, total_cloud_cover, total_cloud_cover_unc, total_column_carbon_monoxide, total_column_ethane, total_column_formaldehyde, total_column_hydrogen_peroxide, total_column_hydroxyl_radical, total_column_isoprene, total_column_methane, total_column_nitric_acid, total_column_nitrogen_dioxide, total_column_nitrogen_monoxide, total_column_ozone, total_column_peroxyacetyl_nitrate, total_column_propane, total_column_sulphur_dioxide, total_column_water_vapour, total_precipitation, total_precipitation_unc
 fields_body_mandatory: date, lat, lon, time
 fields_suffixes: _qa, _quality, _unc
-fields_spectral: AOT, ExactWavelength, Lsky, Lt, Lw, Lwn, Lwnex, NdiOxOT, OzOT, Rho, ROT, Rrs, SAZ, SZA, WvpOT
+fields_convolution_bandShifting: Rrs
 
 [suffixes]
 
@@ -43,7 +44,8 @@ altitude_dtype: float64
 AOT_long_name: Aerosol Optical Thickness.
 AOT_units: unitless
 AOT_description: If given at signle wavelength, then assume AOT @ 550 nm.
-AOT_dtype: spectral
+AOT_dtype: float64
+AOT_threshMin: 0
 
 [calibration_date]
 calibration_date_long_name: Date of calibration file.
@@ -67,6 +69,7 @@ Chl-a_convert_name: chl
 Chl-a_convert_units: mg.m-3
 Chl-a_convert_units_factor: 1
 chl_dtype: float64
+chl_threshMin: 0
 
 [cloud]
 cloud_percent_alias: cloud
@@ -74,6 +77,8 @@ cloud_long_name: Percentage of sky covered by clouds.
 cloud_units: %%
 cloud_description: Percent cloud cover for the entire sky: 0 indicates no clouds and 100 indicates completely overcast.
 cloud_dtype: float64
+cloud_threshMin: 0
+cloud_threshMax: 100
 
 [comment]
 comment_long_name: Comment (as appears in SeaBASS/OCDB submission).
@@ -91,6 +96,12 @@ cruise_long_name: Name of cruise or platform.
 cruise_units: unitless
 cruise_description: The name of the specific cruise (or subset of the experiment) to which measurements are related to. Please do not exceed 25 characters.
 cruise_dtype: str
+
+[data_file_name]
+data_file_name_long_name: Data file name
+data_file_name_units: unitless
+data_file_name_description:
+data_file_name_dtype: str
 
 [data_status]
 data_status_long_name: Status of data.
@@ -113,6 +124,8 @@ date_dtype: str
 depth_long_name: Depth of measurement.
 depth_units: m
 depth_dtype: float64
+depth_threshMin: 0
+depth_threshMax: 11500
 
 [documents]
 documents_long_name: Name of documents presented with SeaBASS/OCDB submission.
@@ -131,6 +144,8 @@ ExactWavelength_long_name: Exact mean wavelength associated to nominal band.
 ExactWavelength_units: nm
 ExactWavelength_description: See AERONET-OC standard data files: https://aeronet.gsfc.nasa.gov/new_web/ocean_color.html
 ExactWavelength_dtype: float64
+ExactWavelength_threshMin: 200
+ExactWavelength_threshMax: 2500
 
 [instrument_manufacturer]
 instrument_manufacturer_long_name: Name of instrument manufacturer.
@@ -153,11 +168,15 @@ investigators_dtype: str
 lat_long_name: Latitude of in situ measurement.
 lat_units: degrees
 lat_dtype: float64
+lat_threshMin: -90
+lat_threshMax: 90
 
 [lon]
 lon_long_name: Longitude of in situ measurement.
 lon_units: degrees
 lon_dtype: float64
+lon_threshMin: -180
+lon_threshMax: 180
 
 [Lsky]
 Lsky_long_name: Sky radiance (measured with above-water radiometer).
@@ -165,7 +184,8 @@ Lsky_units: uW/cm^2/nm/sr
 Lsky_description:
 Lsky_convert_units: uW.cm-2.nm-1.sr-1
 Lsky_convert_units_factor: 1
-Lsky_dtype: spectral
+Lsky_dtype: float64
+Lsky_threshMin: 0
 
 [Lt]
 Lt_long_name: Total water radiance.
@@ -173,7 +193,8 @@ Lt_units: uW/cm^2/nm/sr
 Lt_description:
 Lt_convert_units: uW.cm-2.nm-1.sr-1
 Lt_convert_units_factor: 1
-Lt_dtype: spectral
+Lt_dtype: float64
+Lt_threshMin: 0
 
 [Lw]
 Lw_long_name: Water-leaving radiance
@@ -181,7 +202,8 @@ Lw_units: uW/cm^2/nm/sr
 Lw_description:
 Lw_convert_units: uW.cm-2.nm-1.sr-1
 Lw_convert_units_factor: 1
-Lw_dtype: spectral
+Lw_dtype: float64
+Lw_threshMin: 0
 
 [Lwn]
 Lwn_long_name: Normalised water-leaving radiance (Lwn = Lw * F0/Es)
@@ -189,7 +211,8 @@ Lwn_units: uW/cm^2/nm/sr
 Lwn_description:
 Lwn_convert_units: uW.cm-2.nm-1.sr-1
 Lwn_convert_units_factor: 1
-Lwn_dtype: spectral
+Lwn_dtype: float64
+Lwn_threshMin: 0
 
 [Lwnex]
 Lwnex_long_name: Exact normalised water-leaving radiance (e.g., Morel et al. 2002)
@@ -197,31 +220,37 @@ Lwnex_units: uW/cm^2/nm/sr
 Lwnex_description:
 Lwnex_convert_units: uW.cm-2.nm-1.sr-1
 Lwnex_convert_units_factor: 1
-Lwnex_dtype: spectral
+Lwnex_dtype: float64
+Lwnex_threshMin: 0
 
-[NdiOxOT]
-NdiOxOT_long_name: NO2 Optical Thickness.
-NdiOxOT_units: unitless
-NdiOxOT_description:
-NdiOxOT_dtype: spectral
+[NO2OT]
+NO2OT_long_name: NO2 Optical Thickness.
+NO2OT_units: unitless
+NO2OT_description:
+NO2OT_dtype: float64
+NO2OT_threshMin: 0
 
 [Oz]
 Oz_long_name: Total vertical column Ozone
 Oz_units: dobson
 Oz_description:
 Oz_dtype: float64
+Oz_threshMin: 0
 
-[OzOT]
-OzOT_long_name: Ozone Optical Thickness.
-OzOT_units: unitless
-OzOT_description:
-OzOT_dtype: spectral
+[O3OT]
+O3OT_long_name: Ozone Optical Thickness.
+O3OT_units: unitless
+O3OT_description:
+O3OT_dtype: float64
+O3OT_threshMin: 0
 
 [pressure_atm]
 pressure_atm_long_name:
-pressure_atm_units: dbar
+pressure_atm_units: mbar
 pressure_atm_description:
 pressure_atm_dtype: float64
+pressure_atm_threshMin: 0
+pressure_atm_threshMax: 1100
 
 [processed]
 processed_long_name: Date [UTC] when submission was processed.
@@ -239,25 +268,30 @@ received_dtype: str
 Rho_long_name: Surface radiance reflectance factor.
 Rho_units: unitless
 Rho_description:
-Rho_dtype: spectral
+Rho_dtype: float64
+Rho_threshMin: 0
 
 [ROT]            
 ROT_long_name: Rayleigh Optical Thickness.
 ROT_units: unitless
 ROT_description:
-ROT_dtype: spectral
+ROT_dtype: float64
+ROT_threshMin: 0
 
 [secchi_depth]
 secchi_depth_long_name: Depth of Secchi disk.
 secchi_depth_units: m
 secchi_depth_description: The secchi depth is the depth of water beyond which a high-contrast pattern on a submerged disk is no longer visible.
 secchi_depth_dtype: float64
+secchi_detph_threshMin: 0
 
 [RelAz]
 RelAz_long_name: Relative azimuth angle between Sun and above-water radiometric Lu and Lsky sensors.
 RelAz_units: degrees
 RelAz_description: The azimuth angle between i) vector pointing from base of measuring sensor to Sun and ii) vector pointing from base of measuring sensor to viewing target.
 RelAz_dtype: float64
+RelAz_threshMin: 0
+RelAz_threshMax: 180
 
 [Rrs]
 Rrs_long_name: Remote-sensing reflectance
@@ -265,19 +299,24 @@ Rrs_units: 1/sr
 Rrs_description: Ratio of directional water-leaving radiance to downwelling plane irradiance at surface. In pple. shall be corrected for BRDF effects.
 Rrs_convert_units: sr-1
 Rrs_convert_units_factor: 1
-Rrs_dtype: spectral
+Rrs_dtype: float64
+Rrs_threshMin: 0
 
 [SAZ]
 SAZ_long_name: Solar Azimuth Angle.
 SAZ_description:
 SAZ_units: degrees
-SAZ_dtype: spectral
+SAZ_dtype: float64
+SAZ_threshMin: -360
+SAZ_threshMax: 360
 
 [SenZ]
-Senz_long_name: Angle between and zenith and Lsky and between nadir and Lu.
-Senz_units: degrees
-Senz_description: The angle between i) vector pointing from base of measuring sensor to target and ii) vector pointing from base of measuring sensor to zenith.
-Senz_dtype: float64
+SenZ_long_name: Angle between and zenith and Lsky and between nadir and Lu.
+SenZ_units: degrees
+SenZ_description: The angle between i) vector pointing from base of measuring sensor to target and ii) vector pointing from base of measuring sensor to zenith.
+SenZ_dtype: float64
+SenZ_threshMin: 0
+SenZ_threshMax: 90
 
 [spm]
 SPM_alias: spm
@@ -288,24 +327,29 @@ spm_convert_name: tsm
 spm_convert_units: g.m-3
 spm_convert_units_factor: 1
 tsm_dtype: float64
+tsm_threshMin: 0
 
 [SZA]
 SZA_long_name: Solar Zenith Angle.
 SZA_description:
 SZA_units: degrees
-SZA_dtype: spectral
+SZA_dtype: float64
+SZA_threshMin: 0
+SZA_threshMax: 180
 
-[TNdiOx]
-TNdiOx_long_name: Total column Nitorgen Dioxide
-TNdiOx_units: dobson
-TNdiOx_description:
-TNdiOx_dtype: float64
+[TNO2]
+TNO2_long_name: Total column Nitorgen Dioxide
+TNO2_units: dobson
+TNO2_description:
+TNO2_dtype: float64
+TNO2_threshMin: 0
 
 [TPW]
 TPW_long_name: Total precipitable water
 TPW_units: cm
 TPW_description:
 TPW_dtype: float64
+TPW_threshMin: 0
 
 [time]
 time_long_name: Time of acquisition (in UTC).
@@ -327,12 +371,14 @@ water_depth_long_name: Water depth.
 water_depth_units: m
 water_depth_description:
 water_depth_dtype: float64
+water_depth_threshMin: 0
 
 [wave_height]
 wave_height_long_name: Wave height.
 wave_height_units: m
 wave_height_long_description: 
 wave_height_dtype: float64
+wave_height_threshMin: 0
 
 [wavelength_option]
 wavelength_option_long_name: Wavelength option.
@@ -343,13 +389,16 @@ wavelength_option_dtype: str
 [wind]
 wind_speed_alias: wind
 wind_long_name: Horizontal wind speed, close to the surface.
-wind_units: m.s-1
+wind_units: m/s
+wind_convert_units: m.s-1
+wind_convert_units_factor: 1
 wind_description:
 wind_dtype: float64
+wind_threshMin: 0
 
 [WvpOT]
 WvpOT_long_name: Water Vapor Optical Thickness.
 WvpOT_units: unitless
 WvpOT_description:
-WvpOT_dtype: spectral
-
+WvpOT_dtype: float64
+WvpOT_threshMin: 0

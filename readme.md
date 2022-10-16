@@ -1,29 +1,32 @@
 # **T**h**oMaS** - a **To**ol to generate **Ma**tchups of OC products with **S**entinel-3/OLCI
 
-These scripts are developed to create matchups of bio-geophysical insitu data (in SeaBASS/OCDB-like format) with satellite 
-OC products. From the inputted insitu time stamps and geographic location, the tool will ingest the necessary ancillary
-information (from ECMWF reanalysis datastes), download the matching satellite products (from EUMETSAT's Data Store in the 
-case of S3/OLCI standard L1/L2 products), extract "minifiles" from the satellite products at the desired locations and
-time periods, and calculate the statistics of the insitu-satellite comparison under various extraction protocols. This 
-tool can currently provide satellite extractions and insitu-satellite matchups for S3/OLCI, MODIS and VIIRS standard
-products. Downloading capabilities are only available for S3/OLCI. For MODIS and VIIRS, the user should have an image
+These scripts are developed to
+
+ i. Access EUMETSAT OC products from EUMETSAT's Data Store (via eumdac), and
+
+ii. perform create matchups of bio-geophysical insitu data (in SeaBASS/OCDB-like format) with satellite 
+S3 OC products.
+
+From the inputted insitu time stamps and geographic location, the tool will 
+
+i. ingest the necessary ancillary information (from ECMWF reanalysis datasets),
+
+ii. download the matching satellite products (from EUMETSAT's Data Store) -  these can alternatively be stored in your 
+local system.
+
+iii. extract "minifiles" from the satellite products at the desired locations and time periods, and calculate the 
+statistics of the insitu-satellite comparison under various extraction protocols. This tool can currently provide 
+satellite extractions and insitu-satellite matchups for S3/OLCI, MODIS and VIIRS standard products. Downloading capabilities are only available for S3/OLCI. For MODIS and VIIRS, the user should have an image
 repository in their local system.
 
 This tool can also be executed in the absence of in situ data in case the user is interested in studying satellite-borne
-time series, see step EDB .
+time series at desired lat/lon points, see step EDB.
 
 **Author**: Juan Ignacio Gossn (EUMETSAT)
 
 **Contact**: JuanIgnacio.Gossn@eumetsat.int
 
 ## Related online sources:
-
-**Ocean Colour Data Base**: https://www.ocdb.eumetsat.int
-
-**SeaBASS**: https://seabass.gsfc.nasa.gov/
-
-**Recommendations for Sentinel-3 OLCI Ocean Colour Product Validations in comparison with in situ measurements -
- Matchup Protocols**: https://www.eumetsat.int/media/44087
 
 **EUMETSAT Ocean Colour Services**: https://www.eumetsat.int/ocean-colour-services 
 
@@ -37,6 +40,14 @@ time series, see step EDB .
 
 **EUMDAC**: https://eumetsatspace.atlassian.net/wiki/spaces/EUMDAC/overview
 
+**Ocean Colour Data Base**: https://www.ocdb.eumetsat.int
+
+**SeaBASS**: https://seabass.gsfc.nasa.gov/
+
+**AERONET-OC**: https://aeronet.gsfc.nasa.gov/new_web/ocean_color.html
+
+**Recommendations for Sentinel-3 OLCI Ocean Colour Product Validations in comparison with in situ measurements -
+ Matchup Protocols**: https://www.eumetsat.int/media/44087
 
 ## Description of the steps:
 
@@ -46,21 +57,31 @@ The following steps can be executed sequentially or independently if the result 
 from ECMWF reanalysis data sets, and do the pertinent processes to the data (BRDF, band-shifting, convolution, format 
 adaptation) to make it directly comparable with satellite products. This step will:
 
-    a. read the SeaBASS/OCDB submission (See OCDB and SeaBASS webpages to check formats or the examples directory ),
+    a. read the SeaBASS/OCDB submission (See OCDB and SeaBASS webpages to check formats or the examples directory),
 
     b. standardise the fields to a common format to establish comparison with satellite data,
 
     c. ingest ancillary information of meteorological and atmospheric composition variables from ECMWF re-analysis 
     datasets, associated to the time-space coordinates of the in situ measurements,
 
-    d. convolve spectral measurements (e.g. Rrs) to the queried satellite bands (according to sensor and platform),
+    d. in case the spectral measurements are hyperspectral, convolve them to the queried satellite bands 
+    (according to sensor - e.g. OLCI - and platform - e.g. Sentinel 3A),
+    
+    e. in case the spectral measurements are multispectral, shift bands to match satellite bands, following a 
+    user-specified method (currently, only Melin & Sclep 2015 supported),
+    
+    f. provide BRDF correction factors following the user-requested  (currently under development)
 
-    e. store all the insitu-related information into a standardised netCDF file, the "IDB" (In situ Data Base).
+    g. store all the insitu-related information into a standardised netCDF file, the "IDB" (In situ Data Base).
 
-1. Step **SatData**: Create lists of the satellite products that match the time-space coordinates of the in situ data.
+	h. You will find an example of minifile netCDF file in the ```examples``` folder.
+
+NB: The remote-sensing reflectance (Rrs) is the spectral magnitude used for the comparison with satellite. If other 
+matching products exist (e.g. Chlorophyll-a, Total Suspended Matter), they will also be compared.
+
+1. Step **SatData**: Create lists of the available satellite products that match the time-space coordinates of the in situ data.
 These lists can be created from a local repository of images or in the case of S3/OLCI L1 and L2 OC standard products,
-the lists are obtained from querying EUMESTAT's Data Store - as well as the satellite data are downloaded to a specified 
-local directory. The lists are created based on:
+the lists are obtained from querying/downloading products from EUMESTAT's Data Store. The lists are created based on:
 	
 	a. a requested location (currently a single lat-lon pair),
 
@@ -79,27 +100,33 @@ local directory. The lists are created based on:
 	b. following the same resolution, level and collection of the associated SatData file,
 
 	c. with a given user-defined window size in pixels (must be an odd number: 3px, 5px...).
+	
+	c. BRDF normalisation factors are applied if the SatData are not corrected for BRDF effects (under development, 
+	currently only Morel, Antoine and Gentili 2002 supported)
+	
+	d. You will find an example of minifile netCDF file in the ```examples``` folder.
+
 
 3. Step **EDB**: Calculate statistics inside the window for a predefined set of satellite data
 
     a. from the minifiles produced in step **minifiles**,
     
     b. with varying window sizes (odd numbers, smaller or equal to minifile window size),
-    
-	c. applying BRDF normalisation factors where required. 
-	
+    	
 	d. following an extraction protocol to obtain the window statistics (e.g. EUMETSAT standard protocol for L2, see
 	 directory ```protocols```).
 
 	e. These statistics will be stored in a netCDF file (EDB) with all the details of the statistics and the extraction 
 	protocol.
 	
+	f. You will find an example of EDB netCDF file in the ```examples``` folder.
 
 4. Step **MDB**: Ingest both insitu (IDB) and satellite (EDB) data into a common file, re-index by match-up occurrence,
 and calculate the statistics and plots of the comparison. 
 
     a. For each EDB (i.e. for each queried satellite sensor, platform, resolution, level, extraction protocol, and 
-    extraction window size), a new MDB (Match-up Data Base) file will be created.
+    extraction window size), a new MDB (Match-up Data Base) file will be created by matching to the corresponding IDB
+    (insitu) file.
     
     b. Associated to this MDB file, comparison statistics will be calculated, both in 
         
@@ -107,6 +134,8 @@ and calculate the statistics and plots of the comparison.
         and also non-spectral products, e.g. MAPD of Total Suspended Matter Concentration (tsm).
         
         ii. a spectral basis e.g. Spectral Angle Mapper (SAM) for Remote-sensing reflectance.
+
+	c. You will find an example of MDB netCDF file in the ```examples``` folder.
 
     NB: The statistics correspond to the selected matchup protocol. See, e.g. https://www.eumetsat.int/media/44087
 
@@ -116,11 +145,11 @@ and calculate the statistics and plots of the comparison.
 is composed of a directory containing several netCDF files, each containing one/several products + a manifest.xml file 
 (see OLCI User Manual at https://earth.esa.int/eogateway/documents/20142/1564943/Sentinel-3-OLCI-Marine-User-Handbook.pdf).
 
+**IDB netCDF file**: All the information related to the inputted insitu data (+ ancillary information from ECMWF
+reanalysis datasets at the insitu geographic location and time stamp, see below).
+
 **Minifile**: A single netCDF file containing all the relevant L1/L2 products from a single SatData, but only at the
 required location (and with a predefined window size, see below).
-
-**IDB netCDF file**: All the information related to the inputted insitu data (+ ancillary information from ECMWF
-reanalysis datasets, see below).
 
 **EDB netCDF file**: All the statistical information (pixel-by-pixel flagging, outlier removal, central and dispersion
 values before/after outlier/mask removal, etc., details of the extraction protocol) is stored for all the extractions in
@@ -143,7 +172,7 @@ git installed in it.
 	cd ThoMaS
 	```
 
-	b. Clone the repo [from Juan Gossn's github]
+	b. Clone the repo
 	```bash
 	git clone https://github.com/juanchossn/ThoMaS.git .
 	```
@@ -174,8 +203,8 @@ https://data.eumetsat.int/. To do this, you must have an EO Portal user, and fin
     clicking at the user icon --> API key
     
     d. Copy your EUMETSAT Data Store's consumer secret and key and store them in a plain text file using the format 
-    consumer_key,consumer_secret under ```~/.eumdac/credentials``` (```~``` stands for your home directory, type ```cd```
-    in your terminal to go to your HOME directory)
+    consumer_key,consumer_secret under ```~/.eumdac/credentials``` (```~``` stands for your home directory, to know
+     which is your home directory, type ```cd``` in your terminal)
     
     e.g. of file: ```~/.eumdac/credentials```:
     
@@ -211,9 +240,10 @@ SetID: Your_set_name
 
 [insitu] [only needed if intending to start from an inputted dataset of insitu measurements]
 insitu_input: /full/path/to/yourSubmission.txt
+insitu_convert_OCDB: AERONET-OC
 insitu_satelliteTimeToleranceSeconds: 3600
-insitu_BRDF: MorelAntoineGentili2002
-insitu_BandShifting: MelinSclep
+insitu_BandShifting: MelinSclep2015
+insitu_BRDF: M02
 
 [satellite] [only needed if executing the satellite option in the workflow]
 satellite_source: EUMETSATdataStore
@@ -221,13 +251,13 @@ satellite_collections: OL__L2M.003
 satellite_platforms: S3A, S3B
 satellite_resolutions: FR
 satellite_path-to-SatData: /full/path/to/SatData_directory
-satellite_BRDF: MorelAntoineGentili2002
+satellite_BRDF: M02
 
 [workflow]
 workflow: insitu, SatData, minifiles, EDB, MDB [a list of ', ' (COMMA+SPACE) separated strings indicating which steps you intend to perform, see section "Workflow Steps"]
 
 [minifiles] [only needed if intending to produce minifiles]
-path_BRDF_ADF: /full/path/to/BRDF_ADF file [this file is contained in the examples directory, named "OL_2_OCP_AX.nc". NB: these BRDF coefficients are NOT yet applied in the process, this will be updated soon]
+path_BRDF_ADF: /full/path/to/BRDF_ADF file [this file is contained in the examples directory, named "OL_2_OCP_AX.nc".]
 miniFile_winSize: 25 [or any other odd integer (1, 3, 5, ...) specifying the miniFile window size, in pixels.]
 
 [EDB] [only needed if intending to produce Extraction Data Base (EDB) files, with several extractions (minifiles) concatenated into a single netCDF, and the statistics following the chosen extraction protocol]
@@ -246,12 +276,12 @@ For each entry you must specify:
     
     Example of ```satellite_datasets.csv``` file:
     
-    SetID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData
-    --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
-    North_Azores | Azores | Portugal | 39.694584 | -27.783415 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(1)
-    North_Azores | Azores | Portugal | 39.694584 | -27.783415 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(2)
-    South_Azores | Azores | Portugal | 37.012345 | -27.783415 | 2022-06-20 12:00:00 | 2022-06-30 15:00:00 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(3)
-    South_Azores | Azores | Portugal | 37.012345 | -27.783415 | 2022-06-20 12:00:00 | 2022-06-30 15:00:00 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/path/to/SatDataDirectory(4)
+    SetID        | Region | Country  | Lat       | Lon        | time_start          | time_stop           | Platform | Sensor | Level | Processor | Collection  | Resolution | path_to_SatData
+    ---          | ---    | ---      | ---       | ---        | ---                 | ---                 | ---      | ---    | ---   | ---       | ---         | ---        | --- 
+    North_Azores | Azores | Portugal | 39.694584 | -27.783415 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | eumdac:/path/to/SatDataDirectory(1)
+    North_Azores | Azores | Portugal | 39.694584 | -27.783415 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | eumdac:/path/to/SatDataDirectory(2)
+    South_Azores | Azores | Portugal | 37.012345 | -27.783415 | 2022-06-20 12:00:00 | 2022-06-30 15:00:00 | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | eumdac:/path/to/SatDataDirectory(3)
+    South_Azores | Azores | Portugal | 37.012345 | -27.783415 | 2022-06-20 12:00:00 | 2022-06-30 15:00:00 | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | eumdac:/path/to/SatDataDirectory(4)
 
         NB: You can set a unique path for SatData, minifiles, EDB. All these directories will be created automatically if non-existent.
 
@@ -314,32 +344,38 @@ python main.py -cf /path/to/config_file.ini
 The ThoMaS workflow is divided into several steps which can be run sequentially or independently:
 
 0. Step "insitu": This step ingests insitu data (stored in SeaBASS/OCDB-compatible format) as well as ECMWF reanalysis data 
-1. Step "SatData":
-2. Step "minifiles":
-3. Step "EDB":
+1. Step "SatData": This step downloads the co-located S3 satellite data (L1/L2, FR/RR)
+2. Step "minifiles": This step performs the extractions of the satellite data centered at the requested location 
+3. Step "EDB": This step performs the statistics 
 4. Step "MDB":
 
 ## Workflow: some examples of "workflow" section in "config_file.ini":
 
-1. Recommended option: execute all steps (if a SatData/minifile/EDB file is already existing, the process won't be repeated)
+1. Full workflow (steps won't be repeated if associated by-products already existing in ```path_output``` defined in ```config_file.ini```)
+    ```bash
+    [workflow]
+    workflow: insitu, SatData, minifiles, EDB, MDB
+    ```
+
+2. Full workflow if not working with insitu data: execute all steps
     ```bash
     [workflow]
     workflow: SatData, minifiles, EDB
     ```
 
-2. Only step ```minifiles``` will be executed, assumes SatData list was already created:
+3. Only step ```minifiles``` will be executed, assumes SatData list was already created:
     ```bash
     [workflow]
     workflow: minifiles
     ```
 
-3. Only step ```EDB``` will be executed, assumes minifiles were already created:
+4. Only step ```EDB``` will be executed, assumes minifiles were already created:
     ```bash
     [workflow]
     workflow: EDB
     ```
 
-## Further comments on each of the steps (```SatData```, ```minifiles``` and ```EDB```) [Advanced]
+## Further comments on each of the steps (```SatData```, ```minifiles```, ```EDB```) [Advanced] [TODO: ```insitu``` and ```MDB```]
 
 **Step "SatData"**
 
@@ -357,8 +393,8 @@ Alternative (to fields ```time_start``` and ```time_stop``` in ```satellite_data
     
     i. Define an extra table ```timeRanges.csv``` and save it somewhere. 
 
-    time_start | time_stop
-    --- | ---
+    time_start          | time_stop
+    ---                 | ---
     2017-09-15 00:00:00 | 2017-11-23 23:59:59
     2018-02-16 00:00:00 | 2018-05-21 23:59:59
     2020-03-05 00:00:00 | 2020-03-27 23:59:59
@@ -370,8 +406,8 @@ Alternative (to fields ```time_start``` and ```time_stop``` in ```satellite_data
     ii. Then in ```satellite_datasets.csv``` replace fields ```time_start``` and ```time_stop``` 
     by field ```path_to_timeRanges```, where ```/full/path/to/timeRanges.csv``` must be given.
 
-    SetID | Region | Country | Lat | Lon | path_to_timeRanges | ...
-    --- | --- | --- | --- | --- | --- | --- 
+    SetID        | Region | Country  | Lat       | Lon        | path_to_timeRanges           | ...
+    ---          | ---    | ---      | ---       | ---        | ---                          | --- 
     North_Azores | Azores | Portugal | 39.694584 | -27.783415 | /full/path/to/timeRanges.csv | ...
     North_Azores | Azores | Portugal | 39.694584 | -27.783415 | /full/path/to/timeRanges.csv | ...
 
@@ -382,8 +418,8 @@ Alternative (to fields ```Lat```, ```Lon```, ```time_start``` and ```time_stop``
     
     i. Define an extra table ```latLonTimeRanges.csv``` and save it somewhere.
 
-    Lat | Lon | time_start | time_stop
-    --- | --- | --- | --- 
+    Lat   | Lon    | time_start          | time_stop
+    ---   | ---    | ---                 | --- 
     39.61 | -27.78 | 2022-03-21 12:00:00 | 2022-03-21 14:00:00
     39.62 | -27.78 | 2022-03-21 14:00:00 | 2022-03-21 16:00:00
     39.63 | -27.78 | 2022-03-21 16:00:00 | 2022-03-21 18:00:00
@@ -395,8 +431,8 @@ Alternative (to fields ```Lat```, ```Lon```, ```time_start``` and ```time_stop``
     ii. Then in ```satellite_datasets.csv``` replace fields ```time_start``` and ```time_stop``` 
     by field ```path_to_timeRanges```, where ```/full/path/to/timeRanges.csv``` must be given.
 
-    SetID | Region | Country | path_to_latLonTimeRanges | ...
-    --- | --- | --- | --- | --- 
+    SetID                 | Region | Country  | path_to_latLonTimeRanges           | ...
+    ---                   | ---    | ---      | ---                                | --- 
     North_Azores_Transect | Azores | Portugal | /full/path/to/latLonTimeRanges.csv | ...
     North_Azores_Transect | Azores | Portugal | /full/path/to/latLonTimeRanges.csv | ...
 
@@ -431,13 +467,11 @@ These LUTs are indexed by:
 
     SatData_name.latLonTag_minifile_winSizexminifile_winSize.nc
 
-    where latLonTag = [W|E1000*lon_absoluteValue][S|N1000*lat_absoluteValue]
+    e.g. 
 
-    e.g.
+    ```S3B_OL_2_WFR____20210308T092958_20210308T093258_20210901T045653_0179_050_036______MAR_R_NT_003.SEN3.E01250830N4531390_5x5.nc```
 
-    ```S3A_OL_2_WFR____20180301T135122_20180301T135422_20210722T043925_0179_028_238______MAR_R_NT_003.SEN3.W062331S38742_5x5.nc```
-
-    Here ```W062331S38742``` means that the query location was (38.724S,62.331W), and ```5x5``` is the size - in px. - of minifile (```minifile_winSize```=5)
+    Here latLonTag = ```E01250830N4531390``` means that the query location was (45.31390N,125.0830E), and ```5x5``` is the size - in px. - of minifile (```minifile_winSize```=5)
 
 **Step EDB**
 
@@ -469,16 +503,21 @@ this flag equals **0**.
     ```bash
     Global attributes
     
+    :description = "Extraction database file (EDB) for set Venise, satellite platform S3B, satellite sensor OLCI, product level L2, processor IPF, collection OL__L2M.003, resolution FR, extraction protocol EUMETSAT_standard_L2 and window size 5" ;
+    :institution = "European Agency for the Exploitation of Meteorological Satellites (EUMETSAT)" ;
+    :contact = "Juan Ignacio Gossn, juanignacio.gossn@eumetsat.int" ;
+    :creation_time = "2022-10-15T16:34:04.715783" ;
+    :BRDF = "M02" ;
     :EDB_protocol = "EUMETSAT_standard_L2" ;
     :EDB_winSize = 5LL ;
     :products_level = "L2" ;
-    :products_spectral = "rhow, aot" ;
+    :products_spectral = "Rrs, aot" ;
     :products_nonSpectral = "chl, tsm, par" ;
     :products_ancillary = "lat, lon, sza, oza, flags" ;
-    :rhow_bands = "400, 412, 443, 490, 510, 560, 620, 665, 674, 681, 709, 754, 779, 865, 885, 1020" ;
-    :aot_bands = "865" ;
+    :Rrs_bands = "400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0, 673.75, 681.25, 708.75, 753.75, 778.75, 865.0, 885.0, 1020.0" ;
+    :aot_bands = "865.0" ;
     :global_flags-exclude = "nonOp_sza_>_70, nonOp_oza_>_60, LAND, CLOUD, CLOUD_AMBIGUOUS, CLOUD_MARGIN, INVALID, COSMETIC, SATURATED, SUSPECT, HISOLZEN, HIGHGLINT, SNOW_ICE" ;
-    :rhow_flags-exclude = "AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8" ;
+    :Rrs_flags-exclude = "AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8" ;
     :chl_flags-exclude = "AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, OC4ME_FAIL" ;
     :tsm_flags-exclude = "OCNN_FAIL" ;
     :par_flags-exclude = "PAR_FAIL" ;
@@ -487,10 +526,10 @@ this flag equals **0**.
     :global_stats_central = "median" ;
     :global_stats_dispersion = "std" ;
     :global_stats_percentual-dispersion = "cv" ;
-    :macropixel-screening = "rhow:flag-free-fraction:<_0.5, rhow:cv:560:>_15" ;
-    :rhow_central = "median" ;
-    :rhow_dispersion = "std" ;
-    :rhow_percentual-dispersion = "cv" ;
+    :macropixel-screening = "Rrs:flag-free-fraction:<_0.5, Rrs:cv:560.0:>_20" ;
+    :Rrs_central = "median" ;
+    :Rrs_dispersion = "std" ;
+    :Rrs_percentual-dispersion = "cv" ;
     :aot_central = "median" ;
     :aot_dispersion = "std" ;
     :aot_percentual-dispersion = "cv" ;
@@ -503,31 +542,29 @@ this flag equals **0**.
     :par_central = "median" ;
     :par_dispersion = "std" ;
     :par_percentual-dispersion = "cv" ;
-    :Site_ID = "Gironde_outer" ;
-    :Region = "Gironde" ;
-    :Country = "France" ;
-    :Lat = "45.610317" ;
-    :Lon = "-1.098682" ;
-    :time_start = "2022-06-20 00:00" ;
-    :time_stop = "2022-06-21 23:59" ;
+    :SetID = "Venise" ;
     :Platform = "S3B" ;
     :Sensor = "OLCI" ;
     :Level = "L2" ;
     :Processor = "IPF" ;
     :Collection = "OL__L2M.003" ;
     :Resolution = "FR" ;
-    :path_to_SatData = "eumdac:/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/S3VTOCdemo_Gironde_20220712/L2" ;
-    :path_to_minifiles = "/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/S3VTOCdemo_Gironde_20220712/MINIFILES_L2" ;
-    :path_to_EDB = "/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/S3VTOCdemo_Gironde_20220712/EDB_L2" ;
+    :path_to_latLonTimeRanges = "/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/Venise/latLonTimeRanges.csv" ;
+    :path_to_SatData = "EUMETSATdataStore:/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/Venise/SatData" ;
+    :path_to_minifiles = "NA" ;
+    :path_to_EDB = "NA" ;
+
 
     
     Dimensions
     
-    dimensions(sizes): extractions(116), ancillary_set(7), rows(3), columns(3), rhow_bands(16), stats_stages(3), aot_bands(1)
-    
-    Variables
-    
-    variables(dimensions): <class 'str'> extractions(extractions), <class 'str'> ancillary_set(ancillary_set), float64 ancillary_info(extractions, ancillary_set), <class 'str'> acquisition_time(extractions), uint32 flags_macropixel(extractions), int64 rows(rows), int64 columns(columns), <class 'str'> rhow_bands(rhow_bands), float64 rhow(extractions, rows, columns, rhow_bands), <class 'str'> stats_stages(stats_stages), float64 rhow_mean(extractions, stats_stages, rhow_bands), float64 rhow_median(extractions, stats_stages, rhow_bands), float64 rhow_std(extractions, stats_stages, rhow_bands), float64 rhow_iqr(extractions, stats_stages, rhow_bands), float64 rhow_cv(extractions, stats_stages, rhow_bands), float64 rhow_qcd(extractions, stats_stages, rhow_bands), float64 rhow_N(extractions, stats_stages, rhow_bands), float64 rhow_N_flagged(extractions, stats_stages, rhow_bands), uint32 rhow_N_outliers(extractions, stats_stages, rhow_bands), uint32 rhow_flags(extractions, rows, columns), uint32 rhow_outliers(extractions, rows, columns, rhow_bands), <class 'str'> aot_bands(aot_bands), float64 aot(extractions, rows, columns, aot_bands), float64 aot_mean(extractions, stats_stages, aot_bands), float64 aot_median(extractions, stats_stages, aot_bands), float64 aot_std(extractions, stats_stages, aot_bands), float64 aot_iqr(extractions, stats_stages, aot_bands), float64 aot_cv(extractions, stats_stages, aot_bands), float64 aot_qcd(extractions, stats_stages, aot_bands), float64 aot_N(extractions, stats_stages, aot_bands), float64 aot_N_flagged(extractions, stats_stages, aot_bands), uint32 aot_N_outliers(extractions, stats_stages, aot_bands), uint32 aot_flags(extractions, rows, columns), uint32 aot_outliers(extractions, rows, columns, aot_bands), float64 chl(extractions, rows, columns), float64 chl_mean(extractions, stats_stages), float64 chl_median(extractions, stats_stages), float64 chl_std(extractions, stats_stages), float64 chl_iqr(extractions, stats_stages), float64 chl_cv(extractions, stats_stages), float64 chl_qcd(extractions, stats_stages), float64 chl_N(extractions, stats_stages), float64 chl_N_flagged(extractions, stats_stages), uint32 chl_N_outliers(extractions, stats_stages), uint32 chl_flags(extractions, rows, columns), uint32 chl_outliers(extractions, rows, columns), float64 lat(extractions, rows, columns), float64 lon(extractions, rows, columns), float64 sza(extractions, rows, columns), float64 oza(extractions, rows, columns), uint32 flags(extractions, rows, columns)
+	extractions = 85 ;
+	rows = 5 ;
+	columns = 5 ;
+	Rrs_bands = 16 ;
+	stats_stages = 3 ;
+	aot_bands = 1 ;
+
     ```
 
 5. EDB file naming convention:
@@ -536,7 +573,7 @@ this flag equals **0**.
 
     e.g.
 
-    ```EDB_S3A_OLCI_L2_IPF_OL__L2M.003_FR_EUMETSAT_standard_L2_3x3_BahiaBlanca.nc```
+    ```EDB_S3B_OLCI_L2_IPF_OL__L2M.003_FR_EUMETSAT_standard_L2_5x5_Venise.nc```
 
 5. Definition of products and statistics present in an EDB file:
 
@@ -623,7 +660,7 @@ macropixel-screening: rhow:flag-free-fraction:<_0.5, rhow:cv:560:>_15
 
 ## Examples
 
-### Example case 1
+### Example case 1 (see ```examples/readme_case1```):
 
 1. I want to download Sen-3 data from the outer Gironde estuary at location (45.6N, 1.6W), where I deployed an 
 in situ instrument measuring continuously during the first 5 days of September 2021.
@@ -632,11 +669,11 @@ in situ instrument measuring continuously during the first 5 days of September 2
 
 3. I just want to obtain the S3 files (SatData), since I am not interested in obtaining minifiles and I have my own way of computing statistics of the extractions.
 
-4. I already cloned successfully the code into ```/home/myName/EDB```
+4. I already cloned successfully the code into ```/home/myName/ThoMaS```
 
-5. I already created successfully the edb conda environment from the provided environment.yml, and activated this environment (```conda activate edb```).
+5. I already created successfully the edb conda environment from the provided environment.yml, and activated this environment (```conda activate ThoMaS```).
 
-6. My EUMETSAT Data Store credentials are already stored at ```/home/myName/.eumdac/credentials```
+6. My EUMETSAT Data Store credentials are already stored at ```~/.eumdac/credentials```
 
 7. I want everything related to the run to be stored at ```/home/myName/Gironde```
 
@@ -653,16 +690,13 @@ Your file must look like:
     Gironde_outer | Gironde | France | 45.6 | -1.6 | 2021-09-01 00:00:00 | 2021-09-05 23:59:59 | S3A | OLCI | L1 | IPF | OL__L1_.002 | FR | eumdac:/home/myName/Gironde/SatData
     Gironde_outer | Gironde | France | 45.6 | -1.6 | 2021-09-01 00:00:00 | 2021-09-05 23:59:59 | S3B | OLCI | L1 | IPF | OL__L1_.002 | FR | eumdac:/home/myName/Gironde/SatData
 
-2. Create configuration file ```config_file.ini```. Store it at ```/home/myName/Gironde``` for convenience.
+2. Create configuration file ```config_file.ini```. Store it at ```/home/myName/Gironde```.
 
     ```bash
     [global]
-    path_CODE_HOME: /home/myName/EDB
-    path_EUMETSATdataStore_credentials: /home/myName/.eumdac/credentials
-    
-    [satellite]
-    satellite_datasets: /home/myName/Gironde/satellite_datasets.csv
-    
+    path_CODE_HOME: /home/myName/ThoMaS
+    path_output: /home/myName/Gironde
+        
     [workflow]
     workflow: SatData
     ```
@@ -670,10 +704,10 @@ Your file must look like:
 3. Run the code
 
     ```bash
-    python /home/myName/EDB/main.py -cf /home/myName/Gironde/config_file.ini
+    python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
     ```
 
-### Example case 2
+### Example case 2 (see ```examples/readme_case2```):
 
 1. I want to repeat the run from case 1 but I am now interested in obtaining 
 the statistics of the extractions with this code. I am no longer interested in L1.
@@ -692,19 +726,19 @@ the statistics of the extractions with this code. I am no longer interested in L
 2. Your configuration file ```config_file.ini``` must now look like:
 
     ```bash
-    [global]
-    path_CODE_HOME: /home/myName/EDB
-    path_EUMETSATdataStore_credentials: /home/myName/.eumdac/credentials
-    
-    [satellite]
-    satellite_datasets: /home/myName/Gironde/satellite_datasets.csv
+     ../readme_case2/config_file.ini    Modified  
 
+    [global]
+    path_CODE_HOME: /home/myName/ThoMaS
+    path_output: /home/myName/Gironde
+    
     [workflow]
     workflow: SatData, minifiles, EDB
-
+    
     [minifiles]
+    path_BRDF_ADF: /home/myName/EDB/examples/OL_2_OCP$
     miniFile_winSize: 7
-
+    
     [EDB]
     EDB_protocols_L2: EUMETSAT_standard_L2
     EDB_winSizes: 3, 5, 7
@@ -716,7 +750,7 @@ the statistics of the extractions with this code. I am no longer interested in L
     python /home/myName/EDB/main.py -cf /home/myName/Gironde/config_file.ini
     ```
 
-### Example case 3
+### Example case 3 (see ```examples/readme_case3```):
 
 1. I want to do the same as case 2, but now I want to additionally test another extraction protocol.
 
@@ -758,7 +792,7 @@ the statistics of the extractions with this code. I am no longer interested in L
     python /home/myName/EDB/main.py -cf /home/myName/Gironde/config_file.ini
     ```
 
-### Example case 4
+### Example case 4 (see ```examples/readme_case4```):
 
 I have another hypothetical in situ instrument measuring only at 10:30 UTC, again during the first five days of September 2021,
  so I am only interested in data acquired around this time (with a tolerance of +/- 3 hours) on each day.
@@ -792,7 +826,7 @@ I have another hypothetical in situ instrument measuring only at 10:30 UTC, agai
     python /home/myName/EDB/main.py -cf /home/myName/Gironde/config_file.ini
     ```
 
-### Example case 5
+### Example case 5 (see ```examples/readme_case5```):
 
 Same as case 4, but now your instrument is on a buoy that is drifting North-West.
 
@@ -820,6 +854,44 @@ Same as case 4, but now your instrument is on a buoy that is drifting North-West
 3. Your configuration file ```config_file.ini``` must look exactly the same as in case 2:
  
 4. Run the code in the exact same way as previous cases:
+
+    ```bash
+    python /home/myName/EDB/main.py -cf /home/myName/Gironde/config_file.ini
+    ```
+
+### Example case 6 (see ```examples/readme_case6```):
+
+You want matchups from the AERONET-OC station "Venise" (PI Giuseppe Zibordi) of quality level 2.0 and compare them with the available Sentinel-3
+operational OC products in the current collection 3, full resolution (FR). You wish to use a window size of 5x5 and EUMETSAT's 
+standard extraction protocol.
+
+**Solution**
+
+1. You have downloaded the AERONET-OC data from Venise from the official website (see ```examples``` directory).
+
+2. Your ```config_file.ini``` should look like:
+
+    ```bash
+         ../readme_case2/config_file.ini    Modified  
+    
+    [global]
+    path_CODE_HOME: /home/myName/ThoMaS
+    path_output: /home/myName/Gironde
+    
+    [workflow]
+    workflow: SatData, minifiles, EDB
+    
+    [minifiles]
+    path_BRDF_ADF: /home/myName/EDB/examples/OL_2_OCP$
+    miniFile_winSize: 7
+    
+    [EDB]
+    EDB_protocols_L2: EUMETSAT_standard_L2
+    EDB_winSizes: 3, 5, 7
+    
+    ```
+
+3. Run the code in the exact same way as previous cases:
 
     ```bash
     python /home/myName/EDB/main.py -cf /home/myName/Gironde/config_file.ini

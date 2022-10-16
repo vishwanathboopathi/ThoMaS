@@ -1,4 +1,4 @@
-wavelength[nm],a_water[m-1]
+Wavelength[nm],a_w[m-1]
 380,0.01137
 382.5,0.01044
 385,0.00941

@@ -609,10 +609,16 @@ def statsMetrics2D(insitu,satell,prod_bands,prod_chi2_band,stats_prod_spectral,p
     '''
     assert(np.shape(insitu) == np.shape(satell))
 
-    notNans = ~(np.all(np.isnan(insitu),axis=1) | np.all(np.isnan(satell),axis=1))
+    notNansScans = ~(np.all(np.isnan(insitu),axis=1) | np.all(np.isnan(satell),axis=1))
 
-    insitu = insitu[notNans,...]
-    satell = satell[notNans,...]
+    insitu = insitu[notNansScans,:]
+    satell = satell[notNansScans,:]
+
+    notNansBands = ~(np.any(np.isnan(insitu),axis=0) | np.any(np.isnan(satell),axis=0))
+
+    insitu = insitu[:,notNansBands]
+    satell = satell[:,notNansBands]
+    prod_bands = prod_bands[notNansBands]
 
     statistics = pd.DataFrame()
     statistics.index.name = 'product_spectral'
@@ -630,10 +636,14 @@ def statsMetrics2D(insitu,satell,prod_bands,prod_chi2_band,stats_prod_spectral,p
     statistics.loc[prod,'SAM'] = np.mean(180/np.pi*np.arccos(np.divide(scalarProd,np.multiply(insitu_norm,satell_norm))))
 
     # chi2
-    prod_chi2_band_index = np.where(prod_bands == prod_chi2_band)[0][0]
-    insitu_Y = np.divide(insitu,insitu[:,prod_chi2_band_index][:,np.newaxis])
-    satell_Y = np.divide(satell,satell[:,prod_chi2_band_index][:,np.newaxis])
-    statistics.loc[prod,'chi2'] = np.mean(np.sum(np.divide((insitu_Y-satell_Y)**2,insitu_Y),axis=1))
+    try:
+        prod_chi2_band_index = np.where(prod_bands == prod_chi2_band)[0][0]
+    except:
+        print('%s not valid to estimate chi_2')
+    else:
+        insitu_Y = np.divide(insitu,insitu[:,prod_chi2_band_index][:,np.newaxis])
+        satell_Y = np.divide(satell,satell[:,prod_chi2_band_index][:,np.newaxis])
+        statistics.loc[prod,'chi2'] = np.mean(np.sum(np.divide((insitu_Y-satell_Y)**2,insitu_Y),axis=1))
 
     statistics[statistics.columns.difference(stats_prod_spectral)] = np.nan
     return statistics

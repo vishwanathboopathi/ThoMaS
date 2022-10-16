@@ -130,12 +130,13 @@ def BRDF2MF(MF, setInfo, FS, options):
     :return: (nothing)
     '''
 
-    if FS['minifiles_apply_BRDF']:
+    if FS['SatData_BRDF'] == 'None':
 
         Processor = setInfo['Processor']
         Sensor    = setInfo['Sensor']
+        BRDF_scheme = options['satellite_BRDF']
 
-        if (Processor.split('-')[0] == 'IPF') and (Sensor == 'OLCI'):
+        if (Processor.split('-')[0] == 'IPF') and (Sensor == 'OLCI') and (BRDF_scheme == 'M02'):
             # BRDF
             BRDF_inputs = OLCI_BRDF.OLCIL2_2_BRDF_inputs(MF, L2type='minifile')
 
@@ -164,8 +165,14 @@ def BRDF2MF(MF, setInfo, FS, options):
                                shuffle=True,
                                complevel=2)
             MF['BRDF'][:] = specBRDF
+            # Apply BRDF to Rrs:
+            for v in range(1,21):
+                bandName = 'Oa%02d_reflectance' % v
+                if bandName in MF.variables:
+                    if v < 11:
+                        MF[bandName][:] = MF[bandName][:]*MF['BRDF'][:][:,:,v]
         else:
-            raise ValueError('Not implemented for %s and %s' % (Processor, Sensor))
+            raise ValueError('Not implemented for scheme %s, processor %s and sensor %s' % (BRDF_scheme,Processor, Sensor))
 
 def sliceTie2minifileWindow(SatData, dimCrop, setInfo, FS, options):
     '''

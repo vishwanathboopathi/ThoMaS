@@ -5,6 +5,7 @@ SatData_name_time: %%Y%%j%%H%%M%%S, 1:14
 SatData_single_netcdf: True
 SatData_latitude: /navigation_data/latitude
 SatData_longitude: /navigation_data/longitude
+SatData_BRDF: M02
 
 [minfiles]
 minifiles_name_format: A?????????????.L2*OC*.nc.?????????????_*x*.nc
@@ -14,7 +15,6 @@ minifiles_except-files:
 minifiles_except-variables:
 minifiles_apply_tie-point-regridding: False
 minifile_dimension_replace: number_of_lines:rows, pixels_per_line:columns, pixel_control_points:columns
-minifiles_apply_BRDF: False
 minifiles_comment: Original Aqua-MODIS L2 products imported and subset to a small grid, with tie_point data interpolated to nominal resolution, and compiled into a single file.
 minifiles_institution: Goddard Space Flight Centre
 minifiles_centre: Goddard Space Flight Centre

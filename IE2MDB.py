@@ -112,10 +112,12 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
 
     ##
     EDB = EDB.sel({'extractions':EDB.extractions[MU[:,1]]})
+    EDB.loc[{'extractions':EDB['flags_macropixel']!=0}] = np.nan
 
     EDB = EDB.sel({'stats_stages': 'final'})
     EDB = EDB.drop('stats_stages')
     EDB.attrs['stats_stages'] = 'final'
+
 
     EDB['satellite_extractions'] = EDB.extractions
     EDB = EDB.rename({'extractions':'matchup_id'})
@@ -203,9 +205,11 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
         matchup_statistics_DFs[statistics_set] = xr.DataArray(matchup_statistics_DFs[statistics_set],coords=coords)
         matchup_statistics_DFs[statistics_set].attrs['desc'] = statistics_set_spec['desc']
         MDB['matchup_statistics_%s' % statistics_set] = matchup_statistics_DFs[statistics_set]
-
-    MDB.to_netcdf(path=MDBfile,mode='w',engine='netcdf4')
-    MDB.close(); del MDB
+    try:
+        MDB.to_netcdf(path=MDBfile,mode='w',engine='netcdf4')
+        MDB.close(); del MDB
+    except:
+        print('Problem creating MDB file. Skipping...')
 
 def MDB_batch(options):
 
@@ -311,6 +315,9 @@ def MDB_plot_nonSpectral_main(fileMDB,options):
             insitu_prod_values_unc = insitu_prod_values_unc[notNans, ...]
             satell_prod_values_unc = satell_prod_values_unc[notNans, ...]
 
+            if len(insitu_prod_values) == 0:
+                print('No matching data for band %s, product %s' % (band,prod))
+                continue
             xMin = np.min([np.min(insitu_prod_values),np.min(satell_prod_values)])
             xMax = np.max([np.max(insitu_prod_values),np.max(satell_prod_values)])
 
@@ -412,8 +419,12 @@ def MDB_plot_spectral_main(fileMDB,options):
         insitu_prod_values_unc = insitu_prod_values_unc[notNans, ...]
         satell_prod_values_unc = satell_prod_values_unc[notNans, ...]
 
-        yMin = np.min([np.min(insitu_prod_values),np.min(satell_prod_values)])
-        yMax = np.max([np.max(insitu_prod_values),np.max(satell_prod_values)])
+        if len(insitu_prod_values) == 0:
+            print('No matching data for product %s' % (prod))
+            continue
+
+        yMin = np.nanmin([np.nanmin(insitu_prod_values),np.nanmin(satell_prod_values)])
+        yMax = np.nanmax([np.nanmax(insitu_prod_values),np.nanmax(satell_prod_values)])
 
         yMin = yMin - 0.1*(yMax-yMin)
         yMax = yMax + 0.1*(yMax-yMin)
@@ -458,8 +469,8 @@ def MDB_plot_spectral_main(fileMDB,options):
 
         fig = plt.figure(figsize=(10, 10), dpi=300)
 
-        xMin = np.min([np.min(insitu_prod_values), np.min(satell_prod_values)])
-        xMax = np.max([np.max(insitu_prod_values), np.max(satell_prod_values)])
+        xMin = np.nanmin([np.nanmin(insitu_prod_values), np.nanmin(satell_prod_values)])
+        xMax = np.nanmax([np.nanmax(insitu_prod_values), np.nanmax(satell_prod_values)])
 
         for b,band in enumerate(commonBands[prod]):
 

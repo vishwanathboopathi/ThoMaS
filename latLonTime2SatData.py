@@ -298,9 +298,11 @@ def eumdacSearchDownload(platform, collection, lat, lon, time_start, time_stop, 
 
     for EUMETSATdataStore_ID in EUMETSATdataStore_IDs:
         selected_collection = datastore.get_collection(EUMETSATdataStore_ID)
-
-        products = selected_collection.search(bbox=bbox, dtstart=time_start.replace(' ','T'), dtend=time_stop.replace(' ','T'), sat=sat)
-
+        try:
+            products = selected_collection.search(bbox=bbox, dtstart=time_start.replace(' ','T'), dtend=time_stop.replace(' ','T'), sat=sat)
+        except:
+            print('Problem with EUMDAC search. Skipping')
+            products = []
         # Download full products
         for product0 in products:
 
@@ -309,7 +311,7 @@ def eumdacSearchDownload(platform, collection, lat, lon, time_start, time_stop, 
             ## TODO (to improve) remove products whose nominal acquisiton time is not between time_start and time_stop
             product_time = datetime.strptime(product[16:31], '%Y%m%dT%H%M%S')
             if (product_time < datetime.strptime(time_start, '%Y-%m-%dT%H:%M:%S')) or (product_time > datetime.strptime(time_stop, '%Y-%m-%dT%H:%M:%S')):
-                print('Skipping %s because it is out of time_start-time_stop bound)' % product)
+                print('Skipping %s because it is out of time_start-time_stop bound' % product)
                 continue
 
             # Do not include NR (near real time) products, and products whose collection does not coincide with the requested one...
@@ -508,7 +510,11 @@ def latLonTime2SatData_batch(options):
 
             SatDataList = []
             for l0, llt in latLonTimeRanges[s0].iterrows():
-                SatDatas_timeRange = eumdacSearchDownload(platform, collection, llt['Lat'],llt['Lon'],llt['time_start'],llt['time_stop'], EUMETSATdataStore_IDs, path_EUMETSATdataStore_credentials, path_to_SatData)
+                try:
+                    SatDatas_timeRange = eumdacSearchDownload(platform, collection, llt['Lat'],llt['Lon'],llt['time_start'],llt['time_stop'], EUMETSATdataStore_IDs, path_EUMETSATdataStore_credentials, path_to_SatData)
+                except:
+                    print('Problem with EUMDAC, skipping...')
+                    SatDatas_timeRange = []
                 SatDataList += SatDatas_timeRange
                 latLonTimeRanges[s0].loc[l0, setID] = ';'.join([os.path.basename(SatData) for SatData in SatDatas_timeRange])
         elif setInfo['path_to_SatData'].startswith('local'):

@@ -7,8 +7,7 @@ import xarray as xr
 
 import workflow_common as wfc
 import get_ancillary as anc
-import hyp2satBands as h2s
-
+import insitu2satellite_spectralMatching as i2s_spectral
 # Only if dealing with AERONET insitu data
 from AERONET import AERONET_standard2OCDB as AERONET
 
@@ -36,8 +35,9 @@ def field2RootWaveSuffix(field,IDB_config):
     fieldRoot: a string, the root of the field name.
     fieldSuffix: a string, the suffix of the field name.
     '''
+    IDB_fields = [key[:-10] for key in IDB_config.keys() if ((key[-10:] == '_long_name') and (key[:-10] not in IDB_config['fields_suffixes']))]
+
     suffixes       = IDB_config['fields_suffixes']
-    spectralFields = IDB_config['fields_spectral']
     fieldSuffix = '_' + field.split('_')[-1]
     if fieldSuffix in suffixes:
         fieldRoot = field[:(-len(fieldSuffix))]
@@ -45,17 +45,20 @@ def field2RootWaveSuffix(field,IDB_config):
         fieldRoot = field
         fieldSuffix = ''
 
-    fieldWave = re.findall('\d+\.\d+|\d+', fieldRoot)
-
-    if not fieldWave:
+    if fieldRoot in IDB_fields:
         fieldWave = ''
-    elif len(fieldWave) == 1:
-        fieldWave = fieldWave[0]
-        fieldRoot0 = fieldRoot[:(-len(fieldWave))]
-        if fieldRoot0 in spectralFields:
-            fieldRoot = fieldRoot0
     else:
-        raise IOError('Field name in SeaBASS can only contain one number, indicating the wavelength: %s is not allowed.' % field)
+        fieldWave = ''
+        for char in fieldRoot[::-1]:
+            if char.isdigit() or char == '.':
+                fieldWave+=char
+            else:
+                break
+        fieldWave = fieldWave[::-1]
+        if fieldWave:
+            fieldRoot = fieldRoot[:(-len(fieldWave))]
+        if (fieldRoot not in IDB_fields) and (fieldRoot not in IDB_config['fields_exclude']) and (fieldRoot not in IDB_config['fields_ECMWF']) and ('%s_dtype' % fieldRoot not in IDB_config):
+            raise IOError('%s not valid (fieldRoot detected=%s, not in IDB_config file). Check OCDB submission' % (field, fieldRoot))
 
     return fieldRoot,fieldWave,fieldSuffix
 
@@ -158,16 +161,18 @@ def readOCDBsubmission(insitu_input):
 
     insitu_data = pd.read_csv(insitu_input,names=insitu_data_units.keys(),skiprows=line)
 
+    #  Replace "missing" values by NaN ("missing" should be defined in header of OCDB/SeaBASS file)
+    insitu_data[insitu_data == float(insitu_metadata['missing'])] = np.nan
+
     return insitu_metadata, insitu_data, insitu_data_units
 
 def extractSpectralFields(IDB_DF,IDB_metadata,IDB_config):
 
     # Detect submitted spectral fields
-    spectralFields = IDB_config['fields_spectral']
     spectralFieldsSubmitted = {}
     for field in IDB_DF:
         fieldRoot,fieldWave,fieldSuffix = field2RootWaveSuffix(field,IDB_config)
-        if (fieldRoot in spectralFields) and fieldWave:
+        if fieldWave:
             fieldWaveAggreg = fieldRoot + fieldSuffix
             if not fieldWaveAggreg in spectralFieldsSubmitted:
                 spectralFieldsSubmitted[fieldWaveAggreg] = []
@@ -223,8 +228,11 @@ def insitu2latLonTimeRanges_IDB(options):
     if 'insitu_convert_OCDB' in options:
         if options['insitu_convert_OCDB'] == 'AERONET-OC':
             insitu_output = insitu_input + '_OCDB.csv'
-            pathThuillier = os.path.join(options['path_CODE_HOME'],'ANC','Irradiance_thuillier.csv')
-            AERONET_OCDB  = AERONET.AERONETv3_main(insitu_input,insitu_output,pathThuillier,options['insitu_BRDF'])
+            if os.path.exists(insitu_output):
+                print('%s already exists' % insitu_output)
+            else:
+                pathThuillier = os.path.join(options['path_CODE_HOME'],'ANC','Irradiance_thuillier.csv')
+                AERONET.AERONETv3_main(insitu_input,insitu_output,pathThuillier,options['insitu_BRDF'])
             insitu_input  = insitu_output
         else:
             raise IOError('Not supported: insitu_convert_OCDB:%s' % options['insitu_convert_OCDB'])
@@ -235,15 +243,6 @@ def insitu2latLonTimeRanges_IDB(options):
     ### IDB_config
     IDB_config_path = os.path.join(options['path_CODE_HOME'], 'IDB_config', 'IDB_config')
     IDB_config, IDB_config_sections = wfc.config2options(IDB_config_path, sections=True)
-
-    # Obtain fields: Remove all sections of IDB_config before 'fields_specifications', this one included
-    IDB_config_sections_aux = []; removeFlag = True
-    for field in IDB_config_sections:
-        if not removeFlag:
-            IDB_config_sections_aux.append(field)
-        if field == 'fields_specifications':
-            removeFlag = False
-    IDB_fields = IDB_config_sections_aux
 
     # IDB_config: Split fields_body_mandatory and fields_exclude into lists.
     for key, value in IDB_config.items():
@@ -262,6 +261,7 @@ def insitu2latLonTimeRanges_IDB(options):
     for dataset in [insitu_header, insitu_data]:
         for field in dataset:
             fieldRoot,_,_ = field2RootWaveSuffix(field,IDB_config)
+            IDB_fields = [key[:-10] for key in IDB_config.keys() if ((key[-10:] == '_long_name') and (key[:-10] not in IDB_config['fields_suffixes']))]
             if (fieldRoot not in IDB_fields) and (fieldRoot not in IDB_config['fields_exclude']):
                 raise ValueError('Field "%s" is not valid (according to %s). Check header and body of submission: %s' % (field, IDB_config_path, insitu_input))
 
@@ -297,7 +297,7 @@ def insitu2latLonTimeRanges_IDB(options):
     # Create station if station ID is not defined
     if 'station' not in insitu_data.columns:
         if 'station' in insitu_header.keys():
-            insitu_data['station'] = insitu_header['station']
+            insitu_data['station'] = [('%s-%05d' % (insitu_header['station'],st)) for st in range(insitu_data.shape[0])]
         else:
             insitu_data['station'] = [('%05d' % st) for st in range(insitu_data.shape[0])]
 
@@ -364,10 +364,7 @@ def insitu2latLonTimeRanges_IDB(options):
     for field in insitu_data.keys():
         fieldRoot, _, fieldSuffix = field2RootWaveSuffix(field, IDB_config)
         if (not fieldSuffix) or (IDB_config[fieldSuffix + '_dtype'] == 'keep'):
-            if IDB_config[fieldRoot + '_dtype'] != 'spectral':
-                insitu_data[field] = insitu_data[field].astype(IDB_config[fieldRoot + '_dtype'])
-            else:
-                insitu_data[field] = insitu_data[field].astype('float64')
+            insitu_data[field] = insitu_data[field].astype(IDB_config[fieldRoot + '_dtype'])
         else:
             insitu_data[field] = insitu_data[field].astype(IDB_config[fieldSuffix + '_dtype'])
 
@@ -376,6 +373,14 @@ def insitu2latLonTimeRanges_IDB(options):
     latLonTime = latLonTime.rename({'lat': 'Lat', 'lon': 'Lon'}, axis=1)
     latLonTime.index.name = 'StationID'
     latLonTime.to_csv(os.path.join(options['path_output'],'latLonTimeRanges.csv'))
+
+    ## Replace by Nan if data exceed thresholds defined in IDB_config
+    for field in insitu_data.columns:
+        fieldRoot, _, fieldSuffix = field2RootWaveSuffix(field, IDB_config)
+        if (not fieldSuffix) and (fieldRoot + '_threshMin' in IDB_config):
+            insitu_data.loc[insitu_data[field]<float(IDB_config[fieldRoot + '_threshMin']),field] = np.nan
+        if (not fieldSuffix) and (fieldRoot + '_threshMax' in IDB_config):
+            insitu_data.loc[insitu_data[field]>float(IDB_config[fieldRoot + '_threshMax']),field] = np.nan
 
     # # Ancillary data
     ancillary_allStations,ancillary_allStations_metadata = anc.get_ancillary_batch(insitu_data, pathIDB)
@@ -428,8 +433,15 @@ def insitu2latLonTimeRanges_IDB(options):
         for attribute,val in IDB_metadata[da].items():
             IDB[da].attrs[attribute] = val
 
-    IDB = h2s.convolutionSpectralProds(IDB,options,IDB_config)
-    IDB = BRDF.ApplyBRDF(IDB,options)
+    if options['insitu_BRDF']:
+        # TODO: Apply BRDF (in case it is not applied)
+        # something like: IDB = BRDF.ApplyBRDF(IDB,options)
+        IDB.attrs['BRDF'] = options['insitu_BRDF']
+
+    if 'wavelength_option' in insitu_header:
+        wavelength_option = insitu_header['wavelength_option']
+        IDB = i2s_spectral.insitu2satellite_spectralMatching_main(IDB,options,IDB_config,wavelength_option)
+
     IDB = wfc.reshuffleDatasetVariables(IDB)
 
     IDB.to_netcdf(path=fileIDB,mode='w',engine='netcdf4')

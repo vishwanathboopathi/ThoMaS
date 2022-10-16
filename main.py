@@ -6,7 +6,7 @@ import insitu2latLonTime as I2L
 import latLonTime2SatData as L2S
 import SatData2minifile as S2M
 import minifile2EDB as M2E
-import MDB
+import IE2MDB as IE2M
 
 if __name__ == '__main__':
     ############################################# CONFIG FILE #################################################
@@ -47,9 +47,8 @@ if __name__ == '__main__':
 
     # Manual test
     # config_file.config_file = '/full/path/to/config_file.ini'
-    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/TestTriOS/config_file.ini'
-    config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/TestAERONET/config_file.ini'
-
+    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/TestAERONET/config_file.ini'
+    #
     ####################################################################################################################
 
     options = wfc.config2options(config_file.config_file)
@@ -77,7 +76,7 @@ if __name__ == '__main__':
     buildSatelliteDatasets.buildSatelliteDatasets(options)
 
     if 'insitu' in workflow:
-        print('\nGenerating IDB (in situ database) netcdf file and calculating timeRanges and satellite datasets '
+        print('\nCreating IDB (in situ database) netcdf file and calculating timeRanges and satellite datasets '
               'from input SeaBASS file (in situ)')
         I2L.insitu2latLonTimeRanges_IDB(options)
     if 'SatData' in workflow:
@@ -90,8 +89,8 @@ if __name__ == '__main__':
         print('\nCreating EDBs')
         M2E.minifile2EDB_main(options)
     if 'MDB' in workflow:
-        print('\nCreating MDBs')
-        MDB.MDB_batch(options)
+        print('\nCreating MDBs from IDBs and EDBs')
+        IE2M.MDB_batch(options)
         print('\nCreating MDB plots')
-        MDB.MDB_plot_batch(options)
+        IE2M.MDB_plot_batch(options)
     print('\nCode ran successfully!')

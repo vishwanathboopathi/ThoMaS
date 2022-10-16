@@ -384,7 +384,8 @@ def minifile2EDB_main(options):
                                             setInfo['Resolution'],EDB_protocol, EDB_winSize)
 
                 EDB.attrs = wfc.DB_general_attributes(EDB.attrs)
-
+                if 'satellite_BRDF' in options:
+                    EDB.attrs['BRDF'] = options['satellite_BRDF']
                 EDB.attrs['EDB_protocol'] = EDB_protocol
                 EDB.attrs['EDB_winSize' ] = EDB_winSize
 

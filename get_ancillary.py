@@ -411,49 +411,51 @@ def get_ancillary_main(lat, lon, timeStamp, pathAncillary):
             print('ERA5 data missing. Skipping...')
             continue
     if ERA5_flag:
-        ## ERA5: Wind
-        U10  = ERA5nc['ensemble_mean'  ][ERA5_variables['10m_u_component_of_wind']].values[0][0][0]
-        dU10 = ERA5nc['ensemble_spread'][ERA5_variables['10m_u_component_of_wind']].values[0][0][0]
-        V10  = ERA5nc['ensemble_mean'  ][ERA5_variables['10m_v_component_of_wind']].values[0][0][0]
-        dV10 = ERA5nc['ensemble_spread'][ERA5_variables['10m_v_component_of_wind']].values[0][0][0]
+        try:
+            ## ERA5: Wind
+            U10  = ERA5nc['ensemble_mean'  ][ERA5_variables['10m_u_component_of_wind']].values[0][0][0]
+            dU10 = ERA5nc['ensemble_spread'][ERA5_variables['10m_u_component_of_wind']].values[0][0][0]
+            V10  = ERA5nc['ensemble_mean'  ][ERA5_variables['10m_v_component_of_wind']].values[0][0][0]
+            dV10 = ERA5nc['ensemble_spread'][ERA5_variables['10m_v_component_of_wind']].values[0][0][0]
 
-        # ERA5: Wind speed:
-        ancillary['10m_windSpeed'] = {}
-        ancillary['10m_windSpeed']['value'] = np.sqrt(U10 ** 2 + V10 ** 2)
-        ancillary['10m_windSpeed']['units'] = 'm.s-1'
-        ancillary['10m_windSpeed']['long_name'] = 'Horizontal wind speed at 10 m from surface.'
-        ancillary['10m_windSpeed']['source'] = 'ERA5 (ECMWF). https://cds.climate.copernicus.eu/cdsapp#!/dataset/reanalysis-era5-single-levels?tab=overview'
+            # ERA5: Wind speed:
+            ancillary['10m_windSpeed'] = {}
+            ancillary['10m_windSpeed']['value'] = np.sqrt(U10 ** 2 + V10 ** 2)
+            ancillary['10m_windSpeed']['units'] = 'm.s-1'
+            ancillary['10m_windSpeed']['long_name'] = 'Horizontal wind speed at 10 m from surface.'
+            ancillary['10m_windSpeed']['source'] = 'ERA5 (ECMWF). https://cds.climate.copernicus.eu/cdsapp#!/dataset/reanalysis-era5-single-levels?tab=overview'
 
-        # ERA5: Wind speed, uncertainty:
-        ancillary['10m_windSpeed_unc'] = {}
-        ancillary['10m_windSpeed_unc']['value'] = np.sqrt((U10 * dU10) ** 2 + (V10 * dV10) **2) / ancillary['10m_windSpeed']['value']
-        ancillary['10m_windSpeed_unc']['units'] = 'm.s-1'
-        ancillary['10m_windSpeed_unc']['long_name'] = 'Uncertainty (k=1) of horizontal wind speed at 10 m from surface.'
-        ancillary['10m_windSpeed_unc']['source'] = 'ERA5 (ECMWF). https://cds.climate.copernicus.eu/cdsapp#!/dataset/reanalysis-era5-single-levels?tab=overview'
+            # ERA5: Wind speed, uncertainty:
+            ancillary['10m_windSpeed_unc'] = {}
+            ancillary['10m_windSpeed_unc']['value'] = np.sqrt((U10 * dU10) ** 2 + (V10 * dV10) **2) / ancillary['10m_windSpeed']['value']
+            ancillary['10m_windSpeed_unc']['units'] = 'm.s-1'
+            ancillary['10m_windSpeed_unc']['long_name'] = 'Uncertainty (k=1) of horizontal wind speed at 10 m from surface.'
+            ancillary['10m_windSpeed_unc']['source'] = 'ERA5 (ECMWF). https://cds.climate.copernicus.eu/cdsapp#!/dataset/reanalysis-era5-single-levels?tab=overview'
 
-        # ERA5: Wind direction:
-        ancillary['10m_windDir'] = {}
-        ancillary['10m_windDir']['value']  = 360 * (1 - np.heaviside(-U10, 1)) + math.atan2(-U10, -V10) * 180 / np.pi
-        ancillary['10m_windDir']['units'] = 'Degrees'
-        ancillary['10m_windDir']['long_name'] = 'Horizontal wind direction (degrees) at 10 m from surface. [0: wind blowing from South to North. 90: wind blowing from West to East]'
-        ancillary['10m_windDir']['source'] = 'ERA5 (ECMWF). https://cds.climate.copernicus.eu/cdsapp#!/dataset/reanalysis-era5-single-levels?tab=overview'
+            # ERA5: Wind direction:
+            ancillary['10m_windDir'] = {}
+            ancillary['10m_windDir']['value']  = 360 * (1 - np.heaviside(-U10, 1)) + math.atan2(-U10, -V10) * 180 / np.pi
+            ancillary['10m_windDir']['units'] = 'Degrees'
+            ancillary['10m_windDir']['long_name'] = 'Horizontal wind direction (degrees) at 10 m from surface. [0: wind blowing from South to North. 90: wind blowing from West to East]'
+            ancillary['10m_windDir']['source'] = 'ERA5 (ECMWF). https://cds.climate.copernicus.eu/cdsapp#!/dataset/reanalysis-era5-single-levels?tab=overview'
 
-        # ERA5: Wind direction:
-        ancillary['10m_windDir_unc'] = {}
-        ancillary['10m_windDir_unc']['value']  = 180 / np.pi * (np.sqrt((U10 * dV10) ** 2 + (V10 * dU10) ** 2)) / (ancillary['10m_windSpeed']['value'] ** 2)
-        ancillary['10m_windDir_unc']['units'] = 'Degrees'
-        ancillary['10m_windDir_unc']['long_name'] = 'Uncertainty (k=1) of horizontal wind direction (degrees) at 10 m from surface.'
-        ancillary['10m_windDir_unc']['source'] = 'ERA5 (ECMWF). https://cds.climate.copernicus.eu/cdsapp#!/dataset/reanalysis-era5-single-levels?tab=overview'
+            # ERA5: Wind direction:
+            ancillary['10m_windDir_unc'] = {}
+            ancillary['10m_windDir_unc']['value']  = 180 / np.pi * (np.sqrt((U10 * dV10) ** 2 + (V10 * dU10) ** 2)) / (ancillary['10m_windSpeed']['value'] ** 2)
+            ancillary['10m_windDir_unc']['units'] = 'Degrees'
+            ancillary['10m_windDir_unc']['long_name'] = 'Uncertainty (k=1) of horizontal wind direction (degrees) at 10 m from surface.'
+            ancillary['10m_windDir_unc']['source'] = 'ERA5 (ECMWF). https://cds.climate.copernicus.eu/cdsapp#!/dataset/reanalysis-era5-single-levels?tab=overview'
 
-        for ERA5_variable,shortName in ERA5_variables.items():
-            for (ERA5_product_type,tags) in {'ensemble_mean':['', ''],'ensemble_spread':['_unc', 'Uncertainty (k=1) of ']}.items():
-                var = ERA5nc[ERA5_product_type][shortName]
-                ancillary[ERA5_variable + tags[0]] = {}
-                ancillary[ERA5_variable + tags[0]]['value'] = var.values[0][0][0]
-                ancillary[ERA5_variable + tags[0]]['units'] = var.units
-                ancillary[ERA5_variable + tags[0]]['long_name']  = tags[1] + var.long_name
-                ancillary[ERA5_variable + tags[0]]['source'] = 'ERA5 (ECMWF). https://cds.climate.copernicus.eu/cdsapp#!/dataset/reanalysis-era5-single-levels?tab=overview'
-
+            for ERA5_variable,shortName in ERA5_variables.items():
+                for (ERA5_product_type,tags) in {'ensemble_mean':['', ''],'ensemble_spread':['_unc', 'Uncertainty (k=1) of ']}.items():
+                    var = ERA5nc[ERA5_product_type][shortName]
+                    ancillary[ERA5_variable + tags[0]] = {}
+                    ancillary[ERA5_variable + tags[0]]['value'] = var.values[0][0][0]
+                    ancillary[ERA5_variable + tags[0]]['units'] = var.units
+                    ancillary[ERA5_variable + tags[0]]['long_name']  = tags[1] + var.long_name
+                    ancillary[ERA5_variable + tags[0]]['source'] = 'ERA5 (ECMWF). https://cds.climate.copernicus.eu/cdsapp#!/dataset/reanalysis-era5-single-levels?tab=overview'
+        except:
+            print('Problem processing ERA5 data. Skipping...')
     #################### EAC4 ####################
     pathEAC4 = os.path.join(pathAncillary, 'EAC4')
     if not os.path.exists(pathEAC4):
@@ -517,13 +519,17 @@ def get_ancillary_main(lat, lon, timeStamp, pathAncillary):
         print('EAC4 data missing. Skipping...')
 
     if EAC4_flag:
-        for EAC4_variable, shortName in EAC4_variables.items():
-            var = EAC4nc['reanalysis'][shortName]
-            ancillary[EAC4_variable] = {}
-            ancillary[EAC4_variable]['value']      = var.values[0][0][0]
-            ancillary[EAC4_variable]['units']      = var.units
-            ancillary[EAC4_variable]['long_name']  = var.long_name
-            ancillary[EAC4_variable]['source']     = 'EAC4 (ECMWF). https://ads.atmosphere.copernicus.eu/cdsapp#!/dataset/cams-global-reanalysis-eac4?tab=overview'
+        try:
+            for EAC4_variable, shortName in EAC4_variables.items():
+                var = EAC4nc['reanalysis'][shortName]
+                ancillary[EAC4_variable] = {}
+                ancillary[EAC4_variable]['value']      = var.values[0][0][0]
+                ancillary[EAC4_variable]['units']      = var.units
+                ancillary[EAC4_variable]['long_name']  = var.long_name
+                ancillary[EAC4_variable]['source']     = 'EAC4 (ECMWF). https://ads.atmosphere.copernicus.eu/cdsapp#!/dataset/cams-global-reanalysis-eac4?tab=overview'
+        except:
+            print('Problem processing EAC4 data. Skipping...')
+
 
     return ancillary
 
