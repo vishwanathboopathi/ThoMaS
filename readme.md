@@ -736,7 +736,6 @@ the statistics of the extractions with this code. I am no longer interested in L
     workflow: SatData, minifiles, EDB
     
     [minifiles]
-    path_BRDF_ADF: /home/myName/EDB/examples/OL_2_OCP$
     miniFile_winSize: 7
     
     [EDB]
@@ -747,7 +746,7 @@ the statistics of the extractions with this code. I am no longer interested in L
 3. Run the code in the exact same way as in Case 1:
 
     ```bash
-    python /home/myName/EDB/main.py -cf /home/myName/Gironde/config_file.ini
+    python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
     ```
 
 ### Example case 3 (see ```examples/readme_case3```):
@@ -789,7 +788,7 @@ the statistics of the extractions with this code. I am no longer interested in L
 4. Run the code in the exact same way as in Cases 1 and 2:
 
     ```bash
-    python /home/myName/EDB/main.py -cf /home/myName/Gironde/config_file.ini
+    python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
     ```
 
 ### Example case 4 (see ```examples/readme_case4```):
@@ -823,7 +822,7 @@ I have another hypothetical in situ instrument measuring only at 10:30 UTC, agai
 4. Run the code in the exact same way as previous cases:
 
     ```bash
-    python /home/myName/EDB/main.py -cf /home/myName/Gironde/config_file.ini
+    python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
     ```
 
 ### Example case 5 (see ```examples/readme_case5```):
@@ -856,14 +855,15 @@ Same as case 4, but now your instrument is on a buoy that is drifting North-West
 4. Run the code in the exact same way as previous cases:
 
     ```bash
-    python /home/myName/EDB/main.py -cf /home/myName/Gironde/config_file.ini
+    python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
     ```
 
 ### Example case 6 (see ```examples/readme_case6```):
 
 You want matchups from the AERONET-OC station "Venise" (PI Giuseppe Zibordi) of quality level 2.0 and compare them with the available Sentinel-3
 operational OC products in the current collection 3, full resolution (FR). You wish to use a window size of 5x5 and EUMETSAT's 
-standard extraction protocol.
+standard extraction protocol. You wish to apply the Morel Antoine and Gentili 2002 BRDF normalisation factors, both to 
+AERONET-OC data (already given by provider) and to S3 OLCI data.
 
 **Solution**
 
@@ -872,27 +872,45 @@ standard extraction protocol.
 2. Your ```config_file.ini``` should look like:
 
     ```bash
-         ../readme_case2/config_file.ini    Modified  
-    
     [global]
-    path_CODE_HOME: /home/myName/ThoMaS
-    path_output: /home/myName/Gironde
+    path_CODE_HOME: /myHome/myName/ThoMaS
+    path_output: /myHome/myName/Venise/
+    SetID: Venise
+    
+    [insitu]
+    insitu_input: /myHome/myName/Venise/20200101_20221008_Venise.LWN_lev20
+    insitu_convert_OCDB: AERONET-OC
+    insitu_satelliteTimeToleranceSeconds: 3600
+    insitu_bandShifting: MelinSclep2015
+    insitu_BRDF: M02
+    
+    [satellite]
+    satellite_path-to-SatData: /myHome/myName/Venise/SatData
+    satellite_source: EUMETSATdataStore
+    satellite_collections: OL__L2M.003
+    satellite_platforms: S3A, S3B
+    satellite_resolutions: FR
+    satellite_BRDF: M02
     
     [workflow]
-    workflow: SatData, minifiles, EDB
+    workflow: insitu, SatData, minifiles, EDB, MDB
     
     [minifiles]
-    path_BRDF_ADF: /home/myName/EDB/examples/OL_2_OCP$
-    miniFile_winSize: 7
+    miniFile_winSize: 5
     
     [EDB]
+    EDB_protocols_L1:
     EDB_protocols_L2: EUMETSAT_standard_L2
-    EDB_winSizes: 3, 5, 7
+    EDB_winSizes: 5
     
+    [MDB]
+    MDB_time-interpolation: noTimeInterp
+    MDB_stats_protocol: EUMETSAT_standard_L2
+
     ```
 
 3. Run the code in the exact same way as previous cases:
 
     ```bash
-    python /home/myName/EDB/main.py -cf /home/myName/Gironde/config_file.ini
+    python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
     ```
