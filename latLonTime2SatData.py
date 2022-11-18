@@ -495,6 +495,12 @@ def latLonTime2SatData_batch(options):
         platform = setInfo['Platform']
 
         if setInfo['path_to_SatData'].startswith('EUMETSATdataStore'):
+            pathEumdacSearches = os.path.join(options['path_output'],'eumdacSearchInventory')
+            if os.path.exists(pathEumdacSearches):
+                eumdacSearches = pd.read_csv(pathEumdacSearches,dtype=str)
+            else:
+                eumdacSearches = pd.DataFrame(columns=['platform', 'collection', 'Lat','Lon','time_start','time_stop'])
+
             try:
                 path_to_SatData = setInfo['path_to_SatData'].split(':')[1]
             except:
@@ -510,13 +516,38 @@ def latLonTime2SatData_batch(options):
 
             SatDataList = []
             for l0, llt in latLonTimeRanges[s0].iterrows():
+                Lat        = llt['Lat']
+                Lon        = llt['Lon']
+                time_start = llt['time_start']
+                time_stop  = llt['time_stop']
+
+                eumdacSearchFlag = np.any( (eumdacSearches['platform'] == platform) & \
+                                           (eumdacSearches['collection'] == collection) & \
+                                           (eumdacSearches['Lat'] == str(Lat)) & \
+                                           (eumdacSearches['Lon'] == str(Lon)) & \
+                                           (eumdacSearches['time_start'] == time_start) & \
+                                           (eumdacSearches['time_stop'] == time_stop))
+                if eumdacSearchFlag:
+                    print('Search was already done, skipping...')
+                    continue
+                else:
+                    eumdacSearches = eumdacSearches.append({'platform': platform,
+                                                            'collection': collection,
+                                                            'Lat': str(Lat),
+                                                            'Lon': str(Lon),
+                                                            'time_start': time_start,
+                                                            'time_stop':time_stop}, ignore_index=True)
+
                 try:
-                    SatDatas_timeRange = eumdacSearchDownload(platform, collection, llt['Lat'],llt['Lon'],llt['time_start'],llt['time_stop'], EUMETSATdataStore_IDs, path_EUMETSATdataStore_credentials, path_to_SatData)
+                    SatDatas_timeRange = eumdacSearchDownload(platform, collection, Lat, Lon, time_start, time_stop, EUMETSATdataStore_IDs, path_EUMETSATdataStore_credentials, path_to_SatData)
                 except:
                     print('Problem with EUMDAC, skipping...')
                     SatDatas_timeRange = []
                 SatDataList += SatDatas_timeRange
                 latLonTimeRanges[s0].loc[l0, setID] = ';'.join([os.path.basename(SatData) for SatData in SatDatas_timeRange])
+
+            eumdacSearches.to_csv(pathEumdacSearches,index=False)
+
         elif setInfo['path_to_SatData'].startswith('local'):
             SatDataList = []
             for l0, llt in latLonTimeRanges[s0].iterrows():

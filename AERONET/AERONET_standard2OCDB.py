@@ -77,9 +77,10 @@ def AERONETv3_main(pathAERONETinput,pathAERONEToutput,pathThuillier,BRDF_option)
     :param pathAERONEToutput: a string, /full/path/to/the/output/OCDB-transformed/AERONET/data
     :param pathThuillier: a string, /full/path/to/the/SRF
     :param BRDF_option: a string, indicating which BRDF correction to consider for the calculation of Rrs.'
-        Two options are currently supported:
-            i)  BRDF_option = 'MO2' --> Take Lwn_f/Q as input, following approach by Morel, Antoine and Gentili 2002
-            ii) BRDF_option = 'L11' --> Tale Lwn_IOP as input, following approach by Lee et al. 2011.
+        Three options are currently supported:
+            i)   BRDF_option = 'None' --> Take Lwn as input, i.e. non-BRDF corrected.
+            ii)  BRDF_option = 'MO2' --> Take Lwn_f/Q as input, following approach by Morel, Antoine and Gentili 2002
+            iii) BRDF_option = 'L11' --> Tale Lwn_IOP as input, following approach by Lee et al. 2011.
     :return:
     Nothing.
     Stores output created SeaBASS/OCDB-like file into 'pathAERONEToutput'
@@ -145,7 +146,9 @@ def AERONETv3_main(pathAERONETinput,pathAERONEToutput,pathThuillier,BRDF_option)
 
     AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Lw','Lw','uW/cm^2/nm/sr')
     AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Lwn','Lwn','uW/cm^2/nm/sr')
-    if BRDF_option == 'M02':
+    if BRDF_option == 'noBRDF':
+        AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Lwn','Lwnex','uW/cm^2/nm/sr')
+    elif BRDF_option == 'M02':
         AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Lwn_f/Q','Lwnex','uW/cm^2/nm/sr')
     elif BRDF_option == 'L11':
         AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Lwn_IOP','Lwnex','uW/cm^2/nm/sr')
@@ -171,8 +174,8 @@ def AERONETv3_main(pathAERONETinput,pathAERONEToutput,pathThuillier,BRDF_option)
     AERONET_SRF = AERONET_SRF_Gaussian(F0['Wavelength[nm]'].values, waveExact.values, FWHM=10)
     F0_AERONET = np.sum(AERONET_SRF * F0['F0[mW.cm-2.um]'].values[:, None, None],axis=0)
 
-    # Obtain Rrs = Lwn/F0_AERONET
-    if BRDF_option in ['M02','L11']:
+    # Obtain Rrs = Lwnex/F0_AERONET
+    if BRDF_option in ['noBRDF','M02','L11']:
         Rrs = (AERONET_OCDB[[col for col in AERONET_OCDB.columns if col.startswith('Lwnex')]]/F0_AERONET).rename(columns={('Lwnex' + wave):('Rrs' + wave) for wave in waveNominal})
     else:
         raise IOError('Script still does not support BRDF_option: %s' % BRDF_option)

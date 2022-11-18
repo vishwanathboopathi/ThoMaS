@@ -2,10 +2,10 @@
 
 These scripts are developed to
 
- i. Access EUMETSAT OC products from EUMETSAT's Data Store (via eumdac), and
+ i. Access EUMETSAT S3 OC products from EUMETSAT's Data Store (via eumdac) and perform extractions at queried lat/lon/times, and
 
-ii. perform create matchups of bio-geophysical insitu data (in SeaBASS/OCDB-like format) with satellite 
-S3 OC products.
+ii. Create matchups of bio-geophysical insitu data (in SeaBASS/OCDB-like format, see ```examples``` directory) 
+with satellite S3 OC products.
 
 From the inputted insitu time stamps and geographic location, the tool will 
 
@@ -278,10 +278,10 @@ For each entry you must specify:
     
     SetID        | Region | Country  | Lat       | Lon        | time_start          | time_stop           | Platform | Sensor | Level | Processor | Collection  | Resolution | path_to_SatData
     ---          | ---    | ---      | ---       | ---        | ---                 | ---                 | ---      | ---    | ---   | ---       | ---         | ---        | --- 
-    North_Azores | Azores | Portugal | 39.694584 | -27.783415 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | eumdac:/path/to/SatDataDirectory(1)
-    North_Azores | Azores | Portugal | 39.694584 | -27.783415 | 2022-06-20 00:00:00 | 2022-06-30 23:59:59 | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | eumdac:/path/to/SatDataDirectory(2)
-    South_Azores | Azores | Portugal | 37.012345 | -27.783415 | 2022-06-20 12:00:00 | 2022-06-30 15:00:00 | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | eumdac:/path/to/SatDataDirectory(3)
-    South_Azores | Azores | Portugal | 37.012345 | -27.783415 | 2022-06-20 12:00:00 | 2022-06-30 15:00:00 | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | eumdac:/path/to/SatDataDirectory(4)
+    North_Azores | Azores | Portugal | 39.694584 | -27.783415 | 2022-06-20T00:00:00 | 2022-06-30T23:59:59 | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/path/to/SatDataDirectory(1)
+    North_Azores | Azores | Portugal | 39.694584 | -27.783415 | 2022-06-20T00:00:00 | 2022-06-30T23:59:59 | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/path/to/SatDataDirectory(2)
+    South_Azores | Azores | Portugal | 37.012345 | -27.783415 | 2022-06-20T12:00:00 | 2022-06-30T15:00:00 | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/path/to/SatDataDirectory(3)
+    South_Azores | Azores | Portugal | 37.012345 | -27.783415 | 2022-06-20T12:00:00 | 2022-06-30T15:00:00 | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/path/to/SatDataDirectory(4)
 
         NB: You can set a unique path for SatData, minifiles, EDB. All these directories will be created automatically if non-existent.
 
@@ -296,13 +296,13 @@ For each entry you must specify:
     
     e. **Lon**: longitude (DECIMAL degrees East from Greenwich)
     
-    f. **time_start**: format must be ```yyyy-mm-dd hh:MM:ss```, e.g. ```2022-01-10 00:00:00```
+    f. **time_start**: format must be ```yyyy-mm-ddThh:MM:ss```, e.g. ```2022-01-10T00:00:00```
     
         NB: Always use UTC time zone!
 
         NB: If using Excel to compose file, Excel may change the format of time_start and time_stop and processing may fail! Check after saving with simple text editor.
     
-    g. **time_stop**: format must be ```yyyy-mm-dd hh:MM:ss```, e.g. ```2022-01-12 23:59:59```
+    g. **time_stop**: format must be ```yyyy-mm-ddThh:MM:ss```, e.g. ```2022-01-12T23:59:59```
     
         NB: Always use UTC time zone!
 
@@ -323,9 +323,9 @@ For each entry you must specify:
     m. **Resolution**: Either ```FR``` (full) or ```RR``` (reduced).
     
     n. **path_to_SatData**: where you wish the downloaded L1/L2 files to be stored.
-    The **standard option** ```eumdac:/path/to/SatData/directory``` will perform a search accodring to the queried lat,lon and time ranges in EUMETSAT's Data Store using eumdac functionality and store the SatData at ```/path/to/SatData/directory```.
+    The **standard option** ```EUMETSATdataStore:/path/to/SatData/directory``` will perform a search accodring to the queried lat,lon and time ranges in EUMETSAT's Data Store using eumdac functionality and store the SatData at ```/path/to/SatData/directory```.
 
-        **Alternative 1**: if just inserting ```/path/to/SatData/directory``` (i.e. without ```eumdac:```), the code will assume that the SatData are already located in that directory (eumdac won't be executed).
+        **Alternative 1**: if just inserting ```/path/to/SatData/directory``` (i.e. without ```EUMETSATdataStore:```), the code will assume that the SatData are already located in that directory (eumdac won't be executed).
     
         **Alternative 2** [only for internal use at EUMETSAT]: the option ```query_local_DB``` will perform a search according to the queried lat, lon and time ranges using the "SatData vertices" method.
 
@@ -346,8 +346,8 @@ The ThoMaS workflow is divided into several steps which can be run sequentially 
 0. Step "insitu": This step ingests insitu data (stored in SeaBASS/OCDB-compatible format) as well as ECMWF reanalysis data 
 1. Step "SatData": This step downloads the co-located S3 satellite data (L1/L2, FR/RR)
 2. Step "minifiles": This step performs the extractions of the satellite data centered at the requested location 
-3. Step "EDB": This step performs the statistics 
-4. Step "MDB":
+3. Step "EDB": This step performs the statistics of the selected satellite macropixel
+4. Step "MDB": This step merges IDB and EDB into single netCDF, with all the netCDF variables re-indexed according to matchup pairs.
 
 ## Workflow: some examples of "workflow" section in "config_file.ini":
 
@@ -395,11 +395,11 @@ Alternative (to fields ```time_start``` and ```time_stop``` in ```satellite_data
 
     time_start          | time_stop
     ---                 | ---
-    2017-09-15 00:00:00 | 2017-11-23 23:59:59
-    2018-02-16 00:00:00 | 2018-05-21 23:59:59
-    2020-03-05 00:00:00 | 2020-03-27 23:59:59
-    2020-11-23 00:00:00 | 2020-12-14 23:59:59
-    2020-02-17 00:00:00 | 2020-02-24 23:59:59
+    2017-09-15T00:00:00 | 2017-11-23T23:59:59
+    2018-02-16T00:00:00 | 2018-05-21T23:59:59
+    2020-03-05T00:00:00 | 2020-03-27T23:59:59
+    2020-11-23T00:00:00 | 2020-12-14T23:59:59
+    2020-02-17T00:00:00 | 2020-02-24T23:59:59
     
     (see ```./examples``` directory)
     
@@ -420,11 +420,11 @@ Alternative (to fields ```Lat```, ```Lon```, ```time_start``` and ```time_stop``
 
     Lat   | Lon    | time_start          | time_stop
     ---   | ---    | ---                 | --- 
-    39.61 | -27.78 | 2022-03-21 12:00:00 | 2022-03-21 14:00:00
-    39.62 | -27.78 | 2022-03-21 14:00:00 | 2022-03-21 16:00:00
-    39.63 | -27.78 | 2022-03-21 16:00:00 | 2022-03-21 18:00:00
-    39.64 | -27.78 | 2022-03-21 18:00:00 | 2022-03-21 20:00:00
-    39.65 | -27.78 | 2022-03-21 20:00:00 | 2022-03-21 22:00:00
+    39.61 | -27.78 | 2022-03-21T12:00:00 | 2022-03-21T14:00:00
+    39.62 | -27.78 | 2022-03-21T14:00:00 | 2022-03-21T16:00:00
+    39.63 | -27.78 | 2022-03-21T16:00:00 | 2022-03-21T18:00:00
+    39.64 | -27.78 | 2022-03-21T18:00:00 | 2022-03-21T20:00:00
+    39.65 | -27.78 | 2022-03-21T20:00:00 | 2022-03-21T22:00:00
     
     (see ```./examples``` directory)
     
@@ -577,35 +577,35 @@ this flag equals **0**.
 
 5. Definition of products and statistics present in an EDB file:
 
-    Name | Type | Description 
-    --- | --- | --- 
-    ltoa | L1 spectral product | Top-of-atmoshpere upwelling spectral radiance (mW.m-2.sr-1.nm-1)
-    rhow | L2 spectral product | Water-leaving radiance reflectance (unitless, rhow = pi.Rrs, Rrs = Remote-sensing reflectance)
-    aot | L2 spectral product | Aerosol optical thickness
-    tsm | L2 non-spectral product | Total Suspended Matter (g.m-3)
-    chl | L2 non-spectral product | Chlorophyll-a concentration (mg.m-3)
-    par | L2 non-spectral product | Photosynthetically-active radiation (microeinstein.m-2.s-1)
-    lat | L1/2 ancillary product | Latitude (degrees North)
-    lon | L1/2 ancillary product | Longitude (degrees East)
-    alt | L1/2 ancillary product | DEM-corrected altitude (meters)
-    sza | L1/2 ancillary product | Solar Zenith Angle (degrees from zenith)
-    oza | L1/2 ancillary product | Observation Zenith Angle (degrees from zenith)
-    saa | L1/2 ancillary product | Solar Azimuth Angle (degrees from local North)
-    oaa | L1/2 ancillary product | Observation Azimuth Angle (degrees from local North)
-    flags | L1/2 ancillary product | Quality flags
+    Name  | Type                    | Description 
+    ---   | ---                     | --- 
+    ltoa  | L1 spectral product     | Top-of-atmoshpere upwelling spectral radiance (mW.m-2.sr-1.nm-1)
+    rhow  | L2 spectral product     | Water-leaving radiance reflectance (unitless, rhow = pi.Rrs, Rrs = Remote-sensing reflectance)
+    aot   | L2 spectral product     | Aerosol optical thickness
+    tsm   | L2 non-spectral product | Total Suspended Matter (g.m-3)
+    chl   | L2 non-spectral product | Chlorophyll-a concentration (mg.m-3)
+    par   | L2 non-spectral product | Photosynthetically-active radiation (microeinstein.m-2.s-1)
+    lat   | L1/2 ancillary product  | Latitude (degrees North)
+    lon   | L1/2 ancillary product  | Longitude (degrees East)
+    alt   | L1/2 ancillary product  | DEM-corrected altitude (meters)
+    sza   | L1/2 ancillary product  | Solar Zenith Angle (degrees from zenith)
+    oza   | L1/2 ancillary product  | Observation Zenith Angle (degrees from zenith)
+    saa   | L1/2 ancillary product  | Solar Azimuth Angle (degrees from local North)
+    oaa   | L1/2 ancillary product  | Observation Azimuth Angle (degrees from local North)
+    flags | L1/2 ancillary product  | Quality flags
     
-    Name | Type | Description 
-    --- | --- | --- 
-    mean | statistic | Arithmetic mean
-    std | statistic | Standard deviation 
-    cv | statistic | Coefficient of variation (100.std/mean)
-    median | statistic | Median ( = 2nd quartile)
-    q1 | statistic | First quartile of sample
-    q3 | statistic | Third quartile of sample
-    iqr | statistic | Inter-quartile range (q3-q1)
-    qcd | statistic | Quartile coefficient of dispersion (q3-q1)/(q3+q1)
-    N | statistic | Number of pixels inside window (=EDB_winSize^2)
-    N_flagged | statistic | Number of flagged pixels
+    Name       | Type      | Description 
+    ---        | ---       | --- 
+    mean       | statistic | Arithmetic mean
+    std        | statistic | Standard deviation 
+    cv         | statistic | Coefficient of variation (100.std/mean)
+    median     | statistic | Median ( = 2nd quartile)
+    q1         | statistic | First quartile of sample
+    q3         | statistic | Third quartile of sample
+    iqr        | statistic | Inter-quartile range (q3-q1)
+    qcd        | statistic | Quartile coefficient of dispersion (q3-q1)/(q3+q1)
+    N          | statistic | Number of pixels inside window (=EDB_winSize^2)
+    N_flagged  | statistic | Number of flagged pixels
     N_outliers | statistic | Number of detected outliers
 
 ## Create your own extraction protocols [only useful if running the EDB step]
@@ -671,7 +671,7 @@ in situ instrument measuring continuously during the first 5 days of September 2
 
 4. I already cloned successfully the code into ```/home/myName/ThoMaS```
 
-5. I already created successfully the edb conda environment from the provided environment.yml, and activated this environment (```conda activate ThoMaS```).
+5. I already created successfully the thomas conda environment from the provided environment.yml, and activated this environment (```conda activate ThoMaS```).
 
 6. My EUMETSAT Data Store credentials are already stored at ```~/.eumdac/credentials```
 
@@ -683,12 +683,12 @@ in situ instrument measuring continuously during the first 5 days of September 2
 1. Create ```satellite_datasets.csv```. Store it at ```/home/myName/Gironde``` for convenience.
 Your file must look like:
 
-    SetID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData
-    --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
-    Gironde_outer | Gironde | France | 45.6 | -1.6 | 2021-09-01 00:00:00 | 2021-09-05 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
-    Gironde_outer | Gironde | France | 45.6 | -1.6 | 2021-09-01 00:00:00 | 2021-09-05 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
-    Gironde_outer | Gironde | France | 45.6 | -1.6 | 2021-09-01 00:00:00 | 2021-09-05 23:59:59 | S3A | OLCI | L1 | IPF | OL__L1_.002 | FR | eumdac:/home/myName/Gironde/SatData
-    Gironde_outer | Gironde | France | 45.6 | -1.6 | 2021-09-01 00:00:00 | 2021-09-05 23:59:59 | S3B | OLCI | L1 | IPF | OL__L1_.002 | FR | eumdac:/home/myName/Gironde/SatData
+    SetID         | Region  | Country | Lat  | Lon  | time_start          | time_stop           | Platform | Sensor | Level | Processor | Collection  | Resolution | path_to_SatData
+    ---           | ---     | ---     | ---  | ---  | ---                 | ---                 | ---      | ---    | ---   | ---       | ---         | ---        | --- 
+    Gironde_outer | Gironde | France  | 45.6 | -1.6 | 2021-09-01T00:00:00 | 2021-09-05T23:59:59 | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
+    Gironde_outer | Gironde | France  | 45.6 | -1.6 | 2021-09-01T00:00:00 | 2021-09-05T23:59:59 | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
+    Gironde_outer | Gironde | France  | 45.6 | -1.6 | 2021-09-01T00:00:00 | 2021-09-05T23:59:59 | S3A      | OLCI   | L1    | IPF       | OL__L1_.002 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
+    Gironde_outer | Gironde | France  | 45.6 | -1.6 | 2021-09-01T00:00:00 | 2021-09-05T23:59:59 | S3B      | OLCI   | L1    | IPF       | OL__L1_.002 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
 
 2. Create configuration file ```config_file.ini```. Store it at ```/home/myName/Gironde```.
 
@@ -718,10 +718,10 @@ the statistics of the extractions with this code. I am no longer interested in L
 
 1. Your ```satellite_datasets.csv``` file must now look like:
 
-    SetID | Region | Country | Lat | Lon | time_start | time_stop | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData
-     --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
-    Gironde_outer | Gironde | France | 45.6 | -1.6 | 2021-09-01 00:00:00 | 2021-09-05 23:59:59 | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
-    Gironde_outer | Gironde | France | 45.6 | -1.6 | 2021-09-01 00:00:00 | 2021-09-05 23:59:59 | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
+    SetID         | Region  | Country | Lat  | Lon  | time_start          | time_stop           | Platform | Sensor | Level | Processor | Collection  | Resolution | path_to_SatData
+    ---           | ---     | ---     | ---  | ---  | ---                 | ---                 | ---      | ---    | ---   | ---       | ---         | ---        | --- 
+    Gironde_outer | Gironde | France  | 45.6 | -1.6 | 2021-09-01T00:00:00 | 2021-09-05T23:59:59 | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
+    Gironde_outer | Gironde | France  | 45.6 | -1.6 | 2021-09-01T00:00:00 | 2021-09-05T23:59:59 | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
 
 2. Your configuration file ```config_file.ini``` must now look like:
 
@@ -800,20 +800,20 @@ I have another hypothetical in situ instrument measuring only at 10:30 UTC, agai
 
 1. Create a separate file ```timeRanges.csv``` and store it under ```/home/myName/Gironde```:
 
-    time_start | time_stop
-    --- | ---
-    2021-09-01 07:30:00 | 2021-09-01 13:30:00
-    2021-09-02 07:30:00 | 2021-09-02 13:30:00
-    2021-09-03 07:30:00 | 2021-09-03 13:30:00
-    2021-09-04 07:30:00 | 2021-09-04 13:30:00
-    2021-09-05 07:30:00 | 2021-09-05 13:30:00
+    time_start          | time_stop
+    ---                 | ---
+    2021-09-01T07:30:00 | 2021-09-01T13:30:00
+    2021-09-02T07:30:00 | 2021-09-02T13:30:00
+    2021-09-03T07:30:00 | 2021-09-03T13:30:00
+    2021-09-04T07:30:00 | 2021-09-04T13:30:00
+    2021-09-05T07:30:00 | 2021-09-05T13:30:00
 
 2. Your ```satellite_datasets.csv``` file must now look like:
 
-    SetID | Region | Country | Lat | Lon | path_to_timeRanges | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData
-    --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
-    Gironde_outer | Gironde | France | 45.6 | -1.6 | /home/myName/Gironde/timeRanges.csv | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
-    Gironde_outer | Gironde | France | 45.6 | -1.6 | /home/myName/Gironde/timeRanges.csv | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
+    SetID         | Region  | Country | Lat  | Lon  | path_to_timeRanges                  | Platform | Sensor | Level | Processor | Collection  | Resolution | path_to_SatData
+    ---           | ---     | ---     | ---  | ---  | ---                                 | ---      | ---    | ---   | ---       | ---         | ---        | --- 
+    Gironde_outer | Gironde | France  | 45.6 | -1.6 | /home/myName/Gironde/timeRanges.csv | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
+    Gironde_outer | Gironde | France  | 45.6 | -1.6 | /home/myName/Gironde/timeRanges.csv | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
 
         NB: path_to_timeRanges replaces time_start and time_stop
 
@@ -833,20 +833,20 @@ Same as case 4, but now your instrument is on a buoy that is drifting North-West
 
 1. Create a separate file ```latLonTimeRanges.csv``` and store it under ```/home/myName/Gironde```:
 
-    Lat | Lon | time_start | time_stop
-    --- | --- | --- | ---
-    45.6 | -1.6 | 2021-09-01 07:30:00 | 2021-09-01 13:30:00
-    45.7 | -1.7 | 2021-09-02 07:30:00 | 2021-09-02 13:30:00
-    45.8 | -1.8 | 2021-09-03 07:30:00 | 2021-09-03 13:30:00
-    45.9 | -1.9 | 2021-09-04 07:30:00 | 2021-09-04 13:30:00
-    46.0 | -2.0 | 2021-09-05 07:30:00 | 2021-09-05 13:30:00
+    StationID       | Lat  | Lon  | time_start          | time_stop
+    ---             | ---  | ---  | ---                 | ---
+    Gironde_outer01 | 45.6 | -1.6 | 2021-09-01T07:30:00 | 2021-09-01T13:30:00
+    Gironde_outer01 | 45.7 | -1.7 | 2021-09-02T07:30:00 | 2021-09-02T13:30:00
+    Gironde_outer01 | 45.8 | -1.8 | 2021-09-03T07:30:00 | 2021-09-03T13:30:00
+    Gironde_outer01 | 45.9 | -1.9 | 2021-09-04T07:30:00 | 2021-09-04T13:30:00
+    Gironde_outer01 | 46.0 | -2.0 | 2021-09-05T07:30:00 | 2021-09-05T13:30:00
     
 2. Your ```satellite_datasets.csv``` file must now look like:
 
-    SetID | Region | Country | path_to_latLonTimeRanges | Platform | Sensor | Level | Processor | Collection | Resolution | path_to_SatData
-    --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- 
-    Gironde_outer | Gironde | France | /home/myName/Gironde/latLonTimeRanges.csv | S3A | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
-    Gironde_outer | Gironde | France | /home/myName/Gironde/latLonTimeRanges.csv | S3B | OLCI | L2 | IPF | OL__L2M.003 | FR | eumdac:/home/myName/Gironde/SatData
+    SetID         | Region  | Country | path_to_latLonTimeRanges                  | Platform | Sensor | Level | Processor | Collection  | Resolution | path_to_SatData
+    ---           | ---     | ---     | ---                                       | ---      | ---    | ---   | ---       | ---         | ---        | --- 
+    Gironde_outer | Gironde | France  | /home/myName/Gironde/latLonTimeRanges.csv | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
+    Gironde_outer | Gironde | France  | /home/myName/Gironde/latLonTimeRanges.csv | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
 
         NB: path_to_latLonTimeRanges replaces Lat, Lon, time_start and time_stop
 

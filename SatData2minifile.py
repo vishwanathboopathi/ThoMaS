@@ -130,11 +130,12 @@ def BRDF2MF(MF, setInfo, FS, options):
     :return: (nothing)
     '''
 
-    if FS['SatData_BRDF'] == 'None':
+    BRDF_scheme = options['satellite_BRDF']
+
+    if (FS['SatData_BRDF'] == 'noBRDF') and (BRDF_scheme != 'noBRDF'):
 
         Processor = setInfo['Processor']
         Sensor    = setInfo['Sensor']
-        BRDF_scheme = options['satellite_BRDF']
 
         if (Processor.split('-')[0] == 'IPF') and (Sensor == 'OLCI') and (BRDF_scheme == 'M02'):
             # BRDF
@@ -699,6 +700,8 @@ def SatData2minifile_batch(options):
                 print('Creating minifile: %s' % os.path.basename(minifile))
                 outOfScene = wfc.listlog(path_to_minifilesLists, 'outOfSceneLog_' + setID, minifile)
                 errorScene = wfc.listlog(path_to_minifilesLists, 'errorSceneLog_' + setID, minifile)
+
+                # status = SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
 
                 if outOfScene:
                     print('minifile window falls partially/totally out of satellite product!')
