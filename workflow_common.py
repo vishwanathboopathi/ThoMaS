@@ -2,14 +2,17 @@
 # coding: utf-8
 #%%
 
+import configparser
 import numpy as np
 np.warnings.filterwarnings('ignore')
 import glob
 import datetime
-import configparser
+import ephem
 import os
 import pandas as pd
+from pysolar.solar import *
 from scipy import stats
+
 
 '''
 This script contains all the 'common' functions used by more than one routine inside the EDB worflow code.
@@ -653,4 +656,83 @@ def reshuffleDatasetVariables(DB):
     variables = sorted(list(DB.coords)) + sorted([v for v in list(DB.variables) if (v not in list(DB.coords)) and not (v[0].isnumeric())]) + sorted([v for v in list(DB.variables) if (v not in list(DB.coords)) and (v[0].isnumeric())])
     DB = DB[variables]
     return DB
+
+def timeStamp2yrMnthDayHrMinSec(timeStamp):
+    '''
+    gets year, month, day and hour from time stamp in the format yyyy-mm-ddThh:MM:ss
+    :param timeStamp: a string, the time in UTC with format yyyy-mm-ddThh:MM:ss
+    :return:
+    year, month, day, hour, minute, second in string format (with leading zeros)
+    '''
+    try:
+        timeStamp = pd.Timestamp(timeStamp)
+    except:
+        raise ValueError('Incorrect timeStamp value. Check format and date!')
+
+    year   = str(timeStamp.year)
+    month  = '%02d' % timeStamp.month
+    day    = '%02d' % timeStamp.day
+    hour   = '%02d' % timeStamp.hour
+    minute = '%02d' % timeStamp.minute
+    second = '%02d' % timeStamp.second
+
+    return year, month, day, hour, minute, second
+
+def solarPosition(lat,lon,timeStamp):
+    '''
+    Get solar position (local solar zenith and azimuth angles) from latitude, longitude and time in UTC
+    :param lat: a float, the query latitude in degrees North
+    :param lon: a float, the query longitude in degrees East
+    :param timeStamp: a string, the time in UTC with format yyyy-mm-ddThh:MM:ss
+    :return:
+    SZA, a float, the sun zenith angle in degrees
+    SAA, a float, the sun azimuth angle in degrees. Positive azimuth estimates correspond to estimates east of north;
+    negative estimates, or estimates larger than 180 are west of north.
+    '''
+
+    # TEST
+    # latitude  = 90
+    # longitude = 0
+    # timeStamp = '2020-12-21T09:10:01'
+
+    year, month, day, hour, minute, second = timeStamp2yrMnthDayHrMinSec(timeStamp)
+
+    date = datetime.datetime(int(year), int(month), int(day), int(hour), int(minute), int(second), tzinfo=datetime.timezone.utc)
+
+    SZA = 90 - get_altitude(lat, lon, date)
+    SAA = get_azimuth(lat, lon, date)
+
+    # These uncertainty values correspond to the standard deviation values (k=1) for solar azimuth and altitude error
+    # reported at: https://pysolar.readthedocs.io/en/latest/
+
+    dSZA = 0.0795
+    dSAA = 0.0055
+
+    return SZA, SAA, dSZA, dSAA
+
+def sunEarthDistance(timeStamp):
+    '''
+    Retrieves Sun-Earth distance corresponding to the input time stamp in UTC.
+    Follows VSOP87, for wich the uncertainty is constrained to 725 km, according to:
+    (https://stackoverflow.com/questions/45548632/uncertainty-of-sun-earth-distance-in-pyephem)
+    :param timeStamp: a string, the time in UTC with format yyyy-mm-ddThh:MM:ss
+    :return:
+    D_SunEarth, a float, Sun-Earth distance (in Astronomical Units) --> ~1AU
+    dD_SunEarth, a float, the uncertainty (in Astronomical Units).
+    '''
+
+    # TEST
+    # timeStamp = '2020-06-21T09:10:01'
+
+    year, month, day, hour, minute, second = timeStamp2yrMnthDayHrMinSec(timeStamp)
+
+    date = datetime.datetime(int(year), int(month), int(day), int(hour), int(minute), int(second), tzinfo=datetime.timezone.utc)
+
+    sun = ephem.Sun()
+    sun.compute(date)
+
+    D_SunEarth = sun.earth_distance
+    dD_SunEarth = 725*6.6846e-9/np.sqrt(3) # Max uncertainty = 725 km, AU to km factor: 6.6846e-9, k=1 conversion factor: sqrt(3)
+
+    return D_SunEarth,dD_SunEarth
 ########## END ##########

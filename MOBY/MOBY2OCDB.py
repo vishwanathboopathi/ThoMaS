@@ -1,0 +1,363 @@
+import os
+import numpy as np
+import re
+import glob
+from bs4 import BeautifulSoup
+from urllib.request import urlopen
+import pandas as pd
+import workflow_common as wfc
+
+'''
+Purpose of this script: Download hyperspectral MOBY dataset
+
+Author: Juan Ignacio Gossn
+'''
+
+def downloadMOBY(pathOut,MOBY_URL='https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/',data_quality_requested=['Good','Questionable']):
+    '''
+    Download MOBY hyperspectral files qith specified data quality.
+    :param pathOut: path to the downloaded MOBY hyperspectral files, a string.
+    :param MOBY_URL: MOBY URL, a string. optional. Default: 'https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/'
+    :param data_quality_requested: data quality tags indicating the subset of MOBY submissions of interest, a list, optional. Default: ['Good','Questionable']
+        e.g. if data_quality_requested=['Good','Questionable'], then only submissions tagged as 'Good' or 'Questionable' will be downloaded.
+    :return:
+    '''
+
+    # read URL and parse it using html parser
+    MOBYspectralListing = BeautifulSoup(urlopen(MOBY_URL).read(), "html.parser")
+
+
+    # Each link is coloured to its associated data quality tag (Good, Bad, Questionable, Bad and Cloudy)
+    data_quality_colors = MOBYspectralListing.find('body').find('p').find_all('font')
+
+    data_quality_colors = {col.attrs['color']:col.string for col in data_quality_colors}
+
+    # List all links in the main webpage (each corresponding to a MOBY hyperspectral submission)
+    links = MOBYspectralListing.find_all('li')
+
+    MOBYsubmissionsURLs = []
+
+    for link in links:
+        MOBYsubmissionName = link.find('a').attrs['href']
+        qTag = data_quality_colors[link.find('font').attrs['color']]
+
+        # Only keep those whose tag is in the requested tag list
+        if qTag in data_quality_requested:
+            MOBYsubmissionsURLs += [MOBY_URL + MOBYsubmissionName]
+
+    # Access each submission and print the 'soup' to a file in pahOut
+    for URL in MOBYsubmissionsURLs:
+        submissionID = os.path.basename(URL)
+        pathSubmission = os.path.join(pathOut,submissionID)
+        if os.path.exists(pathSubmission):
+            print('%s already exists, skipping' % fileID)
+        else:
+            print('Downloading %s' % submissionID)
+            MOBYsubmission = BeautifulSoup(urlopen(URL).read(), "html.parser")
+            with open(pathSubmission, 'w') as f:
+                print(MOBYsubmission, file=f)
+
+def MOBYrawExtractData(pathMOBYraw,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=700,wavelengthStep=0.125,armPreferences=[21,22,1,2,27,7]):
+    '''
+    This function will take the available MOBY "raw" files downloaded from the official repository of hyperspectral files
+    between dand compile them into a master SeaBASS file.
+
+    :param pathMOBYraw: A string, full path to directory containing MOBY raw files
+    :param dateStart: A string, format yyyy-mm-ddThh:mm:ss
+    :param dateEnd: A string, format yyyy-mm-ddThh:mm:ss
+    :param wavelengthMin:  Optional, a float or integer, minimum [nm] of spectral range to be used for re-sampling into SeaBASS
+        Default: 350 [nm]
+    :param wavelengthMax:  Optional, a float or integer, maximum [nm] of spectral range to be used for re-sampling into SeaBASS
+        Default: 700 [nm]
+    :param wavelengthStep: Optional, a float or integer, step [nm] of spectral range to be used for re-sampling into SeaBASS
+        Default: 0.125 [nm]
+    :param armPreferences: Optional, a list of Lw names, ordered from most to least prioritary, of MOBY Lw products
+        defined according to the different arms, and different means to compute K_Lu to extrapolate Lu to the surface.
+        Default: armPreferences = [21, 22, 1, 2, 27, 7] --> This prioritisation scheme follows the following logic:
+            i. quality(Lw1)>quality(Lw2)>quality(Lw7) given that the extrapolation error increases with depth.
+            ii. quality(Lw2x)>quality(Lwx), for all x, 1, 2, 7, being Lw2x virtually the same as Lwx except that Raman
+                                        scattering is included, highest impact on lambda > 575 nm (the initial '2' in
+                                        Lw2x stands for 'modelled')
+        The code will choose the first Lwxy (e.g. Lw21) that is:
+            i. defined as a column of the MOBY file (a particular product may be absent from the file, this depends on
+                the MOBY deployment and status of calibration).
+            ii. not be reported as NaN in more than 95% of the selected spectral range [wavelengthMin; wavelengthMax]
+        In case the code doesn't find a valid Lw, the file associated to this particular deployment won't be processed
+        into the MOBY SeaBASS/OCDB-like format.
+    :return:
+    '''
+
+    # MOBY raw file detection from name pattern
+    # File name follows format: MDDD_YYMMDDHHd.txt:
+    # M        = MOBY, '
+    # DDD      = deployment number
+    # YYMMDDHH = date as a 2 digit year, 2 digit month, 2 digit day and 2 digit GMT hour
+    # d        = derived file with Kl and Lw data
+    MOBYrawFileNamePattern = '[M][0-9]{3}[_][2][0][0-9]{8}[d][\.][t][x][t]'
+    MOBYrawFiles = glob.glob(os.path.join(pathMOBYraw,'M*_*d.txt'))
+    MOBYrawFiles = sorted([m for m in MOBYrawFiles if (re.match(MOBYrawFileNamePattern,os.path.basename(m)) is not None)])
+
+    # Slice according to date
+    dateStart = int(dateStart[0:4] + dateStart[5:7] + dateStart[8:10] + dateStart[11:13])
+    dateEnd = int(dateEnd[0:4] + dateEnd[5:7] + dateEnd[8:10] + dateEnd[11:13])
+    dateCond = np.ones((len(MOBYrawFiles),),dtype=bool)
+    for f0,filePath in enumerate(MOBYrawFiles):
+        date = int(os.path.basename(filePath).split('_')[1][:10])
+        if (date > dateEnd) or (date < dateStart):
+            dateCond[f0] = False
+    MOBYrawFiles = [f for (f,d) in zip(MOBYrawFiles,dateCond) if d]
+
+    armPreferences = [str(arm) for arm in armPreferences]
+    try:
+        armPreferencesValid = ['21', '22', '1', '2', '27', '7']
+        assert((type(armPreferences) == list) and len(armPreferences)>0)
+        assert(np.all([arm in armPreferencesValid for arm in armPreferences]))
+    except:
+        raise ValueError('armPreferences must be a list with at least one element from the following list: %s, '
+                         '%s provided instead' % (armPreferencesValid,armPreferences))
+
+    MOBYscanIDs = [os.path.basename(fp)[:-4] for fp in MOBYrawFiles]
+
+    metadata = pd.DataFrame(index=MOBYscanIDs,
+                           columns=['Lat','Lon','X-tilt','Y-tilt','ArmDir','timeStamp','status','chosenArm'])
+
+    wavelengthReSample = np.arange(wavelengthMin, wavelengthMax + wavelengthStep, wavelengthStep)
+
+    LwResampled = pd.DataFrame(index=MOBYscanIDs,columns=wavelengthReSample)
+    EdResampled = pd.DataFrame(index=MOBYscanIDs,columns=wavelengthReSample)
+
+    for pathFile in MOBYrawFiles:
+        fileID = os.path.basename(pathFile)[:-4]
+
+        dataRaw = open(pathFile, "r").readlines()
+        dataRaw = [d.replace('\n','').strip() for d in dataRaw]
+
+        # Data sections
+        sectionSep = np.where([s == '' for s in dataRaw])[0]
+        sectionSep = np.sort(np.unique(np.concatenate((sectionSep,np.array([0,len(dataRaw)-1])))))
+        sections = {'comments':'FhdS','metadata':'META DATA:','columnDesc':'DscS','data':'Xdat:'}
+        if len(sectionSep) < len(sections):
+            raise ValueError('MOBY file %s: incorrect format: Low number of sections (blank-line separated)' % fileID)
+
+        for sectionName, identifier in sections.items():
+            for s0, s in enumerate(sectionSep[:-1]):
+                if identifier in dataRaw[s+1]:
+                    sections[sectionName] = [sectionSep[s0],sectionSep[s0+1]]
+                    continue
+            if not ((type(sections[sectionName]) == list) and (len(sections[sectionName]) ==2)):
+                raise ValueError('MOBY file %s: incorrect format: Low number of sections (blank-line separated)' % fileID)
+
+        # Header comments: Read status (Good, Questionable, Bad, Bad and Cloudy)
+        comments = dataRaw[(sections['comments'][0]+1):(sections['comments'][1])]
+        status = ' '.join(comments).split('data were marked')[1].split(' ')[1]
+
+        # Data (Lw, Ed Sfc spectra) --> constraint to spectral range (wavelengthMin,wavelengthMax)
+        data0 = [d.replace(' ','').split(',') for d in dataRaw[(sections['data'][0]+2):]]
+        data = pd.DataFrame(data0[1:],columns=data0[0]).replace(to_replace='',value=np.nan).astype('float64')
+        data = data.loc[(data['lambda']>wavelengthMin) & (data['lambda']<wavelengthMax) & (~ np.isnan(data['lambda'])),:]
+
+        # Data, column descriptions --> Replace "Ed Sfc" by corresponding Ed: e.g. "Ed1" according to columns descriptions
+        columnDesc = dataRaw[(sections['columnDesc'][0]+1):(sections['columnDesc'][1])]
+        columnNewNames = []
+        for c0,col in enumerate(data.columns):
+            if col == 'EdSfc':
+                columnNewNames += ['Ed'+columnDesc[c0][-1]]
+            else:
+                columnNewNames += [col]
+        data.columns = columnNewNames
+
+        # Data: Choose column according to armPreferences
+        chosenArm = ''
+        for arm in armPreferences:
+            if not (('Lw' + arm in data) and ('Ed' + arm[-1] in data)):
+                continue
+            if np.sum(np.isnan(data['Lw' + arm]))/len(data)>0.05 or np.sum(np.isnan(data['Ed' + arm[-1]]))/len(data)>0.05:
+                continue
+            chosenArm = arm
+            break
+
+        # Data: Skip file if no valid combination of Lw and Ed found
+        if not chosenArm:
+            print('No valid combination of Lw and Ed found in %s. Skipping.' % fileID)
+            continue
+
+        # Data: Store time, lat, lon, Lw and Ed according to chosenArm
+        data['Lw'] = data['Lw' + chosenArm]
+        data['Ed'] = data['Ed' + chosenArm[-1]]
+        data = data[['lambda','Lw','Ed']]
+
+        # Re-sample to common spectral grid using linear interpolation, step 0.25 nm:
+
+        LwResampled.loc[fileID,:] = np.interp(wavelengthReSample, data['lambda'].to_numpy(), data['Lw'].to_numpy(),left=0,right=0)
+        EdResampled.loc[fileID,:] = np.interp(wavelengthReSample, data['lambda'].to_numpy(), data['Ed'].to_numpy(),left=0,right=0)
+
+        # Metadata: into a pd.dataframe, slight format changes, timestamp from year,month,...
+        # Keep only Lw and Ed of associated arms, average associated metadata.
+        metadata0 = dataRaw[(sections['metadata'][0]+2):(sections['metadata'][1])]
+        metadata0[0] = ('Magnitude    ' + metadata0[0]).replace('Arm dir','ArmDir')
+        metadata0.pop(1)
+        metadata0[1:] = [''.join(m.split(':')[0].replace(' ','') + m.split(':')[1]) for m in metadata0[1:]]
+        metadata0 = [re.sub(' +', ' ', m.replace(':','')).split(' ') for m in metadata0]
+        metadata0 = pd.DataFrame(metadata0[1:], columns=metadata0[0]).set_index('Magnitude').astype('float64')
+        metadata0.index = [idx.replace('LW','Lw').replace('SforLw','d') for idx in metadata0.index]
+        metadata0[['Year','Mon','Day','Hour','Min','Sec']] = metadata0[['Year','Mon','Day','Hour','Min','Sec']].astype('int').astype('str')
+        metadata0['timeStamp'] = metadata0['Year'] + '-' + metadata0['Mon'] + '-' + metadata0['Day'] + ' ' + \
+                                 metadata0['Hour'] + ':' + metadata0['Min'] + ':' + metadata0['Sec']
+        metadata0['timeStamp'] = pd.to_datetime(metadata0['timeStamp'])
+        metadata0 = metadata0.drop(['Year','Mon','Day','Hour','Min','Sec'],axis=1)
+        metadata0 = metadata0.loc[['Lw' + chosenArm[-1],'Ed' + chosenArm[-1]]]
+        metadata0['timeStamp'] = metadata0['timeStamp'].astype('int') # to allow averaging of timestamps
+        metadata0 = metadata0.mean(axis=0)
+        metadata0['timeStamp'] = pd.to_datetime(metadata0['timeStamp']) # re-establish time format
+
+        metadata.loc[fileID,['Lat', 'Lon', 'X-tilt', 'Y-tilt', 'ArmDir', 'timeStamp']] = metadata0
+        metadata.loc[fileID,'status'   ] = status
+        metadata.loc[fileID,'chosenArm'] = chosenArm
+
+    return metadata,LwResampled,EdResampled
+
+def MOBY2SeaBASS(pathMOBYraw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=700,wavelengthStep=0.125,armPreferences=[21,22,1,2,27,7]):
+    '''
+    Purpose: Build the SeaBASS/OCDB-compatible MOBY file.
+        This includes calculating Rrs from Lwn_IOP or Lwn_f/Q (depending on the inputted BRDF_option)
+    :param pathMOBYinput: a string, /full/path/to/the/original/MOBY/data
+    :param pathMOBYoutput: a string, /full/path/to/the/output/OCDB-transformed/MOBY/data
+    :param pathThuillier: a string, /full/path/to/the/SRF
+    :param BRDF_option: a string, indicating which BRDF correction to consider for the calculation of Rrs.'
+        Three options are currently supported:
+            i)   BRDF_option = 'None' --> Take Lwn as input, i.e. non-BRDF corrected.
+            ii)  BRDF_option = 'MO2' --> Take Lwn_f/Q as input, following approach by Morel, Antoine and Gentili 2002
+            iii) BRDF_option = 'L11' --> Tale Lwn_IOP as input, following approach by Lee et al. 2011.
+    :return:
+    Nothing.
+    Stores output created SeaBASS/OCDB-like file into 'pathMOBYoutput'
+    '''
+
+    # Read Original MOBY file.
+    metadata, LwResampled, EdResampled = MOBYrawExtractData(pathMOBYraw,dateStart,dateEnd,
+                                                            wavelengthMin=wavelengthMin,wavelengthMax=wavelengthMax,
+                                                            wavelengthStep=wavelengthStep,armPreferences=armPreferences)
+
+    # Initialize 'MOBY_OCDB' Dataframe...
+    MOBY_OCDB = pd.DataFrame(index=metadata.index)
+    MOBY_OCDB_units = {}
+
+    # Date
+    MOBY_OCDB['date'] = metadata['timeStamp'].apply(lambda x: '%i%02d%02d' % (x.year,x.month,x.day))
+    MOBY_OCDB_units['date'] = 'yyyymmdd'
+
+    # Time
+    MOBY_OCDB['time'] = metadata['timeStamp'].apply(lambda x: '%02d:%02d:%02d' % (x.hour,x.minute,x.second))
+    MOBY_OCDB_units['time'] = 'hh:mm:ss'
+
+    # Lat/Lon/Alt
+    MOBY_OCDB['lat'] = metadata['Lat']
+    MOBY_OCDB['lon'] = metadata['Lon']
+    MOBY_OCDB['altitude'] = np.nan # Not reported... assumed 0?
+    MOBY_OCDB_units['lat'] = 'degrees'
+    MOBY_OCDB_units['lon'] = 'degrees'
+    MOBY_OCDB_units['altitude'] = 'm'
+
+    # SZA/OZA: SZA/SAZ at all the wavelengths...
+    for st,stMetadata in metadata.iterrows():
+        MOBY_OCDB.loc[st,'SZA'],_,_,_ = wfc.solarPosition(stMetadata['Lat'],stMetadata['Lat'],stMetadata['timeStamp'])
+        _,MOBY_OCDB.loc[st,'SAZ'],_,_ = wfc.solarPosition(stMetadata['Lat'],stMetadata['Lat'],stMetadata['timeStamp'])
+    MOBY_OCDB_units['SZA'] = 'degrees'
+    MOBY_OCDB_units['SAZ'] = 'degrees'
+
+    #Sensor Zenith and Relative Azimuth
+    MOBY_OCDB['RelAz'] = 0 # Actually not the case, should be calculated from metadata['X-tilt] and metadata['Y-tilt]
+    MOBY_OCDB_units['RelAz'] = 'degrees'
+    MOBY_OCDB['SenZ' ] = 0 # Actually not the case, should be calculated from metadata['X-tilt] and metadata['Y-tilt]
+    MOBY_OCDB_units['SenZ'] = 'degrees'
+
+    #Lwex (No BRDF/BRDF correction applied)
+    columnNewNames = {LwResampled.columns[col]: 'Lwex%s' % LwResampled.columns[col] for col in range(len(LwResampled.columns))}
+    MOBY_OCDB = pd.concat([MOBY_OCDB,LwResampled.rename(columns=columnNewNames)],axis=1)
+    MOBY_OCDB_units.update({col: 'uW/cm^2/nm/sr' for col in columnNewNames.values()})
+
+    #Ed (No tilt/BRDF correction applied)
+    columnNewNames = {EdResampled.columns[col]: 'Ed%s' % EdResampled.columns[col] for col in range(len(EdResampled.columns))}
+    MOBY_OCDB = pd.concat([MOBY_OCDB,EdResampled.rename(columns=columnNewNames)],axis=1)
+    MOBY_OCDB_units.update({col: 'uW/cm^2/nm' for col in columnNewNames.values()})
+
+    # MOBY HEADER: Hard-coded following the expected format of the MOBY input file.
+
+    headerLines_OCDB = ['/begin_header',
+                        '/investigators=Kenneth J Voss, Stephanie Flora',
+                        '/affiliations=University of Miami, Moss Landing Marine Marine Laboratories (MLML)',
+                        '/contact=kvoss@miami.edu,twinsf2@gmail.com',
+                        '/experiment=Marine Optical Buoy (MOBY)',
+                        '/cruise=MOBY',
+                        '! Comments: The data provided in this file were obtained from https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/.',
+                        '! A prioritisation scheme where quality(21)>quality(22)>quality(1)>quality(2)>quality(27)>quality(7) was assumed to extract Lw and Ed.',
+                        '! Lw is reported as Lwex assuming no tilt/BRDF correction is needed.',
+                        '! Data are interpolated to the spectral grid %s:%s:%s' % (wavelengthMin,wavelengthMax,wavelengthStep),
+                        '/calibration_files=',
+                        '/station=MOBY',
+                        '/documents=https://mlml.sjsu.edu/moby/',
+                        '/data_type=in_water',
+                        '/wavelength_option=hyperspectral',
+                        '/BRDF_option=noBRDF',
+                        '/start_date=' + MOBY_OCDB['date'].min(),
+                        '/end_date='   + MOBY_OCDB['date'].max(),
+                        '/north_latitude=%s' % MOBY_OCDB['lat'].max(),
+                        '/south_latitude=%s' % MOBY_OCDB['lat'].min(),
+                        '/east_longitude=%s' % MOBY_OCDB['lon'].max(),
+                        '/west_longitude=%s' % MOBY_OCDB['lon'].min(),
+                        '/water_depth=NA',
+                        '/missing=-999.0',
+                        '/delimiter=comma',
+                        '/fields=' + ','.join(MOBY_OCDB_units.keys()),
+                        '/units=' + ','.join(MOBY_OCDB_units.values()),
+                        '/end_header']
+
+    # Write header into pathOut
+    with open(pathOut, 'w') as f:
+        for line in headerLines_OCDB:
+            f.write(f"{line}\n")
+    f.close()
+
+    # Recover -999 as fill value
+    MOBY_OCDB = MOBY_OCDB.fillna(-999)
+    # Append dataframe to pathMOBYoutput
+    MOBY_OCDB.to_csv(pathOut, mode='a',header=False,index=False)
+
+if __name__== '__main__':
+    # pathOut = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/raw'
+    # downloadMOBY(pathOut)
+
+    parser = argparse.ArgumentParser(description="Main file to run the EDB workflow: Perform minifile extractions, perform statistics, etc.")
+    parser.add_argument('-cf', '--config_file',
+                        action='store',
+                        dest='config_file',
+                        metavar='CONFIG_FILE',
+                        help='full path to config file')
+
+    config_file = parser.parse_args()
+
+    # Manual test
+    # config_file.config_file = '/full/path/to/config_file.ini'
+    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/Vantrepotte_Naronha_202211_JIG/config_extractions_Vantrepotte.ini'
+
+    #
+    ####################################################################################################################
+
+    options = wfc.config2options(config_file.config_file)
+
+    # Inputs
+    options = {}
+    options['path_CODE_HOME'] = '/tcenas/s3optcal/workdata/ocean_colour/mdb/MDBOCDB_tools/EDB'
+    options['pathMOBYraw'] = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/raw'
+    options['pathOut'] = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/MOBY_SeaBASS.csv'
+    options['dateStart'] = '2021-01-01T00:00:00'
+    options['dateEnd'] = '2021-03-31T23:00:00'
+
+    pathMOBYraw = options['pathMOBYraw']
+    pathOut = options['pathOut']
+    dateStart = options['dateStart']
+    dateEnd = options['dateEnd']
+
+    print(os.path.dirname(os.path.abspath(__file__)))
+
+    MOBY2SeaBASS(pathMOBYraw, pathOut, dateStart, dateEnd)

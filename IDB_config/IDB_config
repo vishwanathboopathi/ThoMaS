@@ -133,6 +133,15 @@ documents_units: unitless
 documents_description: Comma separated list of documents provided during the submission process, related to the measurements included in the file.
 documents_dtype: str
 
+[Ed]
+Ed_long_name: Downwelling irradiance (planar measurements only)
+Ed_units: uW/cm^2/nm
+Ed_description:
+Ed_convert_units: uW.cm-2.nm-1
+Ed_convert_units_factor: 1
+Ed_dtype: float64
+Ed_threshMin: 0
+
 [experiment]
 experiment_long_name: Name of field experiment.
 experiment_units: unitless
@@ -213,6 +222,15 @@ Lwn_convert_units: uW.cm-2.nm-1.sr-1
 Lwn_convert_units_factor: 1
 Lwn_dtype: float64
 Lwn_threshMin: 0
+
+[Lwex]
+Lwex_long_name: Exact water-leaving radiance (e.g., Morel et al. 2002)
+Lwex_units: uW/cm^2/nm/sr
+Lwex_description:
+Lwex_convert_units: uW.cm-2.nm-1.sr-1
+Lwex_convert_units_factor: 1
+Lwex_dtype: float64
+Lwex_threshMin: 0
 
 [Lwnex]
 Lwnex_long_name: Exact normalised water-leaving radiance (e.g., Morel et al. 2002)

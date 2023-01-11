@@ -52,18 +52,32 @@ def hyp2satBands(waveInp,spectraInp,platform,sensor,pathANC):
     #     for m in range(M):
     #         spectraInp[n,m,:]  = ((n/N)**2+M)*(np.sin(waveInp/1000))**2
 
-    SRF = pd.read_csv(os.path.join(pathANC,'SRF','SpectralResponse_%s_%s.csv' % (platform,sensor)),index_col='lambdas')
+    SRFfile = os.path.join(pathANC,'SRF','SpectralResponse_%s_%s.csv' % (platform,sensor))
+    try:
+        SRF = pd.read_csv(SRFfile,index_col='lambdas')
+    except:
+        raise ValueError('Problem reading SRFs from %s. Check path and SRF file format.' % SRFfile)
 
     waveSRF = np.array(SRF.index)
+
+    # Check that waveInp is either (N,) or (N,1) np.array, Transform (N,1) to (N,) if needed
+    if not ((type(waveInp)==np.ndarray) and np.all(waveInp == waveInp.flatten())):
+        raise ValueError('waveInp should be a 1D numpy array vector')
     waveInp = waveInp.flatten()
+
+    # Check that spectraInp is np.array with same first dimension as waveInp, Transform (N,) to (N,1) if needed
+    if not ((type(spectraInp) == np.ndarray) and (np.shape(spectraInp)[-1] == len(waveInp))):
+        raise ValueError('waveInp should be a (Mx%i) numpy array vector' % len(spectraInp))
+    if spectraInp.ndim == 1:
+        spectraInp = spectraInp.reshape(1,-1)
 
     # Assign zeros outside the range of input wavelengths within the range [200 - 5000]
     waveInp = np.insert(waveInp, 0,2*waveInp[ 0] - waveInp[ 1])
     waveInp = np.insert(waveInp, 0,200)
     waveInp = np.append(waveInp,2*waveInp[-1] - waveInp[-2])
     waveInp = np.append(waveInp,5000)
-    spectraInp = np.insert(spectraInp,0,np.nan,axis=1)
-    spectraInp = np.insert(spectraInp,0,np.nan,axis=1)
+    spectraInp = np.insert(spectraInp,0,np.nan,axis=-1)
+    spectraInp = np.insert(spectraInp,0,np.nan,axis=-1)
     spectraInp = np.insert(spectraInp,np.shape(spectraInp)[-1],np.nan,axis=-1)
     spectraInp = np.insert(spectraInp,np.shape(spectraInp)[-1],np.nan,axis=-1)
 

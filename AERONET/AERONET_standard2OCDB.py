@@ -45,7 +45,7 @@ def AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,field_
 def AERONET_SRF_Gaussian(x, mu, FWHM=10):
     '''
     Purpose: Calculate SRF of each AERONET band (done by broadcasting to minimize processing time) at the wavelengths
-    in which the extraatmospheric irradiances. This SRF satisfies:
+    in which the extraatmospheric irradiances are reported. This SRF satisfies:
         i)   Gaussian shape within [-5*sigma; 5*sigma]. Sigma obtained from inputted FWHM (Full Width at Half Maximum).
         ii)  Null value outside [-5*sigma; 5*sigma].
         iii) Mean value: 'Exact wavelength' (reported in the AERONET-OC data files).
@@ -111,7 +111,7 @@ def AERONETv3_main(pathAERONETinput,pathAERONEToutput,pathThuillier,BRDF_option)
     AERONET_OCDB_units['lon'] = 'degrees'
     AERONET_OCDB_units['altitude'] = 'm'
 
-    # SZA/OZA: Average of SZA/SAZ at all the wavelengths...
+    # SZA/OZA: SZA/SAZ at all the wavelengths...
     AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Solar_Zenith_Angle','SZA','degrees')
     AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Solar_Azimuth_Angle','SAZ','degrees')
 

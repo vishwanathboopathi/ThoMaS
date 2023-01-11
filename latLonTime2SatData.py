@@ -503,6 +503,7 @@ def latLonTime2SatData_batch(options):
 
             try:
                 path_to_SatData = setInfo['path_to_SatData'].split(':')[1]
+                assert(len(path_to_SatData)>0)
             except:
                 raise ValueError('If choosing the EUMETSATdataStore option, then path_to_SatData must be written as EUMETSATdataStore:/full/path/to/SatData')
 
