@@ -11,7 +11,7 @@ fields_convolution_bandShifting: Rrs
 _quality_alias: _qa
 _qa_long_name: Analyst-defined quality flag of 
 _qa_description: A definition of the quality flags should be provided as metadata header comments and within accompanying documentation files.
-_qa_units: unitless
+_qa_units: none
 _qa_dtype: float64
 
 [_unc]
@@ -24,7 +24,7 @@ _unc_dtype: keep
 
 [affiliations]
 affiliations_long_name: Name of PI's affiliation.
-affiliations_units: unitless
+affiliations_units: none
 affiliations_description: All investigator affiliations list. Format: Full_affiliation_name. Please do not exceed 25 characters.
 affiliations_dtype: str
 
@@ -49,8 +49,8 @@ AOT_threshMin: 0
 
 [calibration_date]
 calibration_date_long_name: Date of calibration file.
-calibration_date_units: unitless
-calibration_date_description: The most recent relevant calibration date for the primary instrument (format: ‘YYYYMMDD’).
+calibration_date_units: yyyymmdd
+calibration_date_description: The most recent relevant calibration date for the primary instrument.
 calibration_date_dtype: str
 
 [calibration_files]
@@ -82,36 +82,36 @@ cloud_threshMax: 100
 
 [comment]
 comment_long_name: Comment (as appears in SeaBASS/OCDB submission).
-comment_units: unitless
+comment_units: none
 comment_dtype: str
 
 [contact]
 contact_long_name: Email or phone of contact.
-contact_units: unitless
+contact_units: none
 contact_description: An email address for one of the investigator(s) or a point of contact for the data file.
 contact_dtype: str
 
 [cruise]
 cruise_long_name: Name of cruise or platform.
-cruise_units: unitless
+cruise_units: none
 cruise_description: The name of the specific cruise (or subset of the experiment) to which measurements are related to. Please do not exceed 25 characters.
 cruise_dtype: str
 
 [data_file_name]
 data_file_name_long_name: Data file name
-data_file_name_units: unitless
+data_file_name_units: none
 data_file_name_description:
 data_file_name_dtype: str
 
 [data_status]
 data_status_long_name: Status of data.
-data_status_units: unitless
+data_status_units: none
 data_status_description: "preliminary": data are new and the investigator intends to analyze further. "update": data are being resubmitted, an additional resubmission will occur. "final": investigator has no intention of revisiting the data.
 data_status_dtype: str
 
 [data_type]
 data_type_long_name: Type of data.
-data_type_units: unitless
+data_type_units: none
 data_type_description: Method used for the measurements. Accepted values include: see https://ocdb.readthedocs.io/en/latest/ocdb-metadata-headers.html.
 data_type_dtype: str
 
@@ -129,7 +129,7 @@ depth_threshMax: 11500
 
 [documents]
 documents_long_name: Name of documents presented with SeaBASS/OCDB submission.
-documents_units: unitless
+documents_units: none
 documents_description: Comma separated list of documents provided during the submission process, related to the measurements included in the file.
 documents_dtype: str
 
@@ -144,32 +144,32 @@ Ed_threshMin: 0
 
 [experiment]
 experiment_long_name: Name of field experiment.
-experiment_units: unitless
+experiment_units: none
 experiment_description: Full name long-term research project or funding program. It should be the same used in submission path. Please do not exceed 25 characters.
 experiment_dtype: str
 
-[ExactWavelength]
-ExactWavelength_long_name: Exact mean wavelength associated to nominal band.
-ExactWavelength_units: nm
-ExactWavelength_description: See AERONET-OC standard data files: https://aeronet.gsfc.nasa.gov/new_web/ocean_color.html
-ExactWavelength_dtype: float64
-ExactWavelength_threshMin: 200
-ExactWavelength_threshMax: 2500
+[Exact_Wavelength]
+Exact_Wavelength_long_name: Exact mean wavelength associated to nominal band.
+Exact_Wavelength_units: nm
+Exact_Wavelength_description: See AERONET-OC standard data files: https://aeronet.gsfc.nasa.gov/new_web/ocean_color.html
+Exact_Wavelength_dtype: float64
+Exact_Wavelength_threshMin: 200
+Exact_Wavelength_threshMax: 2500
 
 [instrument_manufacturer]
 instrument_manufacturer_long_name: Name of instrument manufacturer.
-instrument_manufacturer_units: unitless
+instrument_manufacturer_units: none
 instrument_manufacturer_dtype: str
 
 [instrument_model]
 instrument_model_long_name: Name of instrument model.
-instrument_model_units: unitless
+instrument_model_units: none
 instrument_model_description: Comma separated list of the model of the instruments whose measurements are being reported. Replace any spaces in the names with underscores.
 instrument_model_dtype: str
 
 [investigators]
 investigators_long_name: Name(s) of investigators.
-investigators_units: unitless
+investigators_units: none
 investigators_description: Full name of the contributor(s) of the data file. Principal investigator is listed first. Format: Name_Surname.
 investigators_dtype: str
 
@@ -241,12 +241,12 @@ Lwnex_convert_units_factor: 1
 Lwnex_dtype: float64
 Lwnex_threshMin: 0
 
-[NO2OT]
-NO2OT_long_name: NO2 Optical Thickness.
-NO2OT_units: unitless
-NO2OT_description:
-NO2OT_dtype: float64
-NO2OT_threshMin: 0
+[no2ot]
+no2ot_long_name: NO2 Optical Thickness.
+no2ot_units: unitless
+no2ot_description:
+no2ot_dtype: float64
+no2ot_threshMin: 0
 
 [Oz]
 Oz_long_name: Total vertical column Ozone
@@ -255,12 +255,12 @@ Oz_description:
 Oz_dtype: float64
 Oz_threshMin: 0
 
-[O3OT]
-O3OT_long_name: Ozone Optical Thickness.
-O3OT_units: unitless
-O3OT_description:
-O3OT_dtype: float64
-O3OT_threshMin: 0
+[o3ot]
+o3ot_long_name: Ozone Optical Thickness.
+o3ot_units: unitless
+o3ot_description:
+o3ot_dtype: float64
+o3ot_threshMin: 0
 
 [pressure_atm]
 pressure_atm_long_name:
@@ -289,19 +289,12 @@ Rho_description:
 Rho_dtype: float64
 Rho_threshMin: 0
 
-[ROT]            
-ROT_long_name: Rayleigh Optical Thickness.
-ROT_units: unitless
-ROT_description:
-ROT_dtype: float64
-ROT_threshMin: 0
-
-[secchi_depth]
-secchi_depth_long_name: Depth of Secchi disk.
-secchi_depth_units: m
-secchi_depth_description: The secchi depth is the depth of water beyond which a high-contrast pattern on a submerged disk is no longer visible.
-secchi_depth_dtype: float64
-secchi_detph_threshMin: 0
+[rot]
+rot_long_name: Rayleigh Optical Thickness.
+rot_units: unitless
+rot_description:
+rot_dtype: float64
+rot_threshMin: 0
 
 [RelAz]
 RelAz_long_name: Relative azimuth angle between Sun and above-water radiometric Lu and Lsky sensors.
@@ -328,6 +321,13 @@ SAZ_dtype: float64
 SAZ_threshMin: -360
 SAZ_threshMax: 360
 
+[secchi_depth]
+secchi_depth_long_name: Depth of Secchi disk.
+secchi_depth_units: m
+secchi_depth_description: The secchi depth is the depth of water beyond which a high-contrast pattern on a submerged disk is no longer visible.
+secchi_depth_dtype: float64
+secchi_detph_threshMin: 0
+
 [SenZ]
 SenZ_long_name: Angle between and zenith and Lsky and between nadir and Lu.
 SenZ_units: degrees
@@ -347,6 +347,12 @@ spm_convert_units_factor: 1
 tsm_dtype: float64
 tsm_threshMin: 0
 
+[status]
+status_long_name: Status of measurement.
+status_units: none
+status_description: Unspecific tag to identify status of measurement.
+status_dtype: str
+
 [SZA]
 SZA_long_name: Solar Zenith Angle.
 SZA_description:
@@ -355,19 +361,19 @@ SZA_dtype: float64
 SZA_threshMin: 0
 SZA_threshMax: 180
 
-[TNO2]
-TNO2_long_name: Total column Nitorgen Dioxide
-TNO2_units: dobson
-TNO2_description:
-TNO2_dtype: float64
-TNO2_threshMin: 0
+[total_no2]
+total_no2_long_name: Total column Nitorgen Dioxide
+total_no2_units: dobson
+total_no2_description:
+total_no2_dtype: float64
+total_no2_threshMin: 0
 
-[TPW]
-TPW_long_name: Total precipitable water
-TPW_units: cm
-TPW_description:
-TPW_dtype: float64
-TPW_threshMin: 0
+[total_precipitable_water]
+total_precipitable_water_long_name: Total precipitable water
+total_precipitable_water_units: cm
+total_precipitable_water_description:
+total_precipitable_water_dtype: float64
+total_precipitable_water_threshMin: 0
 
 [time]
 time_long_name: Time of acquisition (in UTC).
@@ -401,7 +407,7 @@ wave_height_threshMin: 0
 [wavelength_option]
 wavelength_option_long_name: Wavelength option.
 wavelength_option_description: Wavelength option. Set to "hyperspectral" or "multispectral". Required for products that have an associated wavelength.
-wavelength_option_units: unitless
+wavelength_option_units: none
 wavelength_option_dtype: str
 
 [wind]
@@ -414,9 +420,9 @@ wind_description:
 wind_dtype: float64
 wind_threshMin: 0
 
-[WvpOT]
-WvpOT_long_name: Water Vapor Optical Thickness.
-WvpOT_units: unitless
-WvpOT_description:
-WvpOT_dtype: float64
-WvpOT_threshMin: 0
+[wvot]
+wvot_long_name: Water Vapor Optical Thickness.
+wvot_units: unitless
+wvot_description:
+wvot_dtype: float64
+wvot_threshMin: 0

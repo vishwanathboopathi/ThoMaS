@@ -1,0 +1,42 @@
+[products]
+products_level: L2
+products_spectral: Rrs, aot, ang, anw, Kd, bbp, aphy, acdm, acdom
+products_nonSpectral: chl, tsm, par, RetDiff
+products_ancillary: lat, lon, sza, oza, saa, oaa, flags
+
+[products_bands]
+Rrs_bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0, 673.75, 681.25, 708.75, 753.75, 778.75, 865.0, 885.0, 1020.0
+aot_bands: 865.0
+ang_bands: 865.0
+anw_bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0
+Kd_bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0
+bbp_bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0
+aphy_bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0
+acdm_bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0
+acdom_bands: 442.5
+
+[pixel-by-pixel-screening]
+global_flags-exclude: nonOp_sza_>_70, nonOp_oza_>_60, LAND, CLOUD, CLOUD_AMBIGUOUS, CLOUD_MARGIN, INVALID, COSMETIC, SATURATED, SUSPECT, HISOLZEN, HIGHGLINT, SNOW_ICE
+Rrs_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8
+aot_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8
+ang_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8
+chl_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, OC4ME_FAIL
+tsm_flags-exclude: OCNN_FAIL
+par_flags-exclude: PAR_FAIL
+anw_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, Rrs_reconstruction_fail, bbp_fail, acdm_fail, aphy_fail, Kd_fail
+Kd_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, Rrs_reconstruction_fail, bbp_fail, acdm_fail, aphy_fail, Kd_fail
+bbp_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, Rrs_reconstruction_fail, bbp_fail, acdm_fail, aphy_fail, Kd_fail
+aphy_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, Rrs_reconstruction_fail, bbp_fail, acdm_fail, aphy_fail, Kd_fail
+acdm_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, Rrs_reconstruction_fail, bbp_fail, acdm_fail, aphy_fail, Kd_fail
+acdom_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, Rrs_reconstruction_fail, bbp_fail, acdm_fail, aphy_fail, Kd_fail
+RetDiff_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, Rrs_reconstruction_fail, bbp_fail, acdm_fail, aphy_fail, Kd_fail
+global_outliers:
+
+[stats]
+global_stats: mean, median, std, iqr, cv, qcd, N, N_flagged, N_outliers
+global_stats_central: median
+global_stats_dispersion: std
+global_stats_percentual-dispersion: cv
+
+[macropixel-screening]
+macropixel-screening: Rrs:flag-free-fraction:<_1

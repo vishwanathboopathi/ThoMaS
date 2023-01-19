@@ -108,31 +108,66 @@ alt_units: m
 alt_standard-name: DEM-corrected altitude
 
 [anw]
+anw_400.0_name: anw_400
+anw_412.5_name: anw_412
 anw_442.5_name: anw_443
+anw_490.0_name: anw_490
+anw_510.0_name: anw_510
+anw_560.0_name: anw_560
+anw_620.0_name: anw_620
+anw_665.0_name: anw_665
 anw_scale: log-10
 anw_units: m-1
 anw_standard-name: (Loisel et al 2018) Non water absorption coefficient
 
 [Kd]
+Kd_400.0_name: Kd_400
+Kd_412.5_name: Kd_412
+Kd_442.5_name: Kd_443
 Kd_490.0_name: Kd_490
+Kd_510.0_name: Kd_510
+Kd_560.0_name: Kd_560
+Kd_620.0_name: Kd_620
+Kd_665.0_name: Kd_665
 Kd_scale: log-10
 Kd_units: m-1
 Kd_standard-name: Diffuse attenuation coefficient for downwelling plane irradiance
 
 [bbp]
+bbp_400.0_name: bbp_400
+bbp_412.5_name: bbp_412
 bbp_442.5_name: bbp_443
+bbp_490.0_name: bbp_490
+bbp_510.0_name: bbp_510
+bbp_560.0_name: bbp_560
+bbp_620.0_name: bbp_620
+bbp_665.0_name: bbp_665
 bbp_scale: log-10
 bbp_units: m-1
 bbp_standard-name: (Loisel et al 2018) Particulate back-scattering coefficient
 
 [aphy]
+aphy_400.0_name: aphy_400
+aphy_412.5_name: aphy_412
 aphy_442.5_name: aphy_443
+aphy_490.0_name: aphy_490
+aphy_510.0_name: aphy_510
+aphy_560.0_name: aphy_560
+aphy_620.0_name: aphy_620
+aphy_665.0_name: aphy_665
 aphy_scale: log-10
 aphy_units: m-1
 aphy_standard-name: (Zhang et al modified) Phytoplankton absorption coefficient
 
 [acdm]
+acdm_400.0_name: acdm_400
+acdm_412.5_name: acdm_412
 acdm_442.5_name: acdm_443
+acdm_490.0_name: acdm_490
+acdm_510.0_name: acdm_510
+acdm_560.0_name: acdm_560
+acdm_620.0_name: acdm_620
+acdm_665.0_name: acdm_665
 acdm_scale: log-10
 acdm_units: m-1
 acdm_standard-name: (Zhang et al modified) CDM absorption coefficient

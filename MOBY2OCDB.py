@@ -1,3 +1,4 @@
+import argparse
 import os
 import numpy as np
 import re
@@ -179,17 +180,15 @@ def MOBYrawExtractData(pathMOBYraw,dateStart,dateEnd,wavelengthMin=350,wavelengt
         # Data: Skip file if no valid combination of Lw and Ed found
         if not chosenArm:
             print('No valid combination of Lw and Ed found in %s. Skipping.' % fileID)
+            LwResampled = LwResampled.drop(index=fileID)
+            EdResampled = EdResampled.drop(index=fileID)
+            metadata = metadata.drop(index=fileID)
             continue
 
         # Data: Store time, lat, lon, Lw and Ed according to chosenArm
         data['Lw'] = data['Lw' + chosenArm]
         data['Ed'] = data['Ed' + chosenArm[-1]]
         data = data[['lambda','Lw','Ed']]
-
-        # Re-sample to common spectral grid using linear interpolation, step 0.25 nm:
-
-        LwResampled.loc[fileID,:] = np.interp(wavelengthReSample, data['lambda'].to_numpy(), data['Lw'].to_numpy(),left=0,right=0)
-        EdResampled.loc[fileID,:] = np.interp(wavelengthReSample, data['lambda'].to_numpy(), data['Ed'].to_numpy(),left=0,right=0)
 
         # Metadata: into a pd.dataframe, slight format changes, timestamp from year,month,...
         # Keep only Lw and Ed of associated arms, average associated metadata.
@@ -203,16 +202,30 @@ def MOBYrawExtractData(pathMOBYraw,dateStart,dateEnd,wavelengthMin=350,wavelengt
         metadata0[['Year','Mon','Day','Hour','Min','Sec']] = metadata0[['Year','Mon','Day','Hour','Min','Sec']].astype('int').astype('str')
         metadata0['timeStamp'] = metadata0['Year'] + '-' + metadata0['Mon'] + '-' + metadata0['Day'] + ' ' + \
                                  metadata0['Hour'] + ':' + metadata0['Min'] + ':' + metadata0['Sec']
-        metadata0['timeStamp'] = pd.to_datetime(metadata0['timeStamp'])
+        try:
+            metadata0['timeStamp'] = pd.to_datetime(metadata0['timeStamp'])
+        except:
+            LwResampled = LwResampled.drop(index=fileID)
+            EdResampled = EdResampled.drop(index=fileID)
+            metadata = metadata.drop(index=fileID)
+            continue
+
         metadata0 = metadata0.drop(['Year','Mon','Day','Hour','Min','Sec'],axis=1)
         metadata0 = metadata0.loc[['Lw' + chosenArm[-1],'Ed' + chosenArm[-1]]]
         metadata0['timeStamp'] = metadata0['timeStamp'].astype('int') # to allow averaging of timestamps
         metadata0 = metadata0.mean(axis=0)
         metadata0['timeStamp'] = pd.to_datetime(metadata0['timeStamp']) # re-establish time format
 
+        # Re-sample to common spectral grid using linear interpolation, step 0.25 nm:
+        LwResampled.loc[fileID,:] = np.interp(wavelengthReSample, data['lambda'].to_numpy(), data['Lw'].to_numpy(),left=0,right=0)
+        EdResampled.loc[fileID,:] = np.interp(wavelengthReSample, data['lambda'].to_numpy(), data['Ed'].to_numpy(),left=0,right=0)
+
+
         metadata.loc[fileID,['Lat', 'Lon', 'X-tilt', 'Y-tilt', 'ArmDir', 'timeStamp']] = metadata0
         metadata.loc[fileID,'status'   ] = status
         metadata.loc[fileID,'chosenArm'] = chosenArm
+
+    metadata['timeStamp'] = pd.to_datetime(metadata['timeStamp'])
 
     return metadata,LwResampled,EdResampled
 
@@ -242,6 +255,10 @@ def MOBY2SeaBASS(pathMOBYraw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelen
     MOBY_OCDB = pd.DataFrame(index=metadata.index)
     MOBY_OCDB_units = {}
 
+    # Station
+    MOBY_OCDB['station'] = metadata.index
+    MOBY_OCDB_units['station'] = 'none'
+
     # Date
     MOBY_OCDB['date'] = metadata['timeStamp'].apply(lambda x: '%i%02d%02d' % (x.year,x.month,x.day))
     MOBY_OCDB_units['date'] = 'yyyymmdd'
@@ -249,6 +266,14 @@ def MOBY2SeaBASS(pathMOBYraw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelen
     # Time
     MOBY_OCDB['time'] = metadata['timeStamp'].apply(lambda x: '%02d:%02d:%02d' % (x.hour,x.minute,x.second))
     MOBY_OCDB_units['time'] = 'hh:mm:ss'
+
+    # Status
+    MOBY_OCDB['status'] = metadata['status']
+    MOBY_OCDB_units['status'] = 'none'
+
+    # chosenArm
+    MOBY_OCDB['comment'] = metadata['chosenArm'].apply(lambda x: 'Arm: %s' % x)
+    MOBY_OCDB_units['comment'] = 'none'
 
     # Lat/Lon/Alt
     MOBY_OCDB['lat'] = metadata['Lat']
@@ -292,7 +317,7 @@ def MOBY2SeaBASS(pathMOBYraw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelen
                         '! Comments: The data provided in this file were obtained from https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/.',
                         '! A prioritisation scheme where quality(21)>quality(22)>quality(1)>quality(2)>quality(27)>quality(7) was assumed to extract Lw and Ed.',
                         '! Lw is reported as Lwex assuming no tilt/BRDF correction is needed.',
-                        '! Data are interpolated to the spectral grid %s:%s:%s' % (wavelengthMin,wavelengthMax,wavelengthStep),
+                        '! Data are interpolated to the spectral grid %s:%s:%s' % (wavelengthMin,wavelengthStep,wavelengthMax),
                         '/calibration_files=',
                         '/station=MOBY',
                         '/documents=https://mlml.sjsu.edu/moby/',
@@ -324,8 +349,6 @@ def MOBY2SeaBASS(pathMOBYraw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelen
     MOBY_OCDB.to_csv(pathOut, mode='a',header=False,index=False)
 
 if __name__== '__main__':
-    # pathOut = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/raw'
-    # downloadMOBY(pathOut)
 
     parser = argparse.ArgumentParser(description="Main file to run the EDB workflow: Perform minifile extractions, perform statistics, etc.")
     parser.add_argument('-cf', '--config_file',
@@ -338,26 +361,11 @@ if __name__== '__main__':
 
     # Manual test
     # config_file.config_file = '/full/path/to/config_file.ini'
-    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/Vantrepotte_Naronha_202211_JIG/config_extractions_Vantrepotte.ini'
-
+    config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/MOBY2OCDB_config'
     #
     ####################################################################################################################
 
     options = wfc.config2options(config_file.config_file)
 
-    # Inputs
-    options = {}
-    options['path_CODE_HOME'] = '/tcenas/s3optcal/workdata/ocean_colour/mdb/MDBOCDB_tools/EDB'
-    options['pathMOBYraw'] = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/raw'
-    options['pathOut'] = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/MOBY_SeaBASS.csv'
-    options['dateStart'] = '2021-01-01T00:00:00'
-    options['dateEnd'] = '2021-03-31T23:00:00'
 
-    pathMOBYraw = options['pathMOBYraw']
-    pathOut = options['pathOut']
-    dateStart = options['dateStart']
-    dateEnd = options['dateEnd']
-
-    print(os.path.dirname(os.path.abspath(__file__)))
-
-    MOBY2SeaBASS(pathMOBYraw, pathOut, dateStart, dateEnd)
+    MOBY2SeaBASS(options['pathMOBYraw'], options['pathOut'], options['dateStart'], options['dateEnd'])

@@ -9,7 +9,7 @@ import insitu2latLonTime as I2L
 import workflow_common as wfc
 
 #%% weightedAverage
-def weightedAverage(magnitude,weight):
+def weightedAverage(magnitude,weight,OOBtolerance=0.05):
     '''
     Compute weighted average
 
@@ -25,8 +25,21 @@ def weightedAverage(magnitude,weight):
     weightedAvg : array dimension N1x...xNn
         Weighted average
     '''
-    S = np.dot((~ np.isnan(magnitude)),weight)
+    S0 = np.sum(weight)
+    S  = np.dot((~ np.isnan(magnitude)),weight)
+
     weightedAvg = np.nansum(magnitude*weight,axis=-1)/S
+
+    if weightedAvg.ndim ==  0:
+        weightedAvg = np.array([weightedAvg])
+
+
+    OOB = S < (1 - OOBtolerance) * S0
+    weightedAvg[OOB] = np.nan
+
+    if np.size(weightedAvg) == 1:
+        weightedAvg = np.float64(weightedAvg)
+
     return weightedAvg
 
 #%% hyp2satBands
@@ -320,30 +333,46 @@ def insitu2satellite_spectralMatching_main(DB,options,IDB_config,wavelength_opti
     for satSet,satVal in satellite_datasets.iterrows():
         platform = satVal['Platform']
         sensor   = satVal['Sensor']
-        for field in fields:
-            fieldRoot,_,_ = I2L.field2RootWaveSuffix(field,IDB_config)
-            fieldConv = '%s_%s_%s' % (field, platform, sensor)
-            fieldConvBands = '%s_%s_%s_bands' % (fieldRoot, platform, sensor)
-            if (fieldRoot + '_bands' not in DB[field].dims) or (fieldConv in DB.variables) or (fieldRoot not in IDB_config['fields_convolution_bandShifting']):
-                continue
-            RrsBandsNominal = DB[fieldRoot + '_bands'].values
-            Rrs = DB[field].values
 
-            if wavelength_option == 'multispectral':
-                RrsBandsExact = DB['ExactWavelength'].values
+        RrsSat = 'Rrs_%s_%s' % (platform,sensor)
+        RrsSatBands = RrsSat + '_bands'
+        if wavelength_option == 'multispectral':
+            if 'Rrs' in fields:
+                Rrs = DB['Rrs'].values
+                RrsBandsNominal = DB['Rrs_bands'].values
+                if 'Exact_Wavelength' in fields:
+                    RrsBandsExact = DB['Exact_Wavelength'].values
+                else:
+                    raise ValueError('Still not supported.')
+
                 if 'insitu_bandShifting' not in options:
-                    raise ValueError('Band shifting scheme should be specified in config_file, as field "insitu_bandShifting", since insitu radiometric measurements are multispectral.')
-                bandShifting = 'MelinSclep2015'
-                RrsBandsSatNominal, RrsMatched, desc = bandShifting_main(RrsBandsNominal,RrsBandsExact,Rrs,platform,sensor,pathANC,bandShifting)
-            elif wavelength_option == 'hyperspectral':
-                RrsBandsSatNominal, _, RrsMatched, desc = hyp2satBands(RrsBandsNominal,Rrs,platform,sensor,pathANC)
+                    raise ValueError('insitu radiometric measurements are multispectral: band shifting scheme should be specified in config_file, field "insitu_bandShifting"')
 
-            DB[fieldConv] = xr.DataArray(RrsMatched,
-                                         dims = ('stations',fieldConvBands),
-                                         coords = {'stations':DB.stations.values,
-                                                   fieldConvBands :RrsBandsSatNominal})
-            DB[fieldConv].attrs['units']     = DB[field].attrs['units']
-            DB[fieldConv].attrs['long_name'] = DB[field].attrs['long_name'] + ' (%s to %s/%s bands)' % (desc,platform,sensor)
+                bandShifting = options['insitu_bandShifting']
+                RrsBandsSatNominal, RrsMatched, desc = bandShifting_main(RrsBandsNominal, RrsBandsExact, Rrs, platform,
+                                                                         sensor, pathANC, bandShifting)
+            else:
+                raise ValueError('Still not supported.')
+
+        elif wavelength_option == 'hyperspectral':
+            if ('Lwex' in fields) and ('Ed' in fields) and ('Rrs' not in fields):
+                Lwex = DB['Lwex'].values
+                LwexBandsNominal = DB['Lwex_bands'].values
+                bandsSatNominal, LwexMatched, desc = hyp2satBands(LwexBandsNominal, Lwex, platform, sensor, pathANC)
+
+                Ed   = DB['Ed'].values
+                EdBandsNominal = DB['Ed_bands'].values
+                bandsSatNominal, EdMatched, desc = hyp2satBands(EdBandsNominal, Ed, platform, sensor, pathANC)
+
+                RrsMatched = LwexMatched/EdMatched
+        else:
+            raise ValueError('wavelength_option should be either multispectral or hyperspectral, %s instead' % wavelength_option)
+
+        DB[RrsSat] = xr.DataArray(RrsMatched,dims = ('stations',RrsSatBands),
+                                   coords = {'stations':DB.stations.values,RrsSatBands :bandsSatNominal})
+        DB[RrsSat].attrs['units']     = 'sr-1'
+        DB[RrsSat].attrs['long_name'] = 'Remote-sensing reflectance (%s to %s/%s bands)' % (desc,platform,sensor)
+
     return DB
 
 # # TEST

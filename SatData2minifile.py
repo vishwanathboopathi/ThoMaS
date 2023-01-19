@@ -401,7 +401,7 @@ def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS
             'OutOfScene' if centroid falls in the edge of the product (see locatePixel)
             'AlreadyExists' if minifile already exists.
     '''
-
+    # Initially, keep an extra edge of width MARGIN to avoid problems with interpolation from tie-points to full grid
     margin = 2
 
     # miniFile_winSize should be an odd number
@@ -594,6 +594,9 @@ def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS
 
     # Obtain BRDF factors (if specified in file structure parameters, FS)
     BRDF2MF(MF, setInfo, FS, options)
+
+    #  Keep pixel-by-pixel central wavelength and FWHM (Full Width at Half Maximum) --> IPF/OLCI-specific.
+    pass
 
     # Add Global and Source attributes
 

@@ -175,6 +175,31 @@ def minifileSuffix2latLonWinSize(minifile):
 
     return latIS, lonIS, minifile_winSize
 
+def extractionSuffix2latLonWinSize(extractionID):
+    '''
+    Purpose of this function: Obtain lat, lon and minifile_winSize from extraction ID
+
+    '''
+    try:
+        extractionInfo = extractionID.split('_')
+
+        latIS = int(extractionInfo[-1][9:].replace('N', '').replace('S', '-'))/100000
+        lonIS = int(extractionInfo[-1][:9].replace('E', '').replace('W', '-'))/100000
+
+        year   = extractionInfo[-7]
+        month  = extractionInfo[-6]
+        day    = extractionInfo[-5]
+        hour   = extractionInfo[-4]
+        minute = extractionInfo[-3]
+        second = extractionInfo[-2]
+
+        timeStamp = pd.Timestamp('%s-%s-%sT%s:%s:%s' % (year,month,day,hour,minute,second))
+
+    except:
+        raise IOError('Check if input string is actually an extraction ID: %s' % extractionID)
+
+    return latIS, lonIS, timeStamp
+
 def dateUTC(img,FS,product_stage='minifiles'):
     '''
     Purpose of this function: return date string, extracted from SatData/minifile name
@@ -274,6 +299,7 @@ def imgSeries(lat, lon, time_start, time_stop, setInfo, FS, options, product_sta
                         end = int(check.split('_')[1].split(':')[1])
                         if not setInfo[property] == img[start:end]:
                             status = False
+                            break
                     except:
                         raise IOError('Check %s_name_check entry in SatData_minifile_config/%s_%s_%s_%s' % (product_stage,
                                                                                                         setInfo['Processor'],
@@ -282,7 +308,7 @@ def imgSeries(lat, lon, time_start, time_stop, setInfo, FS, options, product_sta
                                                                                                         setInfo['Sensor']))
             # Check time of product lies between time_start and time_stop:
             imgTime = dateUTC(img, FS, product_stage=product_stage)
-            status = (pd.to_datetime(imgTime) > pd.to_datetime(time_start)) and (pd.to_datetime(imgTime) < pd.to_datetime(time_stop))
+            status = status and (pd.to_datetime(imgTime) > pd.to_datetime(time_start)) and (pd.to_datetime(imgTime) < pd.to_datetime(time_stop))
 
         elif product_stage == 'EDB':
             pass
@@ -642,7 +668,7 @@ def statsMetrics2D(insitu,satell,prod_bands,prod_chi2_band,stats_prod_spectral,p
     try:
         prod_chi2_band_index = np.where(prod_bands == prod_chi2_band)[0][0]
     except:
-        print('%s not valid to estimate chi_2')
+        print('%s not valid to estimate chi_2' % prod_chi2_band)
     else:
         insitu_Y = np.divide(insitu,insitu[:,prod_chi2_band_index][:,np.newaxis])
         satell_Y = np.divide(satell,satell[:,prod_chi2_band_index][:,np.newaxis])

@@ -257,11 +257,11 @@ def MDB_plot_nonSpectral_main(fileMDB,options):
             insitu_prod = 'insitu_%s_%s_%s' % (prod, satell_platform, satell_sensor)
             insitu_prod_unc = 'insitu_%s_unc_%s_%s' % (prod, satell_platform, satell_sensor)
 
+        if (insitu_prod not in MDB) or ('EDB_%s_central' % prod not in MDB.attrs):
+            continue
+
         satell_prod     = 'satellite_%s_%s' % (prod, MDB.attrs['EDB_%s_central' % prod])
         satell_prod_unc = 'satellite_%s_%s' % (prod, MDB.attrs['EDB_%s_dispersion' % prod])
-
-        if (insitu_prod not in MDB) or (satell_prod not in MDB):
-            continue
 
         if prod in nonSpectral:
             commonBands[prod] = ['nonSpectral']
@@ -545,3 +545,4 @@ if __name__ == '__main__':
     options = wfc.config2options(config_file.config_file)
 
     MDB_batch(options)
+    MDB_plot_batch(options)

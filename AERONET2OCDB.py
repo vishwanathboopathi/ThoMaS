@@ -126,17 +126,17 @@ def AERONETv3_main(pathAERONETinput,pathAERONEToutput,pathThuillier,BRDF_option)
     AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Li_mean','Lsky','uW/cm^2/nm/sr')
     AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Rho','Rho','unitless') # Missing OCDB fields
     AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Aerosol_Optical_Depth','AOT','unitless')
-    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Ozone_Optical_Depth','O3OT','unitless') # Missing OCDB fields
-    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Rayleigh_Optical_Depth','ROT','unitless') # Missing OCDB fields
-    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'NO2_Optical_Depth','NO2OT','unitless') # Missing OCDB fields
-    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Water_Vapor_Optical_Depth','WvpOT','unitless') # Missing OCDB fields
+    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Ozone_Optical_Depth','o3ot','unitless') # Missing OCDB fields
+    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Rayleigh_Optical_Depth','rot','unitless') # Missing OCDB fields
+    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'NO2_Optical_Depth','total_no2','unitless') # Missing OCDB fields
+    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Water_Vapor_Optical_Depth','wvot','unitless') # Missing OCDB fields
 
     AERONET_OCDB['Oz'] = AERONET_original['Total_Ozone(Du)']
     AERONET_OCDB_units['Oz'] = 'dobson'
-    AERONET_OCDB['TNO2'] = AERONET_original['Total_NO2(DU)'] # Missing OCDB fields
-    AERONET_OCDB_units['TNO2'] = 'dobson'
-    AERONET_OCDB['TPW'] = AERONET_original['Total_Precipitable_Water(cm)'] # Missing OCDB fields
-    AERONET_OCDB_units['TPW'] = 'cm'
+    AERONET_OCDB['total_no2'] = AERONET_original['Total_NO2(DU)'] # Missing OCDB fields
+    AERONET_OCDB_units['total_no2'] = 'dobson'
+    AERONET_OCDB['total_precipitable_water'] = AERONET_original['Total_Precipitable_Water(cm)'] # Missing OCDB fields
+    AERONET_OCDB_units['total_precipitable_water'] = 'cm'
     AERONET_OCDB['Chl-a'] = AERONET_original['Chlorophyll-a']
     AERONET_OCDB_units['Chl-a'] = 'mg/m^3'
     AERONET_OCDB['wind'] = AERONET_original['Wind_Speed(m/s)']
@@ -157,12 +157,12 @@ def AERONETv3_main(pathAERONETinput,pathAERONEToutput,pathThuillier,BRDF_option)
 
     # Store exact central wavelengths in nm.
     waveExact = 1000*AERONET_original[[col for col in AERONET_original.columns if (col.startswith('Exact_Wavelengths') and 'Empty' not in col)]]
-    waveExact = waveExact.rename(columns={col: col.replace('Exact_Wavelengths(um)_','ExactWavelength') for col in waveExact.columns})
+    waveExact = waveExact.rename(columns={col: col.replace('Exact_Wavelengths(um)_','Exact_Wavelength') for col in waveExact.columns})
     AERONET_OCDB = pd.concat([AERONET_OCDB,waveExact],axis=1) # Missing OCDB fields
     AERONET_OCDB_units.update({col:'nm' for col in waveExact.columns})
 
     # Compute Rrs from Lwn_IOP or Lwn_f/Q (according to BRDF_option) from input extraterrestial solar irradiance (Thuillier et al. 2003)
-    waveNominal = [col[len('ExactWavelength'):] for col in waveExact.columns]
+    waveNominal = [col[len('Exact_Wavelength'):] for col in waveExact.columns]
 
     # Read Thuillier
     F0 = pd.read_csv(pathThuillier)

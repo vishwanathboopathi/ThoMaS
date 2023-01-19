@@ -9,7 +9,7 @@ import workflow_common as wfc
 import get_ancillary as anc
 import insitu2satellite_spectralMatching as i2s_spectral
 # Only if dealing with AERONET insitu data
-from AERONET import AERONET_standard2OCDB as AERONET
+import AERONET2OCDB as AERONET
 
 import BRDF
 
@@ -279,7 +279,6 @@ def insitu2latLonTimeRanges_IDB(options):
             else:
                 units_shouldBe = IDB_config[fieldRoot + '_units']
             units_are = insitu_data_units[field]
-            units_are = units_are.replace('none','unitless')
             if units_are != units_shouldBe:
                 raise IOError('Units of %s are incorrect in the body of submission: %s'
                               '\nShould be %s, are %s instead.' % (field, insitu_input, units_shouldBe, units_are))
@@ -404,10 +403,15 @@ def insitu2latLonTimeRanges_IDB(options):
             IDB_coordinates[fieldRoot + '_bands'] = [float(b) for b in metadata['bands']]
 
     IDB = xr.Dataset()
-    IDB.attrs['description'] = 'In situ database file (IDB) for insitu set %s (in situ information from %s combined with ' \
+    IDB.attrs['description'] = 'In situ database file (IDB) for insitu set %s (from %s combined with ' \
                                'ancillary information (astronomical, meteorological, atmospheric composition).' % (SetID,insitu_input)
 
     IDB.attrs = wfc.DB_general_attributes(IDB.attrs)
+    IDB.attrs['investigators'] = insitu_header['investigators']
+    IDB.attrs['affiliations' ] = insitu_header['affiliations']
+    IDB.attrs['contact'      ] = insitu_header['contact']
+    IDB.attrs['experiment'   ] = insitu_header['experiment']
+    IDB.attrs['cruise'       ] = insitu_header['cruise']
 
     data_arrays_dims = {}
     for field in IDB_DF:
