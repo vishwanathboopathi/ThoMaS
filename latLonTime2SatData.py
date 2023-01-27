@@ -216,7 +216,7 @@ def eumdacCollection(setInfo, options):
     :return:
     EUMETSATdataStore_IDs, a list of strings, each corresponding to the ID of a given collection in EUMETSAT's Data Store.
     NB: Multiple Data Store collections may be associated with a single processing baseline
-        e.g. EUM:DAT:0557, EUM:DAT:0558, EUM:DAT:040
+        e.g. EUM:DAT:0557, EUM:DAT:0558, EUM:DAT:0407, EUM:DAT:0408 --> Collection 3
     '''
     pathEUMETSATdataStoreCollections = os.path.join(options['path_CODE_HOME'], 'collections_EUMETSATdataStore.csv')
     eumdacSpecs = pd.read_csv(pathEUMETSATdataStoreCollections,header=0, dtype=str)

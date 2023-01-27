@@ -283,10 +283,9 @@ def MOBY2SeaBASS(pathMOBYraw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelen
     MOBY_OCDB_units['lon'] = 'degrees'
     MOBY_OCDB_units['altitude'] = 'm'
 
-    # SZA/OZA: SZA/SAZ at all the wavelengths...
+    # SZA/OZA: SZA/SAZ
     for st,stMetadata in metadata.iterrows():
-        MOBY_OCDB.loc[st,'SZA'],_,_,_ = wfc.solarPosition(stMetadata['Lat'],stMetadata['Lat'],stMetadata['timeStamp'])
-        _,MOBY_OCDB.loc[st,'SAZ'],_,_ = wfc.solarPosition(stMetadata['Lat'],stMetadata['Lat'],stMetadata['timeStamp'])
+        MOBY_OCDB.loc[st,'SZA'],MOBY_OCDB.loc[st,'SAZ'],_,_ = wfc.solarPosition(stMetadata['Lat'],stMetadata['Lat'],stMetadata['timeStamp'])
     MOBY_OCDB_units['SZA'] = 'degrees'
     MOBY_OCDB_units['SAZ'] = 'degrees'
 
@@ -350,7 +349,7 @@ def MOBY2SeaBASS(pathMOBYraw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelen
 
 if __name__== '__main__':
 
-    parser = argparse.ArgumentParser(description="Main file to run the EDB workflow: Perform minifile extractions, perform statistics, etc.")
+    parser = argparse.ArgumentParser(description="")
     parser.add_argument('-cf', '--config_file',
                         action='store',
                         dest='config_file',
