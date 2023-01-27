@@ -292,7 +292,7 @@ def MOBY2SeaBASS(pathMOBYraw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelen
 
     # SZA/OZA: SZA/SAZ
     for st,stMetadata in metadata.iterrows():
-        MOBY_OCDB.loc[st,'SZA'],MOBY_OCDB.loc[st,'SAZ'],_,_ = wfc.solarPosition(stMetadata['Lat'],stMetadata['Lat'],stMetadata['timeStamp'])
+        MOBY_OCDB.loc[st,'SZA'],MOBY_OCDB.loc[st,'SAZ'],_,_ = wfc.solarPosition(stMetadata['Lat'],stMetadata['Lon'],stMetadata['timeStamp'])
     MOBY_OCDB_units['SZA'] = 'degrees'
     MOBY_OCDB_units['SAZ'] = 'degrees'
 
