@@ -360,7 +360,7 @@ if __name__== '__main__':
 
     # Manual test
     # config_file.config_file = '/full/path/to/config_file.ini'
-    config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/MOBY2OCDB_config'
+    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/MOBY2OCDB_config'
     #
     ####################################################################################################################
 
