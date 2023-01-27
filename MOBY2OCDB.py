@@ -216,6 +216,12 @@ def MOBYrawExtractData(pathMOBYraw,dateStart,dateEnd,wavelengthMin=350,wavelengt
         metadata0 = metadata0.mean(axis=0)
         metadata0['timeStamp'] = pd.to_datetime(metadata0['timeStamp']) # re-establish time format
 
+        # Metadata: transform Lat and Lon from DD.MMmm to DD.dddd (MMmm means minutes (MM) and decimals of minutes (mm)).
+        latDecimals = str(100*(metadata0['Lat'] - int(metadata0['Lat']))/60).split('.')[1]
+        metadata0['Lat'] = float('%i.%s' % (int(metadata0['Lat']),latDecimals))
+        lonDecimals = str(100*(metadata0['Lon'] - int(metadata0['Lon']))/60).split('.')[1]
+        metadata0['Lon'] = float('%i.%s' % (int(metadata0['Lon']),lonDecimals))
+
         # Re-sample to common spectral grid using linear interpolation, step 0.25 nm:
         LwResampled.loc[fileID,:] = np.interp(wavelengthReSample, data['lambda'].to_numpy(), data['Lw'].to_numpy(),left=0,right=0)
         EdResampled.loc[fileID,:] = np.interp(wavelengthReSample, data['lambda'].to_numpy(), data['Ed'].to_numpy(),left=0,right=0)
