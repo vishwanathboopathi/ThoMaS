@@ -3,8 +3,6 @@
   <component name="ChangeListManager">
     <list default="true" id="299c5018-a55b-46ae-ba2e-a0919513891c" name="Default Changelist" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/MOBY2OCDB.py" beforeDir="false" afterPath="$PROJECT_DIR$/MOBY2OCDB.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/latLonTime2SatData.py" beforeDir="false" afterPath="$PROJECT_DIR$/latLonTime2SatData.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -191,7 +189,7 @@
       <workItem from="1664436087073" duration="169107000" />
       <workItem from="1666761869025" duration="47952000" />
       <workItem from="1672835893846" duration="67213000" />
-      <workItem from="1673365840766" duration="110173000" />
+      <workItem from="1673365840766" duration="110367000" />
     </task>
     <servers />
   </component>

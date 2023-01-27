@@ -185,7 +185,7 @@ def MOBYrawExtractData(pathMOBYraw,dateStart,dateEnd,wavelengthMin=350,wavelengt
             metadata = metadata.drop(index=fileID)
             continue
 
-        # Data: Store time, lat, lon, Lw and Ed according to chosenArm
+        # Data: Store Lw and Ed according to chosenArm
         data['Lw'] = data['Lw' + chosenArm]
         data['Ed'] = data['Ed' + chosenArm[-1]]
         data = data[['lambda','Lw','Ed']]
@@ -360,7 +360,7 @@ if __name__== '__main__':
 
     # Manual test
     # config_file.config_file = '/full/path/to/config_file.ini'
-    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/MOBY2OCDB_config'
+    config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/MOBY2OCDB_config'
     #
     ####################################################################################################################
 
