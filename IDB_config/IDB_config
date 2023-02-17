@@ -44,8 +44,9 @@ altitude_dtype: float64
 AOT_long_name: Aerosol Optical Thickness.
 AOT_units: unitless
 AOT_description: If given at signle wavelength, then assume AOT @ 550 nm.
-AOT_dtype: float64
-AOT_threshMin: 0
+AOT_convert_name: aot
+aot_dtype: float64
+aot_threshMin: 0
 
 [calibration_date]
 calibration_date_long_name: Date of calibration file.
@@ -300,9 +301,10 @@ rot_threshMin: 0
 RelAz_long_name: Relative azimuth angle between Sun and above-water radiometric Lu and Lsky sensors.
 RelAz_units: degrees
 RelAz_description: The azimuth angle between i) vector pointing from base of measuring sensor to Sun and ii) vector pointing from base of measuring sensor to viewing target.
-RelAz_dtype: float64
-RelAz_threshMin: 0
-RelAz_threshMax: 180
+RelAz_convert_name: raa
+raa_dtype: float64
+raa_threshMin: 0
+raa_threshMax: 180
 
 [Rrs]
 Rrs_long_name: Remote-sensing reflectance
@@ -317,9 +319,10 @@ Rrs_threshMin: 0
 SAZ_long_name: Solar Azimuth Angle.
 SAZ_description:
 SAZ_units: degrees
-SAZ_dtype: float64
-SAZ_threshMin: -360
-SAZ_threshMax: 360
+SAZ_convert_name: saa
+saa_dtype: float64
+saa_threshMin: -360
+saa_threshMax: 360
 
 [secchi_depth]
 secchi_depth_long_name: Depth of Secchi disk.
@@ -329,12 +332,13 @@ secchi_depth_dtype: float64
 secchi_detph_threshMin: 0
 
 [SenZ]
-SenZ_long_name: Angle between and zenith and Lsky and between nadir and Lu.
+SenZ_long_name: Angle between nadir and Lu and (for above-water radiometry) between zenith and Lsky.
 SenZ_units: degrees
 SenZ_description: The angle between i) vector pointing from base of measuring sensor to target and ii) vector pointing from base of measuring sensor to zenith.
-SenZ_dtype: float64
-SenZ_threshMin: 0
-SenZ_threshMax: 90
+SenZ_convert_name: oza
+oza_dtype: float64
+oza_threshMin: 0
+oza_threshMax: 90
 
 [spm]
 SPM_alias: spm
@@ -357,9 +361,10 @@ status_dtype: str
 SZA_long_name: Solar Zenith Angle.
 SZA_description:
 SZA_units: degrees
-SZA_dtype: float64
-SZA_threshMin: 0
-SZA_threshMax: 180
+SZA_convert_name: sza
+sza_dtype: float64
+sza_threshMin: 0
+sza_threshMax: 180
 
 [total_no2]
 total_no2_long_name: Total column Nitorgen Dioxide
