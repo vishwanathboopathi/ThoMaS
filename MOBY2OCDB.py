@@ -322,7 +322,6 @@ def MOBY2SeaBASS(pathMOBYraw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelen
                         '/cruise=MOBY',
                         '! Comments: The data provided in this file were obtained from https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/.',
                         '! A prioritisation scheme where quality(21)>quality(22)>quality(1)>quality(2)>quality(27)>quality(7) was assumed to extract Lw and Ed.',
-                        '! Lw is reported as Lwex assuming no tilt/BRDF correction is needed.',
                         '! Data are interpolated to the spectral grid %s:%s:%s' % (wavelengthMin,wavelengthStep,wavelengthMax),
                         '/calibration_files=',
                         '/station=MOBY',
