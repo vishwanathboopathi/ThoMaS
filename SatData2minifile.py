@@ -11,8 +11,6 @@ import argparse
 
 import workflow_common as wfc
 
-import OLCI_BRDF
-
 
 '''
 Minifile creation from SatData (Satellite product)
@@ -113,67 +111,6 @@ def locatePixel(lat, lon, latStation, lonStation):
         Lon_centroid = np.nan
 
     return centroid, Lat_centroid, Lon_centroid
-
-def BRDF2MF(MF, setInfo, FS, options):
-    '''
-    Purpose of function:
-    Add BRDF factors to minifile 'MF' if specified in format specifications 'FS'.
-        These factors are taken from the corresponding ADF file (options['path_BRDF_ADF'])
-
-    NB: Only supported for SatData comming from S3x/OLCI-IPF-L2 [x = A,B,C,D]
-    NB: Leaves minifile MF unchanged if FS['minifiles_apply_BRDF'] is False.
-
-    :param MF: netCDF4 file (<class 'netCDF4._netCDF4.Dataset'>), minifile
-    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
-    :param FS: dictionary, containing info on SatData and minifile file structure
-    :param options: dictionary, containing the info of the config file used to run SatData2minifile_main
-    :return: (nothing)
-    '''
-
-    BRDF_scheme = options['satellite_BRDF']
-
-    if (FS['SatData_BRDF'] == 'noBRDF') and (BRDF_scheme != 'noBRDF'):
-
-        Processor = setInfo['Processor']
-        Sensor    = setInfo['Sensor']
-
-        if (Processor.split('-')[0] == 'IPF') and (Sensor == 'OLCI') and (BRDF_scheme == 'M02'):
-            # BRDF
-            BRDF_inputs = OLCI_BRDF.OLCIL2_2_BRDF_inputs(MF, L2type='minifile')
-
-            path_BRDF_ADF = os.path.join(options['path_CODE_HOME'],'BRDF','OL_2_OCP_AX.nc')
-            specBRDF, BRDF_Bands_wavelengths = OLCI_BRDF.BRDF(path_BRDF_ADF, BRDF_inputs)
-
-            bands = [float(b) for b in wfc.splitS(FS['bands'])]
-            BRDF_Bands = []
-            for band in BRDF_Bands_wavelengths:
-                BRDF_Bands += [i + 1 for i, x in enumerate(np.abs(bands - band) < 1) if x]
-
-            MF.createDimension('BRDF_Bands', size=len(BRDF_Bands))
-
-            MF.createVariable('BRDF_Bands',
-                               'int8',
-                               ('BRDF_Bands'),
-                               zlib=True,
-                               shuffle=True,
-                               complevel=2)
-            MF['BRDF_Bands'][:] = BRDF_Bands
-
-            MF.createVariable('BRDF',
-                               'double',
-                               ('rows', 'columns', 'BRDF_Bands'),
-                               zlib=True,
-                               shuffle=True,
-                               complevel=2)
-            MF['BRDF'][:] = specBRDF
-            # Apply BRDF to Rrs:
-            for v in range(1,21):
-                bandName = 'Oa%02d_reflectance' % v
-                if bandName in MF.variables:
-                    if v < 11:
-                        MF[bandName][:] = MF[bandName][:]*MF['BRDF'][:][:,:,v]
-        else:
-            raise ValueError('Not implemented for scheme %s, processor %s and sensor %s' % (BRDF_scheme,Processor, Sensor))
 
 def sliceTie2minifileWindow(SatData, dimCrop, setInfo, FS, options):
     '''
@@ -374,18 +311,6 @@ def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS
     In minifiles obtained from IPF OLCI products, the geometric variables such as solar and viewing angles are
     bi-linearly interpolated from the tie-point grid into the regular grid of the product.
     (i.e. the same lat-lon grid as water reflectances and other geophysical products).
-
-    For IPF OLCI level 2 products, a set of BRDF normalisation factors are obtained over each pixel
-    from the selected window, and assigned to specific bands.
-
-    These BRDF factors are currently (05.01.2022) obtained from the R, f, Q tables obtained from OLCI's OCP_AX file,
-    following Morel, Antoine and Gentili 2002 approach.
-    These LUTs are indexed by:
-        geometry (solar/viewing angles),
-        wavelength,
-        wind speed,
-        aerosol optical thickness, and
-        chlorohyll concentration.
 
 
     :param SatData: string, /path/to/input/SatData
@@ -592,9 +517,6 @@ def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS
 
             Extraction_flag = False
 
-    # Obtain BRDF factors (if specified in file structure parameters, FS)
-    BRDF2MF(MF, setInfo, FS, options)
-
     #  Keep pixel-by-pixel central wavelength and FWHM (Full Width at Half Maximum) --> IPF/OLCI-specific.
     pass
 
@@ -744,7 +666,6 @@ if __name__ == '__main__':
     (SetID,Lat,Lon,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB,path_to_timeRanges)
 
     [minifiles]
-    path_BRDF_ADF: /full/path/to/BRDF_ADF file (in case of IPF_OLCI)
     miniFile_winSize: odd integer specifying the miniFile_winSize.
 
     NB: could contain other additional fields, but not mandatory at this stage
