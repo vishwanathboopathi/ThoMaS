@@ -172,7 +172,7 @@ def Morel2002singleIteration(I, Rgoth, foq, OC4MEcoeff):
 
     return I,BRDFfactors1Iter
 
-def ApplyBRDF(I,BRDFoption,pathADF):
+def ApplyBRDF(I,BRDF_option,pathADF):
     '''
     Purpose: Apply BRDF over directional (non-BRDF-corrected) Rrs. This function takes look up tables for each BRDF scheme
     (by 15.02.2023 only Morel et al. 2002 "M02" supported) from ADF (Auxilliary Data Files) files (only available for
@@ -187,7 +187,7 @@ def ApplyBRDF(I,BRDFoption,pathADF):
         aot (aerosol optical thickness @ 865 nm), any shape N1x...xNm (same as sza) TODO check wavelength!
         wavelength, vector of wavelengths (nm), shape Nlambdax1
         Rrs (Remote Sensing Reflectance), any shape N1x...xNmxNlambda (same as sza but with additional wavelength dimension)
-    :param BRDFoption: a string, indicating the BRDF scheme to be applied:
+    :param BRDF_option: a string, indicating the BRDF scheme to be applied:
         Currently supported (by 15.02.2023):
             M02, Morel, Antoine and Gentili 2002 TODO, add additional specifications..
     :param pathADF: a string, /full/path/to/ADF file, sensor- and platform- specific.
@@ -211,9 +211,9 @@ def ApplyBRDF(I,BRDFoption,pathADF):
         raise ValueError('Issue reading the ADF "%s"' % pathADF)
 
     try:
-        BRDF_LUT = xr.open_dataset(pathADF, group='/BRDF/' + BRDFoption, engine='netcdf4')
+        BRDF_LUT = xr.open_dataset(pathADF, group='/BRDF/' + BRDF_option, engine='netcdf4')
     except:
-        raise ValueError('ADF lacks BRDF group "/BRDF/%s"' % BRDFoption)
+        raise ValueError('ADF lacks BRDF group "/BRDF/%s"' % BRDF_option)
 
     # Check if mandatory inputs are contained in I
     mandatoryInputs = ['sza','oza','aot','Rrs','wavelengths']
@@ -262,7 +262,7 @@ def ApplyBRDF(I,BRDFoption,pathADF):
                 raise ValueError('Check shape of I["%s"], should be the same shape as I["sza"]' % varName)
 
     # BRDF Schemes
-    if BRDFoption == 'M02':
+    if BRDF_option == 'M02':
         #  Initialize log_chl variable. If chl not available, use initialization value proposed in ADF (oc4me_chl0)
         if 'chl' in I:
             I['log_chl'] = np.log10(I['chl'])
@@ -297,7 +297,7 @@ def ApplyBRDF(I,BRDFoption,pathADF):
             BRDFfactors *= BRDFfactors1Iter
 
     else:
-        raise ValueError('BRDF method "%s" still not implemented' % BRDFoption)
+        raise ValueError('BRDF method "%s" still not implemented' % BRDF_option)
 
     return I, BRDFfactors
 
@@ -320,11 +320,11 @@ def ApplyBRDF(I,BRDFoption,pathADF):
 #     I['windx'] = 0*I['aot']
 #     I['windy'] = 0*I['aot']
 #
-#     BRDFoption = 'M02'
+#     BRDF_option = 'M02'
 #     platform = 'S3A'
 #     sensor = 'OLCI'
 #     path_CODE_HOME = '/tcenas/s3optcal/workdata/ocean_colour/mdb/MDBOCDB_tools/EDB'
 #
 #     pathADF = getPathADF(platform, sensor, path_CODE_HOME)
-#     I, BRDFfactors = ApplyBRDF(I,BRDFoption,pathADF)
+#     I, BRDFfactors = ApplyBRDF(I,BRDF_option,pathADF)
 #     print('Done')
