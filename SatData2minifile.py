@@ -352,10 +352,10 @@ def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS
 
     ## Find centroid
     if FS['SatData_format'] in ['single_netcdf','multiple_netcdf']:
-        latFile = os.path.sep.join([SatData] + FS['SatData_latitude'].split(':')[0])
+        latFile = os.path.sep.join([SatData] + FS['SatData_latitude'].split(':')[:-1])
         lat = Dataset(latFile, 'r', format='NETCDF4')[FS['SatData_latitude'].split(':')[-1]][:,:]
 
-        lonFile = os.path.sep.join([SatData] + FS['SatData_longitude'].split(':')[0])
+        lonFile = os.path.sep.join([SatData] + FS['SatData_longitude'].split(':')[:-1])
         lon = Dataset(lonFile, 'r', format='NETCDF4')[FS['SatData_longitude'].split(':')[-1]][:,:]
     else:
         raise ValueError(SatData_format_error)
@@ -491,8 +491,8 @@ def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS
                 varRaster_regridded = regridTie2Full(SatDataNcfile,variable,varRaster,lat,lon,latTie,lonTie,setInfo, FS, options, margin)
 
                 # Crop edge to recover the original size of the window:
-                indx = [slice(None)] * variable[:].ndim
-                for v0,varDim in enumerate(variable.dimensions):
+                indx = [slice(None)] * MF[nameDst][:].ndim
+                for v0,varDim in enumerate(MF[nameDst].dimensions):
                     if varDim in dimCrop.keys():
                         indx[v0] = slice(margin,-margin)
                 varRaster_regridded = varRaster_regridded[tuple(indx)]
@@ -639,7 +639,7 @@ def SatData2minifile_batch(options):
                 outOfScene = wfc.listlog(path_to_minifilesLists, 'outOfSceneLog_' + setID, minifile)
                 errorScene = wfc.listlog(path_to_minifilesLists, 'errorSceneLog_' + setID, minifile)
 
-                # status = SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
+                status = SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
 
                 if outOfScene:
                     print('minifile window falls partially/totally out of satellite product!')
