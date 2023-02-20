@@ -342,12 +342,23 @@ def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS
         status = 'AlreadyExists'
         return status
 
-    ## Find centroid
-    latFile = os.path.sep.join([SatData] + FS['SatData_latitude'].split(':')[:-1])
-    lat = Dataset(latFile, 'r', format='NETCDF4')[FS['SatData_latitude'].split(':')[-1]][:,:]
+    SatData_format_error = 'Unsupported SatData format "%s". Check in /%s/SatData_minifile_config/%s_%s_%s_%s' % (
+                                                                                                FS['SatData_format'],
+                                                                                                options['path_CODE_HOME'],
+                                                                                                setInfo['Processor'],
+                                                                                                setInfo['Level'],
+                                                                                                setInfo['Platform'],
+                                                                                                setInfo['Sensor'])
 
-    lonFile = os.path.sep.join([SatData] + FS['SatData_longitude'].split(':')[:-1])
-    lon = Dataset(lonFile, 'r', format='NETCDF4')[FS['SatData_longitude'].split(':')[-1]][:,:]
+    ## Find centroid
+    if FS['SatData_format'] in ['single_netcdf','multiple_netcdf']:
+        latFile = os.path.sep.join([SatData] + FS['SatData_latitude'].split(':')[0])
+        lat = Dataset(latFile, 'r', format='NETCDF4')[FS['SatData_latitude'].split(':')[-1]][:,:]
+
+        lonFile = os.path.sep.join([SatData] + FS['SatData_longitude'].split(':')[0])
+        lon = Dataset(lonFile, 'r', format='NETCDF4')[FS['SatData_longitude'].split(':')[-1]][:,:]
+    else:
+        raise ValueError(SatData_format_error)
 
     # Check if lat and lon have the same shape (they should!)
     try:
@@ -396,9 +407,9 @@ def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS
     #################### END Tie ##############################
 
     # Specifications on SatData structure given in FS (taken from file structure config. file)
-    if FS['SatData_single_netcdf']:
+    if FS['SatData_format'] == 'single_netcdf':
         SatDataNcfiles = [SatData]
-    elif not FS['SatData_single_netcdf']:
+    elif FS['SatData_format'] == 'multiple_netcdf':
         SatDataNcfiles = sorted([os.path.join(SatData,SatDataNcfile) for SatDataNcfile in os.listdir(SatData)])
         exceptFiles = wfc.splitS(FS['minifiles_except-files'])
         for exceptFile in exceptFiles:
@@ -407,118 +418,120 @@ def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS
             except:
                 raise IOError('%s not in SatData directory' % exceptFile)
     else:
-        raise ValueError('SatData_single_netcdf in FS should be either "True" or "False"')
+        raise ValueError(SatData_format_error)
 
 
     Globals_Flag = True; Extraction_flag = True
 
     # Main iteration over the SatData netcdf file or netcdf files present in the SatData directory
-    for SatDataNcfile in SatDataNcfiles:
-        SatData0 = Dataset(SatDataNcfile, 'r', format='NETCDF4')
+    if FS['SatData_format'] in ['single_netcdf','multiple_netcdf']:
+        for SatDataNcfile in SatDataNcfiles:
+            SatData0 = Dataset(SatDataNcfile, 'r', format='NETCDF4')
 
-        # Copy global attributes only once (from first netCDF)
-        if Globals_Flag:
-            SatData0_Globals = SatData0.__dict__
-            Globals_Flag = False
+            # Copy global attributes only once (from first netCDF)
+            if Globals_Flag:
+                SatData0_Globals = SatData0.__dict__
+                Globals_Flag = False
 
-        dimensions_old_new = {}
-        if 'minifile_dimension_replace' in FS:
-            dimChanges = wfc.splitS(FS['minifile_dimension_replace'])
-            for dimChange in dimChanges:
-                dimensions_old_new[dimChange.split(':')[0]] = dimChange.split(':')[1]
+            dimensions_old_new = {}
 
-        # Copy dimensions and re-define rows and columns according to miniFile_winSize
-        for dim, dimension in SatData0.dimensions.items():
-            if dim in dimensions_old_new:
-                dim = dimensions_old_new[dim]
-            else:
-                dimensions_old_new[dim] = dim
-            if dim in MF.dimensions:
-                continue
-            # dimCrop = rows and columns
-            if dim not in dimCrop:
-                sizeDim = len(dimension)
-            else:
-                sizeDim = miniFile_winSize
-            MF.createDimension(dim, (sizeDim if not dimension.isunlimited() else None))
+            # Replace horizontal dimension name to standard ones: (rows, columns)
+            if 'minifile_dimension_replace' in FS:
+                dimChanges = wfc.splitS(FS['minifile_dimension_replace'])
+                for dimChange in dimChanges:
+                    dimensions_old_new[dimChange.split(':')[0]] = dimChange.split(':')[1]
 
-        # Iterate over all variables inside the netcdf (including those nested in groups)...
-        ncVariables = unnest_netcdf4_variables(SatData0,ncVars={},varGroup=[])
-        for name, variable in ncVariables.items():
-
-            if name in wfc.splitS(FS['minifiles_except-variables']):
-                continue
-
-            nameDst = name.split('/')[-1]
-            newdimensions = tuple([dimensions_old_new[dim] for dim in variable.dimensions])
-            # print(SatDataNcfile,name,nameDst)
-            # Create new variable in output netcdf (MF)
-            MF.createVariable(nameDst,
-                               variable.datatype,
-                               newdimensions,
-                               zlib=variable.filters()['zlib'],
-                               shuffle=variable.filters()['shuffle'],
-                               complevel=variable.filters()['complevel'])
-            # copy variable attributes all at once via dictionary (no info on dimensions included in variable attributes)
-            MF[nameDst].setncatts(SatData0[name].__dict__)
-            varRaster = SatData0[name][:]
-            slices = []
-
-            # Slice accroding to rows and columns (or tie_rows, tie_columns if tie variable)
-            for dim, dimname in enumerate(SatData0[name].dimensions):
-                if dimname in dimCrop: # e.g. tie_rows, rows
-                    slices += [slice(dimCrop[dimname][0], dimCrop[dimname][1])]
-                elif dimensions_old_new[dimname] in dimCrop: # e.g. number of pixels
-                    slices += [slice(dimCrop[dimensions_old_new[dimname]][0], dimCrop[dimensions_old_new[dimname]][1])]
+            # Copy dimensions and re-define rows and columns according to miniFile_winSize
+            for dim, dimension in SatData0.dimensions.items():
+                if dim in dimensions_old_new:
+                    dim = dimensions_old_new[dim]
                 else:
-                    slices += [slice(None,None,None)]
+                    dimensions_old_new[dim] = dim
+                if dim in MF.dimensions:
+                    continue
+                # dimCrop = rows and columns
+                if dim not in dimCrop:
+                    sizeDim = len(dimension)
+                else:
+                    sizeDim = miniFile_winSize
+                MF.createDimension(dim, (sizeDim if not dimension.isunlimited() else None))
 
-            varRaster = varRaster[tuple(slices)] # if slices not modified during above for loop, varRaster_regridded remains the same
-            varRaster_regridded = regridTie2Full(SatDataNcfile,variable,varRaster,lat,lon,latTie,lonTie,setInfo, FS, options, margin)
+            # Iterate over all variables inside the netcdf (including those nested in groups)...
+            ncVariables = unnest_netcdf4_variables(SatData0,ncVars={},varGroup=[])
+            for name, variable in ncVariables.items():
 
-            # Crop edge to recover the original size of the window:
-            indx = [slice(None)] * variable[:].ndim
-            for v0,varDim in enumerate(variable.dimensions):
-                if varDim in dimCrop.keys():
-                    indx[v0] = slice(margin,-margin)
-            varRaster_regridded = varRaster_regridded[tuple(indx)]
+                if name in wfc.splitS(FS['minifiles_except-variables']):
+                    continue
 
-            MF[nameDst][:] = varRaster_regridded
-        # Create Extraction group with details of the slicing performed to obtain the minifile
-        if Extraction_flag:
-            Extraction = MF.createGroup("Extraction")
+                nameDst = name.split('/')[-1]
+                newdimensions = tuple([dimensions_old_new[dim] for dim in variable.dimensions])
+                # print(SatDataNcfile,name,nameDst)
+                # Create new variable in output netcdf (MF)
+                MF.createVariable(nameDst,
+                                   variable.datatype,
+                                   newdimensions,
+                                   zlib=variable.filters()['zlib'],
+                                   shuffle=variable.filters()['shuffle'],
+                                   complevel=variable.filters()['complevel'])
+                # copy variable attributes all at once via dictionary (no info on dimensions included in variable attributes)
+                MF[nameDst].setncatts(SatData0[name].__dict__)
+                varRaster = SatData0[name][:]
+                slices = []
 
-            Extraction_input = Extraction.createGroup("Input")
-            Extraction_input_rows = Extraction_input.createGroup("rows")
-            Extraction_input_rows.Start = 1
-            Extraction_input_rows.Stop  = rows0
-            Extraction_input_rows.Step  = 1
-            Extraction_input_rows.Size  = rows0
+                # Slice accroding to rows and columns (or tie_rows, tie_columns if tie variable)
+                for dim, dimname in enumerate(SatData0[name].dimensions):
+                    if dimname in dimCrop: # e.g. tie_rows, rows
+                        slices += [slice(dimCrop[dimname][0], dimCrop[dimname][1])]
+                    elif dimensions_old_new[dimname] in dimCrop: # e.g. number of pixels
+                        slices += [slice(dimCrop[dimensions_old_new[dimname]][0], dimCrop[dimensions_old_new[dimname]][1])]
+                    else:
+                        slices += [slice(None,None,None)]
 
-            Extraction_input_columns = Extraction_input.createGroup("columns")
-            Extraction_input_columns.Start = 1
-            Extraction_input_columns.Stop  = columns0
-            Extraction_input_columns.Step  = 1
-            Extraction_input_columns.Size  = columns0
+                varRaster = varRaster[tuple(slices)] # if slices not modified during above for loop, varRaster_regridded remains the same
+                varRaster_regridded = regridTie2Full(SatDataNcfile,variable,varRaster,lat,lon,latTie,lonTie,setInfo, FS, options, margin)
 
-            Extraction_output = Extraction.createGroup("Output")
+                # Crop edge to recover the original size of the window:
+                indx = [slice(None)] * variable[:].ndim
+                for v0,varDim in enumerate(variable.dimensions):
+                    if varDim in dimCrop.keys():
+                        indx[v0] = slice(margin,-margin)
+                varRaster_regridded = varRaster_regridded[tuple(indx)]
 
-            Extraction_output_rows = Extraction_output.createGroup("rows")
-            Extraction_output_rows.Start = dimCrop['rows'][0] + margin # 2022.05.06: extra pixel supressed (an edge of width "margin" px was added to avoid problems with tie2full re-gridding of SZA, OAA, etc)
-            Extraction_output_rows.Stop  = dimCrop['rows'][1] - margin
-            Extraction_output_rows.Step  = 1
-            Extraction_output_rows.Size  = dimCrop['rows'][1] - dimCrop['rows'][0] - 2*margin
+                MF[nameDst][:] = varRaster_regridded
+            # Create Extraction group with details of the slicing performed to obtain the minifile
+            if Extraction_flag:
+                Extraction = MF.createGroup("Extraction")
 
-            Extraction_output_columns = Extraction_output.createGroup("columns")
-            Extraction_output_columns.Start = dimCrop['columns'][0] + margin
-            Extraction_output_columns.Stop  = dimCrop['columns'][1] - margin
-            Extraction_output_columns.Step  = 1
-            Extraction_output_columns.Size  = dimCrop['columns'][1] - dimCrop['columns'][0] - 2*margin
+                Extraction_input = Extraction.createGroup("Input")
+                Extraction_input_rows = Extraction_input.createGroup("rows")
+                Extraction_input_rows.Start = 1
+                Extraction_input_rows.Stop  = rows0
+                Extraction_input_rows.Step  = 1
+                Extraction_input_rows.Size  = rows0
 
-            Extraction_flag = False
+                Extraction_input_columns = Extraction_input.createGroup("columns")
+                Extraction_input_columns.Start = 1
+                Extraction_input_columns.Stop  = columns0
+                Extraction_input_columns.Step  = 1
+                Extraction_input_columns.Size  = columns0
 
-    #  Keep pixel-by-pixel central wavelength and FWHM (Full Width at Half Maximum) --> IPF/OLCI-specific.
-    pass
+                Extraction_output = Extraction.createGroup("Output")
+
+                Extraction_output_rows = Extraction_output.createGroup("rows")
+                Extraction_output_rows.Start = dimCrop['rows'][0] + margin # 2022.05.06: extra pixel supressed (an edge of width "margin" px was added to avoid problems with tie2full re-gridding of SZA, OAA, etc)
+                Extraction_output_rows.Stop  = dimCrop['rows'][1] - margin
+                Extraction_output_rows.Step  = 1
+                Extraction_output_rows.Size  = dimCrop['rows'][1] - dimCrop['rows'][0] - 2*margin
+
+                Extraction_output_columns = Extraction_output.createGroup("columns")
+                Extraction_output_columns.Start = dimCrop['columns'][0] + margin
+                Extraction_output_columns.Stop  = dimCrop['columns'][1] - margin
+                Extraction_output_columns.Step  = 1
+                Extraction_output_columns.Size  = dimCrop['columns'][1] - dimCrop['columns'][0] - 2*margin
+
+                Extraction_flag = False
+    else:
+        raise ValueError(SatData_format_error)
 
     # Add Global and Source attributes
 

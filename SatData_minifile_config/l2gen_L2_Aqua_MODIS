@@ -2,7 +2,7 @@
 SatData_name_format: AQUA_MODIS.????????T??????.L2.OC.nc
 SatData_name_check:
 SatData_name_time: %%Y%%m%%dT%%H%%M%%S, 11:26
-SatData_single_netcdf: True
+SatData_format: single_netcdf
 SatData_latitude: /navigation_data/latitude
 SatData_longitude: /navigation_data/longitude
 SatData_BRDF: M02
