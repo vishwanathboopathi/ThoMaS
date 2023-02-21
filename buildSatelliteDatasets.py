@@ -26,7 +26,7 @@ def buildSatelliteDatasets(options):
         collectionsCatalogue = pd.read_csv(collectionsPath, dtype=str)
         platformsCatalogue = collectionsCatalogue['Platforms'].str.split(';', expand=True)
 
-        satellite_datasets_columns = ['SetID','Platform','Sensor','Level','Processor','Collection','Resolution','path_to_latLonTimeRanges','path_to_SatData','path_to_minifiles','path_to_EDB']
+        satellite_datasets_columns = ['SetID','Platform','Sensor','Level','Processor','Collection','Resolution','path_to_latLonTimeRanges','path_to_SatData']
         satellite_datasets = pd.DataFrame(columns=satellite_datasets_columns)
         setNum = -1
 
