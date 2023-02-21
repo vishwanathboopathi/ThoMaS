@@ -338,9 +338,11 @@ def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS
 
     # Do not execute if minifile already exists
     if os.path.exists(minifile):
-        print('Minifile already exists!')
+        print('Minifile %s already exists!' % os.path.basename(minifile))
         status = 'AlreadyExists'
         return status
+
+    print('Creating minifile: %s' % os.path.basename(minifile))
 
     SatData_format_error = 'Unsupported SatData format "%s". Check in /%s/SatData_minifile_config/%s_%s_%s_%s' % (
                                                                                                 FS['SatData_format'],
@@ -635,17 +637,16 @@ def SatData2minifile_batch(options):
             for stationLat,stationLon in zip(stationLats,stationLons):
                 minifile = minifileName(SatData,stationLat,stationLon,setInfo,options)
 
-                print('Creating minifile: %s' % os.path.basename(minifile))
                 outOfScene = wfc.listlog(path_to_minifilesLists, 'outOfSceneLog_' + setID, minifile)
                 errorScene = wfc.listlog(path_to_minifilesLists, 'errorSceneLog_' + setID, minifile)
 
-                status = SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
+                # status = SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
 
                 if outOfScene:
-                    print('minifile window falls partially/totally out of satellite product!')
+                    print('Minifile %s falls partially/totally out of satellite product!' % os.path.basename(minifile))
                     continue
                 if errorScene:
-                    print('Problem processing minifile')
+                    print('Problem processing minifile %s' % os.path.basename(minifile))
                     continue
 
                 try:
