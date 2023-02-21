@@ -197,12 +197,12 @@ def extractSpectralFields(IDB_DF,IDB_metadata,IDB_config):
     return IDB_DF_out,IDB_metadata_out
 
 
-def ApplyBRDF2IDB(IDB,options):
+def ApplyBRDF2IDB(IDB,insitu_BRDF,options):
     '''
     Purpose: Adapt IDB format to apply BRDF correction function (see BRDF.ApplyBRDF)
 
     :param IDB: xarray dataset, in situ data base file
-    :param IDB: dict, options
+    :param options: dict, options
     :return:
     IDB, with updated Rrs for each platform-sensor available in IDB, e.g. S3A/OLCI, i.e. with BRDF factors applied
     + BRDF factors (e.g. BRDFfactors_S3A_OLCI defined over the same bands as Rrs_S3A_OLCI)
@@ -254,7 +254,6 @@ def ApplyBRDF2IDB(IDB,options):
     # Apply BRDF for the Rrs's of the different sensors/platforms available in the IDB
     # (e.g. Rrs_S3A_OLCI, obtained after convolution/band-shifting considering S3A/OLCI bands)
     path_CODE_HOME = options['path_CODE_HOME']
-    BRDF_option = IDB.attrs['BRDF']
     varSplits = [var.split('_') for var in IDB.variables]
     platformsSensors = [(var[1],var[2]) for var in varSplits if var[0] == 'Rrs' and 'bands' not in var]
 
@@ -263,16 +262,16 @@ def ApplyBRDF2IDB(IDB,options):
         I['wavelengths'] = IDB['Rrs_%s_%s_bands' % (platform,sensor)].values
 
         pathADF = BRDF.getPathADF(platform, sensor, path_CODE_HOME)
-        I, BRDFfactors = BRDF.ApplyBRDF(I,BRDF_option,pathADF)
+        I, BRDFfactors = BRDF.ApplyBRDF(I,insitu_BRDF,pathADF)
 
         # Replace by BRDF-corrected Rrs
         IDB['Rrs_%s_%s' % (platform, sensor)].loc[:] = I['Rrs']
         IDB['BRDFfactors_%s_%s' % (platform, sensor)] = xr.DataArray(BRDFfactors,
-                                                                     dims=IDB['Rrs_S3A_OLCI'].dims,
-                                                                     coords=IDB['Rrs_S3A_OLCI'].coords)
+                                                                     dims=IDB['Rrs_%s_%s' % (platform, sensor)].dims,
+                                                                     coords=IDB['Rrs_%s_%s' % (platform, sensor)].coords)
         IDB['BRDFfactors_%s_%s' % (platform, sensor)].attrs = {'units':'unitless',
                                                                'long_name':'BRDF factors applied over Rrs_%s_%s using %s BRDF approach' %
-                                                                           (platform, sensor, BRDF_option)}
+                                                                           (platform, sensor, insitu_BRDF)}
 
     return IDB
 
@@ -305,17 +304,18 @@ def insitu2latLonTimeRanges_IDB(options):
         print('File already exists!: %s' % (fileIDB))
         return
 
-    if 'insitu_convert_OCDB' in options:
-        if options['insitu_convert_OCDB'] == 'AERONET-OC':
-            insitu_output = insitu_input + '_OCDB.csv'
-            if os.path.exists(insitu_output):
-                print('%s already exists' % insitu_output)
-            else:
-                pathThuillier = os.path.join(options['path_CODE_HOME'],'ANC','Irradiance_thuillier.csv')
-                AERONET.AERONETv3_main(insitu_input,insitu_output,pathThuillier,options['insitu_BRDF'])
-            insitu_input  = insitu_output
-        else:
-            raise IOError('Not supported: insitu_convert_OCDB:%s' % options['insitu_convert_OCDB'])
+    # TODO Remove "covert_OCDB" as a possibility to apply to AERONET data
+    # if 'insitu_convert_OCDB' in options:
+    #     if options['insitu_convert_OCDB'] == 'AERONET-OC':
+    #         insitu_output = insitu_input + '_OCDB.csv'
+    #         if os.path.exists(insitu_output):
+    #             print('%s already exists' % insitu_output)
+    #         else:
+    #             pathThuillier = os.path.join(options['path_CODE_HOME'],'ANC','Irradiance_thuillier.csv')
+    #             AERONET.AERONETv3_main(insitu_input,insitu_output,pathThuillier,options['insitu_BRDF'])
+    #         insitu_input  = insitu_output
+    #     else:
+    #         raise IOError('Not supported: insitu_convert_OCDB:%s' % options['insitu_convert_OCDB'])
 
 
     insitu_header, insitu_data, insitu_data_units = readOCDBsubmission(insitu_input)
@@ -522,29 +522,30 @@ def insitu2latLonTimeRanges_IDB(options):
         IDB = i2s_spectral.insitu2satellite_spectralMatching_main(IDB,options,IDB_config,wavelength_option)
 
     ############## BRDF ##############
-    IDB.attrs['BRDF'] = options['insitu_BRDF']
-
-    # If desired BRDF scheme not specified in config_file ('insitu_BRDF'), assume no BRDF correction is prefered:
-    if 'insitu_BRDF' not in options:
-        options['insitu_BRDF'] = 'noBRDF'
-
     # If BRDF_option not specified in header of SeaBASS file, assume non-BRDF correction was applied
     if 'BRDF_option' not in insitu_header:
         insitu_header['BRDF_option'] = 'noBRDF'
 
+    if 'insitu_BRDF' not in options:
+        insitu_BRDF = insitu_header['BRDF_option']
+    else:
+        insitu_BRDF = options['insitu_BRDF']
+
+    IDB.attrs['BRDF'] = insitu_BRDF
+
     # If a BRDF correction is desired (config_file), check whether it's already applied (SeaBASS header) or not.
     # If already applied, skip. If another BRDF scheme other than the desired one already applied, ERROR!
-    if options['insitu_BRDF'] != insitu_header['BRDF_option']:
+    if insitu_BRDF != insitu_header['BRDF_option']:
         if insitu_header['BRDF_option'] != 'noBRDF':
             raise ValueError('Desired BRDF scheme (%s) can only be applied over non-BRDF corrected data, '
                              '%s correction applied instead (SeaBass header should contain BRDF_option=noBRDF instead of'
-                             ' %s)' % (options['insitu_BRDF'],insitu_header['BRDF_option'],insitu_header['BRDF_option']))
+                             ' %s)' % (insitu_BRDF,insitu_header['BRDF_option'],insitu_header['BRDF_option']))
         else:
-            IDB = ApplyBRDF2IDB(IDB,options)
-    elif options['insitu_BRDF'] == insitu_header['BRDF_option'] == 'noBRDF':
+            IDB = ApplyBRDF2IDB(IDB,insitu_BRDF,options)
+    elif insitu_BRDF == insitu_header['BRDF_option'] == 'noBRDF':
         print('BRDF correction not required.')
     else:
-        print('BRDF correction %s already applied to in situ data according to SeaBASS header.' % options['insitu_BRDF'])
+        print('BRDF correction %s already applied to in situ data according to SeaBASS header.' % insitu_BRDF)
     ##################### END BRDF #####################
 
     IDB = wfc.reshuffleDatasetVariables(IDB)
