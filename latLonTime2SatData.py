@@ -209,7 +209,7 @@ def eumdacCollection(setInfo, options):
     Determine the collection ID that corresponds to a given collection/bucket in EUMETSAT's Data Store, given a subset
     of fields stored in setInfo (Sensor, Level, Processor, Resolution)
 
-    The correspondence between this set and the collection ID is determined in /path/to/EDBcode/collections_EUMETSATdataStore.csv
+    The correspondence between this set and the collection ID is determined in /path/to/EDBcode/collections.csv
 
     :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
     :param options: dictionary, containing the info of the config file.
@@ -218,7 +218,7 @@ def eumdacCollection(setInfo, options):
     NB: Multiple Data Store collections may be associated with a single processing baseline
         e.g. EUM:DAT:0557, EUM:DAT:0558, EUM:DAT:0407, EUM:DAT:0408 --> Collection 3
     '''
-    pathEUMETSATdataStoreCollections = os.path.join(options['path_CODE_HOME'], 'collections_EUMETSATdataStore.csv')
+    pathEUMETSATdataStoreCollections = os.path.join(options['path_CODE_HOME'], 'collections.csv')
     eumdacSpecs = pd.read_csv(pathEUMETSATdataStoreCollections,header=0, dtype=str)
     cond = (eumdacSpecs['Sensor'              ] == setInfo['Sensor'              ]) & \
            (eumdacSpecs['Level'               ] == setInfo['Level'               ]) & \
