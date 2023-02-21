@@ -162,6 +162,85 @@ def EDBlist(setInfo, FS, options, EDB_protocol, EDB_winSize):
 
     return extractions_setID,extractions
 
+def ApplyBRDF2EDB(EDB,satellite_BRDF,platform,sensor,options):
+    '''
+    Purpose: Adapt EDB format to apply BRDF correction function (see BRDF.ApplyBRDF)
+
+    :param EDB: xarray dataset, extraction data base file
+    :param options: dict, options
+    :return:
+    EDB, with updated Rrs, i.e. with BRDF factors applied
+    + BRDF factors (e.g. BRDFfactors_S3A_OLCI defined over the same bands as Rrs_S3A_OLCI)
+    '''
+
+    I = {}
+
+    try:
+        I['sza'] = EDB['sza'].values
+        I['oza'] = EDB['oza'].values
+    except:
+        raise ValueError('Both sza and oza (solar and observing zenith angles must be defined in EDB.')
+
+    if 'raa' in EDB.variables:
+        I['raa'] = EDB['raa'].values
+    elif 'saa' in EDB.variables and 'oaa' in EDB.variables:
+        I['saa'] = EDB['saa'].values
+        I['oaa'] = EDB['oaa'].values
+    else:
+        raise ValueError('Either raa (relative azimuth angle) or both saa and oaa (solar and oberving azimuth angles) '
+                         'must be defined in EDB for BRDF correction')
+
+    if 'wind' in EDB.variables:
+        if np.shape(EDB['wind']) != np.shape(EDB['sza']):
+            if ('wind_vectors' in EDB['wind'].coords) and np.all(EDB['wind_vectors'].values == np.array([0,1])):
+                I['wind'] = np.sqrt((EDB['wind'].sel({'wind_vectors':0})**2 + EDB['wind'].sel({'wind_vectors':1})**2).values)
+            else:
+                raise ValueError('EDB: Given wind variable has shape %s and not %s (like sza), then wind_vectors should '
+                                 'be among wind coordinates (%s), and wind_vectors should be (0,1).'
+                                 % (np.shape(EDB['wind']),
+                                    np.shape(EDB['sza']),
+                                    ', '.join(list(EDB['wind'].coords))))
+        else:
+            I['wind'] = EDB['wind'].values
+    else:
+        I['wind'] = 0*I['sza'] # Else assume wind = 0
+
+    # AOT: Choose the NIR value in case aot is spectral, otherwise read aot from ECMWF, since if field aot is reported without
+    # wavelength specification it's assumed to be given at 550 nm, however BRDF correction requires aot at 865 nm TODO TBD
+    if ('aot' in EDB.variables) and ('aot_bands' in EDB.variables):
+        NIRband = EDB['aot_bands'].values[np.argmin(np.abs(EDB['aot_bands'].values - 865))]
+        NIRbandFlag = np.abs(NIRband - 865) < 10
+    else:
+        NIRbandFlag = False
+
+    if NIRbandFlag:
+        I['aot'] = EDB['aot'].sel({'aot_bands':NIRband}).values
+    else:
+        I['aot'] = 0.1*np.ones(np.shape(I['sza'])) # Use default value
+
+    # Chlorophyll: If available, provide as initial input for the iterative Rrs-Chl process (in case Morel's BRDF is chosen)
+    if 'chl' in EDB.variables:
+        I['chl'] = EDB['chl'].values
+
+    # Apply BRDF
+    path_CODE_HOME = options['path_CODE_HOME']
+
+    try:
+        I['Rrs'] = EDB['Rrs'].values
+    except:
+        raise ValueError('Rrs should be defined in EDB!')
+
+    I['wavelengths'] = EDB['Rrs_bands'].values
+
+    pathADF = BRDF.getPathADF(platform, sensor, path_CODE_HOME)
+    I, BRDFfactors = BRDF.ApplyBRDF(I,satellite_BRDF,pathADF)
+
+    # Replace by BRDF-corrected Rrs
+    EDB['Rrs'].loc[:] = I['Rrs']
+    EDB['BRDFfactors'] = xr.DataArray(BRDFfactors,dims=EDB['Rrs'].dims,coords=EDB['Rrs'].coords)
+    EDB['BRDFfactors'].attrs = {'units':'unitless','long_name':'BRDF factors applied over Rrs using %s BRDF approach' % satellite_BRDF}
+
+    return EDB
 
 def flagMatrices_combine(minifile, FS):
     '''
@@ -284,12 +363,21 @@ def minifile2EDB_main(options):
 
         FS = wfc.fileStruct(setInfo,options)
 
+        spectral    = wfc.splitS(FS['products_spectral'])
+        nonSpectral = wfc.splitS(FS['products_nonSpectral'])
+        ancillary   = wfc.splitS(FS['products_ancillary'])
+
+        products = spectral + nonSpectral + ancillary
+
         platform  = setInfo['Platform']
         sensor    = setInfo['Sensor']
         level     = setInfo['Level']
         processor = setInfo['Processor']
 
         EDB_protocols = wfc.splitS(options['EDB_protocols_%s' % level])
+
+        EDB_coordinates = {}
+        EDB_coordinates['stats_stages'] = stats_stages
 
         # Loop over the extraction protocols specified in config file (associated to the correpsonding product level
         # defined for the current set, setInfo['Level'])
@@ -298,12 +386,6 @@ def minifile2EDB_main(options):
             EPS_file = os.path.join(path_CODE_HOME, 'protocols', '%s_%s_%s_%s' % (processor,level,platform,sensor), EDB_protocol)
             EPS = wfc.config2options(EPS_file)
 
-            spectral    = wfc.splitS(EPS['products_spectral'   ])
-            nonSpectral = wfc.splitS(EPS['products_nonSpectral'])
-            ancillary   = wfc.splitS(EPS['products_ancillary'  ])
-
-            products = spectral + nonSpectral + ancillary
-
             # EDB_coordinates: The coordinates (dimensions + values taken) of the EDB file. This includes
             # extractions: length = # of extractions of the set
             # ancillary_set, containing lat,lon and values of ancillary products at the centroid pixel.
@@ -311,10 +393,6 @@ def minifile2EDB_main(options):
             # columns: length = window size
             # prod_bands: length = # of bands for the product (specified in the extraction protocol file, see CODE_HOME/protocols)
             # stats_stages: length = 3 = BFOR(Before Flag and Outlier Removal) + BOR(Before Outlier Removal) + final
-
-            EDB_coordinates = {}
-
-            EDB_coordinates['stats_stages' ] = stats_stages
 
             # Macropixel screening criteria
             macro_cond = wfc.splitS(EPS['macropixel-screening'])
@@ -329,7 +407,7 @@ def minifile2EDB_main(options):
             for prod in spectral + nonSpectral:
                 # bands
                 if prod in spectral:
-                    bands = [float(b) for b in prod_specs(EPS, prod, 'bands', mandatory=True)]
+                    bands = [float(b) for b in prod_specs(FS, prod, 'bands', mandatory=True)]
                     EDB_coordinates['%s_bands' % prod] = bands
 
                 stats_prod = prod_specs(EPS, prod, 'stats', mandatory=True)
@@ -384,8 +462,7 @@ def minifile2EDB_main(options):
                                             setInfo['Resolution'],EDB_protocol, EDB_winSize)
 
                 EDB.attrs = wfc.DB_general_attributes(EDB.attrs)
-                if 'satellite_BRDF' in options:
-                    EDB.attrs['BRDF'] = options['satellite_BRDF']
+
                 EDB.attrs['EDB_protocol'] = EDB_protocol
                 EDB.attrs['EDB_winSize' ] = EDB_winSize
 
@@ -403,23 +480,32 @@ def minifile2EDB_main(options):
                 data_arrays_dims = {'acquisition_time' : ['extractions'],
                                     'flags_macropixel' : ['extractions'],
                                     'query_lat' : ['extractions'],
-                                    'query_lon' : ['extractions']}
-                for prod in ancillary:
-                    data_arrays_dims['centroid_%s' % prod] = ['extractions']
+                                    'query_lon' : ['extractions'],
+                                    'SatData_name': ['extractions']}
 
                 for prod in products:
-                    data_arrays_dims[prod] = ['extractions', 'rows', 'columns']
+                    if prod + '_special-dimensions' in FS:
+                        prod_dims = wfc.splitS(FS['%s_special-dimensions' % prod])
+                        data_arrays_dims[prod] = ['extractions'] + prod_dims
+                        # Add coordinates of special dimension
+                        for dim in prod_dims:
+                            if dim not in EDB_coordinates:
+                                EDB_coordinates[dim] = list(range(int(FS['special-dimensions_'+ dim])))
+                    else:
+                        data_arrays_dims[prod] = ['extractions', 'rows', 'columns']
                     if prod in spectral + nonSpectral:
                         stats_prod = prod_specs(EPS, prod, 'stats', mandatory=False)
                         for stat in stats_prod:
                             data_arrays_dims['%s_%s' % (prod,stat)] = ['extractions', 'stats_stages']
                         data_arrays_dims['%s_flags'    % prod] = ['extractions', 'rows', 'columns']
                         data_arrays_dims['%s_outliers' % prod] = ['extractions', 'rows', 'columns']
-                    if prod in spectral:
-                        data_arrays_dims[prod].append('%s_bands' % prod)
-                        data_arrays_dims['%s_outliers' % prod].append('%s_bands' % prod)
-                        for stat in stats_prod:
-                            data_arrays_dims['%s_%s' % (prod,stat)].append('%s_bands' % prod)
+                        if prod in spectral:
+                            data_arrays_dims[prod].append('%s_bands' % prod)
+                            data_arrays_dims['%s_outliers' % prod].append('%s_bands' % prod)
+                            for stat in stats_prod:
+                                data_arrays_dims['%s_%s' % (prod, stat)].append('%s_bands' % prod)
+                    elif (prod in ancillary) and (prod + '_special-dimensions' not in FS):
+                        data_arrays_dims['centroid_%s' % prod] = ['extractions']
 
                 # Initialize the data arrays in EDB according to the dimensions specified above
                 for da,dims in data_arrays_dims.items():
@@ -428,7 +514,7 @@ def minifile2EDB_main(options):
                     da_vals = np.empty(da_coords_lengths); da_vals[:] = 0
 
                     EDB[da] = xr.DataArray(da_vals,dims=dims,coords=da_coords)
-                    if da == 'acquisition_time':
+                    if da in ['acquisition_time','SatData_name']:
                         EDB[da] = EDB[da].astype(str)
 
                 ### FILL EDB RAW PRODUCTS FROM MINIFILES (before flags, outliers, statistics, macropixel screening)
@@ -436,7 +522,7 @@ def minifile2EDB_main(options):
                 for extrID,imgPath in extractions.items():
 
                     latIS, lonIS, _ = wfc.minifileSuffix2latLonWinSize(imgPath)
-
+                    SatData_name = '.'.join(os.path.basename(imgPath).split('.')[:-2])
                     # minifile in its original size
                     minifile0 = xr.open_dataset(imgPath, engine='netcdf4') # pre-sliced minifile
                     # Minifile metadata (xarray does not support groups in netcfd4)
@@ -445,7 +531,7 @@ def minifile2EDB_main(options):
                     # Slice minifile0 according to EDB_winSize
                     # some checks
                     if len(minifile0.rows) != len(minifile0.columns):
-                        ValueError('Minifile rows and columns should be the same!')
+                        ValueError('Minifile rows and columns should be the same size!')
                     elif len(minifile0.rows)<EDB_winSize:
                         ValueError('Minifile window size is smaller than %i!' % EDB_winSize)
 
@@ -463,26 +549,30 @@ def minifile2EDB_main(options):
                     # 0.2) lat, lon of station, i.e. as reported in the minifile suffix
                     EDB['query_lat'].loc[{'extractions': extrID}] = latIS
                     EDB['query_lon'].loc[{'extractions': extrID}] = lonIS
+                    EDB['SatData_name'].loc[{'extractions': extrID}] = SatData_name
 
                     EDB['query_lat'].attrs['units'] = 'degrees'
                     EDB['query_lon'].attrs['units'] = 'degrees'
+                    EDB['SatData_name'].attrs['units'] = 'none'
 
                     EDB['query_lat'].attrs['standard-name'] = 'Queried latitude  (e.g. of insitu measurement).'
                     EDB['query_lon'].attrs['standard-name'] = 'Queried longitude (e.g. of insitu measurement).'
+                    EDB['SatData_name'].attrs['standard-name'] = 'SatData name'
 
                     minifile = flagMatrices_combine(minifile, FS)
                     # 0.3) values of all ancillary products at the centroid of the macropixel
                     for prod in ancillary:
-                        centroid_value = minifile[FS['%s_name' % (prod)]].values[EDB_winSize//2,EDB_winSize//2]
-                        EDB['centroid_%s' % prod].loc[{'extractions': extrID}] = centroid_value
-                        EDB['centroid_%s' % prod].attrs['units'        ] = FS['%s_units'         % prod]
-                        EDB['centroid_%s' % prod].attrs['standard-name'] = FS['%s_standard-name' % prod] + ' (at centroid of extraction window).'
+                        if prod + '_special-dimensions' not in FS:
+                            centroid_value = minifile[FS['%s_name' % (prod)]].values[EDB_winSize//2,EDB_winSize//2]
+                            EDB['centroid_%s' % prod].loc[{'extractions': extrID}] = centroid_value
+                            EDB['centroid_%s' % prod].attrs['units'        ] = FS['%s_units'         % prod]
+                            EDB['centroid_%s' % prod].attrs['standard-name'] = FS['%s_standard-name' % prod] + ' (at centroid of extraction window).'
 
                     # 1) Add products in raw as they are in the minifiles (eventually apply correponding gain, offset and scale transformation).
                     for prod in products:
                         if prod in spectral:
                             # bands
-                            bands = [float(band) for band in prod_specs(EPS, prod, 'bands', mandatory=False)]
+                            bands = [float(band) for band in prod_specs(FS, prod, 'bands', mandatory=False)]
                             for band in bands:
                                 EDB[prod].loc[{'extractions': extrID,'%s_bands' % prod: band}] = minifile[FS['%s_%s_name' % (prod,band)]].values
                         else:
@@ -558,6 +648,41 @@ def minifile2EDB_main(options):
                     except:
                         raise ValueError('Standard name and/or units not defined for %s in config file (in %s/SatData_minifile_config)!' % (prod,options['path_CODE_HOME']))
 
+                ############## BRDF ##############
+                # If BRDF_option not specified in header of SeaBASS file, assume non-BRDF correction was applied
+                if 'SatData_BRDF' not in FS:
+                    raise ValueError('SatData_BRDF should be specified in FS for processor %s, platform %s, sensor %s, level %s' %
+                                     (processor, platform, sensor, level))
+
+                if 'satellite_BRDF' not in options:
+                    satellite_BRDF = FS['SatData_BRDF']
+                elif level=='L1':
+                    satellite_BRDF = 'noBRDF'
+                else:
+                    satellite_BRDF = options['satellite_BRDF']
+                EDB.attrs['BRDF'] = satellite_BRDF
+
+                # If a BRDF correction is desired (config_file), check whether it's already applied (sat file structure, FS) or not.
+                # If already applied, skip. If another BRDF scheme other than the desired one already applied, ERROR!
+                if satellite_BRDF != FS['SatData_BRDF']:
+                    if FS['SatData_BRDF'] != 'noBRDF':
+                        raise ValueError('Desired BRDF scheme (%s) can only be applied over non-BRDF corrected data, '
+                                         '%s correction applied instead (file structure FS should contain SatData_BRDF=noBRDF instead of'
+                                         ' %s)' % (satellite_BRDF, FS['SatData_BRDF'],FS['SatData_BRDF']))
+                    elif level=='L1':
+                        # BRDF correction is not applicable to L1 data, skipping.
+                        pass
+                    else:
+                        EDB = ApplyBRDF2EDB(EDB, satellite_BRDF, platform, sensor, options)
+                elif satellite_BRDF == FS['SatData_BRDF'] == 'noBRDF':
+                    # BRDF not required
+                    pass
+                else:
+                    # BRDF correction already applied to SatData according to SatData structure file.'
+                    pass
+                ##################### END BRDF #####################
+
+
                 # OUTLIERS AND STATS
                 flag_attrs = False
                 for extrID, imgPath in extractions.items():
@@ -567,10 +692,10 @@ def minifile2EDB_main(options):
                     # extraction_slices: Slice by particular extraction and, if product is spectral, by band.
                     extraction_slices = {}
 
-                    spectral    = wfc.splitS(EPS['products_spectral'])
-                    nonSpectral = wfc.splitS(EPS['products_nonSpectral'])
+                    spectral    = wfc.splitS(FS['products_spectral'])
+                    nonSpectral = wfc.splitS(FS['products_nonSpectral'])
                     for prod in spectral:
-                        bands = [float(band) for band in prod_specs(EPS, prod, 'bands', mandatory=False)]
+                        bands = [float(band) for band in prod_specs(FS, prod, 'bands', mandatory=False)]
                         for band in bands:
                             extraction_slices['%s_%s' % (prod, band)] = {'extractions': extrID, '%s_bands' % prod: band}
                     for prod in nonSpectral:
@@ -691,8 +816,6 @@ def minifile2EDB_main(options):
 
                 # Store EDB in netcdf4
 
-                EDB = BRDF.ApplyBRDF(EDB,options=options)
-
                 EDB.to_netcdf(path=pathEDB,mode='w',engine='netcdf4')
 
 if __name__ == '__main__':
@@ -707,7 +830,6 @@ if __name__ == '__main__':
     (SetID,Lat,Lon,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB,path_to_timeRanges)
 
     [minifiles]
-    path_BRDF_ADF: /full/path/to/BRDF_ADF file (in case of IPF_OLCI)
     miniFile_winSize: odd integer specifying the miniFile_winSize.
 
     [EDB]
