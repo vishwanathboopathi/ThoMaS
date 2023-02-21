@@ -6,6 +6,7 @@ SatData_format: multiple_netcdf
 SatData_latitude: geo_coordinates.nc:/latitude
 SatData_longitude: geo_coordinates.nc:/longitude
 SatData_expected-files: Oa01_radiance.nc, Oa02_radiance.nc, Oa03_radiance.nc, Oa04_radiance.nc, Oa05_radiance.nc, Oa06_radiance.nc, Oa07_radiance.nc, Oa08_radiance.nc, Oa09_radiance.nc, Oa10_radiance.nc, Oa11_radiance.nc, Oa12_radiance.nc, Oa13_radiance.nc, Oa14_radiance.nc, Oa15_radiance.nc, Oa16_radiance.nc, Oa17_radiance.nc, Oa18_radiance.nc, Oa19_radiance.nc, Oa20_radiance.nc, Oa21_radiance.nc, geo_coordinates.nc, instrument_data.nc, qualityFlags.nc, removed_pixels.nc, tie_geo_coordinates.nc, tie_geometries.nc, tie_meteo.nc, time_coordinates.nc, xfdumanifest.xml
+SatData_BRDF: noBRDF
 
 [minfiles]
 minifiles_name_format: S3B_OL_1_E?R____????????T??????_????????T??????_????????T??????_*.SEN3.?????????????_*x*.nc
@@ -15,7 +16,6 @@ minifiles_except-files: tie_geo_coordinates.nc, removed_pixels.nc, xfdumanifest.
 minifiles_except-variables:
 minifiles_apply_tie-point-regridding: True
 minifile_dimension_replace: tie_rows:rows, tie_columns:columns
-minifiles_apply_BRDF: False
 minifiles_comment: Original S3B-OLCI L1 products imported and subset to a small grid, with tie_point data interpolated to nominal resolution, and compiled into a single file.
 minifiles_institution: European Organisation for the Exploitation of Meteorological Satellites (EUMETSAT).
 minifiles_centre: basename:_-5
@@ -23,6 +23,18 @@ minifiles_source-attribute-list: absolute_orbit_number, ac_subsampling_factor, a
 
 [bands]
 bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0, 673.75, 681.25, 708.75, 753.75, 761.25, 764.375, 767.5, 778.75, 865.0, 885.0, 900.0, 940.0, 1020.0
+ltoa_bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0, 673.75, 681.25, 708.75, 753.75, 761.25, 764.375, 767.5, 778.75, 865.0, 885.0, 900.0, 940.0, 1020.0
+
+[products]
+products_spectral: ltoa
+products_nonSpectral:
+products_ancillary: lat, lon, sza, oza, saa, oaa, wind, sea_level_pressure, atmospheric_temperature_profile, total_columnar_water_vapour, Oz, humidity, reference_pressure_level, detector_index, lambda0, FWHM, solar_flux, flags
+
+[special-dimensions]
+special-dimensions_tie_pressure_levels: 25
+special-dimensions_wind_vectors: 2
+special-dimensions_bands: 21
+special-dimensions_detectors: 3700
 
 [ltoa]
 ltoa_400.0_name: Oa01_radiance
@@ -83,6 +95,70 @@ lon_standard-name: DEM-corrected longitude
 alt_name: altitude
 alt_units: m
 alt_standard-name: DEM-corrected altitude
+
+[wind]
+wind_special-dimensions: rows, columns, wind_vectors
+wind_name: horizontal_wind
+wind_units: m.s-1
+wind_standard-name: Horizontal wind vector at 10m altitude
+
+[sea_level_pressure]
+sea_level_pressure_name: sea_level_pressure
+sea_level_pressure_units: hPa
+sea_level_pressure_standard-name: Mean sea level pressure
+
+[atmospheric_temperature_profile]
+atmospheric_temperature_profile_name: atmospheric_temperature_profile
+atmospheric_temperature_profile_special-dimensions: rows, columns, tie_pressure_levels
+atmospheric_temperature_profile_units: K
+atmospheric_temperature_profile_standard-name: Air temperature
+
+[total_columnar_water_vapour]
+total_columnar_water_vapour_name: total_columnar_water_vapour
+total_columnar_water_vapour_units: kg.m-2
+total_columnar_water_vapour_standard-name: Total column water vapour
+
+[Oz]
+Oz_name: total_ozone
+Oz_units: kg.m-2
+Oz_standard-name: Total columnar ozone
+
+[humidity]
+humidity_name: humidity
+humidity_units: %%
+humidity_standard-name: Relative humidity
+
+[reference_pressure_level]
+reference_pressure_level_name: reference_pressure_level
+reference_pressure_level_special-dimensions: tie_pressure_levels
+reference_pressure_level_units: hPa
+reference_pressure_level_standard-name: Reference pressure level
+
+[detector_index]
+detector_index_name: detector_index
+detector_index_units: none
+detector_index_standard-name: Detector index
+
+[lambda0]
+lambda0_implicit-dependency: detectors:detector_index
+lambda0_special-dimensions: bands, detectors
+lambda0_name = lambda0
+lambda0_units: nm
+lambda0_standard-name: OLCI characterised central wavelength
+
+[FWHM]
+FWHM_implicit-dependency: detectors:detector_index
+FWHM_special-dimensions: bands, detectors
+FWHM_name = FWHM
+FWHM_units: nm
+FWHM_standard-name: OLCI bandwidth (Full Widths at Half Maximum)
+
+[solar_flux]
+solar_flux_implicit-dependency: detectors:detector_index
+solar_flux_special-dimensions: bands, detectors
+solar_flux_name = solar_flux
+solar_flux_units: mW.m-2.nm-1
+solar_flux_standard-name: In-band solar irradiance, seasonally corrected
 
 [flags]
 flags_name: quality_flags

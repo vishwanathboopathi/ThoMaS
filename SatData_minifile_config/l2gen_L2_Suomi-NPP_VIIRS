@@ -20,8 +20,16 @@ minifiles_institution: Goddard Space Flight Centre
 minifiles_centre: Goddard Space Flight Centre
 minifiles_source-attribute-list: 
 
+[products]
+products_spectral: Rrs, aot, ang
+products_nonSpectral: chl
+products_ancillary: lat, lon, flags
+
 [bands]
-bands: 410.0, 443.0, 486.0, 551.0, 671.0, 862.0
+bands: 410.0, 443.0, 486.0, 551.0, 671.0
+Rrs_bands: 410.0, 443.0, 486.0, 551.0, 671.0
+aot_bands: 862.0
+ang_bands: 862.0
 
 [Rrs]
 Rrs_410.0_name: Rrs_410
