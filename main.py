@@ -63,21 +63,21 @@ workflow_full = ['insitu','SatData','minifiles', 'EDB', 'MDB']
 
 for config_input in ['path_CODE_HOME', 'workflow']:
     if config_input not in options:
-        raise IOError('%s should be defined!' % config_input)
+        raise KeyError('%s should be defined in config_file.ini!' % config_input)
 
 workflow = options['workflow']
 try:
     workflow = wfc.splitS(options['workflow'])
     assert(len(workflow) > 0)
 except:
-    raise IOError('Workflow parameter in config file is empty! '
+    raise KeyError('Workflow parameter in config file is empty! '
             'It should contain at least one of the following elements: %s' % ', '.join(workflow_full))
 
 try:
     for task in workflow:
         assert(task in workflow_full)
 except:
-    raise IOError('%s is not an acceptable step in the EDB workflow: %s' % (task, ', '.join(workflow_full)))
+    raise ValueError('%s is not an acceptable step in the EDB workflow: %s' % (task, ', '.join(workflow_full)))
 
 # If not existent, create satellite_datasets.csv, containing all the sets of interest.
 buildSatelliteDatasets.buildSatelliteDatasets(options)
