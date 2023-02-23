@@ -85,7 +85,7 @@ def SatDataVertices_date(FS,llt_set,date=None):
                         coord['lat'] = tie['latitude' ][:].values
                         coord['lon'] = tie['longitude'][:].values
                     else:
-                        raise IOError('Not supported for sensor %s and processor %s' % (llt_set['Sensor'],llt_set['Processor']))
+                        raise ValueError('Not supported for sensor %s and processor %s' % (llt_set['Sensor'],llt_set['Processor']))
                     for vertex in verticesIDs:
                         vertex_coord = vertex[:3]
                         vertex_x = vertexLabelDef[vertex[3]]

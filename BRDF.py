@@ -29,7 +29,7 @@ def getPathADF(platform,sensor,path_CODE_HOME):
 
     pathADF = glob.glob(os.path.join(path_CODE_HOME,'ANC','ADF','%s_%s*' % (platform,OCPtag),OCPtag + '.nc'))
     if len(pathADF) != 1:
-        raise ValueError('Missing or multiple ADF file(s) for platform %s and sensor %s. Check %s/ANC/ADF' % (platform,sensor,path_CODE_HOME))
+        raise IOError('Missing or multiple ADF file(s) for platform %s and sensor %s. Check %s/ANC/ADF' % (platform,sensor,path_CODE_HOME))
     pathADF = pathADF[0]
 
     return pathADF
@@ -208,7 +208,7 @@ def ApplyBRDF(I,BRDF_option,pathADF):
     try:
         ADF = xr.open_dataset(pathADF, engine='netcdf4')
     except:
-        raise ValueError('Issue reading the ADF "%s"' % pathADF)
+        raise IOError('Issue reading the ADF "%s"' % pathADF)
 
     try:
         BRDF_LUT = xr.open_dataset(pathADF, group='/BRDF/' + BRDF_option, engine='netcdf4')

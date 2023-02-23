@@ -19,6 +19,7 @@ This script contains all the 'common' functions used by more than one routine in
 
 author: Juan Ignacio Gossn (EUMETSAT)
 '''
+
 def listlog(pathFile,logfileName,fileName):
     '''
     Purpose of this function:
@@ -80,7 +81,7 @@ def config2options(path_to_config, sections=False):
     :return: options, a dictionary (containing all the options defined in the config file).
     '''
     if type(path_to_config) != str:
-        raise IOError('path_to_config must be a string, %s instead' % path_to_config)
+        raise ValueError('path_to_config must be a string, %s instead' % path_to_config)
 
     Config = configparser.ConfigParser()
     Config.optionxform = str
@@ -171,7 +172,7 @@ def minifileSuffix2latLonWinSize(minifile):
         assert(minifile_winSizePattern[0] == minifile_winSizePattern[1])
         minifile_winSize = int(minifile_winSizePattern[0])
     except:
-        raise IOError('Check if input string is actually the name of a minifile: %s' % minifile)
+        raise ValueError('Check if input string is actually the name of a minifile: %s' % minifile)
 
     return latIS, lonIS, minifile_winSize
 
@@ -196,7 +197,7 @@ def extractionSuffix2latLonWinSize(extractionID):
         timeStamp = pd.Timestamp('%s-%s-%sT%s:%s:%s' % (year,month,day,hour,minute,second))
 
     except:
-        raise IOError('Check if input string is actually an extraction ID: %s' % extractionID)
+        raise ValueError('Check if input string is actually an extraction ID: %s' % extractionID)
 
     return latIS, lonIS, timeStamp
 
@@ -222,7 +223,7 @@ def dateUTC(img,FS,product_stage='minifiles'):
             timeImg += img[start:end]
         dateUTC = str(datetime.datetime.strptime(timeImg, timeFormat))
     except:
-        raise IOError(
+        raise ValueError(
             'Check %s_name_time entry in config file' % (product_stage))
 
     return dateUTC
@@ -301,7 +302,7 @@ def imgSeries(lat, lon, time_start, time_stop, setInfo, FS, options, product_sta
                             status = False
                             break
                     except:
-                        raise IOError('Check %s_name_check entry in SatData_minifile_config/%s_%s_%s_%s' % (product_stage,
+                        raise ValueError('Check %s_name_check entry in SatData_minifile_config/%s_%s_%s_%s' % (product_stage,
                                                                                                         setInfo['Processor'],
                                                                                                         setInfo['Level'],
                                                                                                         setInfo['Platform'],
@@ -345,7 +346,7 @@ def fileStruct(setInfo,options):
     fileStructConfigFile = os.path.join(path_CODE_HOME,'SatData_minifile_config','%s_%s_%s_%s' % (processor,level,platform,sensor))
     FS = config2options(fileStructConfigFile)
     if not FS:
-        raise IOError('Minifile/EDB creation not supported for processor %s, level %s, platform %s, sensor %s' % (processor,level,platform,sensor))
+        raise ValueError('Minifile/EDB creation not supported for processor %s, level %s, platform %s, sensor %s' % (processor,level,platform,sensor))
     FS['minifiles_name_format'] = FS['minifiles_name_format'].replace('_?x?.', '_%sx%s.' % (miniFile_winSize,miniFile_winSize))
 
     return FS
@@ -558,7 +559,7 @@ def differenceStat(insitu,satell,central,log10scale,absolute,percentual):
     elif central == 'median':
         stat = np.median(mag)
     else:
-        raise IOError('%s must be either "mean" or "median"' % central)
+        raise ValueError('%s must be either "mean" or "median"' % central)
 
     if log10scale:
         stat = 10**stat

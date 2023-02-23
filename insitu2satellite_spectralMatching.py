@@ -69,7 +69,7 @@ def hyp2satBands(waveInp,spectraInp,platform,sensor,pathANC):
     try:
         SRF = pd.read_csv(SRFfile,index_col='lambdas')
     except:
-        raise ValueError('Problem reading SRFs from %s. Check path and SRF file format.' % SRFfile)
+        raise IOError('Problem reading SRFs from %s. Check path and SRF file format.' % SRFfile)
 
     waveSRF = np.array(SRF.index)
 
@@ -166,7 +166,7 @@ def QAAv6(Rrs_bands_input,Rrs_input,params,pathWaterIOP):
         Rrs_bands[band]  = np.take(Rrs_bands_input,relatedWavelength)
         waveDiff = np.abs(Rrs_bands[band] - params['lambda_' + band])
         if np.any(waveDiff > params['waveDiffThresh']):
-            raise IOError('Inputted data lack needed %s band to calculate IOP inversion: '
+            raise ValueError('Inputted data lack needed %s band to calculate IOP inversion: '
                           'Maximum acceptable spectral distance to QAA %s band (%s nm) = %s nm, closest band = %s nm'
                           % (band, band, params['lambda_' + band], params['waveDiffThresh'], Rrs_bands[band]))
 

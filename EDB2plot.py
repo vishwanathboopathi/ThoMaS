@@ -252,7 +252,7 @@ def macropixelFlagGroups(flagMeanings):
             flagName = 'CV[%i-%i]<%i%%' % (bandMin, bandMax, thresh)
             flagGroups[fg].append(FFF)
         else:
-            raise IOError('Not supported for this flag group: %s' % fg)
+            raise ValueError('Not supported for this flag group: %s' % fg)
         flagGroups[flagName] = flagGroups[fg]
         del flagGroups[fg]
     return flagGroups,FFF_thresh

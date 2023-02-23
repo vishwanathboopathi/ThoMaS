@@ -334,7 +334,7 @@ def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS
     try:
         assert(miniFile_winSize%2 == 1)
     except:
-        raise IOError('miniFile_winSize should be an odd number, not %i' % miniFile_winSize)
+        raise ValueError('miniFile_winSize should be an odd number, not %i' % miniFile_winSize)
 
     # Do not execute if minifile already exists
     if os.path.exists(minifile):

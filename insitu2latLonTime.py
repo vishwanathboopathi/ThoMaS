@@ -58,7 +58,7 @@ def field2RootWaveSuffix(field,IDB_config):
         if fieldWave:
             fieldRoot = fieldRoot[:(-len(fieldWave))]
         if (fieldRoot not in IDB_fields) and (fieldRoot not in IDB_config['fields_exclude']) and (fieldRoot not in IDB_config['fields_ECMWF']) and ('%s_dtype' % fieldRoot not in IDB_config):
-            raise IOError('%s not valid (fieldRoot detected=%s, not in IDB_config file). Check OCDB submission' % (field, fieldRoot))
+            raise ValueError('%s not valid (fieldRoot detected=%s, not in IDB_config file). Check OCDB submission' % (field, fieldRoot))
 
     return fieldRoot,fieldWave,fieldSuffix
 
@@ -214,7 +214,7 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF,options):
         I['sza'] = IDB['sza'].values
         I['oza'] = IDB['oza'].values
     except:
-        raise ValueError('Both sza and oza (solar and observing zenith angles must be defined in IDB.')
+        raise ValueError('Both sza and oza (solar and observing zenith angles) must be defined in IDB.')
 
     if 'raa' in IDB.variables:
         I['raa'] = IDB['raa'].values
@@ -315,7 +315,7 @@ def insitu2latLonTimeRanges_IDB(options):
     #             AERONET.AERONETv3_main(insitu_input,insitu_output,pathThuillier,options['insitu_BRDF'])
     #         insitu_input  = insitu_output
     #     else:
-    #         raise IOError('Not supported: insitu_convert_OCDB:%s' % options['insitu_convert_OCDB'])
+    #         raise ValueError('Not supported: insitu_convert_OCDB:%s' % options['insitu_convert_OCDB'])
 
 
     insitu_header, insitu_data, insitu_data_units = readOCDBsubmission(insitu_input)
@@ -348,7 +348,7 @@ def insitu2latLonTimeRanges_IDB(options):
     # Check if mandatory fields are there...
     for field in IDB_config['fields_body_mandatory']:
         if field not in insitu_data.columns:
-            raise IOError('%s should be a column of the submission %s and should have units: %s' % (field,options['insitu_input'],IDB_config[field + '_units']))
+            raise ValueError('%s should be a column of the submission %s and should have units: %s' % (field,options['insitu_input'],IDB_config[field + '_units']))
 
     # Check that units are correct
     for field in insitu_data.columns:
@@ -360,7 +360,7 @@ def insitu2latLonTimeRanges_IDB(options):
                 units_shouldBe = IDB_config[fieldRoot + '_units']
             units_are = insitu_data_units[field]
             if units_are != units_shouldBe:
-                raise IOError('Units of %s are incorrect in the body of submission: %s'
+                raise ValueError('Units of %s are incorrect in the body of submission: %s'
                               '\nShould be %s, are %s instead.' % (field, insitu_input, units_shouldBe, units_are))
 
     # Exclude fields if listed in fields_exclude (see IDB_config)
@@ -391,12 +391,12 @@ def insitu2latLonTimeRanges_IDB(options):
         insitu_data['acquisition_time'] = pd.to_datetime(insitu_data['date'].astype(str).map(str) + 'T' + insitu_data['time'].astype(str).map(str))
         insitu_data = insitu_data.drop(['date','time'],axis=1)
     except:
-        raise IOError('Check fields "date" (yyyymmdd) and "time" (hh:mm:ss) in insitu file: %s' % insitu_input)
+        raise ValueError('Check fields "date" (yyyymmdd) and "time" (hh:mm:ss) in insitu file: %s' % insitu_input)
 
     try:
         toleranceTime = int(options['insitu_satelliteTimeToleranceSeconds'])
     except:
-        raise IOError('Must provide "insitu_satelliteTimeToleranceSeconds" in config file, and must be an integer!')
+        raise ValueError('Must provide "insitu_satelliteTimeToleranceSeconds" in config file, and must be an integer!')
     insitu_data['time_start'] = (insitu_data['acquisition_time'] - datetime.timedelta(seconds=toleranceTime)).values
     insitu_data['time_stop']  = (insitu_data['acquisition_time'] + datetime.timedelta(seconds=toleranceTime)).values
 

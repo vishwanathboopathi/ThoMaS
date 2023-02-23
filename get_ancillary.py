@@ -471,7 +471,7 @@ def get_ancillary_batch(insitu_data, pathAncillary):
     # Check whether lat, lon and acquisition_time are included in insitu_data:
     for mandatory_field in ['lat','lon','acquisition_time']:
         if mandatory_field not in insitu_data:
-            raise IOError('%s must be included in the dataframe "insitu_data"!')
+            raise ValueError('%s must be included in the dataframe "insitu_data"!')
 
     for station, data in insitu_data.iterrows():
         ancillary_station = get_ancillary_main(data['lat'], data['lon'], data['acquisition_time'], pathAncillary)

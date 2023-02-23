@@ -153,7 +153,7 @@ def AERONETv3_main(pathAERONETinput,pathAERONEToutput,pathThuillier,BRDF_option)
     elif BRDF_option == 'L11':
         AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Lwn_IOP','Lwnex','uW/cm^2/nm/sr')
     else:
-        raise IOError('Script still does not support BRDF_option: %s' % BRDF_option)
+        raise ValueError('Script still does not support BRDF_option: %s' % BRDF_option)
 
     # Store exact central wavelengths in nm.
     waveExact = 1000*AERONET_original[[col for col in AERONET_original.columns if (col.startswith('Exact_Wavelengths') and 'Empty' not in col)]]
@@ -178,7 +178,7 @@ def AERONETv3_main(pathAERONETinput,pathAERONEToutput,pathThuillier,BRDF_option)
     if BRDF_option in ['noBRDF','M02','L11']:
         Rrs = (AERONET_OCDB[[col for col in AERONET_OCDB.columns if col.startswith('Lwnex')]]/F0_AERONET).rename(columns={('Lwnex' + wave):('Rrs' + wave) for wave in waveNominal})
     else:
-        raise IOError('Script still does not support BRDF_option: %s' % BRDF_option)
+        raise ValueError('Script still does not support BRDF_option: %s' % BRDF_option)
 
     # Add to data frame
     AERONET_OCDB = pd.concat([AERONET_OCDB,Rrs],axis=1)

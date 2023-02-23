@@ -54,9 +54,9 @@ def setInfo2verticesDB(setInfo, options):
     paths = paths.loc[cond,:]
 
     if paths.shape[0] == 0:
-        raise IOError('No local DB for: %s, %s, %s, %s, %s' % (setInfo['Platform'],setInfo['Sensor'], setInfo['Level'], setInfo['Processor'], setInfo['Resolution']))
+        raise ValueError('No local vertices DB for: %s, %s, %s, %s, %s' % (setInfo['Platform'],setInfo['Sensor'], setInfo['Level'], setInfo['Processor'], setInfo['Resolution']))
     elif paths.shape[0] > 1:
-        raise IOError('Multiply-defined entry for: %s, %s, %s, %s, %s \n Please check %s!' % (setInfo['Platform'],setInfo['Sensor'], setInfo['Level'], setInfo['Processor'], setInfo['Resolution'],path_collections))
+        raise ValueError('Multiply-defined entry for: %s, %s, %s, %s, %s \n Please check %s!' % (setInfo['Platform'],setInfo['Sensor'], setInfo['Level'], setInfo['Processor'], setInfo['Resolution'],path_collections))
 
     path_to_DB = paths['path_to_DB'].values[0]
     path_to_SatDataVertices = paths['path_to_SatDataVertices'].values[0]
@@ -230,9 +230,9 @@ def eumdacCollection(setInfo, options):
     errorMessageTuple =  (setInfo['Sensor'],setInfo['Level'],setInfo['Processor'],
                           setInfo['Resolution'],pathEUMETSATdataStoreCollections)
     if eumdacSpecs.shape[0] == 0:
-        raise IOError('No entry for: %s, %s, %s, %s at %s' % errorMessageTuple)
+        raise ValueError('No entry for: %s, %s, %s, %s at %s' % errorMessageTuple)
     if eumdacSpecs.shape[0] > 1:
-        raise IOError('Multiple entries for: %s, %s, %s, %s at %s (should be unique!)' % errorMessageTuple)
+        raise ValueError('Multiple entries for: %s, %s, %s, %s at %s (should be unique!)' % errorMessageTuple)
 
     EUMETSATdataStore_IDs = eumdacSpecs['EUMETSATdataStore_IDs'].values[0].split(';')
 
@@ -488,7 +488,7 @@ def latLonTime2SatData_batch(options):
                                                       'time_start':['1978-10-24 00:00:00'], 'time_stop':[now]},
                                              columns=['Lat','Lon','time_start','time_stop'])
         else:
-            raise IOError('Please review lat, lon, time_start and time_stop inputs in: %s' % options['satellite_datasets'])
+            raise ValueError('Please review lat, lon, time_start and time_stop inputs in: %s' % options['satellite_datasets'])
 
         latLonTimeRanges[s0][setID] = np.nan
 

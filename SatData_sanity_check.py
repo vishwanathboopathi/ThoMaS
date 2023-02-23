@@ -287,13 +287,13 @@ if __name__ == '__main__':
                         options[par] = val
                     else:
                         errStr = 'You should specify a %s value when running this script!' % par
-                        raise IOError(errStr)
+                        raise ValueError(errStr)
     elif type(inputs['config_file']) == str:
         for par,val in inputs.items():
             if par != 'config_file':
                 if val is not None:
                     errStr = 'You should not specify a %s value if config file option is specified!' % par
-                    raise IOError(errStr)
+                    raise ValueError(errStr)
         options = wfc.config2options(inputs['config_file'])
         for par, val in inputs.items():
             if par != 'config_file':
@@ -302,9 +302,9 @@ if __name__ == '__main__':
                         options[par] = None
                     else:
                         errStr = 'You should specify a %s value in the config file!' % par
-                        raise IOError(errStr)
+                        raise ValueError(errStr)
     else:
-        raise IOError('config_file input should be a string (full path to config_file)')
+        raise ValueError('config_file input should be a string (full path to config_file)')
 
 
     path2SatData   = options['path2SatData']

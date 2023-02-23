@@ -253,11 +253,11 @@ def flagMatrices_combine(minifile, FS):
     flags_name = wfc.splitS(FS['flags_name'])
     for flag in flags_name:
         if flag not in minifile:
-            raise IOError('flag variable %s not found in minifile. Please check input in SatData_minifile_config' % flag)
+            raise ValueError('flag variable %s not found in minifile. Please check input in SatData_minifile_config' % flag)
 
     if len(flags_name)>1:
         if not (FS['flag_meanings'] == FS['flag_masks'] == 'standard'):
-            raise IOError('flagMatrices_combine only supported if flag_meanings and flag_masks follow the "standard" definition.')
+            raise ValueError('flagMatrices_combine only supported if flag_meanings and flag_masks follow the "standard" definition.')
         add_bit = 0
         new_flag = xr.DataArray(dims=('rows','columns'),coords={'rows':minifile.rows.values,'columns':minifile.columns.values}).astype('uint64')
         new_flag[:] = 0
@@ -280,7 +280,7 @@ def flagMatrices_combine(minifile, FS):
             new_flag[:] += new_flag_set.astype('uint64')
             add_bit += int(np.log2(np.max(flag_set_masks))+1)
             if add_bit > 64:
-                raise IOError('This function supports fused "flag matrices" with bits upto 64 (9223372036854775808)')
+                raise ValueError('This function supports fused "flag matrices" with bits upto 64 (9223372036854775808)')
 
         new_flag.attrs['flag_masks'] = new_flag_masks
         new_flag.attrs['flag_meanings'] = new_flag_meanings.strip()
@@ -419,13 +419,13 @@ def minifile2EDB_main(options):
                     try:
                         assert(len(stat_val) == 1)
                     except:
-                        raise IOError('%s should be a single statistic specified in %s' % (stat_val,EPS_file))
+                        raise ValueError('%s should be a single statistic specified in %s' % (stat_val,EPS_file))
 
                     # Must belong to the stats
                     try:
                         assert(stat_val[0] in stats_prod)
                     except:
-                        raise IOError('%s should be either in global_stats or in %s_stats in %s' % (prod,EPS_file))
+                        raise ValueError('%s should be either in global_stats or in %s_stats in %s' % (prod,EPS_file))
 
 
                     stats_main['%s_%s' % (prod, stat)]  = stat_val[0]
@@ -767,7 +767,7 @@ def minifile2EDB_main(options):
                         try:
                             assert(len(cond0) == cond0Len)
                         except:
-                            raise IOError('Check macropixel-screeing criterion %s in %s.\nIt should have the format %s:' % (flag,EPS_file,flagFormat))
+                            raise ValueError('Check macropixel-screeing criterion %s in %s.\nIt should have the format %s:' % (flag,EPS_file,flagFormat))
 
                         stat  = cond0[1]
                         if stat == 'flag-free-fraction':
@@ -781,7 +781,7 @@ def minifile2EDB_main(options):
                                 try:
                                     assert(float(band)>0)
                                 except:
-                                    raise IOError('%s should be an positive number. Check macropixel-screeing criterion %s in %s' % (band,flag,EPS_file))
+                                    raise ValueError('%s should be an positive number. Check macropixel-screeing criterion %s in %s' % (band,flag,EPS_file))
 
                                 statSlice.update({'%s_bands' % prod: band})
                             flagIndex = EDB['%s_%s' % (prod,stat)].sel(statSlice).values[()]
@@ -790,14 +790,14 @@ def minifile2EDB_main(options):
                         try:
                             assert(flagOP in ops)
                         except:
-                            raise IOError('%s should be a comparison operator (<, >, =, etc.).'
+                            raise ValueError('%s should be a comparison operator (<, >, =, etc.).'
                                           ' Check macropixel-screeing criterion %s in %s' % (flagOP, flag, EPS_file))
 
                         flagThresh = cond0[-1].split('_')[1]
                         try:
                             flagThresh = float(flagThresh)
                         except:
-                            raise IOError('%s should be a float. Check macropixel-screeing criterion %s in %s' % (flagThresh, flag, EPS_file))
+                            raise ValueError('%s should be a float. Check macropixel-screeing criterion %s in %s' % (flagThresh, flag, EPS_file))
 
                         flagged = ops[flagOP](flagIndex,flagThresh) or np.isnan(flagIndex)
                         if not flag_attrs:
