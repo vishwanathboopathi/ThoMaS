@@ -79,7 +79,7 @@ try:
 except:
     raise IOError('%s is not an acceptable step in the EDB workflow: %s' % (task, ', '.join(workflow_full)))
 
-# If not existent, create satelliteDatasets.csv, containing all the sets of interest.
+# If not existent, create satellite_datasets.csv, containing all the sets of interest.
 buildSatelliteDatasets.buildSatelliteDatasets(options)
 
 if 'insitu' in workflow:
