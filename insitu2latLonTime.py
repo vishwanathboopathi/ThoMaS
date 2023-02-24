@@ -4,22 +4,37 @@ import pandas as pd
 import os
 import datetime
 import xarray as xr
+import re
 
 import workflow_common as wfc
 import get_ancillary as anc
 import insitu2satellite_spectralMatching as i2s_spectral
-# Only if dealing with AERONET insitu data
-import AERONET2OCDB as AERONET
-
+import AERONETOC2OCDB
+import MOBY2OCDB
 import BRDF
-
-import re
 
 '''
 Read OCDB submission, do the necessary name, unit conversions + ECMWF ancillary data and store into "IDB" (In situ Data
 Base) netCDF4 file.
 author: Juan Ignacio Gossn (EUMETSAT)
 '''
+def insitu_data2OCDBfile(options):
+    '''
+    TODO
+    :param options:
+    :return:
+    '''
+    if 'insitu_data2OCDBfile' in options:
+        if options['insitu_data2OCDBfile'] == 'AERONETOC':
+            print('Downloading AERONET-OC data from URL and converting to OCDB format!')
+            AERONETOC2OCDB.AERONETOC2OCDB_main(options)
+        elif options['insitu_data2OCDBfile'] == 'MOBY':
+            print('Downloading MOBY data from URL and converting to OCDB format!')
+            MOBY2OCDB.MOBY2OCDB_main(options)
+        else:
+            raise ValueError('Insitu file converter option %s not implemented yet!' % options['insitu_data2OCDBfile'])
+    else:
+        return
 
 def field2RootWaveSuffix(field,IDB_config):
     '''
@@ -462,13 +477,25 @@ def insitu2latLonTimeRanges_IDB(options):
             insitu_data.loc[insitu_data[field]>float(IDB_config[fieldRoot + '_threshMax']),field] = np.nan
 
     # # Ancillary data
-    ancillary_allStations,ancillary_allStations_metadata = anc.get_ancillary_batch(insitu_data, pathIDB)
+    if 'insitu_getAncillary' not in options:
+        options['insitu_getAncillary'] = True
+
+    if options['insitu_getAncillary']:
+        ancillaryStr = ' + ancillary information (astronomical, meteorological, atmospheric composition) from pyephem and ECMWF ads and cds datasets.'
+        ancillary_allStations,ancillary_allStations_metadata = anc.get_ancillary_batch(insitu_data, pathIDB)
+    else:
+        ancillaryStr = '.'
 
     # Concatenate insitu_data and ancillary
-    IDB_DF       = pd.concat([insitu_data,ancillary_allStations], axis=1)
+    if options['insitu_getAncillary']:
+        IDB_DF       = pd.concat([insitu_data,ancillary_allStations], axis=1)
+    else:
+        IDB_DF       = insitu_data
+
     IDB_metadata = {}
     IDB_metadata.update(insitu_data_metadata)
-    IDB_metadata.update(ancillary_allStations_metadata)
+    if options['insitu_getAncillary']:
+        IDB_metadata.update(ancillary_allStations_metadata)
 
     # Add global attributes to EDB
 
@@ -483,8 +510,7 @@ def insitu2latLonTimeRanges_IDB(options):
             IDB_coordinates[fieldRoot + '_bands'] = [float(b) for b in metadata['bands']]
 
     IDB = xr.Dataset()
-    IDB.attrs['description'] = 'In situ database file (IDB) for insitu set %s (from %s combined with ' \
-                               'ancillary information (astronomical, meteorological, atmospheric composition).' % (SetID,insitu_input)
+    IDB.attrs['description'] = 'In situ database file (IDB) for insitu set %s%s' % (SetID,ancillaryStr)
 
     IDB.attrs = wfc.DB_general_attributes(IDB.attrs)
     IDB.attrs['investigators'] = insitu_header['investigators']
@@ -582,4 +608,5 @@ if __name__ == '__main__':
 
     options = wfc.config2options(config_file.config_file)
 
+    insitu_data2OCDBfile(options)
     insitu2latLonTimeRanges_IDB(options)
