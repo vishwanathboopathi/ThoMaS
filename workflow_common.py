@@ -7,10 +7,10 @@ import numpy as np
 np.warnings.filterwarnings('ignore')
 import glob
 import datetime
-import ephem
 import os
 import pandas as pd
-from pysolar.solar import *
+import ephem
+# import pysolar.solar as pysol --> GPL license, not belonging to BSD
 from scipy import stats
 
 
@@ -726,11 +726,22 @@ def solarPosition(lat,lon,timeStamp):
 
     date = datetime.datetime(int(year), int(month), int(day), int(hour), int(minute), int(second), tzinfo=datetime.timezone.utc)
 
-    SZA = 90 - get_altitude(lat, lon, date)
-    SAA = get_azimuth(lat, lon, date)
+    # PYSOLAR - GPL license :(
+    # SZA = 90 - pysol.get_altitude(lat, lon, date)
+    # SAA = pysol.get_azimuth(lat, lon, date)
+
+    # with ephem: - no license issues :)
+    Sun = ephem.Sun()
+    observer = ephem.Observer()
+    observer.lat = str(lat)
+    observer.lon = str(lon)
+    observer.date = date.strftime("%Y/%m/%d %H:%M:%S")
+    Sun.compute(observer)
+    SZA = 90 - np.rad2deg(float(repr(Sun.alt)))
+    SAA = np.rad2deg(float(repr(Sun.az)))
 
     # These uncertainty values correspond to the standard deviation values (k=1) for solar azimuth and altitude error
-    # reported at: https://pysolar.readthedocs.io/en/latest/
+    # reported at: https://pysolar.readthedocs.io/en/latest/ --> Shall we assume similar values for ephem??
 
     dSZA = 0.0795
     dSAA = 0.0055
