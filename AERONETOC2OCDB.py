@@ -2,6 +2,9 @@ import pandas as pd
 import numpy as np
 import re
 import os
+from bs4 import BeautifulSoup
+from urllib.request import urlopen
+
 '''
 Adaptation of standard AERONET-OC files to SeaBASS-compatible files.
 
@@ -10,6 +13,49 @@ Purpose of this script: Transform AERONET-OC files to SeaBASS/OCDB-compatible fi
 author: Juan Ignacio Gossn (EUMETSAT)
 '''
 
+def downloadAERONETOC(pathOut,AERONETOC_URL='https://aeronet.gsfc.nasa.gov/cgi-bin/draw_map_display_seaprism_v3?long1=-180&long2=180&lat1=-90&lat2=90&multiplier=2&what_map=4&nachal=1&formatter=0&level=3&place_code=10&place_limit=0',data_quality_requested=['2.0']):
+    '''
+    Download MOBY hyperspectral files qith specified data quality.
+    :param pathOut: path to the downloaded MOBY hyperspectral files, a string.
+    :param MOBY_URL: MOBY URL, a string. optional. Default: 'https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/'
+    :param data_quality_requested: data quality tags indicating the subset of MOBY submissions of interest, a list, optional. Default: ['Good','Questionable']
+        e.g. if data_quality_requested=['Good','Questionable'], then only submissions tagged as 'Good' or 'Questionable' will be downloaded.
+    :return:
+    '''
+
+    # read URL and parse it using html parser
+    AERONETspectralListing = BeautifulSoup(urlopen(AERONETOC_URL).read(), "html.parser")
+
+
+    # Each link is coloured to its associated data quality tag (Good, Bad, Questionable, Bad and Cloudy)
+    data_quality_colors = MOBYspectralListing.find('body').find('p').find_all('font')
+
+    data_quality_colors = {col.attrs['color']:col.string for col in data_quality_colors}
+
+    # List all links in the main webpage (each corresponding to a MOBY hyperspectral submission)
+    links = MOBYspectralListing.find_all('li')
+
+    MOBYsubmissionsURLs = []
+
+    for link in links:
+        MOBYsubmissionName = link.find('a').attrs['href']
+        qTag = data_quality_colors[link.find('font').attrs['color']]
+
+        # Only keep those whose tag is in the requested tag list
+        if qTag in data_quality_requested:
+            MOBYsubmissionsURLs += [MOBY_URL + MOBYsubmissionName]
+
+    # Access each submission and print the 'soup' to a file in pahOut
+    for URL in MOBYsubmissionsURLs:
+        submissionID = os.path.basename(URL)
+        pathSubmission = os.path.join(pathOut,submissionID)
+        if os.path.exists(pathSubmission):
+            print('%s already exists, skipping' % URL)
+        else:
+            print('Downloading %s' % submissionID)
+            MOBYsubmission = BeautifulSoup(urlopen(URL).read(), "html.parser")
+            with open(pathSubmission, 'w') as f:
+                print(MOBYsubmission, file=f)
 
 def AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,field_original,field_OCDB,units_OCDB,suffix=None):
     '''
@@ -244,3 +290,25 @@ def AERONETv3_main(pathAERONETinput,pathAERONEToutput,pathThuillier,BRDF_option)
 # pathThuillier = '/tcenas/s3optcal/workdata/ocean_colour/mdb/MDBOCDB_tools/EDB/ANC/Irradiance_thuillier.csv'
 # BRDF_option = 'M02'
 # AERONET_OCDB = AERONETv3_main(pathAERONETinput,pathAERONEToutput,pathThuillier,BRDF_option)
+
+if __name__== '__main__':
+
+    parser = argparse.ArgumentParser(description="")
+    parser.add_argument('-cf', '--config_file',
+                        action='store',
+                        dest='config_file',
+                        metavar='CONFIG_FILE',
+                        help='full path to config file')
+
+    config_file = parser.parse_args()
+
+    # Manual test
+    # config_file.config_file = '/full/path/to/config_file.ini'
+    config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/AERONET_newMDB/AERONETOC2OCDB_config'
+    #
+    ####################################################################################################################
+
+    options = wfc.config2options(config_file.config_file)
+
+
+    AERONETOC2SeaBASS(options['pathMOBYraw'], options['pathOut'], options['dateStart'], options['dateEnd'])
