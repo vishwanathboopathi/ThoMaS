@@ -1,6 +1,6 @@
 import argparse
-import workflow_common as wfc
 
+import workflow_common as wfc
 import buildSatelliteDatasets
 import insitu2latLonTime as I2L
 import latLonTime2SatData as L2S
@@ -63,21 +63,21 @@ workflow_full = ['insitu','SatData','minifiles', 'EDB', 'MDB']
 
 for config_input in ['path_CODE_HOME', 'workflow']:
     if config_input not in options:
-        raise wfc.ThoMaSError('%s should be defined in config_file.ini!' % config_input)
+        raise ValueError('%s should be defined in config_file.ini!' % config_input)
 
 workflow = options['workflow']
 try:
     workflow = wfc.splitS(options['workflow'])
     assert(len(workflow) > 0)
 except:
-    raise wfc.ThoMaSError('Workflow parameter in config file is empty! '
+    raise ValueError('Workflow parameter in config file is empty! '
             'It should contain at least one of the following elements: %s' % ', '.join(workflow_full))
 
 try:
     for task in workflow:
         assert(task in workflow_full)
 except:
-    raise wfc.ThoMaSError('%s is not an acceptable step in the EDB workflow: %s' % (task, ', '.join(workflow_full)))
+    raise ValueError('%s is not an acceptable step in the EDB workflow: %s' % (task, ', '.join(workflow_full)))
 
 # If not existent, create satellite_datasets.csv, containing all the sets of interest.
 buildSatelliteDatasets.buildSatelliteDatasets(options)
@@ -85,6 +85,7 @@ buildSatelliteDatasets.buildSatelliteDatasets(options)
 if 'insitu' in workflow:
     print('\nCreating IDB (in situ database) netcdf file and calculating timeRanges and satellite datasets '
           'from input SeaBASS/OCDB file (in situ)')
+    I2L.insitu_data2OCDBfile(options)
     I2L.insitu2latLonTimeRanges_IDB(options)
 if 'SatData' in workflow:
     print('\nDownloading and creating lists of satellite data')
