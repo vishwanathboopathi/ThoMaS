@@ -14,18 +14,18 @@ Purpose of this script: Download hyperspectral MOBY dataset
 Author: Juan Ignacio Gossn
 '''
 
-def downloadMOBY(pathOut,MOBY_URL='https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/',data_quality_requested=['Good','Questionable']):
+def downloadMOBY(pathRaw,dateStart,dateEnd,URL='https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/',dataQuality=['Good','Questionable']):
     '''
     Download MOBY hyperspectral files qith specified data quality.
-    :param pathOut: path to the downloaded MOBY hyperspectral files, a string.
-    :param MOBY_URL: MOBY URL, a string. optional. Default: 'https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/'
-    :param data_quality_requested: data quality tags indicating the subset of MOBY submissions of interest, a list, optional. Default: ['Good','Questionable']
-        e.g. if data_quality_requested=['Good','Questionable'], then only submissions tagged as 'Good' or 'Questionable' will be downloaded.
+    :param pathRaw: path to the downloaded MOBY hyperspectral files, a string.
+    :param URL: MOBY URL, a string. optional. Default: 'https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/'
+    :param dataQuality: data quality tags indicating the subset of MOBY submissions of interest, a list, optional. Default: ['Good','Questionable']
+        e.g. if dataQuality=['Good','Questionable'], then only submissions tagged as 'Good' or 'Questionable' will be downloaded.
     :return:
     '''
 
     # read URL and parse it using html parser
-    MOBYspectralListing = BeautifulSoup(urlopen(MOBY_URL).read(), "html.parser")
+    MOBYspectralListing = BeautifulSoup(urlopen(URL).read(), "html.parser")
 
 
     # Each link is coloured to its associated data quality tag (Good, Bad, Questionable, Bad and Cloudy)
@@ -43,27 +43,43 @@ def downloadMOBY(pathOut,MOBY_URL='https://www.star.nesdis.noaa.gov/socd/moby/fi
         qTag = data_quality_colors[link.find('font').attrs['color']]
 
         # Only keep those whose tag is in the requested tag list
-        if qTag in data_quality_requested:
-            MOBYsubmissionsURLs += [MOBY_URL + MOBYsubmissionName]
+        if qTag in dataQuality:
+            MOBYsubmissionsURLs += [URL + MOBYsubmissionName]
 
     # Access each submission and print the 'soup' to a file in pahOut
+    u0 = 0
+
+    if not os.path.exists(pathRaw):
+        os.makedirs(pathRaw)
+
     for URL in MOBYsubmissionsURLs:
         submissionID = os.path.basename(URL)
-        pathSubmission = os.path.join(pathOut,submissionID)
+        try:
+            submissionDate = int(submissionID.split('_')[1][:8])
+            assert(submissionDate>=int(dateStart[:4] + dateStart[5:7] + dateStart[8:10]))
+            assert(submissionDate<=int(dateEnd[:4]   + dateEnd[5:7]   + dateEnd[8:10]  ))
+        except:
+            continue
+
+        u0+=1
+
+        pathSubmission = os.path.join(pathRaw,submissionID)
         if os.path.exists(pathSubmission):
-            print('%s already exists, skipping' % fileID)
+            print('%s already downloaded, skipping' % submissionID)
         else:
             print('Downloading %s' % submissionID)
             MOBYsubmission = BeautifulSoup(urlopen(URL).read(), "html.parser")
             with open(pathSubmission, 'w') as f:
                 print(MOBYsubmission, file=f)
+    if u0==0:
+        raise ValueError('No MOBY data for the selected time range and data quality!')
 
-def MOBYrawExtractData(pathMOBYraw,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=700,wavelengthStep=0.125,armPreferences=[21,22,1,2,27,7]):
+def MOBYrawExtractData(pathRaw,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=700,wavelengthStep=0.125,armPreferences=[21,22,1,2,27,7]):
     '''
     This function will take the available MOBY "raw" files downloaded from the official repository of hyperspectral files
     between dand compile them into a master SeaBASS file.
 
-    :param pathMOBYraw: A string, full path to directory containing MOBY raw files
+    :param pathRaw: A string, full path to directory containing MOBY raw files
     :param dateStart: A string, format yyyy-mm-ddThh:mm:ss
     :param dateEnd: A string, format yyyy-mm-ddThh:mm:ss
     :param wavelengthMin:  Optional, a float or integer, minimum [nm] of spectral range to be used for re-sampling into SeaBASS
@@ -95,8 +111,9 @@ def MOBYrawExtractData(pathMOBYraw,dateStart,dateEnd,wavelengthMin=350,wavelengt
     # YYMMDDHH = date as a 2 digit year, 2 digit month, 2 digit day and 2 digit GMT hour
     # d        = derived file with Kl and Lw data
     MOBYrawFileNamePattern = '[M][0-9]{3}[_][2][0][0-9]{8}[d][\.][t][x][t]'
-    MOBYrawFiles = glob.glob(os.path.join(pathMOBYraw,'M*_*d.txt'))
+    MOBYrawFiles = glob.glob(os.path.join(pathRaw,'M*_*d.txt'))
     MOBYrawFiles = sorted([m for m in MOBYrawFiles if (re.match(MOBYrawFileNamePattern,os.path.basename(m)) is not None)])
+
 
     # Slice according to date
     dateStart = int(dateStart[0:4] + dateStart[5:7] + dateStart[8:10] + dateStart[11:13])
@@ -236,7 +253,7 @@ def MOBYrawExtractData(pathMOBYraw,dateStart,dateEnd,wavelengthMin=350,wavelengt
 
     return metadata,LwResampled,EdResampled
 
-def MOBY2SeaBASS(pathMOBYraw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=700,wavelengthStep=0.125,armPreferences=[21,22,1,2,27,7]):
+def MOBY2OCDB(pathRaw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=700,wavelengthStep=0.125,armPreferences=[21,22,1,2,27,7]):
     '''
     Purpose: Build the SeaBASS/OCDB-compatible MOBY file.
         This includes calculating Rrs from Lwn_IOP or Lwn_f/Q (depending on the inputted BRDF_option)
@@ -254,7 +271,7 @@ def MOBY2SeaBASS(pathMOBYraw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelen
     '''
 
     # Read Original MOBY file.
-    metadata, LwResampled, EdResampled = MOBYrawExtractData(pathMOBYraw,dateStart,dateEnd,
+    metadata, LwResampled, EdResampled = MOBYrawExtractData(pathRaw,dateStart,dateEnd,
                                                             wavelengthMin=wavelengthMin,wavelengthMax=wavelengthMax,
                                                             wavelengthStep=wavelengthStep,armPreferences=armPreferences)
 
@@ -342,7 +359,7 @@ def MOBY2SeaBASS(pathMOBYraw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelen
                         '/units=' + ','.join(MOBY_OCDB_units.values()),
                         '/end_header']
 
-    # Write header into pathOut
+    # Write header into MOBY_pathOut
     with open(pathOut, 'w') as f:
         for line in headerLines_OCDB:
             f.write(f"{line}\n")
@@ -352,6 +369,59 @@ def MOBY2SeaBASS(pathMOBYraw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelen
     MOBY_OCDB = MOBY_OCDB.fillna(-999)
     # Append dataframe to pathMOBYoutput
     MOBY_OCDB.to_csv(pathOut, mode='a',header=False,index=False)
+
+def MOBY2OCDB_main(options):
+    '''
+    TODO
+    :param options:
+    :return:
+    '''
+
+    optionsAll = {}
+
+    fields_mandatory = ['MOBY_pathRaw','insitu_input','MOBY_dateStart','MOBY_dateEnd']
+    fields_optional = {}
+    fields_optional['MOBY_wavelengthMin'] = 350
+    fields_optional['MOBY_wavelengthMax'] = 700
+    fields_optional['MOBY_wavelengthStep'] = 0.125
+    fields_optional['MOBY_armPreferences'] = [21, 22, 1, 2, 27, 7]
+    fields_optional['MOBY_URL'] = 'https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/'
+    fields_optional['MOBY_dataQuality']=['Good','Questionable']
+
+    for field in fields_mandatory:
+        if field in options:
+            optionsAll[field] = options[field]
+        else:
+            raise ValueError('field %s should be contained in MOBY section of config_file.ini if insitu_convert2OCDB=MOBY!' % field)
+
+    for field,value in fields_optional.items():
+        if field in options:
+            optionsAll[field] = fields_optional[field]
+        else:
+            optionsAll[field] = value
+
+    # Check date format
+    datePattern = '[0-9]{4}[-][0-9]{2}[-][0-9]{2}[T][0-9]{2}[:][0-9]{2}[:][0-9]{2}'
+    try:
+        assert(re.match(datePattern, optionsAll['MOBY_dateStart']) is not None)
+        assert(re.match(datePattern, optionsAll['MOBY_dateEnd']) is not None)
+    except:
+        ValueError('MOBY_dateStart and MOBY_dateEnd should have format yyyy-mm-ddThh:mm:ss!')
+
+    downloadMOBY(optionsAll['MOBY_pathRaw'],
+                 optionsAll['MOBY_dateStart'],
+                 optionsAll['MOBY_dateEnd'],
+                 URL=optionsAll['MOBY_URL'],
+                 dataQuality=optionsAll['MOBY_dataQuality'])
+
+    MOBY2OCDB(optionsAll['MOBY_pathRaw'],
+              optionsAll['insitu_input'],
+              optionsAll['MOBY_dateStart'],
+              optionsAll['MOBY_dateEnd'],
+              wavelengthMin=optionsAll['MOBY_wavelengthMin'],
+              wavelengthMax=optionsAll['MOBY_wavelengthMax'],
+              wavelengthStep=optionsAll['MOBY_wavelengthStep'],
+              armPreferences=optionsAll['MOBY_armPreferences'])
 
 if __name__== '__main__':
 
@@ -372,5 +442,4 @@ if __name__== '__main__':
 
     options = wfc.config2options(config_file.config_file)
 
-
-    MOBY2SeaBASS(options['pathMOBYraw'], options['pathOut'], options['dateStart'], options['dateEnd'])
+    MOBY2OCDB_main(options)
