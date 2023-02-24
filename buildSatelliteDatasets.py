@@ -17,11 +17,11 @@ def buildSatelliteDatasets(options):
     :param options: a dictionary, containing all the options declared in config_file.ini
     :return:
     nothing.
-    It will store satellite_datasets.csv
+    It will store satellite_datasets.csv under path_ouput (config_file.ini)
     '''
 
     requiredFields = ['path_CODE_HOME','path_output','SetID','satellite_collections','satellite_resolutions',
-                      'satellite_platforms','satellite_source','satellite_path-to-SatData','satellite_datasets']
+                      'satellite_platforms','satellite_source','satellite_path-to-SatData']
 
     # Check whether all the required fields are specified in "options":
     for field in requiredFields:
