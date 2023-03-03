@@ -466,6 +466,10 @@ def minifile2EDB_main(options):
                 EDB.attrs['EDB_protocol'] = EDB_protocol
                 EDB.attrs['EDB_winSize' ] = EDB_winSize
 
+                EDB.attrs['products_spectral']    = ', '.join(spectral)
+                EDB.attrs['products_nonSpectral'] = ', '.join(nonSpectral)
+                EDB.attrs['products_ancillary']   = ', '.join(ancillary)
+
                 # Protocol specifications as global attributes
                 for key,val in EPS.items():
                     EDB.attrs[key] = val
