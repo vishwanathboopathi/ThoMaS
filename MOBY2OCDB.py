@@ -392,7 +392,7 @@ def MOBY2OCDB_main(options):
         if field in options:
             optionsAll[field] = options[field]
         else:
-            raise ValueError('field %s should be contained in MOBY section of config_file.ini if insitu_convert2OCDB=MOBY!' % field)
+            raise ValueError('field %s should be contained in MOBY section of config_file.ini if insitu_data2OCDBfile=MOBY!' % field)
 
     for field,value in fields_optional.items():
         if field in options:
