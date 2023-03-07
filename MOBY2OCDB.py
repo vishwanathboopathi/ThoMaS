@@ -125,6 +125,8 @@ def MOBYrawExtractData(pathRaw,dateStart,dateEnd,wavelengthMin=350,wavelengthMax
             dateCond[f0] = False
     MOBYrawFiles = [f for (f,d) in zip(MOBYrawFiles,dateCond) if d]
 
+    if type(armPreferences) == str:
+        armPreferences = wfc.splitS(armPreferences)
     armPreferences = [str(arm) for arm in armPreferences]
     try:
         armPreferencesValid = ['21', '22', '1', '2', '27', '7']
@@ -138,6 +140,13 @@ def MOBYrawExtractData(pathRaw,dateStart,dateEnd,wavelengthMin=350,wavelengthMax
 
     metadata = pd.DataFrame(index=MOBYscanIDs,
                            columns=['Lat','Lon','X-tilt','Y-tilt','ArmDir','timeStamp','status','chosenArm'])
+
+    try:
+        wavelengthMin = float(wavelengthMin)
+        wavelengthMax = float(wavelengthMax)
+        wavelengthStep = float(wavelengthStep)
+    except:
+        raise ValueError('wavelengthMin, wavelengthMax, and wavelengthStep provided in config_file.ini should all be numbers, please check!')
 
     wavelengthReSample = np.arange(wavelengthMin, wavelengthMax + wavelengthStep, wavelengthStep)
 
@@ -319,8 +328,8 @@ def MOBY2OCDB(pathRaw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=
     MOBY_OCDB['SenZ' ] = 0 # Actually not the case, should be calculated from metadata['X-tilt] and metadata['Y-tilt]
     MOBY_OCDB_units['SenZ'] = 'degrees'
 
-    #Lwex (No BRDF/BRDF correction applied)
-    columnNewNames = {LwResampled.columns[col]: 'Lwex%s' % LwResampled.columns[col] for col in range(len(LwResampled.columns))}
+    #Lw (No BRDF/BRDF correction applied)
+    columnNewNames = {LwResampled.columns[col]: 'Lw%s' % LwResampled.columns[col] for col in range(len(LwResampled.columns))}
     MOBY_OCDB = pd.concat([MOBY_OCDB,LwResampled.rename(columns=columnNewNames)],axis=1)
     MOBY_OCDB_units.update({col: 'uW/cm^2/nm/sr' for col in columnNewNames.values()})
 
@@ -396,7 +405,7 @@ def MOBY2OCDB_main(options):
 
     for field,value in fields_optional.items():
         if field in options:
-            optionsAll[field] = fields_optional[field]
+            optionsAll[field] = options[field]
         else:
             optionsAll[field] = value
 
