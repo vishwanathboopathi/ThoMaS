@@ -25,6 +25,11 @@ def insitu_data2OCDBfile(options):
     :return:
     '''
     if 'insitu_data2OCDBfile' in options:
+        # If insitu file exists, do not apply raw2OCDB conversion!
+        if os.path.exists(options['insitu_input']):
+            print('insitu_input file already exists - in SeaBASS/OCDB format')
+            return
+
         if options['insitu_data2OCDBfile'] == 'AERONETOC':
             print('Downloading AERONET-OC data from URL and converting to OCDB format!')
             AERONETOC2OCDB.AERONETOC2OCDB_main(options)
@@ -50,7 +55,9 @@ def field2RootWaveSuffix(field,IDB_config):
     fieldRoot: a string, the root of the field name.
     fieldSuffix: a string, the suffix of the field name.
     '''
+
     IDB_fields = [key[:-10] for key in IDB_config.keys() if ((key[-10:] == '_long_name') and (key[:-10] not in IDB_config['fields_suffixes']))]
+    fieldsEndedInDigit = [field for field in IDB_fields if field[-1].isdigit()]
 
     suffixes       = IDB_config['fields_suffixes']
     fieldSuffix = '_' + field.split('_')[-1]
@@ -60,7 +67,17 @@ def field2RootWaveSuffix(field,IDB_config):
         fieldRoot = field
         fieldSuffix = ''
 
-    if fieldRoot in IDB_fields:
+    fieldRootEndDigit = [f for f in fieldsEndedInDigit if fieldRoot.startswith(f)]
+
+    if len(fieldRootEndDigit) == 1:
+        fieldWave = fieldRoot[len(fieldRootEndDigit[0]):]
+        fieldRoot = fieldRootEndDigit[0]
+    elif len(fieldRootEndDigit)>1:
+        raise ValueError('More than one field ending in digits is compatible with your field root "%s": %s. '
+                         'A field ending in digits (e.g. "total_no2") cannot be substrings of other fields ending in digits '
+                         'e.g. ("total_no2_no3")! Please re-define corresponding field names so that this does not occur'
+                         ' in IDB_config and in the SeaBASS/OCDB field list.' % (fieldRoot, ' and '.join(fieldRootEndDigit)))
+    elif fieldRoot in IDB_fields:
         fieldWave = ''
     else:
         fieldWave = ''
