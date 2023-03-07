@@ -2,68 +2,88 @@ import pandas as pd
 import numpy as np
 import re
 import os
-from bs4 import BeautifulSoup
-from urllib.request import urlopen
+import glob
+import argparse
+import tarfile
+import requests
 
 '''
-Adaptation of standard AERONET-OC files to SeaBASS-compatible files.
-
 Purpose of this script: Transform AERONET-OC files to SeaBASS/OCDB-compatible files (see https://aeronet.gsfc.nasa.gov/new_web/ocean_color.html)
 
 author: Juan Ignacio Gossn (EUMETSAT)
 '''
 
-def downloadAERONETOC(pathOut,AERONETOC_URL='https://aeronet.gsfc.nasa.gov/cgi-bin/draw_map_display_seaprism_v3?long1=-180&long2=180&lat1=-90&lat2=90&multiplier=2&what_map=4&nachal=1&formatter=0&level=3&place_code=10&place_limit=0',data_quality_requested=['2.0']):
+def dataLevelCheck(dataLevel):
+    dataLevelErrorStr = 'dataLevel must be 1.5 or 2, %s provided instead!' % dataLevel
+
+    if type(dataLevel) == str:
+        try:
+            dataLevel = float(dataLevel)
+        except:
+            raise ValueError(dataLevelErrorStr)
+
+    if dataLevel not in [1.5, 2]:
+        raise ValueError(dataLevelErrorStr)
+
+    dataLevelStr = str(int(10*dataLevel))
+
+    return dataLevel,dataLevelStr
+
+def downloadFile(url,local_filename):
     '''
-    Download MOBY hyperspectral files qith specified data quality.
-    :param pathOut: path to the downloaded MOBY hyperspectral files, a string.
-    :param MOBY_URL: MOBY URL, a string. optional. Default: 'https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/'
-    :param data_quality_requested: data quality tags indicating the subset of MOBY submissions of interest, a list, optional. Default: ['Good','Questionable']
-        e.g. if data_quality_requested=['Good','Questionable'], then only submissions tagged as 'Good' or 'Questionable' will be downloaded.
+
+    :param url:
+    :param local_filename:
+    :return:
+    '''
+    r = requests.get(url)
+
+    pathLocalFile = os.path.abspath(os.path.join(local_filename, '..'))
+    pathLocalFile = os.path.abspath(os.path.join(local_filename, '..'))
+
+    if not os.path.exists(pathLocalFile):
+        os.makedirs(pathLocalFile)
+
+    f = open(local_filename, 'wb')
+    for chunk in r.iter_content(chunk_size=512 * 1024):
+        if chunk: # filter out keep-alive new chunks
+            f.write(chunk)
+    f.close()
+    return
+
+def downloadAERONETOC(pathOut,
+                      URL='https://aeronet.gsfc.nasa.gov/data_push/V3/LWN/LWN_Level%s_All_Points_V3.tar.gz',
+                      dataLevel=2):
+    '''
+    Download AERONETOC files with specified data quality.
+    :param pathOut: path to the downloaded AERONETOC files, a string.
+    :param AERONETOC_URL: AERONETOC URL, a string. optional. Default: 'https://aeronet.gsfc.nasa.gov/data_push/V3/LWN/LWN_Level%s_All_Points_V3.tar.gz' --> dataLevel must replace the '%s'
+    :param dataLevel: data quality tags indicating the subset of AERONETOC submissions of interest, a list, optional.
+        e.g. if dataLevel=2, TODO
     :return:
     '''
 
-    # read URL and parse it using html parser
-    AERONETspectralListing = BeautifulSoup(urlopen(AERONETOC_URL).read(), "html.parser")
+    dataLevel,dataLevelStr = dataLevelCheck(dataLevel)
 
+    try:
+        dataLevelURL = URL.replace('%%s', '%s') % dataLevelStr
+    except:
+        raise ValueError('URL must leave a single placeholder "%s" ("%%s" in config_file.ini) to indicate the level')
 
-    # Each link is coloured to its associated data quality tag (Good, Bad, Questionable, Bad and Cloudy)
-    data_quality_colors = MOBYspectralListing.find('body').find('p').find_all('font')
+    pathOut = os.path.join(pathOut,os.path.basename(dataLevelURL))
+    downloadFile(dataLevelURL,pathOut)
 
-    data_quality_colors = {col.attrs['color']:col.string for col in data_quality_colors}
+    file = tarfile.open(pathOut)
+    file.extractall(pathOut[:-len('.tar.gz')])
+    file.close()
 
-    # List all links in the main webpage (each corresponding to a MOBY hyperspectral submission)
-    links = MOBYspectralListing.find_all('li')
-
-    MOBYsubmissionsURLs = []
-
-    for link in links:
-        MOBYsubmissionName = link.find('a').attrs['href']
-        qTag = data_quality_colors[link.find('font').attrs['color']]
-
-        # Only keep those whose tag is in the requested tag list
-        if qTag in data_quality_requested:
-            MOBYsubmissionsURLs += [MOBY_URL + MOBYsubmissionName]
-
-    # Access each submission and print the 'soup' to a file in pahOut
-    for URL in MOBYsubmissionsURLs:
-        submissionID = os.path.basename(URL)
-        pathSubmission = os.path.join(pathOut,submissionID)
-        if os.path.exists(pathSubmission):
-            print('%s already exists, skipping' % URL)
-        else:
-            print('Downloading %s' % submissionID)
-            MOBYsubmission = BeautifulSoup(urlopen(URL).read(), "html.parser")
-            with open(pathSubmission, 'w') as f:
-                print(MOBYsubmission, file=f)
-
-def AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,field_original,field_OCDB,units_OCDB,suffix=None):
+def AERONETOC2OCDBspectral(AERONETOC_original,AERONETOC_OCDB,AERONETOC_OCDB_units,field_original,field_OCDB,units_OCDB,suffix=None):
     '''
-    Purpose: Append spectral data from a given measurand (e.g. Lwn) to the AERONET_OCDB dataframe (i.e. intended to satisfy SeaBASS/OCDB format)
-    :param AERONET_original: a pandas DataFrame, created from the original data file.
-    :param AERONET_OCDB: a pandas DataFrame, intended to satisfy SeaBASS/OCDB format (obtained directly from inputted AERONET file).
-    :param AERONET_OCDB_units: a dictionary, the units of each of the columns of the AERONET_OCDB pandas DataFrame (obtained directly from inputted AERONET file).
-    :param field_original: a string, the name of the spectral magnitude in the original format (column in AERONET_original)
+    Purpose: Append spectral data from a given measurand (e.g. Lwn) to the AERONETOC_OCDB dataframe (i.e. intended to satisfy SeaBASS/OCDB format)
+    :param AERONETOC_original: a pandas DataFrame, created from the original data file.
+    :param AERONETOC_OCDB: a pandas DataFrame, intended to satisfy SeaBASS/OCDB format (obtained directly from inputted AERONETOC file).
+    :param AERONETOC_OCDB_units: a dictionary, the units of each of the columns of the AERONETOC_OCDB pandas DataFrame (obtained directly from inputted AERONETOC file).
+    :param field_original: a string, the name of the spectral magnitude in the original format (column in AERONETOC_original)
         e.g. 'Aerosol_Optical_Depth'
     :param field_OCDB: a string, the intended name of the spectral magnitude, in pple. compatible with SeaBASS/OCDB format.
         e.g. 'AOT'
@@ -72,30 +92,30 @@ def AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,field_
     :param suffix: a sting, optional, initiated with '_': Add to new field names (field_OCDB) after wavelength.
         e.g. if suffix = '_something' >> Rrs675 --> Rrs675_something
     :return:
-    :param AERONET_OCDB, a pandas DataFrame, updated from input AERONET_OCDB with new spectral field, as many columns as nominal wavelengths
-    :param AERONET_OCDB_units, a dictionary, updated from input AERONET_OCDB_units with entries associated to new columns in AERONET_OCDB
+    :param AERONETOC_OCDB, a pandas DataFrame, updated from input AERONETOC_OCDB with new spectral field, as many columns as nominal wavelengths
+    :param AERONETOC_OCDB_units, a dictionary, updated from input AERONETOC_OCDB_units with entries associated to new columns in AERONETOC_OCDB
         (i.e. one new entry per wavelength of field_original (or equivalently, field_OCDB)
     '''
 
-    col_original = [col for col in AERONET_original if ((col.split('[')[0] == field_original) and ('[Empty]' not in col))]
+    col_original = [col for col in AERONETOC_original if ((col.split('[')[0] == field_original) and ('[Empty]' not in col))]
     col_OCDB = [field_OCDB + ''.join(re.findall('\d', col)) for col in col_original]
 
     if suffix:
         col_OCDB = ['%s_%s' % (col,suffix) for col in col_OCDB]
 
-    AERONET_OCDB = pd.concat([AERONET_OCDB,AERONET_original[col_original].rename(columns={col_original[col]:col_OCDB[col] for col in range(len(col_OCDB))})],axis=1)
-    AERONET_OCDB_units.update({col: units_OCDB for col in col_OCDB})
+    AERONETOC_OCDB = pd.concat([AERONETOC_OCDB,AERONETOC_original[col_original].rename(columns={col_original[col]:col_OCDB[col] for col in range(len(col_OCDB))})],axis=1)
+    AERONETOC_OCDB_units.update({col: units_OCDB for col in col_OCDB})
 
-    return AERONET_OCDB,AERONET_OCDB_units
+    return AERONETOC_OCDB,AERONETOC_OCDB_units
 
-def AERONET_SRF_Gaussian(x, mu, FWHM=10):
+def AERONETOC_SRF_Gaussian(x, mu, FWHM=10):
     '''
-    Purpose: Calculate SRF of each AERONET band (done by broadcasting to minimize processing time) at the wavelengths
+    Purpose: Calculate SRF of each AERONETOC band (done by broadcasting to minimize processing time) at the wavelengths
     in which the extraatmospheric irradiances are reported. This SRF satisfies:
         i)   Gaussian shape within [-5*sigma; 5*sigma]. Sigma obtained from inputted FWHM (Full Width at Half Maximum).
         ii)  Null value outside [-5*sigma; 5*sigma].
-        iii) Mean value: 'Exact wavelength' (reported in the AERONET-OC data files).
-        iv)  FWHM = 10 nm (pers.comm Giuseppe Zibordi, AERONET-OC PI).
+        iii) Mean value: 'Exact wavelength' (reported in the AERONETOC data files).
+        iv)  FWHM = 10 nm (pers.comm Giuseppe Zibordi, AERONETOC PI).
         v)   It's normalised to 1 -> sum_i(SRF)=1. (lambda_i= query wavelength, i=1,...,Q)
 
     :param x: a np.array (Qx1), Q = number of query wavelengths.
@@ -115,126 +135,149 @@ def AERONET_SRF_Gaussian(x, mu, FWHM=10):
     SRF = SRF/np.sum(SRF,axis=0)
     return SRF
 
-def AERONETv3_main(pathAERONETinput,pathAERONEToutput,pathThuillier,BRDF_option):
+def AERONETOC2OCDB(pathRaw,pathOutput,station,solarSpectrumFile,dateStart=None,dateEnd=None,dataLevel=2,BRDF_option='noBRDF'):
     '''
-    Purpose: Build the SeaBASS/OCDB-compatible AERONET file.
+    Purpose: Build the SeaBASS/OCDB-compatible AERONETOC file.
         This includes calculating Rrs from Lwn_IOP or Lwn_f/Q (depending on the inputted BRDF_option)
-    :param pathAERONETinput: a string, /full/path/to/the/original/AERONET/data
-    :param pathAERONEToutput: a string, /full/path/to/the/output/OCDB-transformed/AERONET/data
-    :param pathThuillier: a string, /full/path/to/the/SRF
+    :param pathInput: a string, /full/path/to/the/original/AERONETOC/data
+    :param pathOutput: a string, /full/path/to/the/output/OCDB-transformed/AERONETOC/data
+    :param F0option: a string, TODO
     :param BRDF_option: a string, indicating which BRDF correction to consider for the calculation of Rrs.'
         Three options are currently supported:
-            i)   BRDF_option = 'None' --> Take Lwn as input, i.e. non-BRDF corrected.
-            ii)  BRDF_option = 'MO2' --> Take Lwn_f/Q as input, following approach by Morel, Antoine and Gentili 2002
-            iii) BRDF_option = 'L11' --> Tale Lwn_IOP as input, following approach by Lee et al. 2011.
+            i)   BRDF_option = 'noBRDF' --> Take Lwn as input to Rrs, i.e. non-BRDF corrected.
+            ii)  BRDF_option = 'MO2' --> Take Lwn_f/Q as input to Rrs, following approach by Morel, Antoine and Gentili 2002
+            iii) BRDF_option = 'L11' --> Tale Lwn_IOP as input to Rrs, following approach by Lee et al. 2011.
     :return:
     Nothing.
-    Stores output created SeaBASS/OCDB-like file into 'pathAERONEToutput'
+    Stores output created SeaBASS/OCDB-like file into 'pathOutput'
     '''
 
-    # Read Original AERONET file.
-    AERONET_original = pd.read_csv(pathAERONETinput,skiprows=6)
-    AERONET_original = AERONET_original.replace(-999,np.nan)
+    # Read Original AERONETOC file.
+    dataLevel,dataLevelStr = dataLevelCheck(dataLevel)
+    pathInput = os.path.join(pathRaw, 'LWN_Level%s_All_Points_V3' % dataLevelStr, 'LWN', 'LWN%s' % dataLevelStr,'ALL_POINTS')
+    inputFiles = glob.glob(os.path.join(pathInput,'*_*_%s.LWN_lev%s' % (station,dataLevelStr)))
+    if len(inputFiles) == 0:
+        raise ValueError('Station %s missing from %s' % (station, pathInput))
+    else:
+        inputFilesDateEnd = np.array([int(os.path.basename(file).split('_')[1]) for file in inputFiles])
+        newestFile = np.argmax(inputFilesDateEnd)
+        inputFile = inputFiles[newestFile]
 
-    # Initialize 'AERONET_OCDB' Dataframe...
-    AERONET_OCDB = pd.DataFrame()
-    AERONET_OCDB_units = {}
+    AERONETOC_original = pd.read_csv(inputFile,skiprows=6)
+    AERONETOC_original = AERONETOC_original.replace(-999,np.nan)
+
+    # Initialize 'AERONETOC_OCDB' Dataframe...
+    AERONETOC_OCDB = pd.DataFrame()
+    AERONETOC_OCDB_units = {}
+
+    # Filter according to dateStart and dateEnd
+    timeStamp = pd.to_datetime(AERONETOC_original['Date(dd-mm-yyyy)'].str[6:10] + '-'
+                             + AERONETOC_original['Date(dd-mm-yyyy)'].str[3:5 ] + '-'
+                             + AERONETOC_original['Date(dd-mm-yyyy)'].str[0:2 ] + 'T'
+                             + AERONETOC_original['Time(hh:mm:ss)'].str[:])
+    timeStampFilter = ((timeStamp >= pd.Timestamp(dateStart)) & (timeStamp <= pd.Timestamp(dateEnd)))
+
+    timeStamp = timeStamp[timeStampFilter]
+    AERONETOC_original = AERONETOC_original[timeStampFilter]
 
     # Date
-    AERONET_OCDB['date'] = AERONET_original['Date(dd-mm-yyyy)'].str.replace(':','')
-    AERONET_OCDB['date'] = AERONET_OCDB['date'].str[4:] + AERONET_OCDB['date'].str[2:4] + AERONET_OCDB['date'].str[:2]
-    AERONET_OCDB_units['date'] = 'yyyymmdd'
+    AERONETOC_OCDB['date'] = timeStamp.apply(lambda x: '%04d%02d%02d' % (x.year,x.month,x.day))
+    AERONETOC_OCDB_units['date'] = 'yyyymmdd'
 
     # Time
-    AERONET_OCDB['time'] = AERONET_original['Time(hh:mm:ss)']
-    AERONET_OCDB_units['time'] = 'hh:mm:ss'
+    AERONETOC_OCDB['time'] = timeStamp.apply(lambda x: '%02d:%02d:%02d' % (x.hour,x.minute,x.second))
+    AERONETOC_OCDB_units['time'] = 'hh:mm:ss'
 
     # Lat/Lon/Alt
-    AERONET_OCDB['lat'] = AERONET_original['Site_Latitude(Degrees)']
-    AERONET_OCDB['lon'] = AERONET_original['Site_Longitude(Degrees)']
-    AERONET_OCDB['altitude'] = AERONET_original['Site_Elevation(m)']
-    AERONET_OCDB_units['lat'] = 'degrees'
-    AERONET_OCDB_units['lon'] = 'degrees'
-    AERONET_OCDB_units['altitude'] = 'm'
+    AERONETOC_OCDB['lat'] = AERONETOC_original['Site_Latitude(Degrees)']
+    AERONETOC_OCDB['lon'] = AERONETOC_original['Site_Longitude(Degrees)']
+    AERONETOC_OCDB['altitude'] = AERONETOC_original['Site_Elevation(m)']
+    AERONETOC_OCDB_units['lat'] = 'degrees'
+    AERONETOC_OCDB_units['lon'] = 'degrees'
+    AERONETOC_OCDB_units['altitude'] = 'm'
 
     # SZA/OZA: SZA/SAZ at all the wavelengths...
-    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Solar_Zenith_Angle','SZA','degrees')
-    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Solar_Azimuth_Angle','SAZ','degrees')
+    AERONETOC_OCDB,AERONETOC_OCDB_units = AERONETOC2OCDBspectral(AERONETOC_original,AERONETOC_OCDB,AERONETOC_OCDB_units,'Solar_Zenith_Angle','SZA','degrees')
+    AERONETOC_OCDB,AERONETOC_OCDB_units = AERONETOC2OCDBspectral(AERONETOC_original,AERONETOC_OCDB,AERONETOC_OCDB_units,'Solar_Azimuth_Angle','SAZ','degrees')
 
     #Sensor Zenith and Relative Azimuth
-    AERONET_OCDB['RelAz'] = AERONET_original['ASea(Degrees)']
-    AERONET_OCDB_units['RelAz'] = 'degrees'
-    AERONET_OCDB['SenZ' ] = AERONET_original['ZSea(Degrees)']
-    AERONET_OCDB_units['SenZ'] = 'degrees'
+    AERONETOC_OCDB['RelAz'] = AERONETOC_original['ASea(Degrees)']
+    AERONETOC_OCDB_units['RelAz'] = 'degrees'
+    AERONETOC_OCDB['SenZ' ] = AERONETOC_original['ZSea(Degrees)']
+    AERONETOC_OCDB_units['SenZ'] = 'degrees'
 
     #AOT, other spectral quantities..
-    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Lt_mean','Lt','uW/cm^2/nm/sr')
-    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Li_mean','Lsky','uW/cm^2/nm/sr')
-    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Rho','Rho','unitless') # Missing OCDB fields
-    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Aerosol_Optical_Depth','AOT','unitless')
-    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Ozone_Optical_Depth','o3ot','unitless') # Missing OCDB fields
-    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Rayleigh_Optical_Depth','rot','unitless') # Missing OCDB fields
-    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'NO2_Optical_Depth','total_no2','unitless') # Missing OCDB fields
-    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Water_Vapor_Optical_Depth','wvot','unitless') # Missing OCDB fields
+    AERONETOC_OCDB,AERONETOC_OCDB_units = AERONETOC2OCDBspectral(AERONETOC_original,AERONETOC_OCDB,AERONETOC_OCDB_units,'Lt_mean','Lt','uW/cm^2/nm/sr')
+    AERONETOC_OCDB,AERONETOC_OCDB_units = AERONETOC2OCDBspectral(AERONETOC_original,AERONETOC_OCDB,AERONETOC_OCDB_units,'Li_mean','Lsky','uW/cm^2/nm/sr')
+    AERONETOC_OCDB,AERONETOC_OCDB_units = AERONETOC2OCDBspectral(AERONETOC_original,AERONETOC_OCDB,AERONETOC_OCDB_units,'Rho','Rho','unitless') # Missing OCDB fields
+    AERONETOC_OCDB,AERONETOC_OCDB_units = AERONETOC2OCDBspectral(AERONETOC_original,AERONETOC_OCDB,AERONETOC_OCDB_units,'Aerosol_Optical_Depth','AOT','unitless')
+    AERONETOC_OCDB,AERONETOC_OCDB_units = AERONETOC2OCDBspectral(AERONETOC_original,AERONETOC_OCDB,AERONETOC_OCDB_units,'Ozone_Optical_Depth','o3ot','unitless') # Missing OCDB fields
+    AERONETOC_OCDB,AERONETOC_OCDB_units = AERONETOC2OCDBspectral(AERONETOC_original,AERONETOC_OCDB,AERONETOC_OCDB_units,'Rayleigh_Optical_Depth','rot','unitless') # Missing OCDB fields
+    AERONETOC_OCDB,AERONETOC_OCDB_units = AERONETOC2OCDBspectral(AERONETOC_original,AERONETOC_OCDB,AERONETOC_OCDB_units,'NO2_Optical_Depth','no2ot','unitless') # Missing OCDB fields
+    AERONETOC_OCDB,AERONETOC_OCDB_units = AERONETOC2OCDBspectral(AERONETOC_original,AERONETOC_OCDB,AERONETOC_OCDB_units,'Water_Vapor_Optical_Depth','wvot','unitless') # Missing OCDB fields
 
-    AERONET_OCDB['Oz'] = AERONET_original['Total_Ozone(Du)']
-    AERONET_OCDB_units['Oz'] = 'dobson'
-    AERONET_OCDB['total_no2'] = AERONET_original['Total_NO2(DU)'] # Missing OCDB fields
-    AERONET_OCDB_units['total_no2'] = 'dobson'
-    AERONET_OCDB['total_precipitable_water'] = AERONET_original['Total_Precipitable_Water(cm)'] # Missing OCDB fields
-    AERONET_OCDB_units['total_precipitable_water'] = 'cm'
-    AERONET_OCDB['Chl-a'] = AERONET_original['Chlorophyll-a']
-    AERONET_OCDB_units['Chl-a'] = 'mg/m^3'
-    AERONET_OCDB['wind'] = AERONET_original['Wind_Speed(m/s)']
-    AERONET_OCDB_units['wind'] = 'm/s'
-    AERONET_OCDB['pressure_atm'] = AERONET_original['Pressure(hPa)'] # 1 hPa = 1 mbar
-    AERONET_OCDB_units['pressure_atm'] = 'mbar'
+    AERONETOC_OCDB['Oz'] = AERONETOC_original['Total_Ozone(Du)']
+    AERONETOC_OCDB_units['Oz'] = 'dobson'
+    AERONETOC_OCDB['total_no2'] = AERONETOC_original['Total_NO2(DU)'] # Missing OCDB fields
+    AERONETOC_OCDB_units['total_no2'] = 'dobson'
+    AERONETOC_OCDB['total_precipitable_water'] = AERONETOC_original['Total_Precipitable_Water(cm)'] # Missing OCDB fields
+    AERONETOC_OCDB_units['total_precipitable_water'] = 'cm'
+    AERONETOC_OCDB['Chl-a'] = AERONETOC_original['Chlorophyll-a']
+    AERONETOC_OCDB_units['Chl-a'] = 'mg/m^3'
+    AERONETOC_OCDB['wind'] = AERONETOC_original['Wind_Speed(m/s)']
+    AERONETOC_OCDB_units['wind'] = 'm/s'
+    AERONETOC_OCDB['pressure_atm'] = AERONETOC_original['Pressure(hPa)'] # 1 hPa = 1 mbar
+    AERONETOC_OCDB_units['pressure_atm'] = 'mbar'
 
-    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Lw','Lw','uW/cm^2/nm/sr')
-    AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Lwn','Lwn','uW/cm^2/nm/sr')
+    AERONETOC_OCDB,AERONETOC_OCDB_units = AERONETOC2OCDBspectral(AERONETOC_original,AERONETOC_OCDB,AERONETOC_OCDB_units,'Lw','Lw','uW/cm^2/nm/sr')
     if BRDF_option == 'noBRDF':
-        AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Lwn','Lwnex','uW/cm^2/nm/sr')
+        AERONETOC_OCDB,AERONETOC_OCDB_units = AERONETOC2OCDBspectral(AERONETOC_original,AERONETOC_OCDB,AERONETOC_OCDB_units,'Lwn','Lwn','uW/cm^2/nm/sr')
     elif BRDF_option == 'M02':
-        AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Lwn_f/Q','Lwnex','uW/cm^2/nm/sr')
+        AERONETOC_OCDB,AERONETOC_OCDB_units = AERONETOC2OCDBspectral(AERONETOC_original,AERONETOC_OCDB,AERONETOC_OCDB_units,'Lwn_f/Q','Lwnex','uW/cm^2/nm/sr')
     elif BRDF_option == 'L11':
-        AERONET_OCDB,AERONET_OCDB_units = AERONET2OCDBspectral(AERONET_original,AERONET_OCDB,AERONET_OCDB_units,'Lwn_IOP','Lwnex','uW/cm^2/nm/sr')
+        AERONETOC_OCDB,AERONETOC_OCDB_units = AERONETOC2OCDBspectral(AERONETOC_original,AERONETOC_OCDB,AERONETOC_OCDB_units,'Lwn_IOP','Lwnex','uW/cm^2/nm/sr')
     else:
-        raise ValueError('Script still does not support BRDF_option: %s' % BRDF_option)
+        raise ValueError('BRDF option "%s" still not supported!' % BRDF_option)
 
     # Store exact central wavelengths in nm.
-    waveExact = 1000*AERONET_original[[col for col in AERONET_original.columns if (col.startswith('Exact_Wavelengths') and 'Empty' not in col)]]
+    waveExact = 1000*AERONETOC_original[[col for col in AERONETOC_original.columns if (col.startswith('Exact_Wavelengths') and 'Empty' not in col)]]
     waveExact = waveExact.rename(columns={col: col.replace('Exact_Wavelengths(um)_','Exact_Wavelength') for col in waveExact.columns})
-    AERONET_OCDB = pd.concat([AERONET_OCDB,waveExact],axis=1) # Missing OCDB fields
-    AERONET_OCDB_units.update({col:'nm' for col in waveExact.columns})
+    AERONETOC_OCDB = pd.concat([AERONETOC_OCDB,waveExact],axis=1) # Missing OCDB fields
+    AERONETOC_OCDB_units.update({col:'nm' for col in waveExact.columns})
 
     # Compute Rrs from Lwn_IOP or Lwn_f/Q (according to BRDF_option) from input extraterrestial solar irradiance (Thuillier et al. 2003)
     waveNominal = [col[len('Exact_Wavelength'):] for col in waveExact.columns]
 
     # Read Thuillier
-    F0 = pd.read_csv(pathThuillier)
+    F0 = pd.read_csv(solarSpectrumFile)
     # Change units
     F0 = F0.rename(columns={'F0[mW.m-2.nm]':'F0[mW.cm-2.um]'})
     F0['F0[mW.cm-2.um]'] = F0['F0[mW.cm-2.um]']/10
 
-    # Obtain SRF for each "exact wavelength" (Giuseppe Zibordi, pers. comm.)
-    AERONET_SRF = AERONET_SRF_Gaussian(F0['Wavelength[nm]'].values, waveExact.values, FWHM=10)
-    F0_AERONET = np.sum(AERONET_SRF * F0['F0[mW.cm-2.um]'].values[:, None, None],axis=0)
+    # Obtain SRF for each "exact wavelength" (FWHM=10nm: Giuseppe Zibordi, pers. comm.)
+    AERONETOC_SRF = AERONETOC_SRF_Gaussian(F0['Wavelength[nm]'].values, waveExact.values, FWHM=10)
+    F0_AERONETOC = np.sum(AERONETOC_SRF * F0['F0[mW.cm-2.um]'].values[:, None, None],axis=0)
 
-    # Obtain Rrs = Lwnex/F0_AERONET
-    if BRDF_option in ['noBRDF','M02','L11']:
-        Rrs = (AERONET_OCDB[[col for col in AERONET_OCDB.columns if col.startswith('Lwnex')]]/F0_AERONET).rename(columns={('Lwnex' + wave):('Rrs' + wave) for wave in waveNominal})
+    # Obtain Rrs = Lwnex/F0_AERONETOC
+    if BRDF_option == 'noBRDF':
+        LwMagnitude = 'Lwn'
+    elif BRDF_option in ['M02','L11']:
+        LwMagnitude = 'Lwnex'
     else:
         raise ValueError('Script still does not support BRDF_option: %s' % BRDF_option)
 
+    Rrs = (AERONETOC_OCDB[[col for col in AERONETOC_OCDB.columns if col.startswith(LwMagnitude)]] / F0_AERONETOC).rename(
+            columns={(LwMagnitude + wave): ('Rrs' + wave) for wave in waveNominal})
+
     # Add to data frame
-    AERONET_OCDB = pd.concat([AERONET_OCDB,Rrs],axis=1)
-    AERONET_OCDB_units.update({col:'1/sr' for col in Rrs.columns})
+    AERONETOC_OCDB = pd.concat([AERONETOC_OCDB,Rrs],axis=1)
+    AERONETOC_OCDB_units.update({col:'1/sr' for col in Rrs.columns})
 
 
-    # AERONET HEADER: Hard-coded following the expected format of the AERONET input file.
+    # AERONETOC HEADER: Hard-coded following the expected format of the AERONETOC input file.
 
     headerLines_Original = []
-    a_file = open(pathAERONETinput)
+    a_file = open(inputFile)
     for i in range(6):
         headerLines_Original.append(a_file.readline().strip())
 
@@ -244,7 +287,7 @@ def AERONETv3_main(pathAERONETinput,pathAERONEToutput,pathThuillier,BRDF_option)
                         '/contact=%s' % headerLines_Original[4].split(';')[1].split('=')[1].strip(),
                         '/experiment=AErosol-RObotic-NETwork',
                         '/cruise=%s' % headerLines_Original[1],
-                        '/data_file_name=%s' % os.path.basename(pathAERONETinput),
+                        '/data_file_name=%s' % os.path.basename(inputFile),
                         '! Comments:']
 
     comments_original = headerLines_Original[2].split('. ')
@@ -260,36 +303,85 @@ def AERONETv3_main(pathAERONETinput,pathAERONEToutput,pathThuillier,BRDF_option)
                         '/data_type=above_water',
                         '/wavelength_option=multispectral',
                         '/BRDF_option=%s' % BRDF_option,
-                        '/start_date=' + AERONET_OCDB['date'].min(),
-                        '/end_date='   + AERONET_OCDB['date'].max(),
-                        '/north_latitude=%s' % AERONET_OCDB['lat'].max(),
-                        '/south_latitude=%s' % AERONET_OCDB['lat'].min(),
-                        '/east_longitude=%s' % AERONET_OCDB['lon'].max(),
-                        '/west_longitude=%s' % AERONET_OCDB['lon'].min(),
+                        '/start_date=' + AERONETOC_OCDB['date'].min(),
+                        '/end_date='   + AERONETOC_OCDB['date'].max(),
+                        '/north_latitude=%s' % AERONETOC_OCDB['lat'].max(),
+                        '/south_latitude=%s' % AERONETOC_OCDB['lat'].min(),
+                        '/east_longitude=%s' % AERONETOC_OCDB['lon'].max(),
+                        '/west_longitude=%s' % AERONETOC_OCDB['lon'].min(),
                         '/water_depth=NA',
                         '/missing=-999.0',
                         '/delimiter=comma',
-                        '/fields=' + ','.join(AERONET_OCDB_units.keys()),
-                        '/units=' + ','.join(AERONET_OCDB_units.values()),
+                        '/fields=' + ','.join(AERONETOC_OCDB_units.keys()),
+                        '/units=' + ','.join(AERONETOC_OCDB_units.values()),
                         '/end_header']
 
-    # Write header into pathAERONEToutput
-    with open(pathAERONEToutput, 'w') as f:
+    # Write header into pathOutput
+    with open(pathOutput, 'w') as f:
         for line in headerLines_OCDB:
             f.write(f"{line}\n")
     f.close()
 
     # Recover -999 as fill value
-    AERONET_OCDB = AERONET_OCDB.fillna(-999)
-    # Append dataframe to pathAERONEToutput
-    AERONET_OCDB.to_csv(pathAERONEToutput, mode='a',header=False,index=False)
-######################################
-# TEST
-# pathAERONETinput = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/TestAERONET_20220926/20020101_20220903_Helsinki_Lighthouse.LWN_lev20'
-# pathAERONEToutput = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/TestAERONET_20220926/20020101_20220903_Helsinki_Lighthouse_OCDB.csv'
-# pathThuillier = '/tcenas/s3optcal/workdata/ocean_colour/mdb/MDBOCDB_tools/EDB/ANC/Irradiance_thuillier.csv'
-# BRDF_option = 'M02'
-# AERONET_OCDB = AERONETv3_main(pathAERONETinput,pathAERONEToutput,pathThuillier,BRDF_option)
+    AERONETOC_OCDB = AERONETOC_OCDB.fillna(-999)
+    # Append dataframe to pathOutput
+    AERONETOC_OCDB.to_csv(pathOutput, mode='a',header=False,index=False)
+
+def AERONETOC2OCDB_main(options):
+    '''
+    TODO
+    :param options:
+    :return:
+    '''
+
+    optionsAll = {}
+
+    fields_mandatory = ['AERONETOC_pathRaw','insitu_input','AERONETOC_station']
+
+    fields_optional = {}
+    fields_optional['AERONETOC_URL'] = 'https://aeronet.gsfc.nasa.gov/data_push/V3/LWN/LWN_Level%%s_All_Points_V3.tar.gz'
+    fields_optional['AERONETOC_dateStart'] = None
+    fields_optional['AERONETOC_dateEnd'] = None
+    fields_optional['AERONETOC_dataLevel'] = '2'
+    fields_optional['AERONETOC_F0'] = 'Thuillier'
+    fields_optional['insitu_BRDF'] = 'noBRDF'
+
+    for field in fields_mandatory:
+        if field in options:
+            optionsAll[field] = options[field]
+        else:
+            raise ValueError('field %s should be contained in AERONETOC section of config_file.ini if insitu_data2OCDBfile=AERONETOC!' % field)
+
+    for field,value in fields_optional.items():
+        if field in options:
+            optionsAll[field] = options[field]
+        else:
+            optionsAll[field] = value
+
+    # Check date format
+    datePattern = '[0-9]{4}[-][0-9]{2}[-][0-9]{2}[T][0-9]{2}[:][0-9]{2}[:][0-9]{2}'
+    try:
+        assert(re.match(datePattern, optionsAll['AERONETOC_dateStart']) is not None)
+        assert(re.match(datePattern, optionsAll['AERONETOC_dateEnd']) is not None)
+    except:
+        ValueError('AERONETOC_dateStart and AERONETOC_dateEnd should have format yyyy-mm-ddThh:mm:ss!')
+
+    downloadAERONETOC(optionsAll['AERONETOC_pathRaw'],
+                 URL=optionsAll['AERONETOC_URL'],
+                 dataLevel=optionsAll['AERONETOC_dataLevel'])
+
+    solarSpectrumFile = os.path.join(options['path_CODE_HOME'],'ANC','Irradiance_%s.csv' % optionsAll['AERONETOC_F0'])
+    if not os.path.exists(solarSpectrumFile):
+        raise ValueError('Check inputted "AERONETOC_F0" in config_file.ini: File %s does not exist!')
+
+    AERONETOC2OCDB(optionsAll['AERONETOC_pathRaw'],
+                    optionsAll['insitu_input'],
+                    optionsAll['AERONETOC_station'],
+                    solarSpectrumFile,
+                    dateStart=optionsAll['AERONETOC_dateStart'],
+                    dateEnd=optionsAll['AERONETOC_dateEnd'],
+                    dataLevel=optionsAll['AERONETOC_dataLevel'],
+                    BRDF_option=optionsAll['insitu_BRDF'])
 
 if __name__== '__main__':
 
@@ -304,11 +396,9 @@ if __name__== '__main__':
 
     # Manual test
     # config_file.config_file = '/full/path/to/config_file.ini'
-    config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/AERONET_newMDB/AERONETOC2OCDB_config'
     #
     ####################################################################################################################
 
     options = wfc.config2options(config_file.config_file)
 
-
-    AERONETOC2SeaBASS(options['pathMOBYraw'], options['pathOut'], options['dateStart'], options['dateEnd'])
+    AERONETOC2OCDB_main(options)
