@@ -270,19 +270,19 @@ def IOPlambdaRef2RrsInpOut(spectraBandsInp,spectraBandsOut,agRef,aphRef,bbpRef,l
 
     return RrsModelledInp,RrsModelledOut
 
-def bandShifting_main(RrsBandsNominal,RrsBandsExact,Rrs,platform,sensor,pathANC,bandShifting):
+def bandShifting_main(RrsBandsExact,Rrs,platform,sensor,pathANC,bandShifting):
 
-    RrsBandsSatNominal, RrsBandsSatMean = SRF2satBandMean(platform, sensor, pathANC)
+    bandsSatNominal, bandsSatMean = SRF2satBandMean(platform, sensor, pathANC)
 
     if bandShifting == 'MelinSclep2015':
         params = wfc.config2options(os.path.join(pathANC, 'QAAv6_aphBricaud.ini'), sections=False)
         agRef,aphRef,bbpRef,lambdaRef,S,eta = QAAv6(RrsBandsExact,Rrs,params,pathANC)
-        RrsModelledInp,RrsModelledOut = IOPlambdaRef2RrsInpOut(RrsBandsExact,RrsBandsSatMean,agRef,aphRef,bbpRef,lambdaRef,S,eta,params,pathANC)
+        RrsModelledInp,RrsModelledOut = IOPlambdaRef2RrsInpOut(RrsBandsExact,bandsSatMean,agRef,aphRef,bbpRef,lambdaRef,S,eta,params,pathANC)
 
         params['deltaBandsThresh0'] = 2
         params['deltaBandsThresh1'] = 20
 
-        deltaBands = np.swapaxes(np.abs(np.subtract.outer(RrsBandsExact,RrsBandsSatMean.flatten())),1,2)
+        deltaBands = np.swapaxes(np.abs(np.subtract.outer(RrsBandsExact,bandsSatMean.flatten())),1,2)
 
         match = np.empty(np.shape(deltaBands))
         match[:] = np.nan
@@ -301,7 +301,7 @@ def bandShifting_main(RrsBandsNominal,RrsBandsExact,Rrs,platform,sensor,pathANC,
         for station in range(Nstations):
             for satBand in range(NsatBands):
                 bandShiftingFactorAllBands = np.divide.outer(RrsModelledOut[station,satBand], RrsModelledInp[station,:])
-                x0 = RrsBandsSatMean[satBand].astype('float64')
+                x0 = bandsSatMean[satBand].astype('float64')
                 xp0 = RrsBandsExact[station,cond0[station,satBand,:]].astype('float64')
                 fp0 = bandShiftingFactorAllBands[cond0[station,satBand,:]].astype('float64') * Rrs[station,cond0[station,satBand,:]]
                 try:
@@ -319,7 +319,7 @@ def bandShifting_main(RrsBandsNominal,RrsBandsExact,Rrs,platform,sensor,pathANC,
     else:
         raise ValueError('Band shifting option %s not supported!' % bandShifting)
 
-    return RrsBandsSatNominal, RrsMatched, desc
+    return bandsSatNominal, RrsMatched, desc
 
 #######################################################################################################################
 
@@ -349,22 +349,36 @@ def insitu2satellite_spectralMatching_main(DB,options,IDB_config,wavelength_opti
                     raise ValueError('insitu radiometric measurements are multispectral: band shifting scheme should be specified in config_file, field "insitu_bandShifting"')
 
                 bandShifting = options['insitu_bandShifting']
-                RrsBandsSatNominal, RrsMatched, desc = bandShifting_main(RrsBandsNominal, RrsBandsExact, Rrs, platform,
-                                                                         sensor, pathANC, bandShifting)
+                bandsSatNominal, RrsMatched, desc = bandShifting_main(RrsBandsExact, Rrs, platform,sensor, pathANC, bandShifting)
             else:
-                raise ValueError('Still not supported.')
+                raise ValueError('Rrs should be reported in the SeaBASS/OCDB file if wavelength_option=multispectral in header.')
 
         elif wavelength_option == 'hyperspectral':
-            if ('Lwex' in fields) and ('Ed' in fields) and ('Rrs' not in fields):
-                Lwex = DB['Lwex'].values
-                LwexBandsNominal = DB['Lwex_bands'].values
-                bandsSatNominal, LwexMatched, desc = hyp2satBands(LwexBandsNominal, Lwex, platform, sensor, pathANC)
+            if 'Rrs' not in fields:
+                if 'Lwex' in fields:
+                    LwXstr = 'Lwex'
+                elif 'Lw' in fields:
+                    LwXstr = 'Lw'
+                else:
+                    raise ValueError('Either Lw or Lwex should be reported in SeaBASS/OCDB file '
+                                     'if wavelength_option=hyperspectral in header and Rrs is not reported')
+                LwX = DB[LwXstr].values
+                LwXbandsNominal = DB[LwXstr + '_bands'].values
 
+                bandsSatNominal, LwXmatched, desc = hyp2satBands(LwXbandsNominal, LwX, platform, sensor, pathANC)
+
+                if 'Ed' not in fields:
+                    raise ValueError('Ed should be reported in SeaBASS/OCDB file '
+                                     'if wavelength_option=hyperspectral in header and Rrs is not reported')
                 Ed   = DB['Ed'].values
                 EdBandsNominal = DB['Ed_bands'].values
                 bandsSatNominal, EdMatched, desc = hyp2satBands(EdBandsNominal, Ed, platform, sensor, pathANC)
 
-                RrsMatched = LwexMatched/EdMatched
+                RrsMatched = LwXmatched/EdMatched
+            else:
+                Rrs   = DB['Rrs'].values
+                RrsBandsNominal = DB['Rrs_bands'].values
+                bandsSatNominal, RrsMatched, desc = hyp2satBands(RrsBandsNominal, Rrs, platform, sensor, pathANC)
         else:
             raise ValueError('wavelength_option should be either multispectral or hyperspectral, %s instead' % wavelength_option)
 
