@@ -62,7 +62,7 @@ def removeRedundantDimensions(inputParameterGrid,LUT):
 
     return inputParameterGrid,LUT,nonRedundantDims
 
-def Morel2002singleIteration(I, Rgoth, foq, OC4MEcoeff):
+def Morel2002singleIteration(I, Rgoth, foq, OC4MEcoeff, chlConvergeFlag):
     '''
     Purpose: 1) Compute one iteration to get Morel (M02) BRDF factors by linear interpolation over gothic R and f/Q LUTs (obtained from ADF file).
     2) Update log10-chlorophyll using corrected remote-sensing reflectance and OC4ME.
@@ -87,6 +87,7 @@ def Morel2002singleIteration(I, Rgoth, foq, OC4MEcoeff):
     :return:
     I: Modified inputs (Rrs --> Rrs*BRDF(1 iteration), log_chl = OC4ME(Rrs))
     BRDFfactors1Iter: M02 BRDF factors (same shape as I['Rrs'] = N1x...xNnxNlambda) for a single iteration
+    TODO epsilon
     '''
 
     shapeInp = np.shape(I['sza'])
@@ -139,6 +140,8 @@ def Morel2002singleIteration(I, Rgoth, foq, OC4MEcoeff):
     for w0, wavelength in enumerate(I['wavelengths']):
         if wavelength in foq['bands']:
             BRDFfactors1Iter[..., w0] = BRDFfactors1Iter[..., w0] * Rgoth['coeff0'] * foq['coeff0'][wavelength] / (Rgoth['coeff'] * foq['coeff'][wavelength])
+
+    BRDFfactors1Iter[chlConvergeFlag, ...] = 1
 
     #  Update Rrs and compute new chlorophyll with OC4ME:
     I['Rrs'] = I['Rrs']*BRDFfactors1Iter
@@ -211,9 +214,9 @@ def ApplyBRDF(I,BRDF_option,pathADF):
         raise IOError('Issue reading the ADF "%s"' % pathADF)
 
     try:
-        BRDF_LUT = xr.open_dataset(pathADF, group='/BRDF/' + BRDF_option, engine='netcdf4')
+        BRDF_LUT = xr.open_dataset(pathADF, group='/BRDF/' + BRDF_option[:3], engine='netcdf4')
     except:
-        raise ValueError('ADF lacks BRDF group "/BRDF/%s"' % BRDF_option)
+        raise ValueError('ADF lacks BRDF group "/BRDF/%s"' % BRDF_option[:3])
 
     # Check if mandatory inputs are contained in I
     mandatoryInputs = ['sza','oza','aot','Rrs','wavelengths']
@@ -262,12 +265,9 @@ def ApplyBRDF(I,BRDF_option,pathADF):
                 raise ValueError('Check shape of I["%s"], should be the same shape as I["sza"]' % varName)
 
     # BRDF Schemes
-    if BRDF_option == 'M02':
-        #  Initialize log_chl variable. If chl not available, use initialization value proposed in ADF (oc4me_chl0)
-        if 'chl' in I:
-            I['log_chl'] = np.log10(I['chl'])
-        else:
-            I['log_chl'] = np.log10(float(BRDF_LUT['oc4me_chl0'])) * np.ones(shapeInp)
+    if BRDF_option.startswith('M02'):
+        #  Initialize log_chl with value proposed in ADF (oc4me_chl0)
+        I['log_chl'] = np.log10(float(BRDF_LUT['oc4me_chl0'])) * np.ones(shapeInp)
 
         # Initialize Rgoth, gothic R [Morel, Antoine and Gentili 2002]
         Rgoth = {}
@@ -287,14 +287,32 @@ def ApplyBRDF(I,BRDF_option,pathADF):
         foq['LUT'] = BRDF_LUT['f_over_q_LUT']
 
         # OC4ME parameters to re-compute CHL
-        OC4MEnIter = int(BRDF_LUT['oc4me_niter'].values) # Number of iterations (15.02.2023: 3)
+        if BRDF_option == 'M02':
+            OC4MEnIter = int(BRDF_LUT['oc4me_niter'].values) # Number of iterations (15.02.2023: 3)
+            OC4MEepsilon = float(BRDF_LUT['oc4me_epsilon'].values)
+        elif BRDF_option.startswith('M02nIter'):
+            try:
+                OC4MEnIter = int(BRDF_option[len('M02nIter'):])
+            except:
+                raise ValueError('BRDF option "M02nIter##" is valid only if ## is an integer!')
+            OC4MEepsilon = np.nan
+        else:
+            raise ValueError('BRDF option %s not valid' % BRDF_option)
+
         OC4MEcoeff = ADF['log10_coeff_LUT'].values # Coefficients to apply to the 5-degree OC4ME polynomial
 
         # Loop over the iterations, inputs "I" and BRDFfactors will be updated after each iteration.
         BRDFfactors = np.ones(np.shape(I['Rrs']))
+        chlConvergeFlag = np.zeros(shapeInp).astype(bool) # Initially is not converged (obviously)
         for nIter in range(OC4MEnIter):
-            I,BRDFfactors1Iter = Morel2002singleIteration(I, Rgoth, foq, OC4MEcoeff)
+            chlPrevIter = 10**I['log_chl']
+            I,BRDFfactors1Iter = Morel2002singleIteration(I, Rgoth, foq, OC4MEcoeff,chlConvergeFlag)
+            # Only update BRDF factor if convergence has been reached in the previous iteration!
             BRDFfactors *= BRDFfactors1Iter
+
+            #  Update chlConvergenceFlag according to |chl_old-chl_new| < epsilon * chl_new
+            chlNewIter = 10**I['log_chl']
+            chlConvergeFlag = chlConvergeFlag | (np.abs(chlPrevIter-chlNewIter) < OC4MEepsilon * chlNewIter)
 
     else:
         raise ValueError('BRDF method "%s" still not implemented' % BRDF_option)
