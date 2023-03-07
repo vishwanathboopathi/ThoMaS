@@ -234,7 +234,7 @@ Lwex_dtype: float64
 Lwex_threshMin: 0
 
 [Lwnex]
-Lwnex_long_name: Exact normalised water-leaving radiance (e.g., Morel et al. 2002)
+Lwnex_long_name: Normalised exact water-leaving radiance (Lwnex = Lwex * F0/Es)
 Lwnex_units: uW/cm^2/nm/sr
 Lwnex_description:
 Lwnex_convert_units: uW.cm-2.nm-1.sr-1
