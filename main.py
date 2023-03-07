@@ -56,6 +56,7 @@ config_file = parser.parse_args()
 # Manual test
 # config_file.config_file = '/full/path/to/config_file.ini'
 # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/config_file.ini'
+# config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/TestAERONET/config_file.ini'
 
 options = wfc.config2options(config_file.config_file)
 
@@ -83,9 +84,9 @@ except:
 buildSatelliteDatasets.buildSatelliteDatasets(options)
 
 if 'insitu' in workflow:
+    I2L.insitu_data2OCDBfile(options)
     print('\nCreating IDB (in situ database) netcdf file and calculating timeRanges and satellite datasets '
           'from input SeaBASS/OCDB file (in situ)')
-    I2L.insitu_data2OCDBfile(options)
     I2L.insitu2latLonTimeRanges_IDB(options)
 if 'SatData' in workflow:
     print('\nDownloading and creating lists of satellite data')
