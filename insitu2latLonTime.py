@@ -4,7 +4,6 @@ import pandas as pd
 import os
 import datetime
 import xarray as xr
-import re
 
 import workflow_common as wfc
 import get_ancillary as anc
@@ -242,27 +241,48 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF,options):
 
     I = {}
 
-    try:
-        I['sza'] = IDB['sza'].values
+    if 'oza' in IDB:
         I['oza'] = IDB['oza'].values
-    except:
-        raise ValueError('Both sza and oza (solar and observing zenith angles) must be defined in IDB.')
+    else:
+        raise ValueError('oza (viewing zenith angle) must be defined in IDB to apply BRDF correction. '
+                         'If this is not specified in input SeaBASS/OCDB file (SeaBASS name: SenZ), please remove '
+                         'insitu_BRDF from config_file.ini or select insitu_BRDF: noBRDF')
+
+    if 'sza' in IDB:
+        I['sza'] = IDB['sza'].values
+    elif 'sza_pyephem' in IDB:
+        I['sza'] = IDB['sza_pyephem'].values
+    else:
+        raise ValueError('sza (solar zenith angle) must be defined in IDB to apply BRDF correction. '
+                         'If this is not specified in input SeaBASS/OCDB file (SeaBASS variable SZA), please indicate'
+                         ' insitu_getAncillary: True in your config_file.ini file.')
+
 
     if 'raa' in IDB.variables:
         I['raa'] = IDB['raa'].values
-    elif 'saa' in IDB.variables and 'oaa' in IDB.variables:
-        I['saa'] = IDB['saa'].values
+    elif 'oaa' in IDB.variables:
         I['oaa'] = IDB['oaa'].values
+        if 'saa' in IDB.variables:
+            I['saa'] = IDB['saa'].values
+        elif 'saa_pyephem' in IDB.variables:
+            I['saa_pyephem'] = IDB['saa_pyephem'].values
+        else:
+            raise ValueError('saa (solar azimuth angle) must be defined in IDB to apply BRDF correction if relative azimuth angle '
+                             'not provided in SeaBASS file (SeaBASS variable RelAz). '
+                             'If saa is not specified in input SeaBASS/OCDB file (SeaBASS variable SAZ),'
+                             ' please indicate insitu_getAncillary: True in your config_file.ini file.')
     else:
-        raise ValueError('Either raa (relative azimuth angle) or both saa and oaa (solar and oberving azimuth angles) '
-                         'must be defined in IDB for BRDF correction')
+        raise ValueError('Either raa (relative) or oaa (observing) azimuth angle '
+                         'must be defined in IDB for BRDF correction. If not supplied in input SeaBASS/OCDB file, '
+                         '(SeaBASS variables RelAz and ?, resp.) please remove insitu_BRDF from config_file.ini '
+                         'or select insitu_BRDF: noBRDF')
 
     if 'wind' in IDB.variables:
         I['wind'] = IDB['wind'].values
     elif '10m_windSpeed' in IDB.variables: # ECMWF wind speed
         I['wind'] = IDB['10m_windSpeed'].values
     else:
-        I['wind'] = 0*I['sza'] # Else assume wind = 0
+        I['wind'] = 0*I['sza'] # Else assume wind = 0!
 
     # AOT: Choose the NIR value in case aot is spectral, otherwise read aot from ECMWF, since if field aot is reported without
     # wavelength specification it's assumed to be given at 550 nm, however BRDF correction requires aot at 865 nm TODO TBD
@@ -495,7 +515,7 @@ def insitu2latLonTimeRanges_IDB(options):
 
     # # Ancillary data
     if 'insitu_getAncillary' not in options:
-        options['insitu_getAncillary'] = True
+        options['insitu_getAncillary'] = False
 
     if options['insitu_getAncillary']:
         ancillaryStr = ' + ancillary information (astronomical, meteorological, atmospheric composition) from pyephem and ECMWF ads and cds datasets.'
@@ -514,7 +534,7 @@ def insitu2latLonTimeRanges_IDB(options):
     if options['insitu_getAncillary']:
         IDB_metadata.update(ancillary_allStations_metadata)
 
-    # Add global attributes to EDB
+    # Add global attributes to IDB
 
     IDB_coordinates = {}
     IDB_coordinates['stations'] = list(IDB_DF.index)
