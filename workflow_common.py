@@ -20,6 +20,15 @@ This script contains all the 'common' functions used by more than one routine in
 author: Juan Ignacio Gossn (EUMETSAT)
 '''
 
+def checkrequiredFields(inputDict, requiredFields=[], message='Mandatory field %s missing'):
+
+    # Check whether all the required fields are specified in "options":
+    for field in requiredFields:
+        if field not in inputDict:
+            raise KeyError(message % field)
+
+    return
+
 def listlog(pathFile,logfileName,fileName):
     '''
     Purpose of this function:
@@ -145,8 +154,8 @@ def minifileSuffix(stationLat, stationLon, miniFile_winSize):
         suffix, a string
     '''
     suffix = '.%s%08d%s%07d_%ix%i.nc' % (
-    str(int(np.sign(stationLon))).replace('-1', 'W').replace('1', 'E'), np.abs(stationLon * 100000),
-    str(int(np.sign(stationLat))).replace('-1', 'S').replace('1', 'N'), np.abs(stationLat * 100000),
+    str(int(np.sign(stationLon))).replace('-1', 'W').replace('1', 'E').replace('0', 'E'), np.abs(stationLon * 100000),
+    str(int(np.sign(stationLat))).replace('-1', 'S').replace('1', 'N').replace('0', 'N'), np.abs(stationLat * 100000),
     miniFile_winSize, miniFile_winSize)
     return suffix
 
