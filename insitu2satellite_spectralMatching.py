@@ -346,7 +346,7 @@ def insitu2satellite_spectralMatching_main(DB,options,IDB_config,wavelength_opti
                     raise ValueError('Still not supported.')
 
                 if 'insitu_bandShifting' not in options:
-                    raise ValueError('insitu radiometric measurements are multispectral: band shifting scheme should be specified in config_file, field "insitu_bandShifting"')
+                    options['insitu_bandShifting'] = 'MelinSclep2015'
 
                 bandShifting = options['insitu_bandShifting']
                 bandsSatNominal, RrsMatched, desc = bandShifting_main(RrsBandsExact, Rrs, platform,sensor, pathANC, bandShifting)
