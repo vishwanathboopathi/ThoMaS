@@ -352,6 +352,10 @@ def minifile2EDB_main(options):
     :param options: dictionary, resulting from the parsing of the options specified in the config file.
     :return: (nothing)
     '''
+
+    wfc.checkrequiredFields(options,requiredFields=['path_CODE_HOME','path_output','EDB_winSizes'],
+                            message="if running step 'EDB' then %s should be specified in config_file.ini.")
+
     path_CODE_HOME = options['path_CODE_HOME']
 
     path_satellite_datasets = os.path.join(options['path_output'],'satellite_datasets.csv')
@@ -373,6 +377,10 @@ def minifile2EDB_main(options):
         sensor    = setInfo['Sensor']
         level     = setInfo['Level']
         processor = setInfo['Processor']
+
+        wfc.checkrequiredFields(options, requiredFields=['EDB_protocols_%s' % level],
+                                message="if running step 'EDB' for level " + level + " products, then %s should be "
+                                                                                     "specified in config_file.ini.")
 
         EDB_protocols = wfc.splitS(options['EDB_protocols_%s' % level])
 
@@ -655,7 +663,7 @@ def minifile2EDB_main(options):
                 ############## BRDF ##############
                 # If BRDF_option not specified in header of SeaBASS file, assume non-BRDF correction was applied
                 if 'SatData_BRDF' not in FS:
-                    raise ValueError('SatData_BRDF should be specified in FS for processor %s, platform %s, sensor %s, level %s' %
+                    raise KeyError('SatData_BRDF should be specified in FS for processor %s, platform %s, sensor %s, level %s' %
                                      (processor, platform, sensor, level))
 
                 if 'satellite_BRDF' not in options:
