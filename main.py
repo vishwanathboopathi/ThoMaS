@@ -17,31 +17,7 @@ This script must be executed with a configuration file as input:
 
 python ./main.py -cf /full/path/to/config_file.ini
 
-Please read README.md for sample config_file.ini file
-
-ThoMaS workflow:
-
-1) Apply transformations to in situ data to make it comparable to satellite and store it into standard netCDF4 file (In situ database, IDB):"
-    "1.a) standardisation of names and units of variables, "
-    "1.b) convolution and band-shifting of spectral data, "
-    "1.c) download relevant ancillary information (from ECMWF), "
-    "1.d) BRDF correction of Remote-sensing reflectance (if not already applied),"
-
-"2) Download the matching satellite products (from EUMETSAT's Data Store, only supported for S3/OLCI) 
-- these can alternatively be stored in your local system."
-
-"3) Select satellite products falling within the queried time windows and containing the queried lat/lon and 
-extract 'minifiles'(sliced in horizontal dimensions, centred at the desired locations)"
-
-"4) Apply transformations to satellite data to make it comparable to in situ and store into standard netCDF4 file (Extraction Data Base, EDB):"
-
-    "4.a) standardisation of names and units of variables, "
-    "4.b) BRDF correction of Remote-sensing reflectance (if not already applied), and"
-    "4.c) computation statistics of macropixels under various extraction protocols."
-
-"5) calculate the statistics of the insitu-satellite comparison. This tool can currently provide satellite extractions
- and insitu-satellite matchups for S3/OLCI, MODIS and VIIRS standard products. 
- Downloading capabilities are only available for S3/OLCI. For MODIS and VIIRS, the user should have an image repository in their local system.
+Please read README.md for sample config_file.ini files
 '''
 
 parser = argparse.ArgumentParser(description="Main file to run ThoMaS workflow")
@@ -57,32 +33,27 @@ config_file = parser.parse_args()
 # config_file.config_file = '/full/path/to/config_file.ini'
 # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/config_file.ini'
 # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/TestAERONET/config_file.ini'
+# config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/TestTriOS/config_file.ini'
+# config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/TestNoInsitu/config_file.ini'
 
 options = wfc.config2options(config_file.config_file)
 
 workflow_full = ['insitu','SatData','minifiles', 'EDB', 'MDB']
 
-for config_input in ['path_CODE_HOME', 'workflow']:
-    if config_input not in options:
-        raise ValueError('%s should be defined in config_file.ini!' % config_input)
+wfc.checkrequiredFields(options, requiredFields=['path_CODE_HOME', 'path_output', 'SetID', 'workflow'],
+                        message='%s should be defined in config_file.ini!')
 
 workflow = options['workflow']
-try:
-    workflow = wfc.splitS(options['workflow'])
-    assert(len(workflow) > 0)
-except:
-    raise ValueError('Workflow parameter in config file is empty! '
-            'It should contain at least one of the following elements: %s' % ', '.join(workflow_full))
+workflow = wfc.splitS(options['workflow'])
 
 try:
     for task in workflow:
         assert(task in workflow_full)
 except:
-    raise ValueError('%s is not an acceptable step in the EDB workflow: %s' % (task, ', '.join(workflow_full)))
+    raise ValueError('%s is not an valid step in the ThoMaS workflow: %s' % (task, ', '.join(workflow_full)))
 
 # If not existent, create satellite_datasets.csv, containing all the sets of interest.
 buildSatelliteDatasets.buildSatelliteDatasets(options)
-
 if 'insitu' in workflow:
     I2L.insitu_data2OCDBfile(options)
     print('\nCreating IDB (in situ database) netcdf file and calculating timeRanges and satellite datasets '
