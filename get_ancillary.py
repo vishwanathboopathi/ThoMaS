@@ -244,31 +244,31 @@ def get_ancillary_main(lat, lon, timeStamp, pathAncillary):
     ancillary = {}
 
     #################### Sun position ####################
-    SZA, SAA, dSZA, dSAA = wfc.solarPosition(lat,lon,timeStamp)
+    sza, saa, dsza, dsaa = wfc.solarPosition(lat,lon,timeStamp)
 
-    ancillary['SZA_pyephem'] = {}
-    ancillary['SZA_pyephem']['value'] = SZA
-    ancillary['SZA_pyephem']['units'] = 'Degrees'
-    ancillary['SZA_pyephem']['long_name'] = 'Local solar zenith angle. SZA = 0 --> Sun at zenith. SZA>90 --> Sun below horizon.'
-    ancillary['SZA_pyephem']['source'] = 'pyephem. https://pypi.org/project/pyephem/'
+    ancillary['sza_pyephem'] = {}
+    ancillary['sza_pyephem']['value'] = sza
+    ancillary['sza_pyephem']['units'] = 'Degrees'
+    ancillary['sza_pyephem']['long_name'] = 'Local solar zenith angle. sza = 0 --> Sun at zenith. sza>90 --> Sun below horizon.'
+    ancillary['sza_pyephem']['source'] = 'pyephem. https://pypi.org/project/pyephem/'
 
-    ancillary['SZA_pyephem_unc'] = {}
-    ancillary['SZA_pyephem_unc']['value'] = dSZA
-    ancillary['SZA_pyephem_unc']['units'] = 'Degrees'
-    ancillary['SZA_pyephem_unc']['long_name'] = 'Uncertainty (k=1) of solar zenith angle.'
-    ancillary['SZA_pyephem_unc']['source'] = 'pyephem. https://pypi.org/project/pyephem/'
+    ancillary['sza_pyephem_unc'] = {}
+    ancillary['sza_pyephem_unc']['value'] = dsza
+    ancillary['sza_pyephem_unc']['units'] = 'Degrees'
+    ancillary['sza_pyephem_unc']['long_name'] = 'Uncertainty (k=1) of solar zenith angle.'
+    ancillary['sza_pyephem_unc']['source'] = 'pyephem. https://pypi.org/project/pyephem/'
 
-    ancillary['SAA_pyephem'] = {}
-    ancillary['SAA_pyephem']['value'] = SAA
-    ancillary['SAA_pyephem']['units'] = 'Degrees'
-    ancillary['SAA_pyephem']['long_name'] = 'Local solar azimuth angle. SAA = 0 --> Sun at North. SZA=90 --> Sun at East.'
-    ancillary['SAA_pyephem']['source'] = 'pyephem. https://pypi.org/project/pyephem/'
+    ancillary['saa_pyephem'] = {}
+    ancillary['saa_pyephem']['value'] = saa
+    ancillary['saa_pyephem']['units'] = 'Degrees'
+    ancillary['saa_pyephem']['long_name'] = 'Local solar azimuth angle. saa = 0 --> Sun at North. sza=90 --> Sun at East.'
+    ancillary['saa_pyephem']['source'] = 'pyephem. https://pypi.org/project/pyephem/'
 
-    ancillary['SAA_pyephem_unc'] = {}
-    ancillary['SAA_pyephem_unc']['value'] = dSAA
-    ancillary['SAA_pyephem_unc']['units'] = 'Degrees'
-    ancillary['SAA_pyephem_unc']['long_name'] = 'Uncertainty (k=1) of solar azimuth angle.'
-    ancillary['SAA_pyephem_unc']['source'] = 'pyephem. https://pypi.org/project/pyephem/'
+    ancillary['saa_pyephem_unc'] = {}
+    ancillary['saa_pyephem_unc']['value'] = dsaa
+    ancillary['saa_pyephem_unc']['units'] = 'Degrees'
+    ancillary['saa_pyephem_unc']['long_name'] = 'Uncertainty (k=1) of solar azimuth angle.'
+    ancillary['saa_pyephem_unc']['source'] = 'pyephem. https://pypi.org/project/pyephem/'
 
     #################### Sun-Earth distance ####################
 
@@ -469,9 +469,8 @@ def get_ancillary_batch(insitu_data, pathAncillary):
     ancillary_allStations_metadata = {}
 
     # Check whether lat, lon and acquisition_time are included in insitu_data:
-    for mandatory_field in ['lat','lon','acquisition_time']:
-        if mandatory_field not in insitu_data:
-            raise ValueError('%s must be included in the dataframe "insitu_data"!')
+    wfc.checkrequiredFields(insitu_data,requiredFields=['lat','lon','acquisition_time'],
+                            message='%s must be included in the dataframe "insitu_data"')
 
     for station, data in insitu_data.iterrows():
         ancillary_station = get_ancillary_main(data['lat'], data['lon'], data['acquisition_time'], pathAncillary)
