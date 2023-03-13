@@ -11,6 +11,7 @@ See README.md for examples of satellite_datasets.csv
 author: Juan Ignacio Gossn (EUMETSAT)
 '''
 
+
 def buildSatelliteDatasets(options):
     '''
     Purpose: Generate satellite_datasets file (if not currently existing
@@ -20,21 +21,22 @@ def buildSatelliteDatasets(options):
     It will store satellite_datasets.csv under path_ouput (config_file.ini)
     '''
 
-    requiredFields = ['path_CODE_HOME','path_output','SetID','satellite_collections','satellite_resolutions',
-                      'satellite_platforms','satellite_source','satellite_path-to-SatData']
+    # Skip if file already exists
 
-    # Check whether all the required fields are specified in "options":
-    for field in requiredFields:
-        if field not in options:
-            raise KeyError('Field %s should be specified in the inputted config_file.ini' % field)
+    wfc.checkrequiredFields(options, requiredFields=['path_CODE_HOME','path_output','SetID'],
+                            message='Field %s should be specified in the inputted config_file.ini')
 
     path_satellite_datasets = os.path.join(options['path_output'],'satellite_datasets.csv')
-    # Skip if file already exists
+
     if os.path.exists(path_satellite_datasets):
         print('satellite_datasets file already exists! %s' % path_satellite_datasets)
         return
-    else:
-        print('Build satellite_datasets file from specified options in config_file...')
+
+    print('Building satellite_datasets file from specified options in config_file...')
+
+    wfc.checkrequiredFields(options,requiredFields=['satellite_collections','satellite_resolutions',
+                                                    'satellite_platforms','satellite_source','satellite_path-to-SatData'],
+                            message='Field %s should be specified in the inputted config_file.ini')
 
     SetID = options['SetID']
 
