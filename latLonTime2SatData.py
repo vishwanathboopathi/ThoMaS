@@ -462,11 +462,11 @@ def latLonTime2SatData_batch(options):
     for s0,setInfo in satellite_datasets.iterrows():
         collection = setInfo['Collection']
 
-        setID = wfc.setInfo2setID(setInfo)
+        SatDataSetID = wfc.setInfo2setID(setInfo)
 
         FS = wfc.fileStruct(setInfo, options)
 
-        path_to_SatDataList = os.path.join(path_to_SatDataLists,'SatDataList_' + setID)
+        path_to_SatDataList = os.path.join(path_to_SatDataLists,'SatDataList_' + SatDataSetID)
         if os.path.exists(path_to_SatDataList):
             print('List %s already exists at: %s!' % (os.path.basename(path_to_SatDataList),path_to_SatDataLists))
             continue
@@ -490,7 +490,7 @@ def latLonTime2SatData_batch(options):
         else:
             raise ValueError('Please review lat, lon, time_start and time_stop inputs in: %s' % options['satellite_datasets'])
 
-        latLonTimeRanges[s0][setID] = np.nan
+        latLonTimeRanges[s0][SatDataSetID] = np.nan
 
         platform = setInfo['Platform']
 
@@ -545,7 +545,7 @@ def latLonTime2SatData_batch(options):
                     print('Problem with EUMDAC, skipping...')
                     SatDatas_timeRange = []
                 SatDataList += SatDatas_timeRange
-                latLonTimeRanges[s0].loc[l0, setID] = ';'.join([os.path.basename(SatData) for SatData in SatDatas_timeRange])
+                latLonTimeRanges[s0].loc[l0, SatDataSetID] = ';'.join([os.path.basename(SatData) for SatData in SatDatas_timeRange])
 
             eumdacSearches.to_csv(pathEumdacSearches,index=False)
 
@@ -554,7 +554,7 @@ def latLonTime2SatData_batch(options):
             for l0, llt in latLonTimeRanges[s0].iterrows():
                 SatDatas_timeRange = wfc.imgSeries(llt['Lat'], llt['Lon'], llt['time_start'], llt['time_stop'], setInfo, FS, options, product_stage='SatData')
                 SatDataList += SatDatas_timeRange
-                latLonTimeRanges[s0].loc[l0,setID] = ';'.join([os.path.basename(SatData) for SatData in SatDatas_timeRange])
+                latLonTimeRanges[s0].loc[l0,SatDataSetID] = ';'.join([os.path.basename(SatData) for SatData in SatDatas_timeRange])
         elif setInfo['path_to_SatData'] == 'query_local_DB':# Option only valid at EUMETSAT's offline infrastructure
 
             path_to_DB, path_to_SatDataVertices = setInfo2verticesDB(setInfo, options)
@@ -564,15 +564,15 @@ def latLonTime2SatData_batch(options):
             for l0, llt in latLonTimeRanges[s0].iterrows():
                 SatDatas_timeRange = latLonTime2SatData(llt['Lat'], llt['Lon'], llt['time_start'], llt['time_stop'], path_to_SatDataVertices,path_to_DB=path_to_DB, FS=FS)
                 SatDatas = pd.concat([SatDatas, SatDatas_timeRange], axis=0)
-                latLonTimeRanges[s0].loc[l0, setID] = ';'.join([os.path.basename(SatData) for SatData in SatDatas_timeRange['pathSatData'].values])
+                latLonTimeRanges[s0].loc[l0, SatDataSetID] = ';'.join([os.path.basename(SatData) for SatData in SatDatas_timeRange['pathSatData'].values])
             SatDataList = SatDatas['pathSatData'].to_list()
             SatDatas.index.name = 'timeStampUTC'
-            SatDatas.to_csv(os.path.join(path_to_SatDataLists, 'vertices_output_%s.csv' % setID))
+            SatDatas.to_csv(os.path.join(path_to_SatDataLists, 'vertices_output_%s.csv' % SatDataSetID))
 
         SatDataList = sorted(list(set(SatDataList)))
 
         # Write SatDataList
-        print('Writing SatDataList for set %s to: %s' % (setID,path_to_SatDataList))
+        print('Writing SatDataList for set %s to: %s' % (SatDataSetID,path_to_SatDataList))
         with open(path_to_SatDataList, mode='wt', encoding='utf-8') as myfile:
             myfile.write('\n'.join(SatDataList))
 
