@@ -5,6 +5,7 @@ import numpy as np
 from scipy.interpolate import RegularGridInterpolator
 np.seterr(divide='ignore', invalid='ignore')
 
+import workflow_common as wfc
 '''
 BRDF Correction module. Check description of function ApplyBRDF for details.
 
@@ -219,10 +220,9 @@ def ApplyBRDF(I,BRDF_option,pathADF):
         raise ValueError('ADF lacks BRDF group "/BRDF/%s"' % BRDF_option[:3])
 
     # Check if mandatory inputs are contained in I
-    mandatoryInputs = ['sza','oza','aot','Rrs','wavelengths']
-    for mandatoryInput in mandatoryInputs:
-        if mandatoryInput not in I:
-            raise ValueError('%s should be inputted to calculate BRDF coefficients' % mandatoryInput)
+
+    wfc.checkrequiredFields(I,requiredFields=['sza','oza','aot','Rrs','wavelengths'],
+                            message='%s should be inputted to calculate BRDF coefficients')
 
     # Obtain PZA (point zenith angle) from OZA (Apply Snell's Law to OZA after air-to-water transmission)
     # NB: This assumes a white index of refraction (!)
