@@ -189,8 +189,8 @@ def regridTie2Full(SatDataNcfile,variable,varRaster,lat,lon,latTie,lonTie,setInf
     :param SatDataNcfile: string, full path to SatData netCDF4 file (for OLCI-IPF a file contained in the SatData directory).
     :param variable: netCDF4 variable (<class 'netCDF4._netCDF4.Variable'>), to be re-gridded from tie to full grid.
     :param varRaster: N_TIExM_TIExZ numpy.array, variable values in tie-point space.
-    :param lat: NxN numpy.array (N=miniFile_winSize), latitude  in minifile window, in full grid.
-    :param lon: NxN numpy.array (N=miniFile_winSize), longitude in minifile window, in full grid.
+    :param lat: NxN numpy.array (N=minifiles_winSize), latitude  in minifile window, in full grid.
+    :param lon: NxN numpy.array (N=minifiles_winSize), longitude in minifile window, in full grid.
     :param latTie: N_TIExM_TIE numpy.array, latitude  in tie-point space (prev. sliced, see sliceTie2minifileWindow)
     :param lonTie: N_TIExM_TIE numpy.array, longitude in tie-point space (prev. sliced, see sliceTie2minifileWindow)
     :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
@@ -205,14 +205,14 @@ def regridTie2Full(SatDataNcfile,variable,varRaster,lat,lon,latTie,lonTie,setInf
     Sensor    = setInfo['Sensor']
 
     if FS['minifiles_apply_tie-point-regridding']:
-        miniFile_winSize = int(options['miniFile_winSize'])
+        minifiles_winSize = int(options['minifiles_winSize'])
         if (Processor.split('-')[0] == 'IPF') and (Sensor == 'OLCI'):
             if ('tie_rows' in variable.dimensions) and ('tie_columns' in variable.dimensions) and os.path.basename(SatDataNcfile).startswith('tie_'):
                 if len(np.shape(varRaster))>2: # 3D variable (e.g. winds, tie_meteo.nc)
                     Z = np.shape(varRaster)[2]
                     #CH
-                    # varRaster_regridded = np.ma.zeros((miniFile_winSize, miniFile_winSize, Z))
-                    varRaster_regridded = np.ma.zeros((miniFile_winSize+2*margin, miniFile_winSize+2*margin, Z))
+                    # varRaster_regridded = np.ma.zeros((minifiles_winSize, minifiles_winSize, Z))
+                    varRaster_regridded = np.ma.zeros((minifiles_winSize+2*margin, minifiles_winSize+2*margin, Z))
                     for z in range(Z):
                         varRaster_interp = griddata(np.transpose((latTie.ravel(), lonTie.ravel())), varRaster[:,:,z].ravel(),
                                            np.transpose((lat.ravel()   , lon.ravel())   ), method='linear')
@@ -286,10 +286,13 @@ def minifileName(SatData,stationLat,stationLon,setInfo,options):
     minifile, a string, /full/path/to/minifile
     '''
 
-    pathOut    = os.path.join(options['path_output'],'MINIFILES')
+    wfc.checkrequiredFields(options,requiredFields=['path_output','minifiles_winSize'],
+                            message="if running step 'minifiles' then %s should be specified in config_file.ini.")
+
+    pathOut    = os.path.join(options['path_output'],'minifiles')
 
     # The name of the minifile follows the name of the original SatData, except that a suffix is added indicating the lat/lon of the centroid
-    minifiles_suffix = wfc.minifileSuffix(stationLat,stationLon,int(options['miniFile_winSize']))
+    minifiles_suffix = wfc.minifileSuffix(stationLat,stationLon,int(options['minifiles_winSize']))
     minifile = os.path.basename(SatData) + minifiles_suffix
 
     minifile = os.path.join(pathOut,minifile)
@@ -304,7 +307,7 @@ def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS
     Generate minifile from SatData.
 
     Minifiles are netCDF files where a subset of selected relevant information from a SatData is gathered.
-    These netCDFs are sliced according to a window of 'miniFile_winSize' size (typically 25x25 px^2, or 5x5 px^2),
+    These netCDFs are sliced according to a window of 'minifiles_winSize' size (typically 25x25 px^2, or 5x5 px^2),
     whose centroid is determined according to the pixel of minimum orthodromic distance to the pair
     (latStation,lonStation) associated to station stationID.
 
@@ -329,12 +332,12 @@ def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS
     # Initially, keep an extra edge of width MARGIN to avoid problems with interpolation from tie-points to full grid
     margin = 2
 
-    # miniFile_winSize should be an odd number
-    miniFile_winSize = int(options['miniFile_winSize'])
+    # minifiles_winSize should be an odd number
+    minifiles_winSize = int(options['minifiles_winSize'])
     try:
-        assert(miniFile_winSize%2 == 1)
+        assert(minifiles_winSize%2 == 1)
     except:
-        raise ValueError('miniFile_winSize should be an odd number, not %i' % miniFile_winSize)
+        raise ValueError('minifiles_winSize should be an odd number, not %i' % minifiles_winSize)
 
     # Do not execute if minifile already exists
     if os.path.exists(minifile):
@@ -377,8 +380,8 @@ def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS
                  'Longitude': stationLon}
 
     # CH
-    # winSizeHalf = miniFile_winSize//2
-    winSizeHalf = miniFile_winSize//2 + margin # Initially, keep an extra edge of width MARGIN to avoid problems with
+    # winSizeHalf = minifiles_winSize//2
+    winSizeHalf = minifiles_winSize//2 + margin # Initially, keep an extra edge of width MARGIN to avoid problems with
     # interpolation from tie-points to full grid
 
     dimCrop = {}
@@ -390,10 +393,10 @@ def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS
     lon = lon[dimCrop['rows'][0]:dimCrop['rows'][1],dimCrop['columns'][0]:dimCrop['columns'][1]]
     lat = lat[dimCrop['rows'][0]:dimCrop['rows'][1],dimCrop['columns'][0]:dimCrop['columns'][1]]
 
-    # if centroid of the window falls too close (less than miniFile_winSize//2) to the edge of the SatData raster, then the extraction is considered out of scene.
+    # if centroid of the window falls too close (less than minifiles_winSize//2) to the edge of the SatData raster, then the extraction is considered out of scene.
     # CH
-    if np.shape(lat) != (miniFile_winSize+2*margin, miniFile_winSize+2*margin):
-    # if np.shape(lat) != (miniFile_winSize,miniFile_winSize):
+    if np.shape(lat) != (minifiles_winSize+2*margin, minifiles_winSize+2*margin):
+    # if np.shape(lat) != (minifiles_winSize,minifiles_winSize):
         status = 'outOfScene'
         print(status)
         return status
@@ -443,7 +446,7 @@ def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS
                 for dimChange in dimChanges:
                     dimensions_old_new[dimChange.split(':')[0]] = dimChange.split(':')[1]
 
-            # Copy dimensions and re-define rows and columns according to miniFile_winSize
+            # Copy dimensions and re-define rows and columns according to minifiles_winSize
             for dim, dimension in SatData0.dimensions.items():
                 if dim in dimensions_old_new:
                     dim = dimensions_old_new[dim]
@@ -455,7 +458,7 @@ def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS
                 if dim not in dimCrop:
                     sizeDim = len(dimension)
                 else:
-                    sizeDim = miniFile_winSize
+                    sizeDim = minifiles_winSize
                 MF.createDimension(dim, (sizeDim if not dimension.isunlimited() else None))
 
             # Iterate over all variables inside the netcdf (including those nested in groups)...
@@ -602,18 +605,18 @@ def SatData2minifile_batch(options):
     for _,setInfo in satellite_datasets.iterrows():
         FS = wfc.fileStruct(setInfo,options)
 
-        pathOut = os.path.join(options['path_output'],'MINIFILES')
+        pathOut = os.path.join(options['path_output'],'minifiles')
         if not os.path.exists(pathOut):
             os.makedirs(pathOut)
 
-        setID = wfc.setInfo2setID(setInfo)
+        SatDataSetID = wfc.setInfo2setID(setInfo)
 
-        path_to_SatDataList = os.path.join(path_to_SatDataLists,'SatDataList_' + setID)
+        path_to_SatDataList = os.path.join(path_to_SatDataLists,'SatDataList_' + SatDataSetID)
 
         #############################################
         SatDatas = [SatData.replace('\n','') for SatData in open(path_to_SatDataList, 'r').readlines()]
         if not SatDatas:
-            print('No SatData found for %s!' % setID)
+            print('No SatData found for %s!' % SatDataSetID)
         #############################################
 
 
@@ -626,19 +629,19 @@ def SatData2minifile_batch(options):
                 try:
                     latLonTimeRanges = pd.read_csv(path_to_latLonTimeRanges)
                     # Stations to which the SatData is matched
-                    SatDatasStation = latLonTimeRanges[setID].str.contains(os.path.basename(SatData)).fillna(False)
+                    SatDatasStation = latLonTimeRanges[SatDataSetID].str.contains(os.path.basename(SatData)).fillna(False)
                     stationLats = latLonTimeRanges.loc[SatDatasStation,'Lat']
                     stationLons = latLonTimeRanges.loc[SatDatasStation,'Lon']
                 except:
-                    raise IOError('%s should exist! And it should at least contain columns "Lat", "Lon", and "%s"' % (path_to_latLonTimeRanges,setID))
+                    raise IOError('%s should exist! And it should at least contain columns "Lat", "Lon", and "%s"' % (path_to_latLonTimeRanges,SatDataSetID))
             else:
                 raise ValueError('Either "path_to_latLonTimeRanges" or both "Lat" and "Lon" fields must be determined in satellite_datasets.csv')
 
             for stationLat,stationLon in zip(stationLats,stationLons):
                 minifile = minifileName(SatData,stationLat,stationLon,setInfo,options)
 
-                outOfScene = wfc.listlog(path_to_minifilesLists, 'outOfSceneLog_' + setID, minifile)
-                errorScene = wfc.listlog(path_to_minifilesLists, 'errorSceneLog_' + setID, minifile)
+                outOfScene = wfc.listlog(path_to_minifilesLists, 'outOfSceneLog_' + SatDataSetID, minifile)
+                errorScene = wfc.listlog(path_to_minifilesLists, 'errorSceneLog_' + SatDataSetID, minifile)
 
                 # status = SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
 
@@ -653,19 +656,19 @@ def SatData2minifile_batch(options):
                     status = SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
                     if status == 'outOfScene':
                         print('minifile window falls partially/totally out of satellite product!')
-                        wfc.append2listlog(path_to_minifilesLists, 'outOfSceneLog_' + setID, minifile)
+                        wfc.append2listlog(path_to_minifilesLists, 'outOfSceneLog_' + SatDataSetID, minifile)
                 except:
                     print('Problem processing minifile')
-                    wfc.append2listlog(path_to_minifilesLists, 'errorSceneLog_' + setID, minifile)
+                    wfc.append2listlog(path_to_minifilesLists, 'errorSceneLog_' + SatDataSetID, minifile)
                     continue
 
                 # if no error found, write to minifile list
-                outOfScene  = wfc.listlog(path_to_minifilesLists, 'outOfSceneLog_' + setID, minifile)
-                errorScene  = wfc.listlog(path_to_minifilesLists, 'errorSceneLog_' + setID, minifile)
-                inListScene = wfc.listlog(path_to_minifilesLists, 'minifilesList_' + setID, minifile)
+                outOfScene  = wfc.listlog(path_to_minifilesLists, 'outOfSceneLog_' + SatDataSetID, minifile)
+                errorScene  = wfc.listlog(path_to_minifilesLists, 'errorSceneLog_' + SatDataSetID, minifile)
+                inListScene = wfc.listlog(path_to_minifilesLists, 'minifilesList_' + SatDataSetID, minifile)
 
                 if (not outOfScene) and (not errorScene) and (not inListScene):
-                    wfc.append2listlog(path_to_minifilesLists, 'minifilesList_' + setID, minifile)
+                    wfc.append2listlog(path_to_minifilesLists, 'minifilesList_' + SatDataSetID, minifile)
 
 
 if __name__ == '__main__':
@@ -680,7 +683,7 @@ if __name__ == '__main__':
     (SetID,Lat,Lon,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB,path_to_timeRanges)
 
     [minifiles]
-    miniFile_winSize: odd integer specifying the miniFile_winSize.
+    minifiles_winSize: odd integer specifying the minifiles_winSize.
 
     NB: could contain other additional fields, but not mandatory at this stage
     '''
