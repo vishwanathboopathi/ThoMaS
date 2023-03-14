@@ -7,6 +7,8 @@ import argparse
 import tarfile
 import requests
 
+import workflow_common as wfc
+
 '''
 Purpose of this script: Transform AERONET-OC files to SeaBASS/OCDB-compatible files (see https://aeronet.gsfc.nasa.gov/new_web/ocean_color.html)
 
@@ -38,7 +40,6 @@ def downloadFile(url,local_filename):
     '''
     r = requests.get(url)
 
-    pathLocalFile = os.path.abspath(os.path.join(local_filename, '..'))
     pathLocalFile = os.path.abspath(os.path.join(local_filename, '..'))
 
     if not os.path.exists(pathLocalFile):

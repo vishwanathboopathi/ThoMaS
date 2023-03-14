@@ -6,7 +6,6 @@ import pandas as pd
 import numpy as np
 import argparse
 import xarray as xr
-import datetime
 import workflow_common as wfc
 
 import operator
@@ -831,27 +830,6 @@ def minifile2EDB_main(options):
                 EDB.to_netcdf(path=pathEDB,mode='w',engine='netcdf4')
 
 if __name__ == '__main__':
-    ############################################# CONFIG FILE #################################################
-    '''
-    # Config file must contain
-    [global]
-    path_CODE_HOME: path to EDB workflow code
-
-    [satellite]
-    satellite_datasets: /full/path/to/satellite_datasets.csv containing specifications on the sets of interest
-    (SetID,Lat,Lon,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB,path_to_timeRanges)
-
-    [minifiles]
-    miniFile_winSize: odd integer specifying the miniFile_winSize.
-
-    [EDB]
-    EDB_protocols_L1: a list of ', ' (COMMA+SPACE) separated protocol names for L1 (whose attributes are detailed in path_CODE_HOME/protocols)
-    EDB_protocols_L2: a list of ', ' (COMMA+SPACE) separated protocol names for L2 (whose attributes are detailed in path_CODE_HOME/protocols)
-    EDB_winSizes:     a list of ', ' (COMMA+SPACE) separated odd integers (smaller or equal than miniFile_winSize)
-
-    NB: could contain other additional fields, but not mandatory at this stage
-    '''
-
     parser = argparse.ArgumentParser(description="Create EDB files, containing information on extractions.")
     parser.add_argument('-cf', '--config_file',
                         action='store',

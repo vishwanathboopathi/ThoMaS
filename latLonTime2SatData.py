@@ -579,19 +579,6 @@ def latLonTime2SatData_batch(options):
         latLonTimeRanges[s0].to_csv(path_to_SatDataList + '_latLonTimeRanges',index=False)
 
 if __name__ == '__main__':
-    ############################################# CONFIG FILE #################################################
-    '''
-       # Config file must contain
-       [global]
-       path_CODE_HOME: path to EDB workflow code
-
-       [satellite]
-       satellite_datasets: /full/path/to/satellite_datasets.csv containing specifications on the sets of interest
-       (SetID,Lat,Lon,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB,path_to_timeRanges)
-
-       NB: could contain other additional fields, but not mandatory at this stage
-    '''
-
     parser = argparse.ArgumentParser(description="Obtain a list of SatData according to specifications.")
     parser.add_argument('-cf', '--config_file',
                         action='store',
