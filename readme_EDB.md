@@ -1,9 +1,9 @@
 # Step "EDB"
 
 EDB (Extraction Data Base) files are netCDF files stacking all the [minifiles](readme_minifiles.md) relevant to a 
-particular user request (i.e. a particular row in ```datellite_datasets.csv```, read [here](readme_SatData.md)) into a 
+particular user request (i.e. a particular row in ```satellite_datasets.csv```, read [here](readme_SatData.md)) into a 
 single netCDF, additionally containing all the relevant statistical information (pixel-by-pixel flagging, outlier 
-removal, central and dispersion values before/after outlier/mask removal, etc.) required by a user-specified 
+removal, central and dispersion values before/after outlier/mask removal, etc.) following a user-specified 
 extraction protocol.
 
 During the step EDB, ThoMaS will
@@ -19,7 +19,8 @@ During the step EDB, ThoMaS will
 - Apply BRDF correction over Remote-sensing reflectance (if specified by user under ```satellite_BRDF```, 
 read [here](readme_SatData.md)).
     
-- Calculate statistics of macropixels (extraction windows) under user-requested extraction protocols (read [here](TODO)).
+- Calculate statistics of macropixels (extraction windows) under user-requested extraction protocols 
+(read [here](readme_EDB.md/#create-your-own-extraction-protocols)).
 
 ## EDB section in config file
 
@@ -46,8 +47,8 @@ option blank or not define it.
 (separated by COMMA+SPACE as in the example) for level L1 products. If not interested in L2 products, you can leave this
 option blank or not define it.
 
-    - See which ```./protocols``` are currently implemented on ThoMaS or customize your own extraction protocol, 
-    read [here](readme_EDB.md/#TODO)
+    - See which ```protocols``` are currently implemented on ThoMaS or customize your own extraction protocol, 
+    read [here](readme_EDB.md/#create-your-own-extraction-protocols)
 
 ## Step EDB: expected inputs
 
@@ -58,7 +59,7 @@ The following inputs are required:
 
 - minifiles must already be stored under ```path_output/minifiles```,  ```path_output``` defined in ```config_file.ini```
 
-- minifilesLists directory and its content should have been created under ```path_output```.
+- ```minifilesLists``` directory and its content should have been created under ```path_output```.
 
 ## Step EDB: expected outputs
 

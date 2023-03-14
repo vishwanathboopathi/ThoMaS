@@ -23,15 +23,16 @@ satellite_source: EUMETSATdataStore
 - ```satellite_source``` indicates de source: two options are currently possible:
 
     - ```EUMETSATdataStore```: data will be downloaded from [EUMETSAT Data Store](https://www.eumetsat.int/eumetsat-data-store)
-    according to the specified collections, platforms and resolutions (see below). Only available for S3/OLCI
+    according to the specified collections, platforms and resolutions (see below). Only available for S3/OLCI.
     
-    - ```local```: data are already available (unzipped) in your local system, under ```satellite_path-to-SatData```
+    - ```local```: data are already available (unzipped) in your local system, under ```satellite_path-to-SatData```.
 
 
 ### satellite section in config file: optional inputs
 
 - Specify the following fields in the ```[satellite]``` section of ```config_file.ini```, or alternatively, define a 
-```satellite_datasets.csv``` file manually (see TODO).
+```satellite_datasets.csv``` file manually
+ (read [here](readme_SatData.md/#step-satdata-expected-inputs)).
 
     ```
     [satellite]
@@ -48,17 +49,18 @@ satellite_source: EUMETSATdataStore
         
         - ```OL__L1_.002``` for currenlty standard L1 S3/OLCI products.
         
-        - ```OBPG``` for standard L2 products, as available in [NASA's OBPG webpage](https://oceancolor.gsfc.nasa.gov/cgi/browse.pl) (L1 not supported)
+        - ```OBPG``` for standard L2 products, as available in [NASA's OBPG webpage](https://oceancolor.gsfc.nasa.gov/cgi/browse.pl)
+        (L1 not supported).
 
-        - A ', ' (COMMA+SPACE)- separated list of collections can be provided, as in the example.
+        - A list of collections (separated by ', ' (COMMA+SPACE)) can be provided, as in the example.
     
     - ```satellite_platforms```: a tag identifying the satellite platform (e.g. ```S3A```, ```S3B```)
 
-        - A ', ' (COMMA+SPACE)- separated list of collections can be provided, as in the example.
+        - A list of platforms (separated by ', ' (COMMA+SPACE)) can be provided, as in the example.
 
     - ```satellite_resolutions```: either ```FR``` (full) or ```RR``` (reduced) resolution.
 
-        - A ', ' (COMMA+SPACE)- separated list of collections can be provided, as in the example.
+        - A list of resolutions (separated by ', ' (COMMA+SPACE)) can be provided, as in the example.
 
     - NB: see ```collections.csv``` for possible supported combinations of collections, platforms and resolutions.
 
@@ -80,12 +82,12 @@ correction over Rrs (remote sensing reflectance, only for L2 products), please p
     - ```M02```, i.e., following 
 [Morel, Antoine and Gentili 2002](https://ioccg.org/bibliography/morel-a-antoine-d-and-b-gentili-2002/).
 
-    - NB: ThoMaS will apply this correction only at the [EDB](readme_edb.md) level and only if the SatData are not already
+    - NB: ThoMaS will apply this correction only at the [EDB](readme_EDB.md) level and only if the SatData are not already
     BRDF corrected (e.g. it won't apply BRDF over standard OBPG products, since these are already BRDF corrected).
 
     - NB: If ```satellite_BRDF``` is not specified, ThoMaS will take the Rrs as provided in the SatData as they are
     (e.g. ```M02``` for MODIS standard ```OBPG``` products from NASA,
-     ```noBRDF``` for standard OLCI standard ```OL__L2M.003``` products from EUMETSAT)
+     ```noBRDF``` for standard OLCI standard ```OL__L2M.003``` products from EUMETSAT).
 
 ## Step SatData: expected inputs
 

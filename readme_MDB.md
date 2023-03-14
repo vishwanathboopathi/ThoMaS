@@ -1,8 +1,8 @@
-# Step "insitu"
-## insitu section in config file
-### insitu section in config file: optional inputs
-## Step insitu: expected inputs
-## Step insitu: expected outputs
+# Step "MDB"
+## MDBsection in config file
+### MDBsection in config file: optional inputs
+## Step MDB: expected inputs
+## Step MDB: expected outputs
 
 ## Step "MDB" (Matchup Data Base)
 

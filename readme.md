@@ -38,22 +38,17 @@ OLCI ocean colour data acquisition and match-up analysis.
 
 1. Step **insitu**: Ingest provided insitu data and apply several transformations to make insitu comparable to 
 satellite data (e.g. spectral matching with satellite) and store them into standard netCDF4 file (In situ database, IDB).
- Read more [here](readme_insitu.md).
 
 2. Step **SatData**: Obtain/list the satellite products matching spatially-temporally your insitu data. 
-Read more [here](readme_SatData.mc).
 
 3. Step **minifiles**: Select satellite products falling within the queried time windows and containing the queried 
 lat/lon and extract 'minifiles'(SatData sliced in horizontal dimensions, centred at the desired (in situ) locations).
-Read more [here](readme_minifiles.md).
 
 4. Step **EDB**. Apply transformations to satellite data to make them comparable to in situ and store into a standard 
 netCDF4 file (Extraction Data Base, EDB).
-Read more [here](readme_EDB.md)
 
 5. Step **MDB**. Combine insitu (IDB) and satellite (EDB) information indexed into insitu-satellite matchup pairs and 
 store into a standard netCDF file (Matchup Data Base, MDB).
-Read more [here](readme_MDB.md)
 
 
 ## Some definitions:
@@ -63,23 +58,23 @@ is composed of a directory containing several netCDF files, each containing one/
 (see [OLCI User Manual](https://earth.esa.int/eogateway/documents/20142/1564943/Sentinel-3-OLCI-Marine-User-Handbook.pdf)).
 
 **IDB** (In situ Data Base): a netCDF file containng all the information related to the inputted insitu data 
-+ (if requested by user) ancillary information from ECMWF reanalysis datasets 
++ (if requested) ancillary information from [ECMWF reanalysis datasets](https://www.ecmwf.int/en/forecasts/datasets) 
 at the insitu geographic location and time stamp. 
-An example IDB file here TODO.
+An example IDB file in the ```examples``` directory.
 
 **Minifile**: A single netCDF file containing all the relevant L1/L2 products from a single SatData, but only at the
 required location (and with a predefined window size, see [here](readme_minifiles.md)). 
-An example minifile file here TODO.
+An example minifile file in the ```examples``` directory.
 
 **EDB** (Extraction Data Base): All the statistical information (pixel-by-pixel flagging, outlier removal,
  central and dispersion values before/after outlier/mask removal, etc., details of the extraction protocol) is stored
   for all the extractions in one single netCDF file per extraction set 
   (as defined in the ```satellite_datasets.csv``` file, see [Run the code](readme.md/#run-the-code). 
-An example EDB file here TODO.
+An example EDB file in the ```examples``` directory.
 
 **MDB** (Match-up Data Base): All the information from IDB and EDB combined and re-indexed according to matchup pairs
  + matchup statistics (see [here](readme_MDB.md)).
-An example MDB file here TODO.
+An example MDB file in the ```examples``` directory.
 
 ## Run the code
 
@@ -98,7 +93,7 @@ An example MDB file here TODO.
 
 	b. Clone the repo
 	```
-	git clone https://github.com/juanchossn/ThoMaS.git .
+	git clone https://gitlab.eumetsat.int/eumetlab/oceans/ocean-science-studies/ThoMaS.git .
 	```
    
 	NB: ``` .``` in the above command will avoid an unnecessary extra nesting of the ThoMaS code directory.
@@ -156,7 +151,7 @@ Obtain ECMWF url and keys, both for "ads" and "cds" datasets:
     ```
 
 7. Define the configuration of your run in a configuration file ```config_file.ini``` and save it somewhere 
-in your local system (see ```config_file.ini``` under directory ```examples``` TODO). The file structure must contain 
+in your local system (see ```config_file.ini``` under directory ```examples```). The file structure must contain 
 the mandatory sections ```[global]``` and ```[workflow]```:
 
     ```
@@ -173,7 +168,7 @@ the mandatory sections ```[global]``` and ```[workflow]```:
     
      - ```path_CODE_HOME``` is the directory where this repository is contained, e.g. where main.py is contained
      
-     - ```workflow``` is a list of ', ' (COMMA+SPACE) separated strings indicating which steps you intend to perform.
+     - ```workflow``` is a list of strings separated by ', ' (COMMA+SPACE) indicating which steps you intend to perform.
     
     In this example all the possible steps supported in ThoMaS are listed in the ```workflow```.
 
@@ -188,7 +183,7 @@ as specified [here](readme_SatData.md).
 lat/lon pairs, include the ```[minifiles]``` section in ```config_file.ini```
 as specified [here](readme_minifiles.md).
 
-    - [Outputs from step ```SatData```](readme_SatData.md/#step-satData-expected-outputs) must be available 
+    - [Outputs from step ```SatData```](readme_SatData.md/#step-satdata-expected-outputs) must be available 
     before executing step ```minifiles```.
 
 11. Optional: If interested in generating an Extraction Data Base (EDB) file compiling all extractions and statistics, 
@@ -202,8 +197,8 @@ as specified [here](readme_EDB.md).
  pairs and statistics, define the ```[MDB]``` section in ```config_file.ini```
  as specified [here](readme_MDB.md).
 
-    - [Outputs from step ```EDB```](readme_minifiles.md/#step-edb-expected-outputs) and 
-    [from step ```insitu```](readme_minifiles.md/#step-insitu-expected-outputs) must be available 
+    - [Outputs from step ```EDB```](readme_EDBinifiles.md/#step-edb-expected-outputs) and 
+    [from step ```insitu```](readme_insitu.md/#step-insitu-expected-outputs) must be available 
     before executing step ```MDB```.
 
 13. To execute the code (from ```ThoMaS``` directory, with ```thomas``` environment activated):
