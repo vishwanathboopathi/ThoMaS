@@ -36,23 +36,23 @@ OLCI ocean colour data acquisition and match-up analysis.
 
 ## Code steps:
 
-1. Step **insitu**: Ingest provided insitu data and apply several "transformations" (e.g. spectral matching with satellite)
- to make insitu comparable to satellite data and store them into standard netCDF4 file (In situ database, IDB).
+1. Step **insitu**: Ingest provided insitu data and apply several transformations to make insitu comparable to 
+satellite data (e.g. spectral matching with satellite) and store them into standard netCDF4 file (In situ database, IDB).
  Read more [here](readme_insitu.md).
 
-2. Step **SatData**: Obtain/list the satellite products matching spatially-temporally your insitu. 
+2. Step **SatData**: Obtain/list the satellite products matching spatially-temporally your insitu data. 
 Read more [here](readme_SatData.mc).
 
-3. Step **minifiles**: Select satellite products falling within the queried time windows and containing the queried lat/lon and 
-extract 'minifiles'(sliced in horizontal dimensions, centred at the desired (in situ) locations).
+3. Step **minifiles**: Select satellite products falling within the queried time windows and containing the queried 
+lat/lon and extract 'minifiles'(SatData sliced in horizontal dimensions, centred at the desired (in situ) locations).
 Read more [here](readme_minifiles.md).
 
-4. Step **EDB**. Apply transformations to satellite data to make them comparable to in situ and store into a standard netCDF4 file 
-(Extraction Data Base, EDB).
+4. Step **EDB**. Apply transformations to satellite data to make them comparable to in situ and store into a standard 
+netCDF4 file (Extraction Data Base, EDB).
 Read more [here](readme_EDB.md)
 
-5. Step "MDB". Combine insitu (IDB) and satellite (EDB) information indexed into insitu-satellite matchup pairs and store 
-into a standard netCDF file (Matchup Data Base, MDB).
+5. Step **MDB**. Combine insitu (IDB) and satellite (EDB) information indexed into insitu-satellite matchup pairs and 
+store into a standard netCDF file (Matchup Data Base, MDB).
 Read more [here](readme_MDB.md)
 
 
