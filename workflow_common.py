@@ -760,8 +760,7 @@ def solarPosition(lat,lon,timeStamp):
 def sunEarthDistance(timeStamp):
     '''
     Retrieves Sun-Earth distance corresponding to the input time stamp in UTC.
-    Follows VSOP87, for wich the uncertainty is constrained to 725 km, according to:
-    (https://stackoverflow.com/questions/45548632/uncertainty-of-sun-earth-distance-in-pyephem)
+    Follows VSOP87, for which the uncertainty is constrained to 725 km, according to pyephem
     :param timeStamp: a string, the time in UTC with format yyyy-mm-ddThh:MM:ss
     :return:
     D_SunEarth, a float, Sun-Earth distance (in Astronomical Units) --> ~1AU

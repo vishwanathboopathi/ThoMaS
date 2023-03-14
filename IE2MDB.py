@@ -14,7 +14,7 @@ matplotlib.rc('ytick', labelsize=20)
 
 
 def wave2rgb(wave):
-    # This is a port of javascript code from  http://stackoverflow.com/a/14917481
+    # This is an adaptation to python of Earl F. Glynn's wave2RGB algo.
     gamma = 0.8
     intensity_max = 1
 
@@ -89,7 +89,7 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
 
     MU_index = [('I%04d_S%04d' % (MU[mu,0]+1,MU[mu,1]+1)) for mu in range(MU.shape[0])]
 
-    ## xarray BUG https://stackoverflow.com/questions/73545135/python-xarray-sel-unstable-for-xr-dataarray-of-strings?noredirect=1#comment129876388_73545135
+    ## xarray BUG
     for variable in list(IDB.variables.keys()):
         spare = IDB[variable].values
 
@@ -106,7 +106,7 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
 
     IDB.attrs = {('IDB_%s' % key): val for key, val in IDB.attrs.items()}
 
-    ## xarray BUG https://stackoverflow.com/questions/73545135/python-xarray-sel-unstable-for-xr-dataarray-of-strings?noredirect=1#comment129876388_73545135
+    ## xarray BUG
     for variable in list(EDB.variables.keys()):
         spare = EDB[variable].values
 
