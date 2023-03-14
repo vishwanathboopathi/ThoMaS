@@ -432,7 +432,7 @@ def minifile2EDB_main(options):
                     try:
                         assert(stat_val[0] in stats_prod)
                     except:
-                        raise ValueError('%s should be either in global_stats or in %s_stats in %s' % (prod,EPS_file))
+                        raise ValueError('%s should be either in global_stats or in %s_stats' % (prod,EPS_file))
 
 
                     stats_main['%s_%s' % (prod, stat)]  = stat_val[0]

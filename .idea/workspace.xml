@@ -3,10 +3,6 @@
   <component name="ChangeListManager">
     <list default="true" id="299c5018-a55b-46ae-ba2e-a0919513891c" name="Default Changelist" comment="">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/AERONETOC2OCDB.py" beforeDir="false" afterPath="$PROJECT_DIR$/AERONETOC2OCDB.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/IE2MDB.py" beforeDir="false" afterPath="$PROJECT_DIR$/IE2MDB.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/insitu2latLonTime.py" beforeDir="false" afterPath="$PROJECT_DIR$/insitu2latLonTime.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/latLonTime2SatData.py" beforeDir="false" afterPath="$PROJECT_DIR$/latLonTime2SatData.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/minifile2EDB.py" beforeDir="false" afterPath="$PROJECT_DIR$/minifile2EDB.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -25,6 +21,12 @@
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
   <component name="JupyterTrust" id="0572d303-ce6a-490c-85d5-07bb2ab4eaee" />
+  <component name="ProjectFrameBounds">
+    <option name="x" value="8" />
+    <option name="y" value="31" />
+    <option name="width" value="1916" />
+    <option name="height" value="1008" />
+  </component>
   <component name="ProjectId" id="2EfdlnBAT37PJkeQEV3K2oMkYom" />
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
@@ -34,7 +36,7 @@
     <property name="SHARE_PROJECT_CONFIGURATION_FILES" value="true" />
     <property name="WebServerToolWindowFactoryState" value="false" />
     <property name="com.intellij.ide.scratch.LRUPopupBuilder$1/New Scratch File" value="Python" />
-    <property name="last_opened_file_path" value="$PROJECT_DIR$/../../../EXTRACTIONS/Specific_requests/Zibordi_BIOMAP_202212" />
+    <property name="last_opened_file_path" value="$PROJECT_DIR$/../../../HyperCP/HyperCP_NASA_fork/HyperCP_Project_guidelines_APPENDIX.md" />
     <property name="settings.editor.selected.configurable" value="PyScientificConfigurable" />
   </component>
   <component name="RecentsManager">
@@ -207,10 +209,10 @@
       <screen x="0" y="0" width="1920" height="1040" />
     </state>
     <state x="493" y="98" key="CommitChangelistDialog2/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1672763170166" />
-    <state x="438" y="267" width="1209" height="454" key="FileChooserDialogImpl" timestamp="1676303712111">
+    <state x="438" y="267" width="1209" height="454" key="FileChooserDialogImpl" timestamp="1678805661236">
       <screen x="0" y="0" width="1920" height="1800" />
     </state>
-    <state x="438" y="267" key="FileChooserDialogImpl/0.0.1920.1800@0.0.1920.1800" timestamp="1676303712111" />
+    <state x="438" y="267" key="FileChooserDialogImpl/0.0.1920.1800@0.0.1920.1800" timestamp="1678805661236" />
     <state x="438" y="154" width="1209" height="454" key="FileChooserDialogImpl/0.1080.1280.720/0.0.1920.1040@0.0.1920.1040" timestamp="1672738409075" />
     <state width="1878" height="341" key="GridCell.Tab.0.bottom" timestamp="1678458461413">
       <screen x="0" y="0" width="1920" height="1800" />
