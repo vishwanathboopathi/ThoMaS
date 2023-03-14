@@ -19,7 +19,7 @@ from ECMWF reanalysis data sets, and do the pertinent processes to the data
 
    - these datasets have a latency of 3 days.
    
-   - read about how to obtain access to ECMWF datasets [here](readme.md/#run-the-code).
+   - read about how to obtain access to ECMWF datasets [here](readme.md/#running-the-code).
 
 4. spectral matching conversions (remote-sensing reflectance (Rrs) is the spectral magnitude used for the comparison with satellite): 
 

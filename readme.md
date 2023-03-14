@@ -1,12 +1,47 @@
-# **T**h**oMaS**
+# **T**h**oMaS** - a **To**ol to generate **Ma**tchups of OC products with **S**entinel-3/OLCI
 
-**T**h**oMaS** (**T**o**o**l to generate **Ma**tchups of OC products with **S**entinel-3/OLCI) is a toolkit for automating 
-OLCI ocean colour data acquisition and match-up analysis.
+This toolkit is developed to create matchups of bio-geophysical insitu data (in SeaBASS/OCDB-like format) with satellite ocean colour products from Sentinel-3 OLCI (S3/OLCI) from the EUMETSAT Data Store. The enclosed scripts will;
 
+i. Access EUMETSAT S3/OLCI products from the EUMETSAT Data Store (via eumdac) and perform extractions at queried lat/lon/times, and
+
+ii. Create matchups of bio-geophysical *in situ* data (in SeaBASS/OCDB-like format, see ```examples``` directory) with satellite S3/OLCI products.
 
 **Author**: Juan Ignacio Gossn (EUMETSAT)
+## License
+ 
+This code is licensed under an MIT license. See file LICENSE.txt for details on 
+the usage and distribution terms. No dependencies are distributed as part of this 
+package. Copyright EUMETSAT 2023.
 
-**Contact**: JuanIgnacio.Gossn@eumetsat.int
+All product names, logos, and brands are property of their respective owners. 
+All company, product and service names used in this website are for identification 
+purposes only.
+
+## Authors
+
+* [**Juan Ignacio Gossn**](mailto://ops@eumetsat.int) - [EUMETSAT](http://www.eumetsat.int)
+
+Please see the AUTHORS.txt file for more information.
+
+## Prerequisites
+
+We recommend that you install the latest [Anaconda Python distribution](https://www.anaconda.com/products/distribution/) for your operating system.
+
+## Dependencies
+
+|item|version|licence|package info|
+|---|---|---|---|
+|BeautifulSoup|4.6.0|MIT|https://anaconda.org/conda-forge/beautifulsoup4|
+|cdsapi|0.1.6|Apache-2.0|https://anaconda.org/conda-forge/cdsapi|
+|ephem|4.1.3|MIT|https://pypi.org/project/ephem/|
+|eumdac|1.1.0|MIT|https://anaconda.org/eumetsat/eumdac|
+|matplotlib|3.5.2|PSF-based|https://anaconda.org/conda-forge/matplotlib|
+|netcdf4|1.5.8|MIT|https://anaconda.org/anaconda/conda-forge/netcdf4|
+|numpy|1.23.0|BSD-3-Clause|https://anaconda.org/conda-forge/numpy|
+|pandas|1.4.3|BSD-3-Clause|https://anaconda.org/conda-forge/pandas|
+|python|3.9.13|PSF|https://docs.python.org/3/license.html|
+|scipy|1.8.1|BSD-3-Clause|https://anaconda.org/conda-forge/scipy|
+|xarray|2022.3.0|Apache-2.0|https://anaconda.org/conda-forge/xarray|
 
 ## Related online sources:
 
@@ -34,7 +69,9 @@ OLCI ocean colour data acquisition and match-up analysis.
  Matchup Protocols**: https://www.eumetsat.int/media/44087
 
 
-## Code steps:
+## Usage:
+
+The following steps can be executed sequentially or independently if the result of previous step exists.
 
 1. Step **insitu**: Ingest provided insitu data and apply several transformations to make insitu comparable to 
 satellite data (e.g. spectral matching with satellite) and store them into standard netCDF4 file (In situ database, IDB).
@@ -50,8 +87,7 @@ netCDF4 file (Extraction Data Base, EDB).
 5. Step **MDB**. Combine insitu (IDB) and satellite (EDB) information indexed into insitu-satellite matchup pairs and 
 store into a standard netCDF file (Matchup Data Base, MDB).
 
-
-## Some definitions:
+### Some definitions:
 
 **SatData**: We will use "SatData" to refer to an image file/directory. In the case of standard L1/L2 OLCI products, it 
 is composed of a directory containing several netCDF files, each containing one/several products + a manifest.xml file 
@@ -76,7 +112,7 @@ An example EDB file in the ```examples``` directory.
  + matchup statistics (see [here](readme_MDB.md)).
 An example MDB file in the ```examples``` directory.
 
-## Run the code
+### Running the code
 
 1. You need a Linux, Mac or Windows environment, and have 
 [conda](https://docs.conda.io/projects/conda/en/latest/user-guide/install/index.html) and 

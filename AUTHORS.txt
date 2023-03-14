@@ -1,0 +1,12 @@
+# Copyright holder
+copyright: 2023 EUMETSAT
+license: LICENSE.txt
+
+# List of development authors
+Juan Ignacio Gossn
+
+# List of contributory authors
+
+
+# Support
+For all queries on this software package, please contact ops@eumetsat.int
