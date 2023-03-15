@@ -525,8 +525,10 @@ def minifile2EDB_main(options):
                     da_vals = np.empty(da_coords_lengths); da_vals[:] = 0
 
                     EDB[da] = xr.DataArray(da_vals,dims=dims,coords=da_coords)
-                    if da in ['acquisition_time','SatData_name']:
-                        EDB[da] = EDB[da].astype(str)
+
+                # Set string variables
+                EDB['acquisition_time'] = EDB['acquisition_time'].astype('<U32')
+                EDB['SatData_name'    ] = EDB['SatData_name'    ].astype('<U128')
 
                 ### FILL EDB RAW PRODUCTS FROM MINIFILES (before flags, outliers, statistics, macropixel screening)
                 flag_attrs = False
