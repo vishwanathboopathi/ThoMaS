@@ -62,6 +62,25 @@ def wave2rgb(wave):
 
     return f(red), f(green), f(blue)
 
+def MDBtemporalInterpolation(MDB,options):
+
+    # Set default to noTimeInterp
+    if 'MDB_time-interpolation' not in options:
+        options['MDB_time-interpolation'] = 'noTimeInterp'
+
+    if options['MDB_time-interpolation'] == 'noTimeInterp':
+        pass
+    elif options['MDB_time-interpolation'] == 'insitu2satellite_nearestNeighbour':
+        pass
+
+    print('Do something')
+
+    for v in list(MDB.variables.keys()):
+        if v.startswith('satellite_'):
+            print(v)
+
+    return MDB
+
 def MDB_main(IDBfile,EDBfile,MDBfile,options):
 
     MDB = xr.Dataset()
@@ -205,6 +224,9 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
         matchup_statistics_DFs[statistics_set] = xr.DataArray(matchup_statistics_DFs[statistics_set],coords=coords)
         matchup_statistics_DFs[statistics_set].attrs['desc'] = statistics_set_spec['desc']
         MDB['matchup_statistics_%s' % statistics_set] = matchup_statistics_DFs[statistics_set]
+
+    MDB = MDBtemporalInterpolation(MDB,options)
+
     try:
         MDB.to_netcdf(path=MDBfile,mode='w',engine='netcdf4')
         MDB.close(); del MDB
