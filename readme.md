@@ -36,10 +36,10 @@ We recommend that you install the latest [Anaconda Python distribution](https://
 |ephem|4.1.3|MIT|https://pypi.org/project/ephem/|
 |eumdac|1.1.0|MIT|https://anaconda.org/eumetsat/eumdac|
 |matplotlib|3.5.2|PSF-based|https://anaconda.org/conda-forge/matplotlib|
-|netcdf4|1.5.8|MIT|https://anaconda.org/anaconda/conda-forge/netcdf4|
+|netcdf4|1.5.8|MIT|https://anaconda.org/conda-forge/netcdf4|
 |numpy|1.23.0|BSD-3-Clause|https://anaconda.org/conda-forge/numpy|
 |pandas|1.4.3|BSD-3-Clause|https://anaconda.org/conda-forge/pandas|
-|python|3.9.13|PSF|https://docs.python.org/3/license.html|
+|python|3.9|PSF|https://docs.python.org/3/license.html|
 |scipy|1.8.1|BSD-3-Clause|https://anaconda.org/conda-forge/scipy|
 |xarray|2022.3.0|Apache-2.0|https://anaconda.org/conda-forge/xarray|
 
