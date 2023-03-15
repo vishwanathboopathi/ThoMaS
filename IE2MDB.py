@@ -129,10 +129,23 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
     for variable in list(EDB.variables.keys()):
         spare = EDB[variable].values
 
-    ##
     EDB = EDB.sel({'extractions':EDB.extractions[MU[:,1]]})
-    EDB.loc[{'extractions':EDB['flags_macropixel']!=0}] = np.nan
 
+    ## Mask stats of products if macropixel was flagged
+    productsStats = []
+    globalStats = wfc.splitS(EDB.global_stats)
+    spectral    = wfc.splitS(EDB.products_spectral)
+    nonSpectral = wfc.splitS(EDB.products_nonSpectral)
+    for prod in spectral + nonSpectral:
+        prodStats = globalStats
+        if prod + '_stats' in EDB.attrs:
+            prodStats += EDB.attrs
+        # Remove number of pixels "stats"
+        prodStats = [st for st in prodStats if st not in ['N', 'N_flagged', 'N_outliers']]
+        productsStats = productsStats + ['%s_%s' % (prod,stat) for stat in prodStats]
+    EDB[productsStats].loc[{'extractions':EDB['flags_macropixel']!=0}] = np.nan
+
+    # Select 'final' stage at EDB (after mask and outlier removal)
     EDB = EDB.sel({'stats_stages': 'final'})
     EDB = EDB.drop('stats_stages')
     EDB.attrs['stats_stages'] = 'final'
@@ -161,8 +174,6 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
     IDB.close(); EDB.close(); del IDB; del EDB
 
     ## Metrics non-spectral data
-    spectral = wfc.splitS(MDB.EDB_products_spectral)
-    nonSpectral = wfc.splitS(MDB.EDB_products_nonSpectral)
     commonBands = {}
     satell_platform = MDB.EDB_Platform
     satell_sensor = MDB.EDB_Sensor
