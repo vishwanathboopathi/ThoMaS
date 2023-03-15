@@ -162,7 +162,6 @@ about resource: ./examples/TestOCDBsubmission.csv
 about resource: ./readme_MDB.md
 about resource: ./insitu2latLonTime.py
 about resource: ./MOBY2OCDB.py
-about resource: ./README_packages.txt
 about resource: ./.gitignore
 about resource: ./ThoMaS.ABOUT
 about resource: ./BRDF.py
@@ -179,7 +178,7 @@ about resource: ./readme_insitu.md
 about resource: ./readme_SatData.md
 about resource: ./environment.yml
 
-about resource: README.md
+about resource: readme.md
 about resource: AUTHORS.txt
 about resource: LICENSE.txt
 about resource: ThoMaS.ABOUT
