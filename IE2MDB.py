@@ -12,6 +12,22 @@ import matplotlib.pyplot as plt
 matplotlib.rc('xtick', labelsize=20)
 matplotlib.rc('ytick', labelsize=20)
 
+def MDBplotRange(prod,insitu_prod_values, satell_prod_values, options):
+    if ('MDB_plots_%s_range' % prod in options):
+        xRange = options['MDB_plots_%s_range' % prod]
+        try:
+            xMin, xMax = [float(x) for x in wfc.splitS(xRange)]
+            assert (xMin < xMax)
+        except:
+            raise ValueError('MDB_plots_%s_range in config_file.ini should be an ascending pair of numbers,'
+                             ' separated by COMMA+SPACE, e.g. "0, 0.1", "%s" provided instead' % (prod, xRange))
+    else:
+        xMin = np.min([np.min(insitu_prod_values), np.min(satell_prod_values)])
+        xMax = np.max([np.max(insitu_prod_values), np.max(satell_prod_values)])
+
+        xMin = xMin - 0.1 * (xMax - xMin)
+        xMax = xMax + 0.1 * (xMax - xMin)
+    return xMin,xMax
 
 def wave2rgb(wave):
     # This is an adaptation to python of Earl F. Glynn's wave2RGB algo.
@@ -418,11 +434,8 @@ def MDB_plot_nonSpectral_main(fileMDB,options):
             if len(insitu_prod_values) == 0:
                 print('No matching data for band %s, product %s' % (band,prod))
                 continue
-            xMin = np.min([np.min(insitu_prod_values),np.min(satell_prod_values)])
-            xMax = np.max([np.max(insitu_prod_values),np.max(satell_prod_values)])
 
-            xMin = xMin - 0.1*(xMax-xMin)
-            xMax = xMax + 0.1*(xMax-xMin)
+            xMin, xMax = MDBplotRange(prod,insitu_prod_values, satell_prod_values, options)
 
             fig = plt.figure(figsize=(10, 10), dpi=300)
 
@@ -523,11 +536,9 @@ def MDB_plot_spectral_main(fileMDB,options):
             print('No matching data for product %s' % (prod))
             continue
 
-        yMin = np.nanmin([np.nanmin(insitu_prod_values),np.nanmin(satell_prod_values)])
-        yMax = np.nanmax([np.nanmax(insitu_prod_values),np.nanmax(satell_prod_values)])
+        yMin, yMax = MDBplotRange(prod, insitu_prod_values, satell_prod_values, options)
 
-        yMin = yMin - 0.1*(yMax-yMin)
-        yMax = yMax + 0.1*(yMax-yMin)
+        # Spectral plot for spectral prod
 
         fig = plt.figure(figsize=(10, 10), dpi=300)
 
@@ -567,10 +578,9 @@ def MDB_plot_spectral_main(fileMDB,options):
         plt.savefig(pathPlot0, bbox_inches='tight',dpi=fig.dpi)
         plt.close('all')
 
-        fig = plt.figure(figsize=(10, 10), dpi=300)
+        # Scatter of spectral products
 
-        xMin = np.nanmin([np.nanmin(insitu_prod_values), np.nanmin(satell_prod_values)])
-        xMax = np.nanmax([np.nanmax(insitu_prod_values), np.nanmax(satell_prod_values)])
+        fig = plt.figure(figsize=(10, 10), dpi=300)
 
         for b,band in enumerate(commonBands[prod]):
 
@@ -585,8 +595,7 @@ def MDB_plot_spectral_main(fileMDB,options):
 
         plt.legend(fontsize=12)
 
-        xMin = xMin - 0.1 * (xMax - xMin)
-        xMax = xMax + 0.1 * (xMax - xMin)
+        xMin, xMax = MDBplotRange(prod, insitu_prod_values, satell_prod_values, options)
 
         plt.xlim(xMin, xMax)
         plt.ylim(xMin, xMax)
