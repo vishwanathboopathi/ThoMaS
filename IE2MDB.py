@@ -150,7 +150,7 @@ def MDBstatistics(MDB,options):
             raise ValueError('%s defined in config_file.ini is not a valid MDB statistics protocol.'
                              'Check valid protocols under ThoMaS_dir/MDB_stats_protocols' % options['MDB_stats_protocol'])
     else:
-        raise KeyError('MDB_stats_protocol must be defined in config_file.ini if MDB_plots_stats: True')
+        raise KeyError('MDB_stats_protocol must be defined in config_file.ini if MDB_stats_plots: True')
 
     statistics_sets = {}
     statistics_sets['singleBand'] = {'products':spectral + nonSpectral,'metrics_set':[],'desc':'Statistics of non-spectral products or spectral products at a single-wavelength.'}
@@ -607,6 +607,15 @@ def MDB_plot_spectral_main(fileMDB,options):
         plt.close('all')
 
 def MDB_plot_batch(options):
+
+    if 'MDB_stats_plots' not in options:
+        # Default is False
+        MDB_stats_plots = False
+    else:
+        MDB_stats_plots = options['MDB_stats_plots']
+
+    if not MDB_stats_plots:
+        return
 
     pathMDB = os.path.join(options['path_output'],'MDB')
 
