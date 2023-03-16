@@ -123,6 +123,92 @@ def MDBtemporalInterpolation(MDB,options):
     MDB.attrs['MDB_time_interpolation'] = interpOption
     return MDB
 
+def MDBstatistics(MDB,options):
+
+    spectral    = wfc.splitS(MDB.EDB_products_spectral)
+    nonSpectral = wfc.splitS(MDB.EDB_products_nonSpectral)
+
+    ## Metrics non-spectral data
+    commonBands = {}
+    satell_platform = MDB.EDB_Platform
+    satell_sensor = MDB.EDB_Sensor
+
+    if 'MDB_stats_plots' not in options:
+        # Default is False
+        MDB_stats_plots = False
+    else:
+        MDB_stats_plots = options['MDB_stats_plots']
+
+    MDB.attrs['MDB_stats_plots'] = str(MDB_stats_plots)
+
+    if not MDB_stats_plots:
+        return MDB
+    elif 'MDB_stats_protocol' in options:
+        try:
+            MDBstatsOptions = wfc.config2options(os.path.join(options['path_CODE_HOME'], 'MDB_stats_protocols', options['MDB_stats_protocol']))
+        except:
+            raise ValueError('%s defined in config_file.ini is not a valid MDB statistics protocol.'
+                             'Check valid protocols under ThoMaS_dir/MDB_stats_protocols' % options['MDB_stats_protocol'])
+    else:
+        raise KeyError('MDB_stats_protocol must be defined in config_file.ini if MDB_plots_stats: True')
+
+    statistics_sets = {}
+    statistics_sets['singleBand'] = {'products':spectral + nonSpectral,'metrics_set':[],'desc':'Statistics of non-spectral products or spectral products at a single-wavelength.'}
+    statistics_sets['spectral'  ] = {'products':spectral              ,'metrics_set':[],'desc':'Statistics of spectral products.'}
+
+    matchup_statistics_DFs = {}
+    for statistics_set,statistics_set_spec in statistics_sets.items():
+        for prod in statistics_set_spec['products']:
+            statistics_set_spec['metrics_set'] = statistics_set_spec['metrics_set'] + wfc.splitS(MDBstatsOptions['%s_%s' % (prod,statistics_set)])
+        statistics_set_spec['metrics_set'] = list(dict.fromkeys(statistics_set_spec['metrics_set']))
+        matchup_statistics_DFs[statistics_set] = pd.DataFrame(columns=statistics_set_spec['metrics_set'])
+
+    for prod in nonSpectral + spectral:
+        central = MDB.attrs['EDB_%s_central' % prod]
+        if prod in spectral:
+            insitu_prod = 'insitu_%s_%s_%s' % (prod,satell_platform,satell_sensor)
+        else:
+            insitu_prod = 'insitu_%s' % (prod)
+        satell_prod = 'satellite_%s_%s' % (prod,central)
+        stats_prod_singleBand = wfc.splitS(MDBstatsOptions['%s_singleBand' % prod])
+        if (insitu_prod in MDB) and (satell_prod in MDB):
+            if prod in nonSpectral:
+                commonBands[prod] = ['nonSpectral']
+            else:
+                insitu_bands = 'insitu_%s_%s_%s_bands' % (prod,satell_platform,satell_sensor)
+                satell_bands = 'satellite_%s_bands' % prod
+                commonBands[prod] = np.intersect1d(MDB[insitu_bands], MDB[satell_bands])
+                stats_prod_spectral = wfc.splitS(MDBstatsOptions['%s_spectral' % prod])
+                prod_chi2_band = float(MDBstatsOptions['%s_bandChi2' % prod])
+                metrics2D = wfc.statsMetrics2D(MDB[insitu_prod].sel({insitu_bands: commonBands[prod]}).values,
+                                               MDB[satell_prod].sel({satell_bands: commonBands[prod]}).values,
+                                               commonBands[prod],prod_chi2_band,stats_prod_spectral,prod)
+                matchup_statistics_DFs['spectral'] = pd.concat([matchup_statistics_DFs['spectral'], metrics2D], axis=0)
+            for band in commonBands[prod]:
+                if band == 'nonSpectral':
+                    insitu_sel = {}
+                    satell_sel = {}
+                    prod_band  = prod
+                    prod_spectral = False
+                else:
+                    insitu_sel = {insitu_bands: band}
+                    satell_sel = {satell_bands: band}
+                    prod_band  = '%s_%s' % (prod,str(band))
+                    prod_spectral = True
+                metrics1D = wfc.statsMetrics1D(MDB[insitu_prod].sel(insitu_sel).values,
+                                               MDB[satell_prod].sel(satell_sel).values, prod_band, stats_prod_singleBand)
+                metrics1D['spectral'] = prod_spectral
+                matchup_statistics_DFs['singleBand'] = pd.concat([matchup_statistics_DFs['singleBand'],metrics1D],axis=0)
+
+    for statistics_set,statistics_set_spec in statistics_sets.items():
+        coords = {'products_%s'   % statistics_set:list(matchup_statistics_DFs[statistics_set].index),
+                  'statistics_%s' % statistics_set:list(matchup_statistics_DFs[statistics_set].columns)}
+        matchup_statistics_DFs[statistics_set] = xr.DataArray(matchup_statistics_DFs[statistics_set],coords=coords)
+        matchup_statistics_DFs[statistics_set].attrs['desc'] = statistics_set_spec['desc']
+        MDB['matchup_statistics_%s' % statistics_set] = matchup_statistics_DFs[statistics_set]
+
+    return MDB
+
 def MDB_main(IDBfile,EDBfile,MDBfile,options):
 
     MDB = xr.Dataset()
@@ -215,70 +301,9 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
 
     IDB.close(); EDB.close(); del IDB; del EDB
 
-    ## Metrics non-spectral data
-    commonBands = {}
-    satell_platform = MDB.EDB_Platform
-    satell_sensor = MDB.EDB_Sensor
-
-    # Matchup statistics
-    MDBstatsOptions = wfc.config2options(os.path.join(options['path_CODE_HOME'],'MDB_stats_protocols',options['MDB_stats_protocol']))
-
-    statistics_sets = {}
-    statistics_sets['singleBand'] = {'products':spectral + nonSpectral,'metrics_set':[],'desc':'Statistics of non-spectral products or spectral products at a single-wavelength.'}
-    statistics_sets['spectral'  ] = {'products':spectral              ,'metrics_set':[],'desc':'Statistics of spectral products.'}
-
-    matchup_statistics_DFs = {}
-    for statistics_set,statistics_set_spec in statistics_sets.items():
-        for prod in statistics_set_spec['products']:
-            statistics_set_spec['metrics_set'] = statistics_set_spec['metrics_set'] + wfc.splitS(MDBstatsOptions['%s_%s' % (prod,statistics_set)])
-        statistics_set_spec['metrics_set'] = list(dict.fromkeys(statistics_set_spec['metrics_set']))
-        matchup_statistics_DFs[statistics_set] = pd.DataFrame(columns=statistics_set_spec['metrics_set'])
-
-    for prod in nonSpectral + spectral:
-        central = MDB.attrs['EDB_%s_central' % prod]
-        if prod in spectral:
-            insitu_prod = 'insitu_%s_%s_%s' % (prod,satell_platform,satell_sensor)
-        else:
-            insitu_prod = 'insitu_%s' % (prod)
-        satell_prod = 'satellite_%s_%s' % (prod,central)
-        stats_prod_singleBand = wfc.splitS(MDBstatsOptions['%s_singleBand' % prod])
-        if (insitu_prod in MDB) and (satell_prod in MDB):
-            if prod in nonSpectral:
-                commonBands[prod] = ['nonSpectral']
-            else:
-                insitu_bands = 'insitu_%s_%s_%s_bands' % (prod,satell_platform,satell_sensor)
-                satell_bands = 'satellite_%s_bands' % prod
-                commonBands[prod] = np.intersect1d(MDB[insitu_bands], MDB[satell_bands])
-                stats_prod_spectral = wfc.splitS(MDBstatsOptions['%s_spectral' % prod])
-                prod_chi2_band = float(MDBstatsOptions['%s_bandChi2' % prod])
-                metrics2D = wfc.statsMetrics2D(MDB[insitu_prod].sel({insitu_bands: commonBands[prod]}).values,
-                                               MDB[satell_prod].sel({satell_bands: commonBands[prod]}).values,
-                                               commonBands[prod],prod_chi2_band,stats_prod_spectral,prod)
-                matchup_statistics_DFs['spectral'] = pd.concat([matchup_statistics_DFs['spectral'], metrics2D], axis=0)
-            for band in commonBands[prod]:
-                if band == 'nonSpectral':
-                    insitu_sel = {}
-                    satell_sel = {}
-                    prod_band  = prod
-                    prod_spectral = False
-                else:
-                    insitu_sel = {insitu_bands: band}
-                    satell_sel = {satell_bands: band}
-                    prod_band  = '%s_%s' % (prod,str(band))
-                    prod_spectral = True
-                metrics1D = wfc.statsMetrics1D(MDB[insitu_prod].sel(insitu_sel).values,
-                                               MDB[satell_prod].sel(satell_sel).values, prod_band, stats_prod_singleBand)
-                metrics1D['spectral'] = prod_spectral
-                matchup_statistics_DFs['singleBand'] = pd.concat([matchup_statistics_DFs['singleBand'],metrics1D],axis=0)
-
-    for statistics_set,statistics_set_spec in statistics_sets.items():
-        coords = {'products_%s'   % statistics_set:list(matchup_statistics_DFs[statistics_set].index),
-                  'statistics_%s' % statistics_set:list(matchup_statistics_DFs[statistics_set].columns)}
-        matchup_statistics_DFs[statistics_set] = xr.DataArray(matchup_statistics_DFs[statistics_set],coords=coords)
-        matchup_statistics_DFs[statistics_set].attrs['desc'] = statistics_set_spec['desc']
-        MDB['matchup_statistics_%s' % statistics_set] = matchup_statistics_DFs[statistics_set]
-
     MDB = MDBtemporalInterpolation(MDB,options)
+
+    MDB = MDBstatistics(MDB,options)
 
     try:
         MDB.to_netcdf(path=MDBfile,mode='w',engine='netcdf4')
