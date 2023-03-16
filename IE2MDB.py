@@ -66,19 +66,61 @@ def MDBtemporalInterpolation(MDB,options):
 
     # Set default to noTimeInterp
     if 'MDB_time-interpolation' not in options:
-        options['MDB_time-interpolation'] = 'noTimeInterp'
+        interpOption = 'noTimeInterp'
+    else:
+        interpOption = options['MDB_time-interpolation']
 
-    if options['MDB_time-interpolation'] == 'noTimeInterp':
-        pass
-    elif options['MDB_time-interpolation'] == 'insitu2satellite_nearestNeighbour':
-        pass
+    if interpOption == 'noTimeInterp':
+        return MDB
 
-    print('Do something')
+    interpMethod = interpOption.split('_')[-1]
 
-    for v in list(MDB.variables.keys()):
-        if v.startswith('satellite_'):
-            print(v)
+    interpMethodValid = ['NN']
 
+    if interpMethod not in interpMethodValid:
+        raise ValueError('MDB_time-interpolation in config_file.ini must be a string of the form x2y_interpMethod. '
+                         '%s not valid as interpMethod, should be one of the following: %s' % (interpMethod, ', '.join(interpMethodValid)))
+
+    # Select which times to interpolate to which times
+    # e.g. if insitu2satellite --> insitu=timeQueries, satellite=timeNodes.
+    timeQueryNodes = interpOption.split('_')[0].split('2')
+    if len(timeQueryNodes) != 2:
+        raise ValueError('MDB_time-interpolation in config_file.ini must be a string of the form x2y_interpMethod. '
+                         '%s provided instead' % interpOption)
+    elif not (timeQueryNodes == ['insitu','satellite'] or timeQueryNodes == ['satellite','insitu']):
+        raise ValueError('MDB_time-interpolation in config_file.ini must be a string of the form x2y_interpMethod. '
+                         'x and y must be satellite and insitu, resp., or viceversa, '
+                         'x=%s and y=%s instead' % (timeQueryNodes[0],timeQueryNodes[1]))
+
+    timeQueries, timeNodes = timeQueryNodes
+
+    # Matchup ID position
+    MUidPos = {'insitu':0,'satellite':1}
+
+    # Discard invalid nodes before time interpolation.
+    # 'invalid nodes': where flag_macropixel is ON
+    # NB: this will change the size of MDB differently according to satellite_flags_macropixel!
+    # So L1 MDB may differ from L2 MDB
+    MDB = MDB.sel({'matchup_id':MDB['satellite_flags_macropixel'] == 0})
+
+    if interpMethod == 'NN':
+        # Select the available 'nodes' in the MDB:
+        #   nodes = the available extractions in the case insitu2satellite,
+        #   nodes = the available insitu stations in the case satellite2insitu
+        nodes = sorted(list(set([mu.split('_')[MUidPos[timeNodes]] for mu in MDB['matchup_id'].values])))
+        # Only keep the NNs (nearest neighbors).
+        NNs = []
+        for node in nodes:
+            nodeMUids = [MUid for MUid in MDB['matchup_id'].values if MUid.split('_')[MUidPos[timeNodes]] == node]
+            MDB['time_difference'].sel({'matchup_id':nodeMUids})
+            time_differenceNodes = MDB['time_difference'].sel({'matchup_id': nodeMUids})
+            nodeNN = list(time_differenceNodes.coords['matchup_id'].values[np.where(time_differenceNodes == time_differenceNodes.min())])
+
+            NNs = NNs + nodeNN
+    else:
+        raise ValueError('interpMethod %s not yet implemented!' % interpMethod)
+
+    MDB.attrs['MDB_time_interpolation'] = interpOption
     return MDB
 
 def MDB_main(IDBfile,EDBfile,MDBfile,options):
@@ -165,11 +207,11 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
     MDB = MDB.merge(IDB.merge(EDB, combine_attrs='no_conflicts'),combine_attrs='no_conflicts')
 
     time_difference = np.array([pd.Timestamp(t) for t in MDB.insitu_acquisition_time.values.flatten()]) - np.array([pd.Timestamp(t) for t in MDB.satellite_acquisition_time.values.flatten()])
-    time_difference = np.array([str(t) for t in time_difference])
+    time_difference = np.array([t.total_seconds() for t in time_difference])
 
     MDB['time_difference'] = xr.DataArray(time_difference, dims='matchup_id', coords={'matchup_id':MDB.matchup_id})
     MDB['time_difference'].attrs['long_name'] = 'Time difference between insitu and satellite acquisitions (Positive: in situ before satellite).'
-    MDB['time_difference'].attrs['units'] = 'days hh:MM:ss'
+    MDB['time_difference'].attrs['units'] = 'seconds'
 
     IDB.close(); EDB.close(); del IDB; del EDB
 
