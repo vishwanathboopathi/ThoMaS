@@ -453,7 +453,12 @@ def MDB_plot_nonSpectral_main(fileMDB,options):
 
             for ds,statistic in enumerate(statsNonSpectral):
                 value = prod_stats.sel({'statistics_singleBand':statistic}).values
-                plt.text(1,0.95-0.04*ds,'%s=%s' % (statistic,float('%.3g' % value)),ha='left',va='top',fontsize=20,transform = plt.gca().transAxes)
+                if statistic in ['N', 'Nbands']:
+                    valueFormat = int(value)
+                else:
+                    valueFormat = float('%.3g' % value)
+                plt.text(1, 0.95 - 0.04 * ds, '%s=%s' % (statistic, valueFormat), ha='left', va='top', fontsize=20,
+                         transform=plt.gca().transAxes)
 
             plt.title(plotTitle,fontsize=20)
 
@@ -565,7 +570,11 @@ def MDB_plot_spectral_main(fileMDB,options):
 
         for ds,statistic in enumerate(statsSpectral):
             value = prod_stats.sel({'statistics_spectral':statistic}).values
-            plt.text(1,0.95-0.04*ds,'%s=%s' % (statistic,float('%.3g' % value)),ha='left',va='top',fontsize=20,transform = plt.gca().transAxes)
+            if statistic in ['N','Nbands']:
+                valueFormat = int(value)
+            else:
+                valueFormat = float('%.3g' % value)
+            plt.text(1,0.95-0.04*ds,'%s=%s' % (statistic,valueFormat),ha='left',va='top',fontsize=20,transform = plt.gca().transAxes)
 
         plt.legend(fontsize=20)
         plt.title(plotTitle,fontsize=20)
@@ -601,6 +610,14 @@ def MDB_plot_spectral_main(fileMDB,options):
         plt.xlim(xMin, xMax)
         plt.ylim(xMin, xMax)
 
+        for ds,statistic in enumerate(statsSpectral):
+            value = prod_stats.sel({'statistics_spectral':statistic}).values
+            if statistic in ['N','Nbands']:
+                valueFormat = int(value)
+            else:
+                valueFormat = float('%.3g' % value)
+            plt.text(1,0.95-0.04*ds,'%s=%s' % (statistic,valueFormat),ha='left',va='top',fontsize=20,transform = plt.gca().transAxes)
+
         plt.xticks(rotation=35)
 
         plt.title(plotTitle,fontsize=20)
@@ -608,10 +625,6 @@ def MDB_plot_spectral_main(fileMDB,options):
 
         plt.ylabel('Satellite %s [%s]' % (prod, units), fontsize=20)
         plt.xlabel('In situ %s [%s]' % (prod, units), fontsize=20)
-
-        for ds,statistic in enumerate(statsSpectral):
-            value = prod_stats.sel({'statistics_spectral':statistic}).values
-            plt.text(1,0.95-0.04*ds,'%s=%s' % (statistic,float('%.3g' % value)),ha='left',va='top',fontsize=20,transform = plt.gca().transAxes)
 
         plt.savefig(pathPlot1, bbox_inches='tight',dpi=fig.dpi)
         plt.close('all')
