@@ -89,29 +89,29 @@ def MDBtemporalInterpolation(MDB,options):
     if interpOption == 'noTimeInterp':
         return MDB
 
-    interpMethod = interpOption.split('_')[-1]
-
+    interpOptionParse = interpOption.split('_')
     interpMethodValid = ['NN']
-
-    if interpMethod not in interpMethodValid:
-        raise ValueError('MDB_time-interpolation in config_file.ini must be a string of the form x2y_interpMethod. '
-                         '%s not valid as interpMethod, should be one of the following: %s' % (interpMethod, ', '.join(interpMethodValid)))
-
-    # Select which times to interpolate to which times
-    # e.g. if insitu2satellite --> insitu=timeQueries, satellite=timeNodes.
+    interpMethod = interpOptionParse[-1]
     timeQueryNodes = interpOption.split('_')[0].split('2')
-    if len(timeQueryNodes) != 2:
-        raise ValueError('MDB_time-interpolation in config_file.ini must be a string of the form x2y_interpMethod. '
-                         '%s provided instead' % interpOption)
+
+    interpOptionErrorMessage = 'MDB_time-interpolation in config_file.ini must be a string of the form "x2y_interpMethod" or "noTimeInterp"'
+
+    if len(interpOptionParse) != 2 or len(timeQueryNodes) != 2:
+        raise ValueError(interpOptionErrorMessage + ', "%s" provided instead' % interpOption)
+    elif interpMethod not in interpMethodValid:
+        raise ValueError(interpOptionErrorMessage +
+                         ', "%s" not valid as interpMethod, should be one of the following: %s'  % (interpMethod, ', '.join(interpMethodValid)))
     elif not (timeQueryNodes == ['insitu','satellite'] or timeQueryNodes == ['satellite','insitu']):
-        raise ValueError('MDB_time-interpolation in config_file.ini must be a string of the form x2y_interpMethod. '
-                         'x and y must be satellite and insitu, resp., or viceversa, '
-                         'x=%s and y=%s instead' % (timeQueryNodes[0],timeQueryNodes[1]))
+        raise ValueError(interpOptionErrorMessage +
+                         ', x and y must be "satellite" and "insitu", resp., or viceversa, x="%s" and y="%s" instead' % (timeQueryNodes[0],timeQueryNodes[1]))
 
     timeQueries, timeNodes = timeQueryNodes
 
-    # Matchup ID position
-    MUidPos = {'insitu':0,'satellite':1}
+    # If node=satellite, invert matchup_id original order insitu-sat (I####_S####) to sat-insitu (S####_I####) so that
+    # "node" is always first
+    if timeNodes == 'satellite':
+        matchup_id_new = ['_'.join([mu.split('_')[1],mu.split('_')[0]]) for mu in MDB.matchup_id.values]
+        MDB = MDB.assign_coords(matchup_id=matchup_id_new)
 
     # Discard invalid nodes before time interpolation.
     # 'invalid nodes': where flag_macropixel is ON
@@ -123,11 +123,11 @@ def MDBtemporalInterpolation(MDB,options):
         # Select the available 'nodes' in the MDB:
         #   nodes = the available extractions in the case insitu2satellite,
         #   nodes = the available insitu stations in the case satellite2insitu
-        nodes = sorted(list(set([mu.split('_')[MUidPos[timeNodes]] for mu in MDB['matchup_id'].values])))
+        nodes = sorted(list(set([mu.split('_')[0] for mu in MDB['matchup_id'].values])))
         # Only keep the NNs (nearest neighbors).
         NNs = []
         for node in nodes:
-            nodeMUids = [MUid for MUid in MDB['matchup_id'].values if MUid.split('_')[MUidPos[timeNodes]] == node]
+            nodeMUids = [MUid for MUid in MDB['matchup_id'].values if MUid.split('_')[0] == node]
             MDB['time_difference'].sel({'matchup_id':nodeMUids})
             time_differenceNodes = MDB['time_difference'].sel({'matchup_id': nodeMUids})
             nodeNN = list(time_differenceNodes.coords['matchup_id'].values[np.where(time_differenceNodes == time_differenceNodes.min())])
