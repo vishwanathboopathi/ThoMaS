@@ -397,7 +397,7 @@ def MDB_plot_nonSpectral_main(fileMDB,options):
                 satell_sel = {satell_bands: band}
                 prod_band = '%s_%s' % (prod, str(band))
 
-            pathPlot = os.path.join(options['path_output'],'MDB', 'Scatter_%s_%s.png' % (plotTitle,prod_band))
+            pathPlot = os.path.join(options['path_output'],'MDB', '%s_%s.png' % (prod_band,plotTitle))
 
             if os.path.exists(pathPlot):
                 print('MDB plot already exists: %s' % pathPlot)
@@ -475,6 +475,13 @@ def MDB_plot_nonSpectral_main(fileMDB,options):
 
 def MDB_plot_spectral_main(fileMDB,options):
 
+    statsSpectralPlots = {}
+    statsSpectralPlots['Absolute_Deviations'] = (['MD','MAD','LogMD','LogMAD','MdD','MdAD','LogMdD','LogMdAD'],'prodUnits')
+    statsSpectralPlots['Percentual_Deviations'] = (['MPD','MAPD','MdPD','MdAPD'],'unitless')
+    statsSpectralPlots['Slope'] = (['slope'],'unitless')
+    statsSpectralPlots['Intercept'] = (['intercept'],'prodUnits')
+    statsSpectralPlots['R2'] = (['R2'],'unitless')
+
     MDB = xr.open_dataset(fileMDB,engine='netcdf4')
 
     statsOptions = wfc.config2options(os.path.join(options['path_CODE_HOME'],'MDB_stats_protocols',options['MDB_stats_protocol']))
@@ -487,8 +494,8 @@ def MDB_plot_spectral_main(fileMDB,options):
     for prod in spectral:
 
         plotTitle = '_'.join(os.path.basename(fileMDB).split('_')[1:])[:-3]
-        pathPlot0 = os.path.join(options['path_output'],'MDB', 'Spectral_%s_%s.png' % (plotTitle,prod))
-        pathPlot1 = os.path.join(options['path_output'],'MDB', 'SpectralScatter_%s_%s.png' % (plotTitle,prod))
+        pathPlot0 = os.path.join(options['path_output'],'MDB', '%s_AllBands_1_Spectra_%s.png' % (prod,plotTitle))
+        pathPlot1 = os.path.join(options['path_output'],'MDB', '%s_AllBands_2_Scatter_%s.png' % (prod,plotTitle))
 
         if os.path.exists(pathPlot0):
             print('MDB plot already exists: %s' % pathPlot0)
@@ -507,9 +514,6 @@ def MDB_plot_spectral_main(fileMDB,options):
 
         if (insitu_prod not in MDB) or (satell_prod not in MDB):
             continue
-
-        print('Creating MDB plot: %s' % pathPlot0)
-        print('Creating MDB plot: %s' % pathPlot1)
 
         commonBands[prod] = np.intersect1d(MDB[insitu_bands], MDB[satell_bands])
 
@@ -544,7 +548,8 @@ def MDB_plot_spectral_main(fileMDB,options):
 
         yMin, yMax = MDBplotRange(prod, insitu_prod_values, satell_prod_values, options)
 
-        # Spectral plot for spectral prod
+        # 0: Spectral plot for spectral prod
+        print('Creating MDB plot: %s' % pathPlot0)
 
         fig = plt.figure(figsize=(10, 10), dpi=300)
 
@@ -588,7 +593,8 @@ def MDB_plot_spectral_main(fileMDB,options):
         plt.savefig(pathPlot0, bbox_inches='tight',dpi=fig.dpi)
         plt.close('all')
 
-        # Scatter of spectral products
+        # 1: Scatter of spectral products
+        print('Creating MDB plot: %s' % pathPlot1)
 
         fig = plt.figure(figsize=(10, 10), dpi=300)
 
@@ -628,6 +634,41 @@ def MDB_plot_spectral_main(fileMDB,options):
 
         plt.savefig(pathPlot1, bbox_inches='tight',dpi=fig.dpi)
         plt.close('all')
+
+        # 2: Spectral plots for spectral stats of prod (e.g. spectral MAD)
+
+        pNum = 2
+        for plotType, plotStatsUnits in statsSpectralPlots.items():
+            pNum += 1
+            prod_bands = ['%s_%s' % (prod, band) for band in commonBands[prod]]
+
+            plotStats = [stat for stat in MDB.statistics_singleBand.values if ((stat in plotStatsUnits[0]) and (stat in wfc.splitS(statsOptions['%s_singleBand' % prod])))]
+            plotStatsCol = [wave2rgb(wave) for wave in np.linspace(400,700,len(plotStats))]
+
+            fig = plt.figure(figsize=(10, 10), dpi=300)
+
+            for col,stat in zip(plotStatsCol,plotStats):
+                y = MDB['matchup_statistics_singleBand'].sel({'products_singleBand':prod_bands,'statistics_singleBand':stat}).values
+                plt.plot(commonBands[prod],y,c=col,label=stat)
+
+            if 'Deviations' in plotType:
+                plt.plot(plt.xlim(),np.array([0,0]),'--k')
+
+            plt.legend(fontsize=20)
+            plt.title(plotTitle,fontsize=20)
+
+            plt.xticks(rotation=35)
+
+            metricUnits = plotStatsUnits[1].replace('prodUnits',units)
+
+            plt.ylabel('%s: %s [%s]' % (prod,plotType.replace('_',' '),metricUnits),fontsize=20)
+            plt.xlabel('Wavelength [nm]',fontsize=20)
+
+            pathPlot2 = os.path.join(options['path_output'], 'MDB', '%s_AllBands_%i_%s_%s.png' % (prod,pNum,plotType,plotTitle))
+            print('Creating MDB plot: %s' % pathPlot2)
+
+            plt.savefig(pathPlot2, bbox_inches='tight',dpi=fig.dpi)
+            plt.close('all')
 
 def MDB_plot_batch(options):
 
