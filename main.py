@@ -32,7 +32,7 @@ config_file = parser.parse_args()
 # Manual test
 # config_file.config_file = '/full/path/to/config_file.ini'
 # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/config_file.ini'
-# config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/TestAERONET/config_file.ini'
+# config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/AERONET_newMDB/Venise/config_file.ini'
 # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/TestTriOS/config_file.ini'
 # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/TestNoInsitu/config_file.ini'
 
@@ -60,7 +60,7 @@ if 'insitu' in workflow:
           'from input SeaBASS/OCDB file (in situ)')
     I2L.insitu2latLonTimeRanges_IDB(options)
 if 'SatData' in workflow:
-    print('\nDownloading and creating lists of satellite data')
+    print('\nDownloading and/or creating lists of satellite data')
     L2S.latLonTime2SatData_batch(options)
 if 'minifiles' in workflow:
     print('\nExtracting minifiles from satellite data')
