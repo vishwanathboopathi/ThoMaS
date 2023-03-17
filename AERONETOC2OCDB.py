@@ -6,6 +6,7 @@ import glob
 import argparse
 import tarfile
 import requests
+import datetime
 
 import workflow_common as wfc
 
@@ -176,6 +177,12 @@ def AERONETOC2OCDB(pathRaw,pathOutput,station,solarSpectrumFile,dateStart=None,d
                              + AERONETOC_original['Date(dd-mm-yyyy)'].str[3:5 ] + '-'
                              + AERONETOC_original['Date(dd-mm-yyyy)'].str[0:2 ] + 'T'
                              + AERONETOC_original['Time(hh:mm:ss)'].str[:])
+
+    if dateStart is None:
+        dateStart = '1978-01-01T00:00:00'
+    if dateEnd is None:
+        dateEnd = str(datetime.datetime.utcnow()).replace(' ', 'T')
+
     timeStampFilter = ((timeStamp >= pd.Timestamp(dateStart)) & (timeStamp <= pd.Timestamp(dateEnd)))
 
     timeStamp = timeStamp[timeStampFilter]
