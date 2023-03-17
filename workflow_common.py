@@ -669,10 +669,10 @@ def statsMetrics2D(insitu,satell,prod_bands,prod_chi2_band,stats_prod_spectral,p
     statistics['Nbands'] = statistics['Nbands'].astype(int)
 
     # SAM: Spectral Angle Mapper
-    scalarProd = np.sum(np.multiply(insitu, satell), axis=1)
+    scalarProd = np.sum(insitu * satell, axis=1)
     insitu_norm = np.linalg.norm(insitu, axis=1)
     satell_norm = np.linalg.norm(satell, axis=1)
-    statistics.loc[prod,'SAM'] = np.mean(180/np.pi*np.arccos(np.divide(scalarProd,np.multiply(insitu_norm,satell_norm))))
+    statistics.loc[prod,'SAM'] = np.mean(180/np.pi*np.arccos(scalarProd/(insitu_norm * satell_norm)))
 
     # chi2
     try:
@@ -680,9 +680,9 @@ def statsMetrics2D(insitu,satell,prod_bands,prod_chi2_band,stats_prod_spectral,p
     except:
         print('%s not valid to estimate chi_2' % prod_chi2_band)
     else:
-        insitu_Y = np.divide(insitu,insitu[:,prod_chi2_band_index][:,np.newaxis])
-        satell_Y = np.divide(satell,satell[:,prod_chi2_band_index][:,np.newaxis])
-        statistics.loc[prod,'chi2'] = np.mean(np.sum(np.divide((insitu_Y-satell_Y)**2,insitu_Y),axis=1))
+        insitu_Y = (insitu.T/insitu[:,prod_chi2_band_index]).T
+        satell_Y = (satell.T/satell[:,prod_chi2_band_index]).T
+        statistics.loc[prod,'chi2'] = np.mean(np.sum((insitu_Y-satell_Y)**2/insitu_Y,axis=1))
 
     statistics[statistics.columns.difference(stats_prod_spectral)] = np.nan
     return statistics
