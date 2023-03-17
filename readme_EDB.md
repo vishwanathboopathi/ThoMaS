@@ -109,7 +109,8 @@ NB: The currently existing protocols can be found under the ```./protocols``` di
 These are further organised into subdirectories according to processor, level, sensor and platform.
 
 We will take the "EUMETSAT_standard protocol file" (under ```/protocols/IPF_L2_S3A_OLCI```) 
-as an example. Clarifications will be given below a given row - if required - by an arrow "-->"
+as an example, which follows [EUMETSAT matchup protocol](https://www.eumetsat.int/media/44087), section 3.
+ Clarifications will be given below a given row - if required - by an arrow "-->"
 
 ```
 [products_bands]
@@ -218,7 +219,7 @@ will retrieve...
 
 :description = "Extraction database file (EDB) for set Helsinki_Lighthouse, satellite platform S3A, satellite sensor OLCI, product level L2, processor IPF, collection OL__L2M.003, resolution FR, extraction protocol EUMETSAT_standard_L2 and window size 3" ;
 :institution = "European Agency for the Exploitation of Meteorological Satellites (EUMETSAT)" ;
-:contact = "Juan Ignacio Gossn, juanignacio.gossn@eumetsat.int" ;
+:contact = "Juan Ignacio Gossn, ops@eumetsat.int" ;
 :creation_time = "2023-03-10T13:21:01.633327" ;
 :EDB_protocol = "EUMETSAT_standard_L2" ;
 :EDB_winSize = 3LL ;

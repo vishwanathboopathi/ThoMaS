@@ -118,7 +118,7 @@ read [here](readme_SatData.md/#define-the-satellite-datasets-file).
 
 After running through the step **insitu** the expected outputs under ```path_output``` are:
 
-- An "IDB" directory containing:
+- An "IDB" directory under ```path_output``` containing:
  
    - an IDB netCDF file named e.g. ```IDB_SetID.nc```, where ```SetID``` was indicated in your ```config_file.ini```.
    Find an example IDB file in the ```examples``` directory.
@@ -331,7 +331,8 @@ AERONETOC_dataLevel: 2
     - no AERONET-OC data will be downloaded/converted falling out of the time range 
     between ```AERONETOC_dateStart``` and ```AERONETOC_dateEnd```.
     
-    - if not provided, all the available AERONET-OC data from the selected station will be converted.
+    - if not provided, the default for ```AERONETOC_dateStart``` will be ```1978-01-01T00:00:00``` and 
+    ```AERONETOC_dateStart``` will be set to the UTC time corresponding to the code execution.
 
 - ```AERONETOC_dataLevel``` is the requested data level which can be either 1.5 or 2. Default is 2.
  Read more about this in the official 
