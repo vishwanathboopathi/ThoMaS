@@ -216,10 +216,11 @@ def MDBstatistics(MDB,options):
                 metrics1D['spectral'] = prod_spectral
                 matchup_statistics_DFs['singleBand'] = pd.concat([matchup_statistics_DFs['singleBand'],metrics1D],axis=0)
 
+    # Statistics: pd.Dataframes to pd.DataArrays
     for statistics_set,statistics_set_spec in statistics_sets.items():
         coords = {'products_%s'   % statistics_set:list(matchup_statistics_DFs[statistics_set].index),
                   'statistics_%s' % statistics_set:list(matchup_statistics_DFs[statistics_set].columns)}
-        matchup_statistics_DFs[statistics_set] = xr.DataArray(matchup_statistics_DFs[statistics_set],coords=coords)
+        matchup_statistics_DFs[statistics_set] = xr.DataArray(matchup_statistics_DFs[statistics_set],coords=coords).astype(float)
         matchup_statistics_DFs[statistics_set].attrs['desc'] = statistics_set_spec['desc']
         MDB['matchup_statistics_%s' % statistics_set] = matchup_statistics_DFs[statistics_set]
 
