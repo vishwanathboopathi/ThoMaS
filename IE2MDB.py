@@ -22,8 +22,8 @@ def MDBplotRange(prod,insitu_prod_values, satell_prod_values, options):
             raise ValueError('MDB_plots_%s_range in config_file.ini should be an ascending pair of numbers,'
                              ' separated by COMMA+SPACE, e.g. "0, 0.1", "%s" provided instead' % (prod, xRange))
     else:
-        xMin = np.min([np.min(insitu_prod_values), np.min(satell_prod_values)])
-        xMax = np.max([np.max(insitu_prod_values), np.max(satell_prod_values)])
+        xMin = np.nanmin([np.nanmin(insitu_prod_values), np.nanmin(satell_prod_values)])
+        xMax = np.nanmax([np.nanmax(insitu_prod_values), np.nanmax(satell_prod_values)])
 
         xMin = xMin - 0.1 * (xMax - xMin)
         xMax = xMax + 0.1 * (xMax - xMin)
@@ -358,8 +358,8 @@ def MDB_plot_nonSpectral_main(fileMDB,options):
 
     statsOptions = wfc.config2options(os.path.join(options['path_CODE_HOME'],'MDB_stats_protocols',options['MDB_stats_protocol']))
 
-    spectral    = wfc.splitS(statsOptions['products_spectral'])
-    nonSpectral = wfc.splitS(statsOptions['products_nonSpectral'])
+    spectral    = wfc.splitS(MDB.attrs['EDB_products_spectral'])
+    nonSpectral = wfc.splitS(MDB.attrs['EDB_products_nonSpectral'])
     commonBands = {}
     satell_platform = MDB.EDB_Platform
     satell_sensor   = MDB.EDB_Sensor
@@ -486,7 +486,7 @@ def MDB_plot_spectral_main(fileMDB,options):
 
     statsOptions = wfc.config2options(os.path.join(options['path_CODE_HOME'],'MDB_stats_protocols',options['MDB_stats_protocol']))
 
-    spectral    = wfc.splitS(statsOptions['products_spectral'])
+    spectral    = wfc.splitS(MDB.attrs['EDB_products_spectral'])
     commonBands = {}
     satell_platform = MDB.EDB_Platform
     satell_sensor   = MDB.EDB_Sensor
@@ -536,11 +536,14 @@ def MDB_plot_spectral_main(fileMDB,options):
         assert (MDB[satell_prod].units == units)
 
         notNans = ~(np.all(np.isnan(insitu_prod_values),axis=1) | np.all(np.isnan(satell_prod_values),axis=1))
+        notNansBands = ~(np.all(np.isnan(insitu_prod_values),axis=0) | np.all(np.isnan(satell_prod_values),axis=0))
 
-        insitu_prod_values = insitu_prod_values[notNans, ...]
-        satell_prod_values = satell_prod_values[notNans, ...]
-        insitu_prod_values_unc = insitu_prod_values_unc[notNans, ...]
-        satell_prod_values_unc = satell_prod_values_unc[notNans, ...]
+        commonBands[prod] = commonBands[prod][notNansBands]
+
+        insitu_prod_values = insitu_prod_values[np.ix_(notNans, notNansBands)]
+        satell_prod_values = satell_prod_values[np.ix_(notNans, notNansBands)]
+        insitu_prod_values_unc = insitu_prod_values_unc[np.ix_(notNans, notNansBands)]
+        satell_prod_values_unc = satell_prod_values_unc[np.ix_(notNans, notNansBands)]
 
         if len(insitu_prod_values) == 0:
             print('No matching data for product %s' % (prod))
@@ -584,7 +587,8 @@ def MDB_plot_spectral_main(fileMDB,options):
         plt.legend(fontsize=20)
         plt.title(plotTitle,fontsize=20)
 
-        plt.ylim(yMin,yMax)
+        plt.ylim(yMin, yMax)
+
         plt.xticks(rotation=35)
 
         plt.ylabel('%s [%s]' % (prod,units),fontsize=20)
