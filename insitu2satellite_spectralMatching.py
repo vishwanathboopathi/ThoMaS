@@ -165,19 +165,26 @@ def QAAv6(Rrs_bands_input,Rrs_input,params,pathWaterIOP):
         relatedWavelength = [el+r*np.shape(Rrs_bands_input)[1] for r,el in enumerate(relatedWavelength)]
         Rrs_bands[band]  = np.take(Rrs_bands_input,relatedWavelength)
         waveDiff = np.abs(Rrs_bands[band] - params['lambda_' + band])
-        if np.any(waveDiff > params['waveDiffThresh']):
-            raise ValueError('Inputted data lack needed %s band to calculate IOP inversion: '
-                          'Maximum acceptable spectral distance to QAA %s band (%s nm) = %s nm, closest band = %s nm'
-                          % (band, band, params['lambda_' + band], params['waveDiffThresh'], Rrs_bands[band]))
+        bandLacking  = (waveDiff > params['waveDiffThresh']).values
+        if 1 > np.sum(bandLacking)/len(bandLacking) > 0.10:
+            print('WARNING: Inputted data lack needed %s band to calculate IOP inversion in more than 10% of the '
+                  'inputted spectra: Maximum acceptable spectral distance to QAA %s band (%s nm) = %s nm.'
+                          % (band, band, params['lambda_' + band], params['waveDiffThresh']))
 
-        Rrs.loc[:,band] = np.take(Rrs_input,relatedWavelength)
+        elif np.sum(bandLacking)/len(bandLacking) == 1:
+            raise ValueError('Inputted data lack needed %s band to calculate IOP inversion for all spectra!' % band)
+
+        # If band is "lacking", Rrs at that band is set to NaN
+        Rrs.loc[~bandLacking,band] = np.take(Rrs_input,[rW for (bNotL,rW) in zip(~bandLacking,relatedWavelength) if bNotL])
+        Rrs.loc[bandLacking,band]  = np.nan
+
     # TEST
     # Rrs.loc[3,'red'] = np.nan
     # Rrs.loc[4,'red'] = 0.0016
     # Rrs.loc[5,'red'] = 0.0016
 
     # Step 1: Compute u and rrs from Rrs
-    rrs = Rrs/(params['Rrs2rrs0'] + params['Rrs2rrs1']*Rrs)
+    rrs = (Rrs/(params['Rrs2rrs0'] + params['Rrs2rrs1']*Rrs)).astype(float)
 
     u = (-params['g0'] + np.sqrt(params['g0']**2 + 4*params['g1']*rrs))/(2*params['g1'])
 
