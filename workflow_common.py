@@ -622,7 +622,7 @@ def statsMetrics1D(insitu,satell,prod,stats_prod_singleBand):
         assert(statistics.loc[prod,'N'] >= 3)
         gradient, intercept, r_value, p_value, std_err = stats.linregress(insitu, satell)
     except:
-        print('prod Cannot perform linear regression with less than 3 points')
+        print('%s: cannot perform linear regression with less than 3 points' % prod)
         gradient, intercept, r_value, p_value, std_err = (np.nan,np.nan,np.nan,np.nan,np.nan)
 
     statistics.loc[prod,'slope'] = gradient
