@@ -1,5 +1,0 @@
-Site ID,Region,Country,Lat,Lon,time_start,time_stop,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB
-North_Azores,Azores,Portugal,39.694584,-27.783415,2022-06-20 00:00:00,2022-06-30 23:59:59,S3A,OLCI,L2,IPF,OL__L2M.003,FR,eumdac:/path/to/SatDataDirectory(1),/path/to/minifilesDirectory(1),/path/to/EDBdirectory(1)
-North_Azores,Azores,Portugal,39.694584,-27.783415,2022-06-20 00:00:00,2022-06-30 23:59:59,S3B,OLCI,L2,IPF,OL__L2M.003,FR,eumdac:/path/to/SatDataDirectory(2),/path/to/minifilesDirectory(2),/path/to/EDBdirectory(2)
-South_Azores,Azores,Portugal,37.012345,-27.783415,2022-06-20 12:00:00,2022-06-30 15:00:00,S3A,OLCI,L2,IPF,OL__L2M.003,FR,eumdac:/path/to/SatDataDirectory(3),/path/to/minifilesDirectory(3),/path/to/EDBdirectory(3)
-South_Azores,Azores,Portugal,37.012345,-27.783415,2022-06-20 12:00:00,2022-06-30 15:00:00,S3B,OLCI,L2,IPF,OL__L2M.003,FR,eumdac:/path/to/SatDataDirectory(4),/path/to/minifilesDirectory(4),/path/to/EDBdirectory(4)

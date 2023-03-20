@@ -1,22 +1,35 @@
 # Examples
 
-### Example case 1 (see ```examples/readme_case1```):
+### Example case 1 (see ```examples/readme_case1```)
+
+#### Case 1 summary: 
+
+Run ThoMaS for:
+
+- Single location
+
+- Single time window
+
+- Only satellite extractions
+
+#### Case 1 description:
 
 1. I want to download Sen-3 data from the outer Gironde estuary at location (45.6N, 1.6W), where I deployed an 
 in situ instrument measuring continuously during the first 5 days of September 2021.
 
 2. I want data from both S3A and S3B, and both L1 and L2 of the recent collection. Only full resolution (FR).
 
-3. I just want to obtain the S3 files (SatData), since I am not interested in obtaining minifiles and I have my own way of computing statistics of the extractions.
+3. I just want to obtain the S3 files (SatData), I am not interested in obtaining minifiles and 
+I have my own scripts to compute the statistics of the extractions and the comparison with insitu.
 
 4. I already cloned successfully the code into ```/home/myName/ThoMaS```
 
-5. I already created successfully the thomas conda environment from the provided environment.yml, and activated this environment (```conda activate ThoMaS```).
+5. I already created successfully the thomas conda environment from the provided environment.yml, 
+and activated this environment (```conda activate ThoMaS```).
 
 6. My EUMETSAT Data Store credentials are already stored at ```~/.eumdac/credentials```
 
 7. I want everything related to the run to be stored at ```/home/myName/Gironde```
-
 
 **Solution**:
 
@@ -41,13 +54,25 @@ Your file must look like:
     workflow: SatData
     ```
 
-3. Run the code
+3. Run the code:
 
-    ```
-    python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
-    ```
+```
+python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
+```
 
 ### Example case 2 (see ```examples/readme_case2```):
+
+#### Case 2 summary: 
+
+Run ThoMaS for:
+
+- Single location
+
+- Single time window
+
+- Satellite extractions + minifiles + extraction statistics
+
+#### Case description:
 
 1. I want to repeat the run from case 1 but I am now interested in obtaining 
 the statistics of the extractions with this code. I am no longer interested in L1.
@@ -66,8 +91,6 @@ the statistics of the extractions with this code. I am no longer interested in L
 2. Your configuration file ```config_file.ini``` must now look like:
 
     ```
-     ../readme_case2/config_file.ini    Modified  
-
     [global]
     path_CODE_HOME: /home/myName/ThoMaS
     path_output: /home/myName/Gironde
@@ -76,7 +99,7 @@ the statistics of the extractions with this code. I am no longer interested in L
     workflow: SatData, minifiles, EDB
     
     [minifiles]
-    miniFile_winSize: 7
+    minifiles_winSize: 7
     
     [EDB]
     EDB_protocols_L2: EUMETSAT_standard_L2
@@ -85,11 +108,25 @@ the statistics of the extractions with this code. I am no longer interested in L
 
 3. Run the code in the exact same way as in Case 1:
 
-    ```
-    python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
-    ```
+```
+python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
+```
 
 ### Example case 3 (see ```examples/readme_case3```):
+
+#### Case 3 summary: 
+
+Run ThoMaS for:
+
+- Single location
+
+- Single time window
+
+- Satellite extractions + minifiles + extraction statistics
+
+- Customized extraction protocol
+
+#### Case 3 description:
 
 1. I want to do the same as case 2, but now I want to additionally test another extraction protocol.
 
@@ -127,14 +164,31 @@ the statistics of the extractions with this code. I am no longer interested in L
 
 4. Run the code in the exact same way as in Cases 1 and 2:
 
-    ```
-    python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
-    ```
+```
+python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
+```
 
 ### Example case 4 (see ```examples/readme_case4```):
 
-I have another hypothetical in situ instrument measuring only at 10:30 UTC, again during the first five days of September 2021,
- so I am only interested in data acquired around this time (with a tolerance of +/- 3 hours) on each day.
+#### Case 4 summary:
+
+Run ThoMaS for:
+
+- Single location
+
+- Multiple time windows, same location
+
+- Satellite extractions + minifiles + extraction statistics
+
+- EUMETSAT standard protocol
+
+#### Case 4 description:
+
+1. I have another hypothetical in situ instrument measuring only at 10:30 UTC, again during the first five days of 
+September 2021, so I am only interested in data acquired around this time (with a tolerance of +/- 3 hours) on each day.
+
+2. I wish to acquire the satellite data, extract minifiles and run extractions with window sizes 3x3, 5x5 and 7x7, 
+exactly the same as in case 2. I'm not interested in ingesting my insitu data in ThoMaS.
 
 **Solution**
 
@@ -155,19 +209,33 @@ I have another hypothetical in situ instrument measuring only at 10:30 UTC, agai
     Gironde_outer | Gironde | France  | 45.6 | -1.6 | /home/myName/Gironde/timeRanges.csv | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
     Gironde_outer | Gironde | France  | 45.6 | -1.6 | /home/myName/Gironde/timeRanges.csv | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
 
-        NB: path_to_timeRanges replaces time_start and time_stop
+        NB: ```path_to_timeRanges``` replaces ```time_start``` and ```time_stop```
 
 3. Your configuration file ```config_file.ini``` must look exactly the same as in case 2:
  
 4. Run the code in the exact same way as previous cases:
 
-    ```
-    python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
-    ```
+```
+python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
+```
 
 ### Example case 5 (see ```examples/readme_case5```):
 
-Same as case 4, but now your instrument is on a buoy that is drifting North-West.
+#### Case 5 summary:
+
+Run ThoMaS for:
+
+- Single location
+
+- Multiple time windows and location
+
+- Satellite extractions + minifiles + extraction statistics
+
+- EUMETSAT standard protocol
+
+#### Case 5 description:
+
+Same as case 4, but now your instrument is on a buoy that is drifting North-West...
 
 **Solution**
 
@@ -188,47 +256,75 @@ Same as case 4, but now your instrument is on a buoy that is drifting North-West
     Gironde_outer | Gironde | France  | /home/myName/Gironde/latLonTimeRanges.csv | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
     Gironde_outer | Gironde | France  | /home/myName/Gironde/latLonTimeRanges.csv | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
 
-        NB: path_to_latLonTimeRanges replaces Lat, Lon, time_start and time_stop
+        NB: ```path_to_latLonTimeRanges``` replaces 
+        ```Lat```, ```Lon```, ```time_start``` and ```time_stop```
 
 3. Your configuration file ```config_file.ini``` must look exactly the same as in case 2:
- 
+
 4. Run the code in the exact same way as previous cases:
 
-    ```
-    python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
-    ```
+```
+python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
+```
 
 ### Example case 6 (see ```examples/readme_case6```):
 
-You want matchups from the AERONET-OC station "Venise" (PI Giuseppe Zibordi) of quality level 2.0 and compare them with the available Sentinel-3
-operational OC products in the current collection 3, full resolution (FR). You wish to use a window size of 5x5 and EUMETSAT's 
-standard extraction protocol. You wish to apply the Morel Antoine and Gentili 2002 BRDF normalisation factors, both to 
-AERONET-OC data (already given by provider) and to S3 OLCI data.
+#### Case 6 summary:
+
+Run ThoMaS for:
+
+- full matchup exercise: satellite extractions + minifiles + extraction statistics + matchup statistics
+
+- insitu data already available in SeaBASS/OCDB format
+
+- apply [Morel, Antoine and Gentili 2002](https://ioccg.org/bibliography/morel-a-antoine-d-and-b-gentili-2002/)
+
+- EUMETSAT standard protocol for extractions and for insitu-extraction comparison.
+
+#### Case 6 description:
+
+1. You have a prepared a set of hyperspectral Rrs insitu measurements from [MOBY](https://mlml.sjsu.edu/moby/)
+ in SeaBASS format not corrected for BRDF effects.
+ 
+2. You wish to get matchups between this MOBY subset and S3A/OLCI standard FR Level 2 SatData, 
+
+    - from the current collection ```OL__L2M.003```
+
+    - using the standard extraction protocol from EUMETSAT, 
+    
+    - an extraction window of 3x3,
+    
+    - an insitu-satellite time difference threshold of 1 hour (3600 seconds).
+    
+3. You are not interested in getting ancillary data from ECMWF corresponding to the insitu data.
+    
+4. You want to apply the Morel, Antoine and Gentili 2002 BRDF correction to both satellite and insitu. 
+    
+5. You may have several insitu measurements corresponding to one single SatData within the time window that
+        you selected, but you wish to keep only the closest in time with the satellite overpass.
+
 
 **Solution**
 
-1. You have downloaded the AERONET-OC data from Venise from the official website (see ```examples``` directory).
-
-2. Your ```config_file.ini``` should look like:
+1. Your ```config_file.ini``` must be as follows:
 
     ```
     [global]
-    path_CODE_HOME: /myHome/myName/ThoMaS
-    path_output: /myHome/myName/Venise/
-    SetID: Venise
+    path_CODE_HOME: /home/myName/ThoMaS
+    path_output: /home/myName/MOBY
+    SetID: MOBY
     
     [insitu]
-    insitu_input: /myHome/myName/Venise/20200101_20221008_Venise.LWN_lev20
-    insitu_convert_OCDB: AERONET-OC
+    insitu_input: home/myName/MOBY/MOBY_OCDB.csv
     insitu_satelliteTimeToleranceSeconds: 3600
-    insitu_bandShifting: MelinSclep2015
+    insitu_getAncillary: False
     insitu_BRDF: M02
     
     [satellite]
-    satellite_path-to-SatData: /myHome/myName/Venise/SatData
+    satellite_path-to-SatData: /home/myName/MOBY/SatData
     satellite_source: EUMETSATdataStore
     satellite_collections: OL__L2M.003
-    satellite_platforms: S3A, S3B
+    satellite_platforms: S3A
     satellite_resolutions: FR
     satellite_BRDF: M02
     
@@ -236,21 +332,123 @@ AERONET-OC data (already given by provider) and to S3 OLCI data.
     workflow: insitu, SatData, minifiles, EDB, MDB
     
     [minifiles]
-    miniFile_winSize: 5
+    minifiles_winSize: 5
     
     [EDB]
-    EDB_protocols_L1:
     EDB_protocols_L2: EUMETSAT_standard_L2
     EDB_winSizes: 5
     
     [MDB]
-    MDB_time-interpolation: noTimeInterp
+    MDB_time-interpolation: insitu2satellite_NN
+    MDB_stats_plots: True
     MDB_stats_protocol: EUMETSAT_standard_L2
-
+    
     ```
 
-3. Run the code in the exact same way as previous cases:
+    NB: When running the ```insitu``` step, ThoMaS will determine the lat-lon and time ranges
+    consistent with your insitu input and create the ```satellite_datasets.csv``` file automatically
+    based on your inputs in the ```[satellite]``` section.
+
+2. Run the code in the exact same way as previous cases:
+
+```
+python /home/myName/ThoMaS/main.py -cf /home/myName/MOBY/config_file.ini
+```
+
+### Example case 7 (see ```examples/readme_case7```):
+
+#### Case 7 summary:
+
+Run ThoMaS for:
+
+- full matchup exercise: satellite extractions + minifiles + extraction statistics + matchup statistics
+
+- insitu data already available in SeaBASS/OCDB format
+
+- apply [Morel, Antoine and Gentili 2002](https://ioccg.org/bibliography/morel-a-antoine-d-and-b-gentili-2002/)
+
+- EUMETSAT standard protocol for extractions and for insitu-extraction comparison.
+
+#### Case 7 description:
+
+1. Run ThoMaS using the same conditions of case 6 but now with a subset of AERONET-OC data belonging to the Venise 
+station (PI Giuseppe Zibordi), stored in a OCDB/SeaBASS-compatible file in your local system.
+
+**Solution**
+
+1. Your ```config_file.ini``` must look exactly the same as in case 6, but now you should change the ```SetID```, e.g.
 
     ```
-    python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
+    [global]
+    path_CODE_HOME: /home/myName/ThoMaS
+    path_output: /home/myName/Venise
+    SetID: Venise
+    
+    [insitu]
+    insitu_input: home/myName/Venise/Venise_OCDB.csv
+    
+    ...
     ```
+
+2. Run the code in the exact same way as previous cases:
+
+```
+python /home/myName/ThoMaS/main.py -cf /home/myName/Venise/config_file.ini
+```
+
+### Example case 8 (see ```examples/readme_case8```):
+
+#### Case 8 summary:
+
+Run ThoMaS for:
+
+- full matchup exercise: satellite extractions + minifiles + extraction statistics + matchup statistics
+
+- download insitu data from AERONET-OC station Venise and convert to SeaBASS/OCDB format
+
+- apply [Morel, Antoine and Gentili 2002](https://ioccg.org/bibliography/morel-a-antoine-d-and-b-gentili-2002/)
+
+- EUMETSAT standard protocol for extractions and for insitu-extraction comparison.
+
+#### Case 8 description:
+
+1. Run ThoMaS using the same conditions of case 7 but now with a subset of AERONET-OC data belonging to the Venise 
+station (PI Giuseppe Zibordi), but
+
+2. downloaded and converted to SeaBASS file using ThoMaS 'AERONET-OC to OCDB converter'.
+
+3. You are interested only in using AERONET-OC data of quality level 2.0, and belonging to the year 2021 onwards.
+
+**Solution**
+
+1. Your ```config_file.ini``` shall look the same as in Case 7 but now and ```[AERONETOC]```
+section must be added to specify the required dataset that you wish to download and convert.
+Please read [this](readme_insitu.md/#aeronet-oc-converter) for more details.
+
+```
+[global]
+path_CODE_HOME: /home/myName/EDB
+path_output: /home/myName/Venise
+SetID: Venise
+
+[AERONETOC]
+AERONETOC_pathRaw: /home/myName/AERONETOC_raw
+AERONETOC_dateStart: 2021-01-01T00:00:00
+AERONETOC_dataQuality: 2
+AERONETOC_station: Venise
+
+[insitu]
+insitu_data2OCDBfile: AERONETOC
+insitu_input: /home/myName/Venise/Venise_OCDB.csv
+insitu_satelliteTimeToleranceSeconds: 3600
+insitu_getAncillary: False
+insitu_BRDF: M02
+
+...
+```
+
+2. Now run the code in the exact same way as previous cases:
+
+```
+python /home/myName/ThoMaS/main.py -cf /home/myName/Venise/config_file.ini
+```

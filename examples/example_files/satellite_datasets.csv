@@ -1,0 +1,3 @@
+SetID,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_latLonTimeRanges,path_to_SatData
+MOBY,S3A,OLCI,L2,IPF,OL__L2M.003,FR,/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/latLonTimeRanges.csv,EUMETSATdataStore:/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/SatData
+MOBY,S3B,OLCI,L2,IPF,OL__L2M.003,FR,/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/latLonTimeRanges.csv,EUMETSATdataStore:/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/SatData

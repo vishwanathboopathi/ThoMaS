@@ -6,7 +6,6 @@ i. Access EUMETSAT S3/OLCI products from the EUMETSAT Data Store (via eumdac) an
 
 ii. Create matchups of bio-geophysical *in situ* data (in SeaBASS/OCDB-like format, see ```examples``` directory) with satellite S3/OLCI products.
 
-**Author**: Juan Ignacio Gossn (EUMETSAT)
 ## License
  
 This code is licensed under an MIT license. See file LICENSE.txt for details on 
@@ -134,7 +133,7 @@ An example MDB file in the ```examples``` directory.
    
 	NB: ``` .``` in the above command will avoid an unnecessary extra nesting of the ThoMaS code directory.
 
-3. You can create the needed conda environment by using the environment.yml TODO (update yml) file given in the repository:
+3. You can create the needed conda environment by using the environment.yml file given in the repository:
 	
 	```
 	conda env create -f environment.yml -n thomas
@@ -187,7 +186,7 @@ Obtain ECMWF url and keys, both for "ads" and "cds" datasets:
     ```
 
 7. Define the configuration of your run in a configuration file ```config_file.ini``` and save it somewhere 
-in your local system (see ```config_file.ini``` under directory ```examples```). The file structure must contain 
+in your local system (read the [examples](readme_examples.md)). The file structure must contain 
 the mandatory sections ```[global]``` and ```[workflow]```:
 
     ```

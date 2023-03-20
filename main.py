@@ -32,9 +32,10 @@ config_file = parser.parse_args()
 # Manual test
 # config_file.config_file = '/full/path/to/config_file.ini'
 # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/config_file.ini'
-# config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/AERONET_newMDB/Venise/config_file.ini'
+# config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/AERONET_newMDB/Galata_Platform/config_file.ini'
 # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/TestTriOS/config_file.ini'
 # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/TestNoInsitu/config_file.ini'
+# config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/AERONET_newMDB/Galata_Platform/config_file.ini'
 
 options = wfc.config2options(config_file.config_file)
 
