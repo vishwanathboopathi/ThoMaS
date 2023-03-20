@@ -677,8 +677,8 @@ def MDB_plot_spectral_main(fileMDB,options):
 def MDB_plot_batch(options):
 
     if 'MDB_stats_plots' not in options:
-        # Default is False
-        MDB_stats_plots = False
+        # Default is True
+        MDB_stats_plots = True
     else:
         MDB_stats_plots = options['MDB_stats_plots']
 

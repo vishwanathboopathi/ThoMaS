@@ -34,7 +34,7 @@ there are no mandatory inputs for this section.
 ```
 [MDB]
 MDB_time-interpolation: insitu2satellite_NN
-MDB_stats_plots: True
+MDB_stats_plots: False
 MDB_stats_protocol: EUMETSAT_standard_L2
 MDB_plots_Rrs_range: 0, 0.001
 ```
@@ -57,7 +57,7 @@ MDB_plots_Rrs_range: 0, 0.001
 
 - ```MDB_stats_plots``` = ```True``` means that stats will be stored in the generated MDB files and plots will be created.
     
-    - Default is ```False```. If ```False```, the remaining options become dummy.
+    - Default is ```True```. If ```False```, the remaining options become dummy.
     
 - ```MDB_stats_protocol``` is the matchup statistics protocol, defining which statistics will be computed for each 
 specified product, read [here](readme_MDB.md/#mdb-statistics-protocols).
