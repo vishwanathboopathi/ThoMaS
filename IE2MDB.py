@@ -133,6 +133,7 @@ def MDBtemporalInterpolation(MDB,options):
             nodeNN = list(time_differenceNodes.coords['matchup_id'].values[np.where(time_differenceNodes == time_differenceNodes.min())])
 
             NNs = NNs + nodeNN
+        MDB = MDB.sel({'matchup_id': NNs})
     else:
         raise ValueError('interpMethod %s not yet implemented!' % interpMethod)
 
