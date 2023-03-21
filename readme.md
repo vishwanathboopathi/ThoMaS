@@ -33,7 +33,7 @@ We recommend that you install the latest [Anaconda Python distribution](https://
 |BeautifulSoup|4.6.0|MIT|https://anaconda.org/conda-forge/beautifulsoup4|
 |cdsapi|0.1.6|Apache-2.0|https://anaconda.org/conda-forge/cdsapi|
 |ephem|4.1.3|MIT|https://pypi.org/project/ephem/|
-|eumdac|1.1.0|MIT|https://anaconda.org/eumetsat/eumdac|
+|eumdac|2.0.1|MIT|https://anaconda.org/eumetsat/eumdac|
 |matplotlib|3.5.2|PSF-based|https://anaconda.org/conda-forge/matplotlib|
 |netcdf4|1.5.8|MIT|https://anaconda.org/conda-forge/netcdf4|
 |numpy|1.23.0|BSD-3-Clause|https://anaconda.org/conda-forge/numpy|
