@@ -492,6 +492,8 @@ def MDB_plot_spectral_main(fileMDB,options):
     satell_platform = MDB.EDB_Platform
     satell_sensor   = MDB.EDB_Sensor
 
+    satell_insitu_spec = {'satellite': 'Satellite','insitu': 'In Situ', 'difference': 'diff: Satellite - In Situ'}
+
     for prod in spectral:
 
         plotTitle = '_'.join(os.path.basename(fileMDB).split('_')[1:])[:-3]
@@ -552,51 +554,61 @@ def MDB_plot_spectral_main(fileMDB,options):
 
         yMin, yMax = MDBplotRange(prod, insitu_prod_values, satell_prod_values, options)
 
-        # 0: Spectral plot for spectral prod
-        print('Creating MDB plot: %s' % pathPlot0)
+        Nspec = insitu_prod_values.shape[0]
+        specColors = [wave2rgb(w) for w in np.linspace(400,700,Nspec)]
 
-        fig = plt.figure(figsize=(10, 10), dpi=300)
+        # 0: Spectral plots: all insitu and all satellite
+        for source,label in satell_insitu_spec.items():
+            pathPlot0Source = pathPlot0.replace('_1_Spectra','_1_Spectra_' + source)
 
-        for spec in range(insitu_prod_values.shape[0]):
-            plt.errorbar(commonBands[prod], insitu_prod_values[spec,:],
-                     yerr=insitu_prod_values_unc[spec,:], fmt="ok",
-                     markersize=3,
-                     linewidth=1,
-                     color='k',
-                     label='_',
-                     ls='-.')
+            print('Creating MDB plot: %s' % pathPlot0Source)
 
-            plt.errorbar(commonBands[prod], satell_prod_values[spec,:],
-                     yerr=satell_prod_values_unc[spec,:], fmt="or",
-                     markersize=3,
-                     linewidth=1,
-                     color='r',
-                     label='_',
-                     ls='-.')
+            fig = plt.figure(figsize=(10, 10), dpi=300)
 
-        plt.plot(np.nan,np.nan,'-k',label='In situ')
-        plt.plot(np.nan,np.nan,'-r',label='Satellite')
+            for specIdx in range(Nspec):
+                if source == 'insitu':
+                    spec    = insitu_prod_values[specIdx, :]
+                    specUnc = insitu_prod_values_unc[specIdx,:]
+                elif source == 'satellite':
+                    spec    = satell_prod_values[specIdx, :]
+                    specUnc = insitu_prod_values_unc[specIdx, :]
+                elif source == 'difference':
+                    spec    = satell_prod_values[specIdx, :]     - insitu_prod_values[specIdx, :]
+                    specUnc = np.sqrt(satell_prod_values_unc[specIdx, :]**2 + insitu_prod_values_unc[specIdx, :]**2)
+                notNansBandsSpec = ~ np.isnan(spec)
+                plt.errorbar(commonBands[prod][notNansBandsSpec], spec[notNansBandsSpec],
+                             yerr=specUnc[notNansBandsSpec],
+                             fmt='o',
+                             markersize=3,
+                             linewidth=1,
+                             color=specColors[specIdx],
+                             label='_',
+                             ls='-')
 
-        for ds,statistic in enumerate(statsSpectral):
-            value = prod_stats.sel({'statistics_spectral':statistic}).values
-            if statistic in ['N','Nbands']:
-                valueFormat = int(value)
-            else:
-                valueFormat = float('%.3g' % value)
-            plt.text(1,0.95-0.04*ds,'%s=%s' % (statistic,valueFormat),ha='left',va='top',fontsize=20,transform = plt.gca().transAxes)
+            plt.plot(plt.xlim(), np.array([0, 0]), '--k')
+            plt.plot(np.nan,np.nan,'-ok',label=label)
 
-        plt.legend(fontsize=20)
-        plt.title(plotTitle,fontsize=20)
+            for ds,statistic in enumerate(statsSpectral):
+                value = prod_stats.sel({'statistics_spectral':statistic}).values
+                if statistic in ['N','Nbands']:
+                    valueFormat = int(value)
+                else:
+                    valueFormat = float('%.3g' % value)
+                plt.text(1,0.95-0.04*ds,'%s=%s' % (statistic,valueFormat),ha='left',va='top',fontsize=20,transform = plt.gca().transAxes)
 
-        plt.ylim(yMin, yMax)
+            plt.legend(fontsize=20)
+            plt.title(plotTitle,fontsize=20)
 
-        plt.xticks(rotation=35)
+            if source != 'difference':
+                plt.ylim(yMin, yMax)
 
-        plt.ylabel('%s [%s]' % (prod,units),fontsize=20)
-        plt.xlabel('Wavelength [nm]',fontsize=20)
+            plt.xticks(rotation=35)
 
-        plt.savefig(pathPlot0, bbox_inches='tight',dpi=fig.dpi)
-        plt.close('all')
+            plt.ylabel('%s [%s]' % (prod,units),fontsize=20)
+            plt.xlabel('Wavelength [nm]',fontsize=20)
+
+            plt.savefig(pathPlot0Source, bbox_inches='tight',dpi=fig.dpi)
+            plt.close('all')
 
         # 1: Scatter of spectral products
         print('Creating MDB plot: %s' % pathPlot1)
