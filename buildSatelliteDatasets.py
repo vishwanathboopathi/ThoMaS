@@ -14,30 +14,31 @@ author: Juan Ignacio Gossn (EUMETSAT)
 
 def buildSatelliteDatasets(options):
     '''
-    Purpose: Generate satellite_datasets file (if not currently existing
+    Purpose: Generate satellite_datasets file (if not currently existing)
     :param options: a dictionary, containing all the options declared in config_file.ini
     :return:
     nothing.
-    It will store satellite_datasets.csv under path_ouput (config_file.ini)
+    It will store satellite_datasets.csv under path_output (config_file.ini)
     '''
 
-    # Skip if file already exists
-
+    # Check required fields
     wfc.checkrequiredFields(options, requiredFields=['path_CODE_HOME','path_output','SetID'],
                             message='Field %s should be specified in the inputted config_file.ini')
 
+    # Skip if file already exists
     path_satellite_datasets = os.path.join(options['path_output'],'satellite_datasets.csv')
-
     if os.path.exists(path_satellite_datasets):
         print('satellite_datasets file already exists! %s' % path_satellite_datasets)
         return
 
     print('Building satellite_datasets file from specified options in config_file...')
 
+    # Check required field
     wfc.checkrequiredFields(options,requiredFields=['satellite_collections','satellite_resolutions',
                                                     'satellite_platforms','satellite_source','satellite_path-to-SatData'],
                             message='Field %s should be specified in the inputted config_file.ini')
 
+    # Initialise output
     SetID = options['SetID']
 
     collectionsPath = os.path.join(options['path_CODE_HOME'], 'collections.csv')
@@ -53,6 +54,7 @@ def buildSatelliteDatasets(options):
     resolutions = wfc.splitS(options['satellite_resolutions'])
     platforms   = wfc.splitS(options['satellite_platforms'  ])
 
+    # Check for all valid combinations of collection, resolution, and platform according to collections.csv
     for collection in collections:
         for resolution in resolutions:
             for platform in platforms:
@@ -77,7 +79,7 @@ def buildSatelliteDatasets(options):
                 satellite_datasets.loc[setNum,'path_to_latLonTimeRanges'] = os.path.join(options['path_output'],'latLonTimeRanges.csv')
                 satellite_datasets.loc[setNum,'path_to_SatData'         ] = '%s:%s'  % (options['satellite_source'],options['satellite_path-to-SatData'])
 
-    # No valid combination of collection, resolution, platform was found!
+    # No valid combinations of collection, resolution, platform were found!
     if setNum == -1:
         raise ValueError('No valid combination of collection, resolution, platform was found when building satellite_datasets.csv!'
                          'Check inputs satellite_collections, satellite_resolutions and satellite_platforms in config_file.ini')
