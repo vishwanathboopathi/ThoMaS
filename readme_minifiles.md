@@ -16,7 +16,7 @@ When executing step **minifiles**, ThoMaS will extract minifiles from the listed
 
 ## minifile naming convention
 
-```SatData_name.latLonTag_minifile_winSizexminifile_winSize.nc```
+```SatData_name.latLonTag_minifiles_winSizexminifiles_winSize.nc```
 
 e.g. 
 
@@ -28,7 +28,7 @@ where
 
 - ```latLonTag``` = ```E01250830N4531390``` means that the query location was (45.31390N,12.50830E), 
 
-- ```minifile_winSizexminifile_winSize``` =  ```5x5``` is the size - in px. - of the minifile 
+- ```minifiles_winSizexminifiles_winSize``` =  ```5x5``` is the size - in px. - of the minifile 
 (```minifiles_winSize```=5)
 
 ## minifiles section in config file

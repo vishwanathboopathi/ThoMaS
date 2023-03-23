@@ -5,8 +5,8 @@ import workflow_common as wfc
 import buildSatelliteDatasets
 import insitu2latLonTime as I2L
 import latLonTime2SatData as L2S
-import SatData2minifile as S2M
-import minifile2EDB as M2E
+import SatData2minifiles as S2M
+import minifiles2EDB as M2E
 import IE2MDB as IE2M
 
 '''
@@ -69,10 +69,10 @@ if 'SatData' in workflow:
     L2S.latLonTime2SatData_batch(options)
 if 'minifiles' in workflow:
     print('\nStep minifiles\nExtracting minifiles from satellite data')
-    S2M.SatData2minifile_batch(options)
+    S2M.SatData2minifiles_batch(options)
 if 'EDB' in workflow:
     print('\nStep EDB\nCreating EDB (extraction data base)')
-    M2E.minifile2EDB_main(options)
+    M2E.minifiles2EDB_main(options)
 if 'MDB' in workflow:
     print('\nStep MDB\nCreating MDB (matchup data base) by merging IDB (insitu) and EDB (extraction) data bases')
     IE2M.MDB_batch(options)

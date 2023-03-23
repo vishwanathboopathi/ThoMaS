@@ -114,7 +114,7 @@ def EDBlist(setInfo, FS, options, EDB_protocol, EDB_winSize):
 
     :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
     :param FS: dictionary, containing info on SatData and minifile file structure.
-    :param options: dictionary, containing the info of the config file used to run SatData2minifile_main.
+    :param options: dictionary, containing the info of the config file used to run SatData2minifiles.
     :param EDB_protocol: a string, the identifier of the extraction protocol used (e.g. SVC_VIS_PP, defined in the dir: /path/to/EDB/code/protocols
     :param EDB_winSize: an integer, the size of the window that will be used to obtain the statistics (to be stored in the corresponding EDB file)
     :return:
@@ -252,7 +252,7 @@ def flagMatrices_combine(minifile, FS):
     flags_name = wfc.splitS(FS['flags_name'])
     for flag in flags_name:
         if flag not in minifile:
-            raise ValueError('flag variable %s not found in minifile. Please check input in SatData_minifile_config' % flag)
+            raise ValueError('flag variable %s not found in minifile. Please check input in SatData_minifiles_config' % flag)
 
     if len(flags_name)>1:
         if not (FS['flag_meanings'] == FS['flag_masks'] == 'standard'):
@@ -290,7 +290,7 @@ def flagMatrices_combine(minifile, FS):
     return minifile
 ########### MAIN FUNCTION ###########
 
-def minifile2EDB_main(options):
+def minifiles2EDB_main(options):
     '''
     Purpose of this function: Generates EDB (Extraction Data Base) files.
     These are netCDF files containing the statistics obtained from the extractions of a set of minifiles
@@ -659,7 +659,7 @@ def minifile2EDB_main(options):
                         EDB[prod].attrs['units'        ] = FS['%s_units'         % prod]
                         EDB[prod].attrs['standard-name'] = FS['%s_standard-name' % prod]
                     except:
-                        raise ValueError('Standard name and/or units not defined for %s in config file (in %s/SatData_minifile_config)!' % (prod,options['path_CODE_HOME']))
+                        raise ValueError('Standard name and/or units not defined for %s in config file (in %s/SatData_minifiles_config)!' % (prod,options['path_CODE_HOME']))
 
                 ############## BRDF ##############
                 # If BRDF_option not specified in header of SeaBASS file, assume non-BRDF correction was applied
@@ -847,4 +847,4 @@ if __name__ == '__main__':
     options = wfc.config2options(config_file.config_file)
     options = wfc.set_path_CODE_HOME(options)
 
-    minifile2EDB_main(options)
+    minifiles2EDB_main(options)

@@ -29,7 +29,7 @@ author: Juan Ignacio Gossn (EUMETSAT)
 '''
 
 ############# AUXILIARY FUNCTIONS #############
-# NB: To be used only as auxiliary functions to SatData2minifile_main
+# NB: To be used only as auxiliary functions to SatData2minifiles_main
 
 def unnest_netcdf4_variables(nc,ncVars={},varGroup=[]):
     '''
@@ -135,7 +135,7 @@ def sliceTie2minifileWindow(SatData, dimCrop, setInfo, FS, options):
         (e.g. 'rows' and 'columns'). keys: names of the dimensions. values: corresponding slices.
     :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
     :param FS: dictionary, containing info on SatData and minifile file structure
-    :param options: dictionary, containing the info of the config file used to run SatData2minifile_main
+    :param options: dictionary, containing the info of the config file used to run SatData2minifiles_main
     :return:
         latTie: NxM numpy.array, sliced-to-minifile-window latitude  raster in the tie-point space.
         lonTie: NxM numpy.array, sliced-to-minifile-window longitude raster in the tie-point space.
@@ -195,7 +195,7 @@ def regridTie2Full(SatDataNcfile,variable,varRaster,lat,lon,latTie,lonTie,setInf
     :param lonTie: N_TIExM_TIE numpy.array, longitude in tie-point space (prev. sliced, see sliceTie2minifileWindow)
     :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
     :param FS: dictionary, containing info on SatData and minifile file structure.
-    :param options: dictionary, containing the info of the config file used to run SatData2minifile_main.
+    :param options: dictionary, containing the info of the config file used to run SatData2minifiles_main.
     :return:
         varRaster_regridded: NxMxZ numpy.array, variable values regridded to full-grid space (within minifile window).
     '''
@@ -242,7 +242,7 @@ def MFspecifications(minifile, setInfo, FS, options):
     :param minifile: string, /full/path/to/minifile.
     :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
     :param FS: dictionary, containing info on SatData and minifile file structure.
-    :param options: dictionary, containing the info of the config file used to run SatData2minifile_main.
+    :param options: dictionary, containing the info of the config file used to run SatData2minifiles_main.
     :return:
         MF_Global_attrs0: dictionary, specifying a subset of global attributes to be added to minifile.
         MF_Source_attrs0: dictionary, specifying a subset of        attributes to be added to minifile in group 'Source'.
@@ -281,7 +281,7 @@ def minifileName(SatData,stationLat,stationLon,setInfo,options):
     :param stationLon: a float, longitude of station, degrees East
     :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
     :param FS: dictionary, containing info on SatData and minifile file structure.
-    :param options: dictionary, containing the info of the config file used to run SatData2minifile_main.
+    :param options: dictionary, containing the info of the config file used to run SatData2minifiles_main.
     :return:
     minifile, a string, /full/path/to/minifile
     '''
@@ -301,7 +301,7 @@ def minifileName(SatData,stationLat,stationLon,setInfo,options):
 
 ############# MAIN FUNCTION #############
 
-def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options):
+def SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options):
     '''
     Purpose of this function:
     Generate minifile from SatData.
@@ -322,7 +322,7 @@ def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS
     :param stationLon: float, Longitude of the station, decimal degrees East
     :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
     :param FS: dictionary, containing info on SatData and minifile file structure.
-    :param options: dictionary, containing the info of the config file used to run SatData2minifile_main.
+    :param options: dictionary, containing the info of the config file used to run SatData2minifiles_main.
     :return:
         status: string, can be either:
             'OK' if processing is OK.
@@ -347,7 +347,7 @@ def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS
 
     print('Creating minifile: %s' % os.path.basename(minifile))
 
-    SatData_format_error = 'Unsupported SatData format "%s". Check in /%s/SatData_minifile_config/%s_%s_%s_%s' % (
+    SatData_format_error = 'Unsupported SatData format "%s". Check in /%s/SatData_minifiles_config/%s_%s_%s_%s' % (
                                                                                                 FS['SatData_format'],
                                                                                                 options['path_CODE_HOME'],
                                                                                                 setInfo['Processor'],
@@ -567,7 +567,7 @@ def SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS
     status = 'OK'
     return status
 
-def SatData2minifile_batch(options):
+def SatData2minifiles_batch(options):
     '''
     Purpose of this function:
     Create minifiles according to parameters specified in 'options'
@@ -590,7 +590,7 @@ def SatData2minifile_batch(options):
 
     Additionally, two log files will be created in path_to_minifiles with the list of SatData (full path string) ...
         i.  not co-llocated with the desired Lat,Lon pair (outOfSceneLog), and
-        ii. in which SatData2minifile_main function presented any other kind of error (errorSceneLog),
+        ii. in which SatData2minifiles_main function presented any other kind of error (errorSceneLog),
 
         If i. and ii. log files already exist, files listed in either log won't be re-run.
     :return: (nothing)
@@ -643,7 +643,7 @@ def SatData2minifile_batch(options):
                 outOfScene = wfc.listlog(path_to_minifilesLists, 'outOfSceneLog_' + SatDataSetID, minifile)
                 errorScene = wfc.listlog(path_to_minifilesLists, 'errorSceneLog_' + SatDataSetID, minifile)
 
-                # status = SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
+                # status = SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
 
                 if outOfScene:
                     print('Minifile %s falls partially/totally out of satellite product!' % os.path.basename(minifile))
@@ -653,7 +653,7 @@ def SatData2minifile_batch(options):
                     continue
 
                 try:
-                    status = SatData2minifile_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
+                    status = SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
                     if status == 'outOfScene':
                         print('minifile window falls partially/totally out of satellite product!')
                         wfc.append2listlog(path_to_minifilesLists, 'outOfSceneLog_' + SatDataSetID, minifile)
@@ -706,4 +706,4 @@ if __name__ == '__main__':
     options = wfc.config2options(config_file.config_file)
     options = wfc.set_path_CODE_HOME(options)
 
-    SatData2minifile_batch(options)
+    SatData2minifiles_batch(options)

@@ -148,7 +148,7 @@ def setInfo2setID(setInfo):
 
     return setID
 
-def minifileSuffix(stationLat, stationLon, miniFile_winSize):
+def minifileSuffix(stationLat, stationLon, minifiles_winSize):
     '''
     Purpose of this function: Add minifile suffix, indicating station lat/lon and window size
 
@@ -161,25 +161,25 @@ def minifileSuffix(stationLat, stationLon, miniFile_winSize):
 
     :param stationLon: a float, station longitude
     :param stationLat: a float, station latitude
-    :param miniFile_winSize: an (odd) integer, indicating minifile window size
+    :param minifiles_winSize: an (odd) integer, indicating minifile window size
     :return:
         suffix, a string
     '''
     suffix = '.%s%08d%s%07d_%ix%i.nc' % (
     str(int(np.sign(stationLon))).replace('-1', 'W').replace('1', 'E').replace('0', 'E'), np.abs(stationLon * 100000),
     str(int(np.sign(stationLat))).replace('-1', 'S').replace('1', 'N').replace('0', 'N'), np.abs(stationLat * 100000),
-    miniFile_winSize, miniFile_winSize)
+    minifiles_winSize, minifiles_winSize)
     return suffix
 
 def minifileSuffix2latLonWinSize(minifile):
     '''
-    Purpose of this function: Obtain lat, lon and minifile_winSize from minifile name
+    Purpose of this function: Obtain lat, lon and minifiles_winSize from minifile name
 
     :param minifile: a string, name of minifile (either full path or basename)
     :return:
     latIS: a float, latitude of station, decimal degrees North
     lonIS: a float, longitude of station, decimal degrees East
-    minifile_winSize: an (odd) integer, size (px) of minifile
+    minifiles_winSize: an (odd) integer, size (px) of minifile
     '''
 
     try:
@@ -189,17 +189,17 @@ def minifileSuffix2latLonWinSize(minifile):
         latIS = int(suffixPattern[0][9:].replace('N', '').replace('S', '-'))/100000
         lonIS = int(suffixPattern[0][:9].replace('E', '').replace('W', '-'))/100000
 
-        minifile_winSizePattern = suffixPattern[1].split('x')
-        assert(minifile_winSizePattern[0] == minifile_winSizePattern[1])
-        minifile_winSize = int(minifile_winSizePattern[0])
+        minifiles_winSizePattern = suffixPattern[1].split('x')
+        assert(minifiles_winSizePattern[0] == minifiles_winSizePattern[1])
+        minifiles_winSize = int(minifiles_winSizePattern[0])
     except:
         raise ValueError('Check if input string is actually the name of a minifile: %s' % minifile)
 
-    return latIS, lonIS, minifile_winSize
+    return latIS, lonIS, minifiles_winSize
 
 def extractionSuffix2latLonWinSize(extractionID):
     '''
-    Purpose of this function: Obtain lat, lon and minifile_winSize from extraction ID
+    Purpose of this function: Obtain lat, lon and minifiles_winSize from extraction ID
 
     '''
     try:
@@ -273,8 +273,8 @@ def imgSeries(lat, lon, time_start, time_stop, setInfo, FS, options, product_sta
         imgTag    = FS['%s_name_format' % product_stage]
     elif product_stage == 'minifiles':
         imgTag = FS['%s_name_format' % product_stage]
-        miniFile_winSize = int(options['miniFile_winSize'])
-        minifiles_suffix = minifileSuffix(float(lon), float(lat), miniFile_winSize)
+        minifiles_winSize = int(options['minifiles_winSize'])
+        minifiles_suffix = minifileSuffix(float(lon), float(lat), minifiles_winSize)
         imgTag = imgTag.replace('.?????????????_*x*.nc',minifiles_suffix)
     elif product_stage == 'EDB':
         startString = '_'.join(['EDB',
@@ -323,7 +323,7 @@ def imgSeries(lat, lon, time_start, time_stop, setInfo, FS, options, product_sta
                             status = False
                             break
                     except:
-                        raise ValueError('Check %s_name_check entry in SatData_minifile_config/%s_%s_%s_%s' % (product_stage,
+                        raise ValueError('Check %s_name_check entry in SatData_minifiles_config/%s_%s_%s_%s' % (product_stage,
                                                                                                         setInfo['Processor'],
                                                                                                         setInfo['Level'],
                                                                                                         setInfo['Platform'],
@@ -345,7 +345,7 @@ def imgSeries(lat, lon, time_start, time_stop, setInfo, FS, options, product_sta
 
 def fileStruct(setInfo,options):
     '''
-    Purpose of this function: Parse file structure file (see CODE_HOME/SatData_minifile_config)
+    Purpose of this function: Parse file structure file (see CODE_HOME/SatData_minifiles_config)
     :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData/minifiles.
     :param options: dictionary, containing the info of the config file.
     :return:
@@ -358,17 +358,17 @@ def fileStruct(setInfo,options):
     level     = setInfo['Level']
 
     try:
-        miniFile_winSize = options['miniFile_winSize']
+        minifiles_winSize = options['minifiles_winSize']
     except:
-        miniFile_winSize = '?'
+        minifiles_winSize = '?'
 
     path_CODE_HOME   = options['path_CODE_HOME']
 
-    fileStructConfigFile = os.path.join(path_CODE_HOME,'SatData_minifile_config','%s_%s_%s_%s' % (processor,level,platform,sensor))
+    fileStructConfigFile = os.path.join(path_CODE_HOME,'SatData_minifiles_config','%s_%s_%s_%s' % (processor,level,platform,sensor))
     FS = config2options(fileStructConfigFile)
     if not FS:
         raise ValueError('Minifile/EDB creation not supported for processor %s, level %s, platform %s, sensor %s' % (processor,level,platform,sensor))
-    FS['minifiles_name_format'] = FS['minifiles_name_format'].replace('_?x?.', '_%sx%s.' % (miniFile_winSize,miniFile_winSize))
+    FS['minifiles_name_format'] = FS['minifiles_name_format'].replace('_?x?.', '_%sx%s.' % (minifiles_winSize,minifiles_winSize))
 
     return FS
 

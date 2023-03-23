@@ -364,7 +364,7 @@ def latLonTime2SatData(lat, lon, time_start, time_stop, path_to_SatDataVertices,
         queried (defined according to Platform, Sensor, Level, Processor, Resolution)
     :param FS: optional (must be provided together with path_to_DB), a dictonary, with specifications on how to read the
         SatData from the SatData database (defined according to Platform, Sensor, Level, Processor, Resolution)
-        FS is obtained from reading the corresponding configuration files stored at ./SatData_minifile_config
+        FS is obtained from reading the corresponding configuration files stored at ./SatData_minifiles_config
     :return: SatData, a pandas DataFrame, containing information on the selected SatData:
         1. Acquisition time,
         2. lat/lon of the four vertices of the SatData,
