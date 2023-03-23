@@ -845,5 +845,6 @@ if __name__ == '__main__':
     # config_file.config_file = '/path/to/config_file.ini'
 
     options = wfc.config2options(config_file.config_file)
+    options = wfc.set_path_CODE_HOME(options)
 
     minifile2EDB_main(options)

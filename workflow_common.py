@@ -15,10 +15,22 @@ from scipy import stats
 
 
 '''
-This script contains all the 'common' functions used by more than one routine inside the EDB worflow code.
+This script contains many of the 'common' functions used by more than one routine in ThoMaS.
 
 author: Juan Ignacio Gossn (EUMETSAT)
 '''
+
+def set_path_CODE_HOME(options):
+    '''
+    Purpose: set path_CODE_HOME if inexistent
+
+    '''
+    if 'path_CODE_HOME' not in options:
+        options['path_CODE_HOME'] = os.path.dirname(__file__)
+    if not all([os.path.exists(os.path.join(options['path_CODE_HOME'], file)) for file in ['main.py','workflow_common.py']]):
+        raise ValueError('Path to ThoMaS CODE_HOME (%s) is set incorrectly! Try setting it manually (and correctly) in '
+                         'config_file.ini:\n\n[global]\npath_CODE_HOME: /full/path/to/ThoMaS' % options['path_CODE_HOME'])
+    return options
 
 def checkrequiredFields(inputDict, requiredFields=[], message='Mandatory field %s missing'):
 

@@ -631,6 +631,7 @@ if __name__ == '__main__':
     # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/Delgado_BahiaBlanca_20210629/config_file.ini'
 
     options = wfc.config2options(config_file.config_file)
+    options = set_path_CODE_HOME(options)
 
     insitu_data2OCDBfile(options)
     insitu2latLonTimeRanges_IDB(options)

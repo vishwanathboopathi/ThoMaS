@@ -45,14 +45,13 @@ Your file must look like:
 
 2. Create configuration file ```config_file.ini```. Store it at ```/home/myName/Gironde```.
 
-    ```
-    [global]
-    path_CODE_HOME: /home/myName/ThoMaS
-    path_output: /home/myName/Gironde
-        
-    [workflow]
-    workflow: SatData
-    ```
+```
+[global]
+path_output: /home/myName/Gironde
+    
+[workflow]
+workflow: SatData
+```
 
 3. Run the code:
 
@@ -90,21 +89,20 @@ the statistics of the extractions with this code. I am no longer interested in L
 
 2. Your configuration file ```config_file.ini``` must now look like:
 
-    ```
-    [global]
-    path_CODE_HOME: /home/myName/ThoMaS
-    path_output: /home/myName/Gironde
-    
-    [workflow]
-    workflow: SatData, minifiles, EDB
-    
-    [minifiles]
-    minifiles_winSize: 7
-    
-    [EDB]
-    EDB_protocols_L2: EUMETSAT_standard_L2
-    EDB_winSizes: 3, 5, 7
-    ```
+```
+[global]
+path_output: /home/myName/Gironde
+
+[workflow]
+workflow: SatData, minifiles, EDB
+
+[minifiles]
+minifiles_winSize: 7
+
+[EDB]
+EDB_protocols_L2: EUMETSAT_standard_L2
+EDB_winSizes: 3, 5, 7
+```
 
 3. Run the code in the exact same way as in Case 1:
 
@@ -308,46 +306,45 @@ Run ThoMaS for:
 
 1. Your ```config_file.ini``` must be as follows:
 
-    ```
-    [global]
-    path_CODE_HOME: /home/myName/ThoMaS
-    path_output: /home/myName/MOBY
-    SetID: MOBY
-    
-    [insitu]
-    insitu_input: home/myName/MOBY/MOBY_OCDB.csv
-    insitu_satelliteTimeToleranceSeconds: 3600
-    insitu_getAncillary: False
-    insitu_BRDF: M02
-    
-    [satellite]
-    satellite_path-to-SatData: /home/myName/MOBY/SatData
-    satellite_source: EUMETSATdataStore
-    satellite_collections: OL__L2M.003
-    satellite_platforms: S3A
-    satellite_resolutions: FR
-    satellite_BRDF: M02
-    
-    [workflow]
-    workflow: insitu, SatData, minifiles, EDB, MDB
-    
-    [minifiles]
-    minifiles_winSize: 5
-    
-    [EDB]
-    EDB_protocols_L2: EUMETSAT_standard_L2
-    EDB_winSizes: 5
-    
-    [MDB]
-    MDB_time-interpolation: insitu2satellite_NN
-    MDB_stats_plots: True
-    MDB_stats_protocol: EUMETSAT_standard_L2
-    
-    ```
+```
+[global]
+path_output: /home/myName/MOBY
+SetID: MOBY
 
-    NB: When running the ```insitu``` step, ThoMaS will determine the lat-lon and time ranges
-    consistent with your insitu input and create the ```satellite_datasets.csv``` file automatically
-    based on your inputs in the ```[satellite]``` section.
+[insitu]
+insitu_input: home/myName/MOBY/MOBY_OCDB.csv
+insitu_satelliteTimeToleranceSeconds: 3600
+insitu_getAncillary: False
+insitu_BRDF: M02
+
+[satellite]
+satellite_path-to-SatData: /home/myName/MOBY/SatData
+satellite_source: EUMETSATdataStore
+satellite_collections: OL__L2M.003
+satellite_platforms: S3A
+satellite_resolutions: FR
+satellite_BRDF: M02
+
+[workflow]
+workflow: insitu, SatData, minifiles, EDB, MDB
+
+[minifiles]
+minifiles_winSize: 5
+
+[EDB]
+EDB_protocols_L2: EUMETSAT_standard_L2
+EDB_winSizes: 5
+
+[MDB]
+MDB_time-interpolation: insitu2satellite_NN
+MDB_stats_plots: True
+MDB_stats_protocol: EUMETSAT_standard_L2
+
+```
+
+NB: When running the ```insitu``` step, ThoMaS will determine the lat-lon and time ranges
+consistent with your insitu input and create the ```satellite_datasets.csv``` file automatically
+based on your inputs in the ```[satellite]``` section.
 
 2. Run the code in the exact same way as previous cases:
 
@@ -378,17 +375,16 @@ station (PI Giuseppe Zibordi), stored in a OCDB/SeaBASS-compatible file in your 
 
 1. Your ```config_file.ini``` must look exactly the same as in case 6, but now you should change the ```SetID```, e.g.
 
-    ```
-    [global]
-    path_CODE_HOME: /home/myName/ThoMaS
-    path_output: /home/myName/Venise
-    SetID: Venise
-    
-    [insitu]
-    insitu_input: home/myName/Venise/Venise_OCDB.csv
-    
-    ...
-    ```
+```
+[global]
+path_output: /home/myName/Venise
+SetID: Venise
+
+[insitu]
+insitu_input: home/myName/Venise/Venise_OCDB.csv
+
+...
+```
 
 2. Run the code in the exact same way as previous cases:
 
@@ -427,7 +423,6 @@ Please read [this](readme_insitu.md/#aeronet-oc-converter) for more details.
 
 ```
 [global]
-path_CODE_HOME: /home/myName/EDB
 path_output: /home/myName/Venise
 SetID: Venise
 

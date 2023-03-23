@@ -628,5 +628,6 @@ if __name__ == '__main__':
     # llt2SatData(lat,lon,time_start,time_stop,path_to_SatDataVertices)
 
     options = wfc.config2options(config_file.config_file)
+    options = wfc.set_path_CODE_HOME(options)
 
     latLonTime2SatData_batch(options)

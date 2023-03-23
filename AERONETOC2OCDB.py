@@ -408,5 +408,6 @@ if __name__== '__main__':
     ####################################################################################################################
 
     options = wfc.config2options(config_file.config_file)
+    options = wfc.set_path_CODE_HOME(options)
 
     AERONETOC2OCDB_main(options)

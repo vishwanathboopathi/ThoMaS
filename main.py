@@ -1,4 +1,5 @@
 import argparse
+import os
 
 import workflow_common as wfc
 import buildSatelliteDatasets
@@ -16,8 +17,6 @@ author: Juan Ignacio Gossn (EUMETSAT)
 This script must be executed with a configuration file as input:
 
 python ./main.py -cf /full/path/to/config_file.ini
-
-Please read README.md for sample config_file.ini files
 '''
 
 parser = argparse.ArgumentParser(description="Main file to run ThoMaS workflow")
@@ -27,26 +26,29 @@ parser.add_argument('-cf', '--config_file',
                     metavar='CONFIG_FILE',
                     help='full path to config file')
 
+# Read options from config_file.ini
 config_file = parser.parse_args()
 
-# Manual test
+# Manually test the workflow:
 # config_file.config_file = '/full/path/to/config_file.ini'
 # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/config_file.ini'
-# config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/AERONET_newMDB/Galata_Platform/config_file.ini'
+# config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/AERONET_newMDB/Venise/config_file.ini'
 # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/TestTriOS/config_file.ini'
 # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/TestNoInsitu/config_file.ini'
 # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/AERONET_newMDB/Galata_Platform/config_file.ini'
+# config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/mdb/MDBOCDB_tools/EDB/examples/readme_case7/config_file.ini'
 
+# Read config_file.ini
 options = wfc.config2options(config_file.config_file)
 
-workflow_full = ['insitu','SatData','minifiles', 'EDB', 'MDB']
+# If not specified in config_file.ini set path_to_CODE_HOME
+options = wfc.set_path_CODE_HOME(options)
 
+# Check workflow options
+workflow_full = ['insitu','SatData','minifiles', 'EDB', 'MDB']
 wfc.checkrequiredFields(options, requiredFields=['path_CODE_HOME', 'path_output', 'SetID', 'workflow'],
                         message='%s should be defined in config_file.ini!')
-
-workflow = options['workflow']
 workflow = wfc.splitS(options['workflow'])
-
 try:
     for task in workflow:
         assert(task in workflow_full)
@@ -55,22 +57,24 @@ except:
 
 # If not existent, create satellite_datasets.csv, containing all the sets of interest.
 buildSatelliteDatasets.buildSatelliteDatasets(options)
+
+# Run through all steps specified in workflow in config_file.ini
 if 'insitu' in workflow:
     I2L.insitu_data2OCDBfile(options)
-    print('\nCreating IDB (in situ database) netcdf file and calculating timeRanges and satellite datasets '
+    print('\nStep insitu\nCreating IDB (in situ database) netcdf file and calculating timeRanges and satellite datasets '
           'from input SeaBASS/OCDB file (in situ)')
     I2L.insitu2latLonTimeRanges_IDB(options)
 if 'SatData' in workflow:
-    print('\nDownloading and/or creating lists of satellite data')
+    print('\nStep SatData\nDownloading and/or creating lists of satellite data')
     L2S.latLonTime2SatData_batch(options)
 if 'minifiles' in workflow:
-    print('\nExtracting minifiles from satellite data')
+    print('\nStep minifiles\nExtracting minifiles from satellite data')
     S2M.SatData2minifile_batch(options)
 if 'EDB' in workflow:
-    print('\nCreating EDB (extraction data base)')
+    print('\nStep EDB\nCreating EDB (extraction data base)')
     M2E.minifile2EDB_main(options)
 if 'MDB' in workflow:
-    print('\nCreating MDB (matchup data base) by merging IDB (insitu) and EDB (extraction) data bases')
+    print('\nStep MDB\nCreating MDB (matchup data base) by merging IDB (insitu) and EDB (extraction) data bases')
     IE2M.MDB_batch(options)
     print('\nCreating MDB (matchup data base) plots')
     IE2M.MDB_plot_batch(options)
