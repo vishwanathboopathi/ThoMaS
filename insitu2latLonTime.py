@@ -13,15 +13,17 @@ import MOBY2OCDB
 import BRDF
 
 '''
-Read OCDB submission, do the necessary name, unit conversions + ECMWF ancillary data and store into "IDB" (In situ Data
-Base) netCDF4 file.
+ThoMaS, step insitu, see readme.md
+
 author: Juan Ignacio Gossn (EUMETSAT)
 '''
+
 def insitu_data2OCDBfile(options):
     '''
-    TODO
-    :param options:
-    :return:
+    Purpose: Activate converter of insitu data to SeaBASS/OCDB format.
+    :param options: dictionary, containing the info of config_file.ini.
+    :return: (nothing)
+    will activate the corresp converter, e.g. MOBY2OCDB
     '''
     if 'insitu_data2OCDBfile' in options:
         # If insitu file exists, do not apply raw2OCDB conversion!
@@ -42,9 +44,11 @@ def insitu_data2OCDBfile(options):
 
 def field2RootWaveSuffix(field,IDB_config):
     '''
-    Separate a given OCDB field into its root and its suffix.
-    e.g. field: 'spm_unc' --> root: 'spm', suffix: '_unc'
-    e.g. field: 'spm'     --> root: 'spm', suffix: '' (no suffix detected)
+    Purpose: Separate a given OCDB field into its root, its wavelength and its suffix.
+    e.g. field: 'Rrs560'  --> root: 'Rrs', wave: '560', suffix: ''       (no suffix detected)
+    e.g. field: 'spm_unc' --> root: 'spm', wave: '',     suffix: '_unc'  (no wavelength detected)
+    e.g. field: 'spm'     --> root: 'spm', wave: '',     suffix: ''
+
     suffix is detected from a set of specified suffixes in IFB_config ("fields_suffixes").
     NB: field suffixes always start with an underscore.
 
@@ -52,12 +56,14 @@ def field2RootWaveSuffix(field,IDB_config):
     :param IDB_config: a dictionary, summarizing the contents of the 'IDB_config' config file.
     :return:
     fieldRoot: a string, the root of the field name.
+    fieldWave: a string, the wavelength of the field name.
     fieldSuffix: a string, the suffix of the field name.
     '''
 
+    # Read IDB (In situ DataBase) fields
     IDB_fields = [key[:-10] for key in IDB_config.keys() if ((key[-10:] == '_long_name') and (key[:-10] not in IDB_config['fields_suffixes']))]
-    fieldsEndedInDigit = [field for field in IDB_fields if field[-1].isdigit()]
 
+    # Read IDB suffixes
     suffixes       = IDB_config['fields_suffixes']
     fieldSuffix = '_' + field.split('_')[-1]
     if fieldSuffix in suffixes:
@@ -66,8 +72,11 @@ def field2RootWaveSuffix(field,IDB_config):
         fieldRoot = field
         fieldSuffix = ''
 
+    # Identify IDB fields ending with digit to avoid mixing it with wavelength
+    fieldsEndedInDigit = [field for field in IDB_fields if field[-1].isdigit()]
     fieldRootEndDigit = [f for f in fieldsEndedInDigit if fieldRoot.startswith(f)]
 
+    # Detect wavelength, fieldWave
     if len(fieldRootEndDigit) == 1:
         fieldWave = fieldRoot[len(fieldRootEndDigit[0]):]
         fieldRoot = fieldRootEndDigit[0]
@@ -95,10 +104,11 @@ def field2RootWaveSuffix(field,IDB_config):
 
 def replace_alias(dataset, IDB_config):
     '''
-    for each field belonging to 'dataset', replace field's root or field's suffix by the corresponding alias, specified
+    Purpose:
+    For each field belonging to 'dataset', replace field's root or field's suffix by the corresponding alias, specified
     in IDB_config. See field2RootWaveSuffix for definition of field root and suffix.
 
-    alias of a field root or field suffix is defined in IDB_config as:
+    The alias of a field root or field suffix is defined in IDB_config as:
 
     e.g. SPM_alias: spm --> if a field root is 'SPM' then it's replaced by 'spm'
     e.g. _quality_alias: _qa --> if a field suffix is '_quality' then it's replaced by '_qa'
@@ -134,15 +144,16 @@ def replace_alias(dataset, IDB_config):
 
 def readOCDBsubmission(insitu_input):
     '''
-    Read header and body of OCDB submission .
+    Purpose: Read header and body of OCDB submission.
     :param insitu_input: /full/path/to/OCDBsubmission
     :return:
     insitu_metadata: a dictionary, with the values of the fields declared in the OCDB submission's header,
         including COMMENT.
-    insitu_data: a pd.DataFrame, with the valued of the fields that appear in the body of the ODCB submission.
+    insitu_data: a pd.DataFrame, with the values of the fields that appear in the body of the ODCB submission.
     insitu_data_units: a dictionary, with the units of the fields that appear in the body of the ODCB submission
     '''
 
+    # Read header of OCDB file and store into insitu_metadata
     insitu_metadata = {}
     with open(insitu_input) as file:
         insitu_lines = file.readlines()
@@ -180,16 +191,21 @@ def readOCDBsubmission(insitu_input):
             if not((lineContent == '!') or ('COMMENTS' in lineContent)):
                 comment += lineContent.replace('!','')
         line += 1
-    try:
-        assert(len(fields)==len(units))
-    except:
-        raise ValueError('Check header inputs: /fields, /units. Both must exist and have the same length as the number of columns in the file.')
-    insitu_data_units = dict(zip(fields, units))
+
+    # Add comment
     try:
         insitu_metadata['comment'] = comment
     except:
         pass
 
+    # Check fields and units coincide
+    try:
+        assert(len(fields)==len(units))
+    except:
+        raise ValueError('Check header inputs: /fields, /units. Both must exist and have the same length as the number of columns in the file.')
+    insitu_data_units = dict(zip(fields, units))
+
+    #
     insitu_data = pd.read_csv(insitu_input,names=insitu_data_units.keys(),skiprows=line)
 
     #  Replace "missing" values by NaN ("missing" should be defined in header of OCDB/SeaBASS file)
@@ -198,21 +214,32 @@ def readOCDBsubmission(insitu_input):
     return insitu_metadata, insitu_data, insitu_data_units
 
 def extractSpectralFields(IDB_DF,IDB_metadata,IDB_config):
+    '''
+    Purpose extarct data belonging to spectral fields from the inputted IDB_DF
+    :param IDB_DF: a pandas dataframe, with all the spectral non-spectral fields in IDB
+    :param IDB_metadata: a dictionary, with all the metadata for each column in IDB_DF
+    :param IDB_config: a dictionary, summarizing the contents of the 'IDB_config' config file.
+    :return:
+    IDB_DF_out, a dictionary, containing datframes that are subsets of IDB_DF, each belonging to a spectral field, e.g. Rrs
+    IDB_metadata_out, a dictionary, a subset of IDB_metadata, only keys belonging to spectral fields (without wavelength in name)
+    '''
 
-    # Detect submitted spectral fields
-    spectralFieldsSubmitted = {}
+    # Detect spectral fields in IDB_DF
+    spectralFieldsDetected = {}
     for field in IDB_DF:
         fieldRoot,fieldWave,fieldSuffix = field2RootWaveSuffix(field,IDB_config)
         if fieldWave:
             fieldWaveAggreg = fieldRoot + fieldSuffix
-            if not fieldWaveAggreg in spectralFieldsSubmitted:
-                spectralFieldsSubmitted[fieldWaveAggreg] = []
-            spectralFieldsSubmitted[fieldWaveAggreg].append(fieldWave)
+            if not fieldWaveAggreg in spectralFieldsDetected:
+                spectralFieldsDetected[fieldWaveAggreg] = []
+            spectralFieldsDetected[fieldWaveAggreg].append(fieldWave)
 
+    # Initialise output
     IDB_DF_out       = {}
     IDB_metadata_out = {}
 
-    for specField,specWaves in spectralFieldsSubmitted.items():
+    # Susbset dataframes of IDB_DF are added to IDB_DF_out as new keys.
+    for specField,specWaves in spectralFieldsDetected.items():
         fieldRoot, _, fieldSuffix = field2RootWaveSuffix(specField, IDB_config)
         specColumns = [fieldRoot + wave + fieldSuffix for wave in specWaves]
         IDB_DF_out[specField] = IDB_DF[specColumns]
@@ -233,14 +260,16 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF,options):
     Purpose: Adapt IDB format to apply BRDF correction function (see BRDF.ApplyBRDF)
 
     :param IDB: xarray dataset, in situ data base file
-    :param options: dict, options
+    :param options: dictionary, containing the info of config_file.ini.
     :return:
     IDB, with updated Rrs for each platform-sensor available in IDB, e.g. S3A/OLCI, i.e. with BRDF factors applied
     + BRDF factors (e.g. BRDFfactors_S3A_OLCI defined over the same bands as Rrs_S3A_OLCI)
     '''
 
+    # Initialise output
     I = {}
 
+    # Viewing zenith angle
     if 'oza' in IDB:
         I['oza'] = IDB['oza'].values
     else:
@@ -248,6 +277,7 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF,options):
                          'If this is not specified in input SeaBASS/OCDB file (SeaBASS name: SenZ), please remove '
                          'insitu_BRDF from config_file.ini or select insitu_BRDF: noBRDF')
 
+    # Solar zenith angle
     if 'sza' in IDB:
         I['sza'] = IDB['sza'].values
     elif 'sza_pyephem' in IDB:
@@ -257,7 +287,7 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF,options):
                          'If this is not specified in input SeaBASS/OCDB file (SeaBASS variable SZA), please indicate'
                          ' insitu_getAncillary: True in your config_file.ini file.')
 
-
+    # Relative azimuth angle
     if 'raa' in IDB.variables:
         I['raa'] = IDB['raa'].values
     elif 'oaa' in IDB.variables:
@@ -277,6 +307,7 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF,options):
                          '(SeaBASS variables RelAz and ?, resp.) please remove insitu_BRDF from config_file.ini '
                          'or select insitu_BRDF: noBRDF')
 
+    # Surface wind speed
     if 'wind' in IDB.variables:
         I['wind'] = IDB['wind'].values
     elif '10m_windSpeed' in IDB.variables: # ECMWF wind speed
@@ -291,6 +322,7 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF,options):
         NIRbandFlag = np.abs(NIRband - 865) < 10
     else:
         NIRbandFlag = False
+
 
     if NIRbandFlag:
         I['aot'] = IDB['aot'].sel({'aot_bands':NIRband}).values
@@ -309,6 +341,7 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF,options):
     varSplits = [var.split('_') for var in IDB.variables]
     platformsSensors = [(var[1],var[2]) for var in varSplits if var[0] == 'Rrs' and 'bands' not in var]
 
+    # Rrs for the various inputted sensors
     for platform, sensor in platformsSensors:
         I['Rrs'] = IDB['Rrs_%s_%s' % (platform,sensor)].values
         I['wavelengths'] = IDB['Rrs_%s_%s_bands' % (platform,sensor)].values
@@ -329,47 +362,35 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF,options):
 
 def insitu2latLonTimeRanges_IDB(options):
     '''
-    Create Insitu Data Base file.
+    Create Insitu Data Base file and a latLonTimeRanges.csv, corresponding to the inputted insitu submission in OCDB format
 
-    :param options:
-    :return:
+    :param options: dictionary, containing the info of config_file.ini.
+    :return: (nothing)
+    will create the IDB file and a latLonTimeRanges.csv file
     '''
 
     # If non-existent, create path to IDB
     pathIDB = os.path.join(options['path_output'],'IDB')
-    # If non-existent, create subdirectories in the ancillary directory
     if not os.path.exists(pathIDB):
         os.makedirs(pathIDB)
 
-    try:
-        insitu_input = options['insitu_input']
-        SetID = options['SetID']
-    except:
-        raise ValueError('SetID and insitu_input must be defined in config_file.ini')
+    # Check mandatory inputs in config_file.ini
+    wfc.checkrequiredFields(options, requiredFields=['insitu_input','SetID'],message='%s must be defined in config_file.ini')
 
+    insitu_input = options['insitu_input']
+    SetID = options['SetID']
+
+    # Define ouput path: IDB
     fileIDB = os.path.join(pathIDB, 'IDB_%s.nc' % SetID)
-
-    print('creating IDB: %s' % SetID)
 
     # If IDB exists, skip the process
     if os.path.exists(fileIDB):
         print('File already exists!: %s' % (fileIDB))
         return
 
-    # TODO Remove "covert_OCDB" as a possibility to apply to AERONET data
-    # if 'insitu_convert_OCDB' in options:
-    #     if options['insitu_convert_OCDB'] == 'AERONET-OC':
-    #         insitu_output = insitu_input + '_OCDB.csv'
-    #         if os.path.exists(insitu_output):
-    #             print('%s already exists' % insitu_output)
-    #         else:
-    #             pathThuillier = os.path.join(options['path_CODE_HOME'],'ANC','Irradiance_thuillier.csv')
-    #             AERONET.AERONETv3_main(insitu_input,insitu_output,pathThuillier,options['insitu_BRDF'])
-    #         insitu_input  = insitu_output
-    #     else:
-    #         raise ValueError('Not supported: insitu_convert_OCDB:%s' % options['insitu_convert_OCDB'])
+    print('creating IDB: %s' % SetID)
 
-
+    # Read OCDB subimission
     insitu_header, insitu_data, insitu_data_units = readOCDBsubmission(insitu_input)
 
     ### IDB_config
@@ -499,7 +520,7 @@ def insitu2latLonTimeRanges_IDB(options):
         else:
             insitu_data[field] = insitu_data[field].astype(IDB_config[fieldSuffix + '_dtype'])
 
-    # latLonTime
+    # Create latLonTimeRanges.csv
     latLonTime = insitu_data[['lat','lon','time_start','time_stop']]
     latLonTime = latLonTime.rename({'lat': 'Lat', 'lon': 'Lon'}, axis=1)
     latLonTime.index.name = 'StationID'
@@ -535,20 +556,23 @@ def insitu2latLonTimeRanges_IDB(options):
         IDB_metadata.update(ancillary_allStations_metadata)
 
     # Add global attributes to IDB
-
     IDB_coordinates = {}
     IDB_coordinates['stations'] = list(IDB_DF.index)
 
+    # Extract spectral fields
     IDB_DF,IDB_metadata = extractSpectralFields(IDB_DF,IDB_metadata,IDB_config)
 
+    # Define IDB coordinates
     for field,metadata in IDB_metadata.items():
         if 'bands' in metadata:
             fieldRoot,_,_ = field2RootWaveSuffix(field,IDB_config)
             IDB_coordinates[fieldRoot + '_bands'] = [float(b) for b in metadata['bands']]
 
+    # Initialise IDB xarray file
     IDB = xr.Dataset()
-    IDB.attrs['description'] = 'In situ database file (IDB) for insitu set %s%s' % (SetID,ancillaryStr)
 
+    # IDB: define attributes
+    IDB.attrs['description'] = 'In situ database file (IDB) for insitu set %s%s' % (SetID,ancillaryStr)
     IDB.attrs = wfc.DB_general_attributes(IDB.attrs)
     IDB.attrs['investigators'] = insitu_header['investigators']
     IDB.attrs['affiliations' ] = insitu_header['affiliations']
@@ -556,6 +580,7 @@ def insitu2latLonTimeRanges_IDB(options):
     IDB.attrs['experiment'   ] = insitu_header['experiment']
     IDB.attrs['cruise'       ] = insitu_header['cruise']
 
+    # IDB: define dimensions
     data_arrays_dims = {}
     for field in IDB_DF:
         data_arrays_dims[field] = ['stations']
@@ -580,6 +605,7 @@ def insitu2latLonTimeRanges_IDB(options):
         for attribute,val in IDB_metadata[da].items():
             IDB[da].attrs[attribute] = val
 
+    # Perform spectral matching
     if 'wavelength_option' in insitu_header:
         wavelength_option = insitu_header['wavelength_option']
         IDB = i2s_spectral.insitu2satellite_spectralMatching_main(IDB,options,IDB_config,wavelength_option)
@@ -611,13 +637,13 @@ def insitu2latLonTimeRanges_IDB(options):
         print('BRDF correction %s already applied to in situ data according to SeaBASS header.' % insitu_BRDF)
     ##################### END BRDF #####################
 
+    # Reshuffle variable order and store in netcdf file
     IDB = wfc.reshuffleDatasetVariables(IDB)
-
     IDB.to_netcdf(path=fileIDB,mode='w',engine='netcdf4')
 
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description="Obtain a list of SatData according to specifications.")
+    parser = argparse.ArgumentParser(description="Main script for step insitu.")
     parser.add_argument('-cf', '--config_file',
                         action='store',
                         dest='config_file',
@@ -628,10 +654,9 @@ if __name__ == '__main__':
 
     # Manual test
     # config_file.config_file = '/full/path/to/config_file.ini'
-    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Specific_requests/Delgado_BahiaBlanca_20210629/config_file.ini'
 
     options = wfc.config2options(config_file.config_file)
-    options = set_path_CODE_HOME(options)
+    options = wfc.set_path_CODE_HOME(options)
 
     insitu_data2OCDBfile(options)
     insitu2latLonTimeRanges_IDB(options)
