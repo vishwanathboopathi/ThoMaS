@@ -20,6 +20,12 @@ purposes only.
 
 * [**Juan Ignacio Gossn**](mailto://ops@eumetsat.int) - [EUMETSAT](http://www.eumetsat.int)
 
+## Contributory Authors
+
+* [**Ben Loveday**](mailto://ops@eumetsat.int) - [EUMETSAT](http://www.eumetsat.int)
+
+* [**Hayley Evers-King**](mailto://ops@eumetsat.int) - [EUMETSAT](http://www.eumetsat.int)
+
 Please see the AUTHORS.txt file for more information.
 
 ## Prerequisites
@@ -191,7 +197,6 @@ the mandatory sections ```[global]``` and ```[workflow]```:
 
     ```
     [global]
-    path_CODE_HOME: /full/path/to/EDB workflow code
     path_output: /full/path/to/output_dir
     SetID: Your_set_name
     
@@ -200,9 +205,7 @@ the mandatory sections ```[global]``` and ```[workflow]```:
     ```
 
     ... where
-    
-     - ```path_CODE_HOME``` is the directory where this repository is contained, e.g. where main.py is contained
-     
+         
      - ```workflow``` is a list of strings separated by ', ' (COMMA+SPACE) indicating which steps you intend to perform.
     
     In this example all the possible steps supported in ThoMaS are listed in the ```workflow```.

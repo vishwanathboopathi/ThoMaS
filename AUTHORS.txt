@@ -6,7 +6,8 @@ license: LICENSE.txt
 Juan Ignacio Gossn
 
 # List of contributory authors
-
+Ben Loveday
+Hayley Evers-King
 
 # Support
 For all queries on this software package, please contact ops@eumetsat.int
