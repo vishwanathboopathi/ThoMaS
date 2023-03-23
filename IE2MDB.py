@@ -538,7 +538,7 @@ def MDB_plot_spectral_main(fileMDB,options):
         units = MDB[insitu_prod].units
         assert (MDB[satell_prod].units == units)
 
-        notNans = ~(np.all(np.isnan(insitu_prod_values),axis=1) | np.all(np.isnan(satell_prod_values),axis=1))
+        notNans      = ~(np.all(np.isnan(insitu_prod_values),axis=1) | np.all(np.isnan(satell_prod_values),axis=1))
         notNansBands = ~(np.all(np.isnan(insitu_prod_values),axis=0) | np.all(np.isnan(satell_prod_values),axis=0))
 
         commonBands[prod] = commonBands[prod][notNansBands]
@@ -557,15 +557,24 @@ def MDB_plot_spectral_main(fileMDB,options):
         Nspec = insitu_prod_values.shape[0]
         specColors = [wave2rgb(w) for w in np.linspace(400,700,Nspec)]
 
+        # Order spectra according to values in chi2 band (560 nm for Rrs in EUMETSAT matchup protocols)
+        try:
+            waveSort = int(np.where(commonBands[prod] == float(statsOptions['%s_bandChi2' % prod]))[0])
+            specIdxs = insitu_prod_values[:, waveSort].argsort()
+        except:
+            specIdxs = range(Nspec)
+
         # 0: Spectral plots: all insitu and all satellite
+        plotNum = 0
         for source,label in satell_insitu_spec.items():
-            pathPlot0Source = pathPlot0.replace('_1_Spectra','_1_Spectra_' + source)
+            plotNum += 1
+            pathPlot0Source = pathPlot0.replace('_1_Spectra','_1_Spectra_%i_%s' % (plotNum,source))
 
             print('Creating MDB plot: %s' % pathPlot0Source)
 
             fig = plt.figure(figsize=(10, 10), dpi=300)
 
-            for specIdx in range(Nspec):
+            for s0,specIdx in enumerate(specIdxs):
                 if source == 'insitu':
                     spec    = insitu_prod_values[specIdx, :]
                     specUnc = insitu_prod_values_unc[specIdx,:]
@@ -581,7 +590,7 @@ def MDB_plot_spectral_main(fileMDB,options):
                              fmt='o',
                              markersize=3,
                              linewidth=1,
-                             color=specColors[specIdx],
+                             color=specColors[s0],
                              label='_',
                              ls='-')
 
@@ -688,6 +697,11 @@ def MDB_plot_spectral_main(fileMDB,options):
             plt.close('all')
 
 def MDB_plot_batch(options):
+    '''
+
+    :param options:
+    :return:
+    '''
 
     if 'MDB_stats_plots' not in options:
         # Default is True
@@ -720,6 +734,7 @@ if __name__ == '__main__':
     # config_file.config_file = '/full/path/to/config_file.ini'
 
     options = wfc.config2options(config_file.config_file)
+    options = wfc.set_path_CODE_HOME(config_file.config_file)
 
     MDB_batch(options)
     MDB_plot_batch(options)
