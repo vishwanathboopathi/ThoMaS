@@ -24,6 +24,9 @@ def set_path_CODE_HOME(options):
     '''
     Purpose: set path_CODE_HOME if inexistent
 
+    :param options: dictionary, containing the info of config_file.ini.
+    :return:
+    options: modified (path_CODE_HOME added if previously inexistent)
     '''
     if 'path_CODE_HOME' not in options:
         options['path_CODE_HOME'] = os.path.dirname(__file__)
@@ -33,8 +36,14 @@ def set_path_CODE_HOME(options):
     return options
 
 def checkrequiredFields(inputDict, requiredFields=[], message='Mandatory field %s missing'):
+    '''
+    Purpose: Check whether all the 'requiredFields' are specified in 'inputDict', otherwise, raise error with 'message':
+    :param inputDict: an input dictionary
+    :param requiredFields: a list (of strings)
+    :param message: a string containing one %s character (corresp. missing field will be filled in)
+    :return: (nothing)
+    '''
 
-    # Check whether all the required fields are specified in "options":
     for field in requiredFields:
         if field not in inputDict:
             raise KeyError(message % field)
@@ -50,7 +59,7 @@ def listlog(pathFile,logfileName,fileName):
     :param pathFile: string, path to log file
     :param logfileName: string, name of log file
     :param fileName: string, name of SatData
-    :return: bool, fileInList, True if /pathFile/logfileName exists and fileName is among its lines, False otherwise.
+    :return: a bool, fileInList, True if /pathFile/logfileName exists and fileName is among its lines, False otherwise.
     '''
 
     file0 = os.path.join(pathFile, logfileName)
@@ -81,6 +90,7 @@ def append2listlog(pathFile,logfileName,fileName):
     file0 = os.path.join(pathFile, logfileName)
     with open(file0, 'a') as f:
         f.write('\n' + fileName)
+    return
 
 def splitS(string):
     '''
@@ -95,11 +105,13 @@ def splitS(string):
 
 def config2options(path_to_config, sections=False):
     '''
-    Purpose of this function: Parse config file (located in path_to_config) to a dictionary (options)
+    Purpose of this function: Parse config_file.ini (located in path_to_config) to a dictionary (options)
 
-    :param path_to_config: a string, /full/path/to/configFile
-    :param str2list: optional, a boolean, if True all values in the output dictionary are converted to strings following the "splitS" method
-    :return: options, a dictionary (containing all the options defined in the config file).
+    :param path_to_config: a string, /full/path/to/config_file.ini
+    :param sections: optional, a boolean, if True returns 'sections_list' in addition to 'options'
+    :return:
+    options, a dictionary (containing all the options defined in config_file.ini).
+    sections_list, a list (containing all the names of the sections in config_file.ini)
     '''
     if type(path_to_config) != str:
         raise ValueError('path_to_config must be a string, %s instead' % path_to_config)
@@ -110,6 +122,7 @@ def config2options(path_to_config, sections=False):
 
     options = {}
 
+    # Iterate over sections contained in config_file.ini
     sections_list = list(Config.sections())
 
     for section in sections_list:
@@ -132,7 +145,7 @@ def config2options(path_to_config, sections=False):
 
 def setInfo2setID(setInfo):
     '''
-    Return set ID from setInfo
+    Purpose: Return set ID from setInfo
 
     :param setInfo: a dictionary, containing the info on the set (a row in satellite_datasets.csv)
     :return:
@@ -152,7 +165,7 @@ def minifileSuffix(stationLat, stationLon, minifiles_winSize):
     '''
     Purpose of this function: Add minifile suffix, indicating station lat/lon and window size
 
-    e.g. of suffix: '.W018130N27600_5x5.nc'
+    e.g. of suffix: '.W01813000N2760000_5x5.nc'
 
     indicating that:
         i)   the station longitude is -18.130,
@@ -200,7 +213,11 @@ def minifileSuffix2latLonWinSize(minifile):
 def extractionSuffix2latLonWinSize(extractionID):
     '''
     Purpose of this function: Obtain lat, lon and minifiles_winSize from extraction ID
-
+    :param extractionID: a string, an extraction ID
+    :return:
+    latIS: a float, the latitude of the lat/lon pair used to identify the centroid of the extraction
+    lonIS: a float, the longitude of the lat/lon pair used to identify the centroid of the extraction
+    timeStamp: a string, the time stamp, of format yyyymmddThhmmss
     '''
     try:
         extractionInfo = extractionID.split('_')
@@ -226,8 +243,7 @@ def dateUTC(img,FS,product_stage='minifiles'):
     '''
     Purpose of this function: return date string, extracted from SatData/minifile name
     :param img: a string, minifile basename (not full path)
-    :param FS: a dictionary, File Structure (depends on Satellite platform, Satellite sensor, Processor, and Level)
-        This will indicate how to extract the time string from the image name.
+    :param FS: dictionary, containing info on SatData and minifile file structure.
     :param product_stage: a string, either 'minifiles' or 'SatData' (default is 'minifiles').
     :return:
         dateUTC: a string, containing the date. format: yyyy-mm-dd hh:mm:ss
@@ -249,93 +265,57 @@ def dateUTC(img,FS,product_stage='minifiles'):
 
     return dateUTC
 
-def imgSeries(lat, lon, time_start, time_stop, setInfo, FS, options, product_stage='minifiles', EDB_winSize=None, EDB_protocol='EUMETSAT'):
+def imgSeries(time_start, time_stop, setInfo, FS):
     '''
     Purpose of this function: Obtain which is the SatData/minifile dataset according to the specifications in setInfo
 
-    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData/minifiles.
-    :param FS: dictionary, containing info on SatData and minifile file structure.
-    :param options: dictionary, containing the info of the config file.
-    :param EDB_winSize: an integer, size of the window or macropixel (less or equal than size of the minifile window!)
-    :param product_stage: a string, either 'minifiles' or 'SatData' (default is 'minifiles').
-    :param EDB_protocol: a string, defining an extraction protocol (default is 'EUMETSAT'). Check CODE_HOME/protocols
+    :param time_start: a string, format yyyymmddThhmmss, indicating the start of the queried period.
+    :param time_stop: a string, format yyyymmddThhmmss, indicating the stop of the queried period.
+    :param setInfo: a dictionary, containing the info on the set (a row in satellite_datasets.csv)
+    :param FS: a dictionary, containing info on SatData and minifile file structure.
     :return:
-    extractions_setID: a string, an ID for the extraction set
-        naming convention:
-            for EDB:
-                EDB_Platform_Sensor_Level_Processor_Collection_Resolution_EDB_protocol_WinSizexWinSize_siteID
-    extractions: a dictionary, whose keys are the extraction IDs and whose values are the /full/paths/to/each/SatData-or-minifile
-        naming convention: extractions_setID_yyyy_mm_dd_hh_mm_ss
+    imgList, a list of images compatible with the queried lat/lon time frame.
     '''
 
-    # Define "img" tag accroding to product_stage
-    if product_stage == 'SatData':
-        imgTag    = FS['%s_name_format' % product_stage]
-    elif product_stage == 'minifiles':
-        imgTag = FS['%s_name_format' % product_stage]
-        minifiles_winSize = int(options['minifiles_winSize'])
-        minifiles_suffix = minifileSuffix(float(lon), float(lat), minifiles_winSize)
-        imgTag = imgTag.replace('.?????????????_*x*.nc',minifiles_suffix)
-    elif product_stage == 'EDB':
-        startString = '_'.join(['EDB',
-                                setInfo['Platform'],
-                                setInfo['Sensor'],
-                                setInfo['Level'],
-                                setInfo['Processor'],
-                                setInfo['Collection'],
-                                setInfo['Resolution']])
-        endString = setInfo['SetID'] + '.nc'
+    # Define "img" tag according to product_stage
+    imgTag    = FS['SatData_name_format']
+    imgDir = setInfo['path_to_SatData']
 
-        imgTag = '%s*%s' % (startString, endString)
-    else:
-        raise ValueError('product_stage must be either "SatData", or "minifiles", or "EDB"')
+    if imgDir.startswith('EUMETSATdataStore:'):
+        imgDir = imgDir.replace('EUMETSATdataStore:','')
+    elif imgDir.startswith('local:'):
+        imgDir = imgDir.replace('local:','')
+    elif imgDir == 'query_local_DB':
+        raise ValueError('Function not supported for path_to_SatData option: %s' % (imgDir))
 
-    imgDir = setInfo['path_to_%s' % product_stage]
-
-    if product_stage == 'SatData':
-        if imgDir.startswith('EUMETSATdataStore:'):
-            imgDir = imgDir.replace('EUMETSATdataStore:','')
-        elif imgDir.startswith('local:'):
-            imgDir = imgDir.replace('local:','')
-        elif imgDir == 'query_local_DB':
-            raise ValueError('Function not supported for path_to_%s option: %s' % (product_stage, imgDir))
-
-    # TODO
     imgPaths = glob.glob(os.path.join(imgDir,imgTag))
 
     if len(imgPaths) == 0:
-        print('No %s available in %s' % (product_stage,imgDir))
+        print('No SatData available in %s' % (imgDir))
 
     imgList = []
     for imgPath in imgPaths:
         img = os.path.basename(imgPath)
         status = True
-        if product_stage in ['SatData', 'minifiles']:
-            # Check properties in name
-            if '%s_name_check' % product_stage in FS.keys():
-                checks = splitS(FS['%s_name_check' % product_stage])
-                for check in checks:
-                    try:
-                        property = check.split('_')[0]
-                        start = int(check.split('_')[1].split(':')[0])
-                        end = int(check.split('_')[1].split(':')[1])
-                        if not setInfo[property] == img[start:end]:
-                            status = False
-                            break
-                    except:
-                        raise ValueError('Check %s_name_check entry in SatData_minifiles_config/%s_%s_%s_%s' % (product_stage,
-                                                                                                        setInfo['Processor'],
-                                                                                                        setInfo['Level'],
-                                                                                                        setInfo['Platform'],
-                                                                                                        setInfo['Sensor']))
-            # Check time of product lies between time_start and time_stop:
-            imgTime = dateUTC(img, FS, product_stage=product_stage)
-            status = status and (pd.to_datetime(imgTime) > pd.to_datetime(time_start)) and (pd.to_datetime(imgTime) < pd.to_datetime(time_stop))
-
-        elif product_stage == 'EDB':
-            pass
-        else:
-            raise ValueError('product_stage must be either "SatData", or "minifiles", or "EDB".')
+        # Check properties in name
+        if 'SatData_name_check' in FS.keys():
+            checks = splitS(FS['SatData_name_check'])
+            for check in checks:
+                try:
+                    property = check.split('_')[0]
+                    start = int(check.split('_')[1].split(':')[0])
+                    end = int(check.split('_')[1].split(':')[1])
+                    if not setInfo[property] == img[start:end]:
+                        status = False
+                        break
+                except:
+                    raise ValueError('Check SatData_name_check entry in SatData_minifiles_config/%s_%s_%s_%s' % (setInfo['Processor'],
+                                                                                                                 setInfo['Level'],
+                                                                                                                 setInfo['Platform'],
+                                                                                                                 setInfo['Sensor']))
+        # Check time of product lies between time_start and time_stop:
+        imgTime = dateUTC(img, FS, product_stage='SatData')
+        status = status and (pd.to_datetime(imgTime) > pd.to_datetime(time_start)) and (pd.to_datetime(imgTime) < pd.to_datetime(time_stop))
 
         # If any of the checks fail, drop file, else keep it
         if status:
@@ -346,8 +326,8 @@ def imgSeries(lat, lon, time_start, time_stop, setInfo, FS, options, product_sta
 def fileStruct(setInfo,options):
     '''
     Purpose of this function: Parse file structure file (see CODE_HOME/SatData_minifiles_config)
-    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData/minifiles.
-    :param options: dictionary, containing the info of the config file.
+    :param setInfo: a dictionary, containing the info on the set (a row in satellite_datasets.csv)
+    :param options: dictionary, containing the info of config_file.ini.
     :return:
         FS: a dictionary, containing info on SatData and minifile file structure.
     '''
@@ -374,14 +354,13 @@ def fileStruct(setInfo,options):
 
 def flag_data(flags,flags_we_want,flag_meanings='standard',flag_masks='standard',ignore_flag_missing=False):
     '''
-    Purpose of this function:
-
-    :param flags: a numpy array, containing the flag-to-bit mapping
+    Purpose of this function: Return a mask, turned on wherever any of the 'flags_we_want' is turned on and the flag info contained in flags
+    :param flags: an xarray data array, containing the flag-to-bit mapping
         e.g. if a certain pixel/element is 21, then flags associated to bits 1, 4 and 16 are turned on for that pixel/element (1+4+16=21)
     :param flags_we_want: a list of "flag meanings" or "flag names" e.g. ['COAST','CLOUD','LAND']
     :param flag_meanings: list of flag meanings (if 'standard', taken from the homonymous attribute of the "flags" data array)
     :param flag_masks: list of bits assigned to each flag in flag_meanings (if 'standard', taken from the homonymous attribute of the "flags" data array)
-    :param ignore_flag_missing if True, simply skip this flag if missing from the list of flags, otherwise raise error!
+    :param ignore_flag_missing, optional, if True, simply skip this flag if missing from the list of flags, otherwise raise error. Default: False
     :return:
         flag_mask: a numpy array of booleans, indicating whether the set of flags in flags_we_want is or not activated for each pixel.
             In other words: if a certain element/pixel in flag_mask is 1, this means that
@@ -420,8 +399,8 @@ def flag_data(flags,flags_we_want,flag_meanings='standard',flag_masks='standard'
 
 def statsUnits(stat):
     '''
-    Purpose: Retrieve units of statistic
-    if 'keep', the units are kept from the original data
+    Purpose: Retrieve units of statistic.
+    if 'keep', the units are kept from the original data (e.g. units of Rrs_mean is 1/sr, i.e. the same as Rrs)
 
     :param stat: a string, the statistic
     :return:
@@ -449,12 +428,13 @@ def statsArray(data,mask=False,stats_set=['mean', 'std', 'cv'],outliercond=None,
     Masked data ('mask') will be excluded, as well as outliers detected by 'outliercond'
 
     :param data: a numpy.array. These data will be flattened (i.e. the result will be independent on the shape of 'data')
-    :param mask: a numpy array of booleans. Pixels/elements marked as True (1) won't be considered for the statistics.
-    :param stats_set: a list of strings, containing the statistics that you wish to calculate.
+    :param mask: optional, a numpy array of booleans. Pixels/elements marked as True (1) won't be considered for the statistics. default: False
+    :param stats_set: optional, a list of strings, containing the statistics that you wish to calculate. default: ['mean','std','cv']
         Default stats are mean, standard deviation and coefficient of variation.
-    :param outliercond: a list of strings, indicating a criterion to exclude outliers. If None, no criterion is applied
+    :param outliercond: optional, a list of strings, indicating a criterion to exclude outliers. If None, no criterion is applied. Default: None
         e.g. outliercond = ['below_q1_1.5_iqr','above_q3_1.5_iqr']
-    :param ignore_nan: a boolean (default True). If True, NaNs won't be considered in the statistics calculation.
+    :param ignore_nan: optional, a boolean (default True).
+        If True, NaNs won't be considered in the statistics calculation.
         If False, statistics will retrieve NaN in case a NaN is found among the non-masked set of data.
     :return:
         stats: a dictionary, containing the values of the desired stats (specified in 'stats_set').
@@ -465,8 +445,6 @@ def statsArray(data,mask=False,stats_set=['mean', 'std', 'cv'],outliercond=None,
 
         outlierFlag: a numpy array of booleans, the same shape as 'data', indicating where outliers where detected.
     '''
-
-
 
     if ignore_nan:
         nanCond = 'ignore-nan'
@@ -493,11 +471,11 @@ def statsArray(data,mask=False,stats_set=['mean', 'std', 'cv'],outliercond=None,
 
     data_masked = np.ma.array(data, mask=mask)
 
+    # BOR: Before Outlier Removal
     stats_BOR = {key:val(data_masked) for key,val in op[nanCond].items() if key in stats_set}
 
-    # Outlier removal
+    # Outlier removal, only if outliercond=True
     outlierFlag = np.zeros(np.shape(data_masked),dtype=bool)
-
     if not outliercond:
         pass
     else:
@@ -528,10 +506,10 @@ def statsArray(data,mask=False,stats_set=['mean', 'std', 'cv'],outliercond=None,
 
 def DB_general_attributes(D):
     '''
-    Add general attributes (institution, contact, creation time) to attributes dictionary
+    Purpose: Add general attributes (institution, contact, creation time) to attributes dictionary
     :param D: a dictionary, containing attributes
     :return:
-    The same dictionary but with attributes institution, contact and creation_time added...
+    D, the same dictionary but with attributes institution, contact and creation_time added...
     '''
 
     D['institution'] = 'European Agency for the Exploitation of Meteorological Satellites (EUMETSAT)'
@@ -542,7 +520,7 @@ def DB_general_attributes(D):
 
 def differenceStat(insitu,satell,central,log10scale,absolute,percentual):
     '''
-    Calculate the following comparison metrics:
+    Purpose: Calculate the following comparison metrics:
         (Log) Mean/Median (Absolute) (Percentual) Difference
     for insitu vs. satellite. An acronym for each of these metrics is retrieved.
 
@@ -610,83 +588,100 @@ def differenceStat(insitu,satell,central,log10scale,absolute,percentual):
 
 def statsMetrics1D(insitu,satell,prod,stats_prod_singleBand):
     '''
-    Compute several comparison metrics, see function: differenceStat
+    Purpose: Compute several comparison metrics, see function: differenceStat
     :param insitu: np.array, 1D array with the insitu data.
     :param satell: np.array, 1D array with the satellite data.
     :param prod: a string, representing the name of the comparison product.
+    :param stats_prod_singleBand: a list, specifying the subset of statistic parameters of interest
     :return:
+    statistics, a pandas dataframe, with the requested statistics
     '''
-    assert(np.shape(insitu) == np.shape(satell))
-    assert(np.squeeze(insitu).ndim  == np.squeeze(satell).ndim <= 1)
+    # Initial check, dimensions of inputted insitu and satell arrays
+    try:
+        assert(np.shape(insitu) == np.shape(satell))
+        assert(np.squeeze(insitu).ndim  == np.squeeze(satell).ndim <= 1)
+    except:
+        raise ValueError('both "insitu" and "satell" shoud be arrays of the same shape and with dimensions <=1.')
 
+    # Eliminate NaNs to compute statistics.
     notNans = ~(np.isnan(insitu) | np.isnan(satell))
-
     insitu = insitu[notNans,...]
     satell = satell[notNans,...]
 
+    # Initialise output dataframe
     statistics = pd.DataFrame()
     statistics.index.name = 'product_singleband'
-
     statistics.loc[prod,'N'] = len(insitu)
     statistics['N'] = statistics['N'].astype(int)
 
+    # Perform linear regression
     try:
         assert(statistics.loc[prod,'N'] >= 3)
         gradient, intercept, r_value, p_value, std_err = stats.linregress(insitu, satell)
     except:
         print('%s: cannot perform linear regression with less than 3 points' % prod)
         gradient, intercept, r_value, p_value, std_err = (np.nan,np.nan,np.nan,np.nan,np.nan)
-
     statistics.loc[prod,'slope'] = gradient
     statistics.loc[prod,'intercept'] = intercept
     statistics.loc[prod,'R2'] = r_value
+
+    # Compute deviation metrics (e.g MAD = Mean Absolute Deviation)
     for central in ['mean', 'median']:
         for log10scale in [False,True]:
             for absolute in [False,True]:
                 for percentual in [False, True]:
+                    # NB: Log percentual deviation statistics are avoided
                     if not (percentual and log10scale):
                         value,acronym = differenceStat(insitu,satell,central,log10scale,absolute,percentual)
                         statistics.loc[prod,acronym] = value
+
+    # Set to NaN all columns not specified in stats_prod_singleBand
     statistics[statistics.columns.difference(stats_prod_singleBand)] = np.nan
     return statistics
 
 def statsMetrics2D(insitu,satell,prod_bands,prod_chi2_band,stats_prod_spectral,prod):
     '''
-    Compute several comparison metrics, see function: differenceStat
-    :param insitu: np.array, 1D array with the insitu data.
-    :param satell: np.array, 1D array with the satellite data.
+    Purpose: Compute several comparison metrics, see function: differenceStat
+    :param insitu: np.array, (N,Nbands) with the insitu data.
+    :param satell: np.array, (N,Nbands) with the satellite data, all bands.
+    :param prod_bands: np.array (Nbands) bands where prod is reported, in nm.
     :param prod: a string, representing the name of the comparison product.
     :return:
+    statistics: a pandas dataframe, containing the requested statistical parameters.
     '''
-    assert(np.shape(insitu) == np.shape(satell))
 
+    # Initial check: shape of insitu and satell
+    try:
+        assert(np.shape(insitu) == np.shape(satell))
+    except:
+        raise ValueError('Input arrays "insitu" and "satell" should be of the same shape.')
+
+    # Eliminate scans with all NaNs.
     notNansScans = ~(np.all(np.isnan(insitu),axis=1) | np.all(np.isnan(satell),axis=1))
-
     insitu = insitu[notNansScans,:]
     satell = satell[notNansScans,:]
 
+    # Eliminate bands with all NaNs.
     notNansBands = ~(np.any(np.isnan(insitu),axis=0) | np.any(np.isnan(satell),axis=0))
-
     insitu = insitu[:,notNansBands]
     satell = satell[:,notNansBands]
     prod_bands = prod_bands[notNansBands]
 
+    # Initialise output
     statistics = pd.DataFrame()
     statistics.index.name = 'product_spectral'
-
     statistics.loc[prod,'N'] = insitu.shape[0]
     statistics['N'] = statistics['N'].astype(int)
-
     statistics.loc[prod,'Nbands'] = insitu.shape[1]
     statistics['Nbands'] = statistics['Nbands'].astype(int)
 
-    # SAM: Spectral Angle Mapper
+    # Compute SAM: Spectral Angle Mapper
     scalarProd = np.sum(insitu * satell, axis=1)
     insitu_norm = np.linalg.norm(insitu, axis=1)
     satell_norm = np.linalg.norm(satell, axis=1)
     statistics.loc[prod,'SAM'] = np.mean(180/np.pi*np.arccos(scalarProd/(insitu_norm * satell_norm)))
 
-    # chi2
+    # Compute chi2
     try:
         prod_chi2_band_index = np.where(prod_bands == prod_chi2_band)[0][0]
     except:
@@ -696,18 +691,31 @@ def statsMetrics2D(insitu,satell,prod_bands,prod_chi2_band,stats_prod_spectral,p
         satell_Y = (satell.T/satell[:,prod_chi2_band_index]).T
         statistics.loc[prod,'chi2'] = np.mean(np.sum((insitu_Y-satell_Y)**2/insitu_Y,axis=1))
 
+    # Set to NaN all columns not specified in stats_prod_spectral
     statistics[statistics.columns.difference(stats_prod_spectral)] = np.nan
     return statistics
 
 def reshuffleDatasetVariables(DB):
-    # TODO
-    variables = sorted(list(DB.coords)) + sorted([v for v in list(DB.variables) if (v not in list(DB.coords)) and not (v[0].isnumeric())]) + sorted([v for v in list(DB.variables) if (v not in list(DB.coords)) and (v[0].isnumeric())])
+    '''
+    Purpose: Reshuffle variables and coordinates in xarray dataset "DB":
+        1) coordinates
+        2) variables not starting with number (e.g. Rrs)
+        3) variables starting with number (e.g. 2m_wind)
+    :param DB: an xarray dataset
+    :return:
+    DB, the same dataset but with re-shuffled variables
+    '''
+
+    variables = []
+    variables = variables + sorted(list(DB.coords))
+    variables = variables + sorted([v for v in list(DB.variables) if (v not in list(DB.coords)) and not (v[0].isnumeric())])
+    variables = variables + sorted([v for v in list(DB.variables) if (v not in list(DB.coords)) and (v[0].isnumeric())])
     DB = DB[variables]
     return DB
 
 def timeStamp2yrMnthDayHrMinSec(timeStamp):
     '''
-    gets year, month, day and hour from time stamp in the format yyyy-mm-ddThh:MM:ss
+    Purpose: gets year, month, day and hour from time stamp in the format yyyy-mm-ddThh:MM:ss
     :param timeStamp: a string, the time in UTC with format yyyy-mm-ddThh:MM:ss
     :return:
     year, month, day, hour, minute, second in string format (with leading zeros)
@@ -728,14 +736,15 @@ def timeStamp2yrMnthDayHrMinSec(timeStamp):
 
 def solarPosition(lat,lon,timeStamp):
     '''
-    Get solar position (local solar zenith and azimuth angles) from latitude, longitude and time in UTC
+    Purpose: Get solar position (local solar zenith and azimuth angles) from latitude, longitude and time in UTC
     :param lat: a float, the query latitude in degrees North
     :param lon: a float, the query longitude in degrees East
     :param timeStamp: a string, the time in UTC with format yyyy-mm-ddThh:MM:ss
     :return:
     SZA, a float, the sun zenith angle in degrees
-    SAA, a float, the sun azimuth angle in degrees. Positive azimuth estimates correspond to estimates east of north;
-    negative estimates, or estimates larger than 180 are west of north.
+    SAA, a float, the sun azimuth angle in degrees.
+        Positive azimuth values correspond to east of north;
+        Negative larger than 180 values correspond to west of north.
     '''
 
     # TEST
@@ -771,7 +780,7 @@ def solarPosition(lat,lon,timeStamp):
 
 def sunEarthDistance(timeStamp):
     '''
-    Retrieves Sun-Earth distance corresponding to the input time stamp in UTC.
+    Purpose: Retrieves Sun-Earth distance corresponding to the input time stamp in UTC.
     Follows VSOP87, for which the uncertainty is constrained to 725 km, according to pyephem
     :param timeStamp: a string, the time in UTC with format yyyy-mm-ddThh:MM:ss
     :return:

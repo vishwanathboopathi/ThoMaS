@@ -552,7 +552,7 @@ def latLonTime2SatData_batch(options):
         elif setInfo['path_to_SatData'].startswith('local'):
             SatDataList = []
             for l0, llt in latLonTimeRanges[s0].iterrows():
-                SatDatas_timeRange = wfc.imgSeries(llt['Lat'], llt['Lon'], llt['time_start'], llt['time_stop'], setInfo, FS, options, product_stage='SatData')
+                SatDatas_timeRange = wfc.imgSeries(llt['time_start'], llt['time_stop'], setInfo, FS)
                 SatDataList += SatDatas_timeRange
                 latLonTimeRanges[s0].loc[l0,SatDataSetID] = ';'.join([os.path.basename(SatData) for SatData in SatDatas_timeRange])
         elif setInfo['path_to_SatData'] == 'query_local_DB':# Option only valid at EUMETSAT's offline infrastructure
