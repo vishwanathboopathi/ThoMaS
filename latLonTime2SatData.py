@@ -12,18 +12,7 @@ from pathlib import Path
 import zipfile
 
 '''
-Creation of SatData lists to obtain minifiles (extractions)
-
 Purpose of this script: Creates a list of SatData from where minifiles (extractions) will be created.
-
-Currently operational for the following combinations of:
-
-platform/sensors-processor-level:
-
-S3x/OLCI-IPF-L1 [x=A,B,C,D]
-S3x/OLCI-IPF-L2 [x=A,B,C,D]
-Aqua/MODIS-SeaDAS-L2
-x/VIIRS-SeaDAS-L2 [x=Suomi-NPP,NOAA20]
 
 The option 'query_local_DB' can only be used inside EUMETSAT's offline infrastructure, and is only operational for S3 IPF data.
 
@@ -365,7 +354,7 @@ def latLonTime2SatData(lat, lon, time_start, time_stop, path_to_SatDataVertices,
     :param FS: optional (must be provided together with path_to_DB), a dictonary, with specifications on how to read the
         SatData from the SatData database (defined according to Platform, Sensor, Level, Processor, Resolution)
         FS is obtained from reading the corresponding configuration files stored at ./SatData_minifiles_config
-    :return: SatData, a pandas DataFrame, containing information on the selected SatData:
+    :return: SatDatas, a pandas DataFrame, containing information on the selected SatData:
         1. Acquisition time,
         2. lat/lon of the four vertices of the SatData,
         3. N, S, W, E coordinates of the minimum rectangle in lat/lon space containing the full SatData
@@ -445,9 +434,9 @@ def latLonTime2SatData_batch(options):
     :param options: a dictionary (obtained from parsing config_file.ini
     :return: Nothing
 
-    Creates two files containing:
-        1) A list of the SatData that correspond to the queried lat/lon and time ranges (/path/to//SatDataList_setID)
-        2) Same as 1 but with more detailed information (/path/to/TODO/vertices_output_setID)
+    Creates:
+        1) latLonTimeRanges.csv, a CSV containing queried lat/lon and time ranges
+        2) SatDataLists directory with lists of satellite data...
     '''
 
     path_satellite_datasets = os.path.join(options['path_output'],'satellite_datasets.csv')

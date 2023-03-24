@@ -16,15 +16,6 @@ Extraction Data Base (EDB) file creation from minifiles
 
 Purpose of this script: create EDBs from minifiles (created from SatData - Product Dissemination Unit - by SatData2minifile).
 
-Currently operational for the following combinations of:
-
-platform/sensors-processor-level:
-
-S3x/OLCI-IPF-L1 [x=A,B,C,D]
-S3x/OLCI-IPF-L2 [x=A,B,C,D]
-Aqua/MODIS-SeaDAS-L2
-x/VIIRS-SeaDAS-L2 [x=Suomi-NPP,NOAA20]
-
 author: Juan Ignacio Gossn (EUMETSAT)
 '''
 
@@ -40,14 +31,13 @@ ops = {'+' : operator.add,
        '<' : operator.lt,
        '!=': operator.ne}
 
-
+# List of relevant statistical measures over macropixels.
 stats_main_0 = ['central', 'dispersion', 'percentual-dispersion'] # e.g. mean, standard deviation and CV.
 
 # Statistics of the products in the macropixel, according to stages:
 #   1) BFOR (Before Flag and Outlier Removal)
 #   2) BOR (Before Outlier Removal)
 #   3) final
-
 stats_stages = ['final','BOR','BFOR']
 
 
@@ -55,7 +45,7 @@ stats_stages = ['final','BOR','BFOR']
 macropixelScreeningCheck = {}
 macropixelScreeningCheck['flag-free-fraction'] = {'len': 3, 'format': 'prod:flag-free-fraction:<_X, with X belonging to [0,1]'}
 macropixelScreeningCheck['otherSpectral']      = {'len': 4, 'format': 'prod:Y:band:OP_X, with Y the name of a statistic (e.g. mean, cv), "band" the nominal wavelength of the band in nm, OP a comparison operator (<,>,=,<=,>=,!=) and X a number'}
-macropixelScreeningCheck['otherNonSpectral']        = {'len': 3, 'format': 'prod:Y:OP_X, with Y the name of a statistic (e.g. mean, cv), OP a comparison operator (<,>,=,<=,>=,!=) and X a number'}
+macropixelScreeningCheck['otherNonSpectral']   = {'len': 3, 'format': 'prod:Y:OP_X, with Y the name of a statistic (e.g. mean, cv), OP a comparison operator (<,>,=,<=,>=,!=) and X a number'}
 
 ########### AUXILIARY FUNCTIONS ###########
 
@@ -166,20 +156,26 @@ def ApplyBRDF2EDB(EDB,satellite_BRDF,platform,sensor,options):
     Purpose: Adapt EDB format to apply BRDF correction function (see BRDF.ApplyBRDF)
 
     :param EDB: xarray dataset, extraction data base file
-    :param options: dict, options
+    :param satellite_BRDF
+    :param platform: a string, a platform tag (e.g. 'S3A')
+    :param sensor: a string, a sensor tag (e.g. 'OLCI')
+    :param options: dictionary, containing the info of config_file.ini.
     :return:
     EDB, with updated Rrs, i.e. with BRDF factors applied
     + BRDF factors (e.g. BRDFfactors_S3A_OLCI defined over the same bands as Rrs_S3A_OLCI)
     '''
 
+    # Initialise inputs to BRDF
     I = {}
 
+    # Solar zenith angle
     try:
         I['sza'] = EDB['sza'].values
         I['oza'] = EDB['oza'].values
     except:
         raise ValueError('Both sza and oza (solar and observing zenith angles must be defined in EDB.')
 
+    # Relative azimuth angle
     if 'raa' in EDB.variables:
         I['raa'] = EDB['raa'].values
     elif 'saa' in EDB.variables and 'oaa' in EDB.variables:
@@ -189,6 +185,7 @@ def ApplyBRDF2EDB(EDB,satellite_BRDF,platform,sensor,options):
         raise ValueError('Either raa (relative azimuth angle) or both saa and oaa (solar and oberving azimuth angles) '
                          'must be defined in EDB for BRDF correction')
 
+    # Surface wind speed
     if 'wind' in EDB.variables:
         if np.shape(EDB['wind']) != np.shape(EDB['sza']):
             if ('wind_vectors' in EDB['wind'].coords) and np.all(EDB['wind_vectors'].values == np.array([0,1])):
@@ -231,6 +228,7 @@ def ApplyBRDF2EDB(EDB,satellite_BRDF,platform,sensor,options):
 
     I['wavelengths'] = EDB['Rrs_bands'].values
 
+    # ADF: where LUTs for BRDF correction are stored according to platform/sensor
     pathADF = BRDF.getPathADF(platform, sensor, path_CODE_HOME)
     I, BRDFfactors = BRDF.ApplyBRDF(I,satellite_BRDF,pathADF)
 
@@ -244,9 +242,10 @@ def ApplyBRDF2EDB(EDB,satellite_BRDF,platform,sensor,options):
 def flagMatrices_combine(minifile, FS):
     '''
     Fuse two flag matrices if required
-    :param minifile:
-    :param FS:
+    :param minifile: an xarray dataset, a minifile
+    :param FS: dictionary, containing info on SatData and minifile file structure
     :return:
+    minifile: the xarray dataset with the flag matrices combined.
     '''
 
     flags_name = wfc.splitS(FS['flags_name'])
@@ -301,55 +300,9 @@ def minifiles2EDB_main(options):
 
     All the details of the protocol, window size, etc., are provided as global attributes in the EDB file.
 
-    An example:
-
-    Global attributes
-
-    EDB_protocol: SVC_VIS_PP
-    EDB_winSize: 3
-    products_level: L2
-    products_spectral: rhow, aot
-    products_nonSpectral: chl
-    products_ancillary: lat, lon, sza, oza, flags
-    rhow_bands: 400, 412, 443, 490, 510, 560, 620, 665, 674, 681, 709, 754, 779, 865, 885, 1016
-    aot_bands: 865
-    global_flags-exclude: nonOp_sza_>_70, nonOp_oza_>_56, CLOUD, CLOUD_AMBIGUOUS, CLOUD_MARGIN, INVALID, COSMETIC, SATURATED, SUSPECT, HISOLZEN, MEGLINT, HIGHGLINT, SNOW_ICE, WHITECAPS, ANNOT_ABSO_D, ANNOT_MIXR1, ANNOT_TAU06
-    chl_flags-exclude: OC4ME_FAIL
-    global_outliers: above_mean_1.5_std, below_mean_1.5_std
-    global_stats: mean, median, std, iqr, cv, qcd, N, N_flagged, N_outliers
-    global_stats_central: median
-    global_stats_dispersion: std
-    global_stats_percentual-dispersion: cv
-    macropixel-screening: rhow:flag-free-fraction:<_1, rhow:cv:412:>_15, rhow:cv:443:>_15, rhow:cv:490:>_15, rhow:cv:510:>_15, rhow:cv:560:>_15, chl:median:>_0.2, aot:median:865:>_0.15
-    rhow_central: median
-    rhow_dispersion: std
-    rhow_percentual-dispersion: cv
-    aot_central: median
-    aot_dispersion: std
-    aot_percentual-dispersion: cv
-    chl_central: median
-    chl_dispersion: std
-    chl_percentual-dispersion: cv
-
-    Dimensions
-
-    dimensions(sizes): extractions(116), ancillary_set(7), rows(3), columns(3), rhow_bands(16), stats_stages(3), aot_bands(1)
-
-    Variables
-
-    variables(dimensions): <class 'str'> extractions(extractions), <class 'str'> ancillary_set(ancillary_set), float64 ancillary_info(extractions, ancillary_set), <class 'str'> acquisition_time(extractions), uint32 flags_macropixel(extractions), int64 rows(rows), int64 columns(columns), <class 'str'> rhow_bands(rhow_bands), float64 rhow(extractions, rows, columns, rhow_bands), <class 'str'> stats_stages(stats_stages), float64 rhow_mean(extractions, stats_stages, rhow_bands), float64 rhow_median(extractions, stats_stages, rhow_bands), float64 rhow_std(extractions, stats_stages, rhow_bands), float64 rhow_iqr(extractions, stats_stages, rhow_bands), float64 rhow_cv(extractions, stats_stages, rhow_bands), float64 rhow_qcd(extractions, stats_stages, rhow_bands), float64 rhow_N(extractions, stats_stages, rhow_bands), float64 rhow_N_flagged(extractions, stats_stages, rhow_bands), uint32 rhow_N_outliers(extractions, stats_stages, rhow_bands), uint32 rhow_flags(extractions, rows, columns), uint32 rhow_outliers(extractions, rows, columns, rhow_bands), <class 'str'> aot_bands(aot_bands), float64 aot(extractions, rows, columns, aot_bands), float64 aot_mean(extractions, stats_stages, aot_bands), float64 aot_median(extractions, stats_stages, aot_bands), float64 aot_std(extractions, stats_stages, aot_bands), float64 aot_iqr(extractions, stats_stages, aot_bands), float64 aot_cv(extractions, stats_stages, aot_bands), float64 aot_qcd(extractions, stats_stages, aot_bands), float64 aot_N(extractions, stats_stages, aot_bands), float64 aot_N_flagged(extractions, stats_stages, aot_bands), uint32 aot_N_outliers(extractions, stats_stages, aot_bands), uint32 aot_flags(extractions, rows, columns), uint32 aot_outliers(extractions, rows, columns, aot_bands), float64 chl(extractions, rows, columns), float64 chl_mean(extractions, stats_stages), float64 chl_median(extractions, stats_stages), float64 chl_std(extractions, stats_stages), float64 chl_iqr(extractions, stats_stages), float64 chl_cv(extractions, stats_stages), float64 chl_qcd(extractions, stats_stages), float64 chl_N(extractions, stats_stages), float64 chl_N_flagged(extractions, stats_stages), uint32 chl_N_outliers(extractions, stats_stages), uint32 chl_flags(extractions, rows, columns), uint32 chl_outliers(extractions, rows, columns), float64 lat(extractions, rows, columns), float64 lon(extractions, rows, columns), float64 sza(extractions, rows, columns), float64 oza(extractions, rows, columns), uint32 flags(extractions, rows, columns)
-
-    EDB file naming convention:
-
-        EDB_(Satellite)Platform_(Satellite)Sensor_Level_Processor_Collection_Resolution_ExtractionProtocol_WinSizexWinSize_SiteID.nc
-
-        e.g.
-        EDB_S3A_OLCI_L2_IPF_OL_L2M.003.01_RR_SVC_VIS_PP_3x3_Perth.nc
-
-
-
     :param options: dictionary, resulting from the parsing of the options specified in the config file.
     :return: (nothing)
+    Created EDB files
     '''
 
     wfc.checkrequiredFields(options,requiredFields=['path_CODE_HOME','path_output','EDB_winSizes'],

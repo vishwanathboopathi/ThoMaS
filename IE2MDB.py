@@ -12,7 +12,25 @@ import matplotlib.pyplot as plt
 matplotlib.rc('xtick', labelsize=20)
 matplotlib.rc('ytick', labelsize=20)
 
+'''
+Create MDB files and MDB plots
+
+Author: Juan Ignacio Gossn (EUMETSAT)
+'''
+
 def MDBplotRange(prod,insitu_prod_values, satell_prod_values, options):
+    '''
+    Determine axis range.
+    If specified in options (e.g. MDB_plots_Rrs_range: 0, 0.1) then axis will span [0; 0.1]
+    else axis will span [min-D; max+D], where D = 0.1*(max-min)
+    :param prod: a string, the name of the product
+    :param insitu_prod_values: a numpy array, the insitu values
+    :param satell_prod_values: a numpy array, the satellite values, same size as insitu_prod_values
+    :param options: dictionary, containing the info of the config file.
+    :return:
+    xMin, a float, the minimum of the axis
+    xMax, a float, the maximum of the axis
+    '''
     if ('MDB_plots_%s_range' % prod in options):
         xRange = options['MDB_plots_%s_range' % prod]
         try:
@@ -30,7 +48,14 @@ def MDBplotRange(prod,insitu_prod_values, satell_prod_values, options):
     return xMin,xMax
 
 def wave2rgb(wave):
-    # This is an adaptation to python of Earl F. Glynn's wave2RGB algo.
+    '''
+    Transform wavelength (nm) to RGB.
+    This is an adaptation to python of Earl F. Glynn's wave2RGB algo.
+
+    :param wave: a float, wavelength (in nm)
+    :return:
+    :R, G, B values
+    '''
     gamma = 0.8
     intensity_max = 1
 
@@ -79,6 +104,14 @@ def wave2rgb(wave):
     return f(red), f(green), f(blue)
 
 def MDBtemporalInterpolation(MDB,options):
+    '''
+    Perform temporal interpolation of MDB
+
+    :param MDB: an xarray dataset, the matchup database
+    :param options: dictionary, containing the info of the config file.
+    :return:
+    MDB: time interpolated according to options (see README documentation)
+    '''
 
     # Set default to noTimeInterp
     if 'MDB_time-interpolation' not in options:
@@ -141,6 +174,14 @@ def MDBtemporalInterpolation(MDB,options):
     return MDB
 
 def MDBstatistics(MDB,options):
+    '''
+    Add statistics to MDB
+
+    :param MDB: an xarray dataset, the matchup database
+    :param options: dictionary, containing the info of the config file.
+    :return:
+    MDB: with statistics added
+    '''
 
     spectral    = wfc.splitS(MDB.EDB_products_spectral)
     nonSpectral = wfc.splitS(MDB.EDB_products_nonSpectral)
@@ -228,14 +269,27 @@ def MDBstatistics(MDB,options):
     return MDB
 
 def MDB_main(IDBfile,EDBfile,MDBfile,options):
+    '''
+    Purpose: Create MDB file
 
+    :param IDBfile: /full/path/to/IDB.nc file
+    :param EDBfile: /full/path/to/EDB.nc file
+    :param MDBfile: /full/path/to/MDB.nc file
+    :param options: dictionary, containing the info of the config file.
+    :return: (nothing)
+    Creates MDB file
+    '''
+
+    # Initialise output
     MDB = xr.Dataset()
     MDB.attrs['description'] = 'Matchup Data Base (MDB) file from In situ Data Base (IDB) file %s and Extraction Data Base (EDB) file %s' % (IDBfile,EDBfile)
     MDB.attrs = wfc.DB_general_attributes(MDB.attrs)
 
+    # Read IDB and EDB
     IDB = xr.open_dataset(IDBfile, engine='netcdf4')
     EDB = xr.open_dataset(EDBfile, engine='netcdf4')
 
+    # Check matching pairs in lat/lon/time
     MU_cond_lat  = np.abs(np.subtract.outer(IDB.lat.values,EDB.query_lat.values)) < 0.00001
     MU_cond_lon  = np.abs(np.subtract.outer(IDB.lon.values,EDB.query_lon.values)) < 0.00001
 
@@ -252,13 +306,14 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
         print('No matchups found! Skipping...')
         return
 
+    # Define matchup index according to selected IDB (e.g. I0001, I0003,..) and EDB (e.g. S0005, S0005,..) indices
     MU_index = [('I%04d_S%04d' % (MU[mu,0]+1,MU[mu,1]+1)) for mu in range(MU.shape[0])]
 
-    ## xarray BUG
+    ## IDB: xarray BUG
     for variable in list(IDB.variables.keys()):
         spare = IDB[variable].values
 
-    ##
+    ## Slice IDB according to found matching stations
     IDB = IDB.sel({'stations':IDB.stations[MU[:,0]]})
 
     IDB['insitu_stations'] = IDB.stations
@@ -271,10 +326,11 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
 
     IDB.attrs = {('IDB_%s' % key): val for key, val in IDB.attrs.items()}
 
-    ## xarray BUG
+    ## EDB: xarray BUG
     for variable in list(EDB.variables.keys()):
         spare = EDB[variable].values
 
+    ## Slice EDB according to found matching extractions
     EDB = EDB.sel({'extractions':EDB.extractions[MU[:,1]]})
 
     ## Mask stats of products if macropixel was flagged
@@ -306,10 +362,11 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
     EDB = EDB.rename(EDB_rename)
 
     EDB.attrs = {('EDB_%s' % key): val for key, val in EDB.attrs.items() if (not key.startswith('EDB'))}
-    ##
 
+    # Merge IDB and EDB into MDB
     MDB = MDB.merge(IDB.merge(EDB, combine_attrs='no_conflicts'),combine_attrs='no_conflicts')
 
+    # Compute time difference
     time_difference = np.array([pd.Timestamp(t) for t in MDB.insitu_acquisition_time.values.flatten()]) - np.array([pd.Timestamp(t) for t in MDB.satellite_acquisition_time.values.flatten()])
     time_difference = np.array([t.total_seconds() for t in time_difference])
 
@@ -319,10 +376,13 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
 
     IDB.close(); EDB.close(); del IDB; del EDB
 
+    # Perform time interpolation
     MDB = MDBtemporalInterpolation(MDB,options)
 
+    # Add MDB statistics
     MDB = MDBstatistics(MDB,options)
 
+    # Store into netCDF4
     try:
         MDB.to_netcdf(path=MDBfile,mode='w',engine='netcdf4')
         MDB.close(); del MDB
@@ -330,6 +390,12 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
         print('Problem creating MDB file. Skipping...')
 
 def MDB_batch(options):
+    '''
+    MDB batch processin
+    :param options: dictionary, containing the info of the config file.
+    :return: (nothing)
+    Executes MDB_main several times... (several MDB created)
+    '''
 
     pathIDB = os.path.join(options['path_output'],'IDB')
     pathEDB = os.path.join(options['path_output'],'EDB')
@@ -354,6 +420,13 @@ def MDB_batch(options):
                 MDB_main(IDBfile, EDBfile, MDBfile, options)
 
 def MDB_plot_nonSpectral_main(fileMDB,options):
+    '''
+    Create scatter plots of non spectral products (e.g. tsm) and single bands of spectral products (e.g. Rrs_560)
+    :param fileMDB: /full/path/to/MDB.nc
+    :param options: dictionary, containing the info of the config file.
+    :return: (nothing)
+    Several plots will be created and stored under path_output/MDB
+    '''
 
     MDB = xr.open_dataset(fileMDB,engine='netcdf4')
 
@@ -475,6 +548,13 @@ def MDB_plot_nonSpectral_main(fileMDB,options):
             plt.close('all')
 
 def MDB_plot_spectral_main(fileMDB,options):
+    '''
+    Create plots of spectral products where information of all bands is included, e.g. spectral plots, scatter of all bands..
+    :param fileMDB: /full/path/to/MDB.nc
+    :param options: dictionary, containing the info of the config file.
+    :return: (nothing)
+    Several plots will be created and stored under path_output/MDB
+    '''
 
     statsSpectralPlots = {}
     statsSpectralPlots['Absolute_Deviations'] = (['MD','MAD','LogMD','LogMAD','MdD','MdAD','LogMdD','LogMdAD'],'prodUnits')
@@ -698,9 +778,10 @@ def MDB_plot_spectral_main(fileMDB,options):
 
 def MDB_plot_batch(options):
     '''
-
-    :param options:
-    :return:
+    Plots batch function
+    :param options: dictionary, containing the info of the config file.
+    :return:(nothing)
+    Several plots will be created and stored under path_output/MDB
     '''
 
     if 'MDB_stats_plots' not in options:
@@ -721,7 +802,7 @@ def MDB_plot_batch(options):
        MDB_plot_spectral_main(fileMDB, options)
 
 if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description="Obtain a list of SatData according to specifications.")
+    parser = argparse.ArgumentParser(description="Perform step MDB (Matchup Data Base).")
     parser.add_argument('-cf', '--config_file',
                         action='store',
                         dest='config_file',

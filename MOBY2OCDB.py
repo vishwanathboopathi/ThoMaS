@@ -9,7 +9,7 @@ import pandas as pd
 import workflow_common as wfc
 
 '''
-Purpose of this script: Download hyperspectral MOBY dataset
+Purpose of this script: Download hyperspectral MOBY dataset and convert to SeaBASS/OCDB format
 
 Author: Juan Ignacio Gossn
 '''
@@ -18,10 +18,13 @@ def downloadMOBY(pathRaw,dateStart,dateEnd,URL='https://www.star.nesdis.noaa.gov
     '''
     Download MOBY hyperspectral files qith specified data quality.
     :param pathRaw: path to the downloaded MOBY hyperspectral files, a string.
+    :param dateStart: a string, format yyyymmddThhmmss, no data will be downloaded before this date
+    :param dateEnd: a string, format yyyymmddThhmmss, no data will be downloaded after this date
     :param URL: MOBY URL, a string. optional. Default: 'https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/'
     :param dataQuality: data quality tags indicating the subset of MOBY submissions of interest, a list, optional. Default: ['Good','Questionable']
         e.g. if dataQuality=['Good','Questionable'], then only submissions tagged as 'Good' or 'Questionable' will be downloaded.
-    :return:
+    :return: (nothing)
+    MOBY raw data will be downloaded to pathRaw
     '''
 
     # read URL and parse it using html parser
@@ -266,14 +269,29 @@ def MOBY2OCDB(pathRaw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=
     '''
     Purpose: Build the SeaBASS/OCDB-compatible MOBY file.
         This includes calculating Rrs from Lwn_IOP or Lwn_f/Q (depending on the inputted BRDF_option)
-    :param pathMOBYinput: a string, /full/path/to/the/original/MOBY/data
-    :param pathMOBYoutput: a string, /full/path/to/the/output/OCDB-transformed/MOBY/data
-    :param pathThuillier: a string, /full/path/to/the/SRF
-    :param BRDF_option: a string, indicating which BRDF correction to consider for the calculation of Rrs.'
-        Three options are currently supported:
-            i)   BRDF_option = 'None' --> Take Lwn as input, i.e. non-BRDF corrected.
-            ii)  BRDF_option = 'MO2' --> Take Lwn_f/Q as input, following approach by Morel, Antoine and Gentili 2002
-            iii) BRDF_option = 'L11' --> Tale Lwn_IOP as input, following approach by Lee et al. 2011.
+    :param pathRaw: a string, /full/path/to/the/original/MOBY/data
+    :param pathOut: a string, /full/path/to/the/output/OCDB-transformed/MOBY/data
+    :param dateStart: A string, format yyyy-mm-ddThh:mm:ss
+    :param dateEnd: A string, format yyyy-mm-ddThh:mm:ss
+    :param wavelengthMin:  Optional, a float or integer, minimum [nm] of spectral range to be used for re-sampling into SeaBASS
+        Default: 350 [nm]
+    :param wavelengthMax:  Optional, a float or integer, maximum [nm] of spectral range to be used for re-sampling into SeaBASS
+        Default: 700 [nm]
+    :param wavelengthStep: Optional, a float or integer, step [nm] of spectral range to be used for re-sampling into SeaBASS
+        Default: 0.125 [nm]
+    :param armPreferences: Optional, a list of Lw names, ordered from most to least prioritary, of MOBY Lw products
+        defined according to the different arms, and different means to compute K_Lu to extrapolate Lu to the surface.
+        Default: armPreferences = [21, 22, 1, 2, 27, 7] --> This prioritisation scheme follows the following logic:
+            i. quality(Lw1)>quality(Lw2)>quality(Lw7) given that the extrapolation error increases with depth.
+            ii. quality(Lw2x)>quality(Lwx), for all x, 1, 2, 7, being Lw2x virtually the same as Lwx except that Raman
+                                        scattering is included, highest impact on lambda > 575 nm (the initial '2' in
+                                        Lw2x stands for 'modelled')
+        The code will choose the first Lwxy (e.g. Lw21) that is:
+            i. defined as a column of the MOBY file (a particular product may be absent from the file, this depends on
+                the MOBY deployment and status of calibration).
+            ii. not be reported as NaN in more than 95% of the selected spectral range [wavelengthMin; wavelengthMax]
+        In case the code doesn't find a valid Lw, the file associated to this particular deployment won't be processed
+        into the MOBY SeaBASS/OCDB-like format.
     :return:
     Nothing.
     Stores output created SeaBASS/OCDB-like file into 'pathMOBYoutput'
@@ -381,8 +399,8 @@ def MOBY2OCDB(pathRaw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=
 
 def MOBY2OCDB_main(options):
     '''
-    TODO
-    :param options:
+    Purpose: Download MOBY data and convert to SeaBASS/OCDB format/
+    :param options: dictionary, containing the info of the config file.
     :return:
     '''
 
@@ -434,7 +452,7 @@ def MOBY2OCDB_main(options):
 
 if __name__== '__main__':
 
-    parser = argparse.ArgumentParser(description="")
+    parser = argparse.ArgumentParser(description="Download MOBY data and convert to SeaBASS/OCDB format.")
     parser.add_argument('-cf', '--config_file',
                         action='store',
                         dest='config_file',
@@ -445,8 +463,6 @@ if __name__== '__main__':
 
     # Manual test
     # config_file.config_file = '/full/path/to/config_file.ini'
-    # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/MOBY2OCDB_config'
-    #
     ####################################################################################################################
 
     options = wfc.config2options(config_file.config_file)

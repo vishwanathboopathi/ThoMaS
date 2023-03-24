@@ -14,23 +14,12 @@ import workflow_common as wfc
 
 '''
 Minifile creation from SatData (Satellite product)
-
 Purpose of this script: create "Minifiles" from L2 products in their original format.
-Currently operational for the following combinations of:
-
-platform/sensors-processor-level:
-
-S3x/OLCI-IPF-L1 [x=A,B,C,D]
-S3x/OLCI-IPF-L2 [x=A,B,C,D]
-Aqua/MODIS-SeaDAS-L2
-x/VIIRS-SeaDAS-L2 [x=Suomi-NPP,NOAA20]
 
 author: Juan Ignacio Gossn (EUMETSAT)
 '''
 
 ############# AUXILIARY FUNCTIONS #############
-# NB: To be used only as auxiliary functions to SatData2minifiles_main
-
 def unnest_netcdf4_variables(nc,ncVars={},varGroup=[]):
     '''
     Purpose of this function:
@@ -112,7 +101,7 @@ def locatePixel(lat, lon, latStation, lonStation):
 
     return centroid, Lat_centroid, Lon_centroid
 
-def sliceTie2minifileWindow(SatData, dimCrop, setInfo, FS, options):
+def sliceTie2minifileWindow(SatData, dimCrop, setInfo, FS):
     '''
     Purpose of this function:
     If specified in FS (file structure) dictionary (FS['minifiles_apply_tie-point-regridding'] = True), then perform
@@ -135,7 +124,6 @@ def sliceTie2minifileWindow(SatData, dimCrop, setInfo, FS, options):
         (e.g. 'rows' and 'columns'). keys: names of the dimensions. values: corresponding slices.
     :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
     :param FS: dictionary, containing info on SatData and minifile file structure
-    :param options: dictionary, containing the info of the config file used to run SatData2minifiles_main
     :return:
         latTie: NxM numpy.array, sliced-to-minifile-window latitude  raster in the tie-point space.
         lonTie: NxM numpy.array, sliced-to-minifile-window longitude raster in the tie-point space.
@@ -195,7 +183,8 @@ def regridTie2Full(SatDataNcfile,variable,varRaster,lat,lon,latTie,lonTie,setInf
     :param lonTie: N_TIExM_TIE numpy.array, longitude in tie-point space (prev. sliced, see sliceTie2minifileWindow)
     :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
     :param FS: dictionary, containing info on SatData and minifile file structure.
-    :param options: dictionary, containing the info of the config file used to run SatData2minifiles_main.
+    :param options: dictionary, containing the info of the config file.
+    :param margin: an integer, an extra margin is taken to guarantee good interpolation to tie grid
     :return:
         varRaster_regridded: NxMxZ numpy.array, variable values regridded to full-grid space (within minifile window).
     '''
@@ -210,8 +199,6 @@ def regridTie2Full(SatDataNcfile,variable,varRaster,lat,lon,latTie,lonTie,setInf
             if ('tie_rows' in variable.dimensions) and ('tie_columns' in variable.dimensions) and os.path.basename(SatDataNcfile).startswith('tie_'):
                 if len(np.shape(varRaster))>2: # 3D variable (e.g. winds, tie_meteo.nc)
                     Z = np.shape(varRaster)[2]
-                    #CH
-                    # varRaster_regridded = np.ma.zeros((minifiles_winSize, minifiles_winSize, Z))
                     varRaster_regridded = np.ma.zeros((minifiles_winSize+2*margin, minifiles_winSize+2*margin, Z))
                     for z in range(Z):
                         varRaster_interp = griddata(np.transpose((latTie.ravel(), lonTie.ravel())), varRaster[:,:,z].ravel(),
@@ -220,10 +207,6 @@ def regridTie2Full(SatDataNcfile,variable,varRaster,lat,lon,latTie,lonTie,setInf
                 else:
                     varRaster_interp = griddata(np.transpose((latTie.ravel(), lonTie.ravel())), varRaster.ravel(),
                                                 np.transpose((lat.ravel()   , lon.ravel()   )), method='linear')
-                    # if np.any(np.isnan(varRaster_interp)):
-                    #     varRaster_interp_nearest = griddata(np.transpose((latTie.ravel(), lonTie.ravel())), varRaster.ravel(),
-                    #                             np.transpose((lat.ravel()   , lon.ravel()   )), method='nearest')
-                    #     varRaster_interp[np.isnan(varRaster_interp)] = varRaster_interp_nearest[np.isnan(varRaster_interp)]
                     varRaster_regridded = np.reshape(varRaster_interp, np.shape(lat))
             else:
                 varRaster_regridded = varRaster.copy()
@@ -233,7 +216,7 @@ def regridTie2Full(SatDataNcfile,variable,varRaster,lat,lon,latTie,lonTie,setInf
         varRaster_regridded = varRaster.copy()
     return varRaster_regridded
 
-def MFspecifications(minifile, setInfo, FS, options):
+def MFspecifications(minifile, setInfo, FS):
     '''
     Purpose of this function:
     Specify descriptive attributes in the minifile: institution, title, centre and comment.
@@ -242,7 +225,6 @@ def MFspecifications(minifile, setInfo, FS, options):
     :param minifile: string, /full/path/to/minifile.
     :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
     :param FS: dictionary, containing info on SatData and minifile file structure.
-    :param options: dictionary, containing the info of the config file used to run SatData2minifiles_main.
     :return:
         MF_Global_attrs0: dictionary, specifying a subset of global attributes to be added to minifile.
         MF_Source_attrs0: dictionary, specifying a subset of        attributes to be added to minifile in group 'Source'.
@@ -253,7 +235,6 @@ def MFspecifications(minifile, setInfo, FS, options):
     Sensor     = setInfo['Sensor']
     Level      = setInfo['Level']
     Resolution = setInfo['Resolution']
-    Processor  = setInfo['Processor']
 
     MF_Global_attrs0 = {}
 
@@ -272,14 +253,13 @@ def MFspecifications(minifile, setInfo, FS, options):
 
     return MF_Global_attrs0, MF_Source_attrs0
 
-def minifileName(SatData,stationLat,stationLon,setInfo,options):
+def minifileName(SatData,stationLat,stationLon,options):
     '''
     Returns /full/path/to/minifile according to the inputs...
 
     :param SatData: a string, /full/path/to/SatData
     :param stationLat: a float, latitude of station, degrees North
     :param stationLon: a float, longitude of station, degrees East
-    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
     :param FS: dictionary, containing info on SatData and minifile file structure.
     :param options: dictionary, containing the info of the config file used to run SatData2minifiles_main.
     :return:
@@ -328,6 +308,8 @@ def SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, F
             'OK' if processing is OK.
             'OutOfScene' if centroid falls in the edge of the product (see locatePixel)
             'AlreadyExists' if minifile already exists.
+
+        Creates minifiles
     '''
     # Initially, keep an extra edge of width MARGIN to avoid problems with interpolation from tie-points to full grid
     margin = 2
@@ -406,7 +388,7 @@ def SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, F
     #################### Tie...##############################
     ###### Slice tie grid to the region spanned by the window
     # (to then reduce the time needed to perform the bilinear interpolation of the SAA, SZA, RAA to the proper grid)
-    latTie, lonTie, dimCrop = sliceTie2minifileWindow(SatData, dimCrop, setInfo, FS, options)
+    latTie, lonTie, dimCrop = sliceTie2minifileWindow(SatData, dimCrop, setInfo, FS)
 
 
     #################### END Tie ##############################
@@ -540,7 +522,7 @@ def SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, F
 
     # Add Global and Source attributes
 
-    MF_Global_attrs0, MF_Source_attrs0 = MFspecifications(minifile, setInfo, FS, options)
+    MF_Global_attrs0, MF_Source_attrs0 = MFspecifications(minifile, setInfo, FS)
 
     MF_Global_attrs = {key: val for (key,val) in SatData0_Globals.items() if key not in MF_Source_attrs0}
     MF_Source_attrs = {key: val for (key,val) in SatData0_Globals.items() if key     in MF_Source_attrs0}
@@ -573,26 +555,6 @@ def SatData2minifiles_batch(options):
     Create minifiles according to parameters specified in 'options'
 
     :param options: dictionary, obtained from parsing config.ini file.
-        satellite_datasets: a CSV whose entries (rows) correspond to each of the sets of minifiles to be created.
-            This CSV must contain the following fields (columns):
-                SetID: a site name, e.g. 'Perth'
-                Lat: a float, reported in situ latitude
-                Lon: a float, reported in situ longitude
-                Platform: Satellite platform (e.g. S3A, Aqua, Suomi-NPP)
-                Sensor: Satellite sensor e.g. OLCI, MODIS, VIIRS
-                Level: either L1 or L2
-                Processor: Processor family (for the moment only 'IPF' and 'SeaDAS' supported)
-                Resolution: e.g. FR (full resolution), RR (reduced resolution) or 1000 (resolution in meters)
-                path_to_SatData: full path to SatData.
-                path_to_minifiles: full path to minifiles.
-
-                NB: could contain other additional fields, but not mandatory at this stage
-
-    Additionally, two log files will be created in path_to_minifiles with the list of SatData (full path string) ...
-        i.  not co-llocated with the desired Lat,Lon pair (outOfSceneLog), and
-        ii. in which SatData2minifiles_main function presented any other kind of error (errorSceneLog),
-
-        If i. and ii. log files already exist, files listed in either log won't be re-run.
     :return: (nothing)
     '''
     satellite_datasets = pd.read_csv(os.path.join(options['path_output'],'satellite_datasets.csv'),header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
@@ -638,7 +600,7 @@ def SatData2minifiles_batch(options):
                 raise ValueError('Either "path_to_latLonTimeRanges" or both "Lat" and "Lon" fields must be determined in satellite_datasets.csv')
 
             for stationLat,stationLon in zip(stationLats,stationLons):
-                minifile = minifileName(SatData,stationLat,stationLon,setInfo,options)
+                minifile = minifileName(SatData,stationLat,stationLon,options)
 
                 outOfScene = wfc.listlog(path_to_minifilesLists, 'outOfSceneLog_' + SatDataSetID, minifile)
                 errorScene = wfc.listlog(path_to_minifilesLists, 'errorSceneLog_' + SatDataSetID, minifile)
@@ -673,22 +635,8 @@ def SatData2minifiles_batch(options):
 
 if __name__ == '__main__':
     ############################################# CONFIG FILE #################################################
-    '''
-    # Config file must contain
-    [global]
-    path_CODE_HOME: path to EDB workflow code
 
-    [satellite]
-    satellite_datasets: /full/path/to/satellite_datasets.csv containing specifications on the sets of interest
-    (SetID,Lat,Lon,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData,path_to_minifiles,path_to_EDB,path_to_timeRanges)
-
-    [minifiles]
-    minifiles_winSize: odd integer specifying the minifiles_winSize.
-
-    NB: could contain other additional fields, but not mandatory at this stage
-    '''
-
-    parser = argparse.ArgumentParser(description="Creation of OLCI Minifiles")
+    parser = argparse.ArgumentParser(description="Creation of OLCI minifiles")
     parser.add_argument('-cf', '--config_file',
                         action='store',
                         dest='config_file',

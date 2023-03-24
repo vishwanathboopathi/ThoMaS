@@ -17,6 +17,11 @@ author: Juan Ignacio Gossn (EUMETSAT)
 '''
 
 def dataLevelCheck(dataLevel):
+    '''
+    Check correct data level
+    :param dataLevel: a float
+    :return:
+    '''
     dataLevelErrorStr = 'dataLevel must be 1.5 or 2, %s provided instead!' % dataLevel
 
     if type(dataLevel) == str:
@@ -34,9 +39,9 @@ def dataLevelCheck(dataLevel):
 
 def downloadFile(url,local_filename):
     '''
-
-    :param url:
-    :param local_filename:
+    Download AERONET-OC files.
+    :param url: a string, input URL
+    :param local_filename: a string full local path where file will be stored
     :return:
     '''
     r = requests.get(url)
@@ -59,9 +64,8 @@ def downloadAERONETOC(pathOut,
     '''
     Download AERONETOC files with specified data quality.
     :param pathOut: path to the downloaded AERONETOC files, a string.
-    :param AERONETOC_URL: AERONETOC URL, a string. optional. Default: 'https://aeronet.gsfc.nasa.gov/data_push/V3/LWN/LWN_Level%s_All_Points_V3.tar.gz' --> dataLevel must replace the '%s'
+    :param URL: AERONETOC URL, a string. optional. Default: 'https://aeronet.gsfc.nasa.gov/data_push/V3/LWN/LWN_Level%s_All_Points_V3.tar.gz' --> dataLevel must replace the '%s'
     :param dataLevel: data quality tags indicating the subset of AERONETOC submissions of interest, a list, optional.
-        e.g. if dataLevel=2, TODO
     :return:
     '''
 
@@ -141,14 +145,14 @@ def AERONETOC2OCDB(pathRaw,pathOutput,station,solarSpectrumFile,dateStart=None,d
     '''
     Purpose: Build the SeaBASS/OCDB-compatible AERONETOC file.
         This includes calculating Rrs from Lwn_IOP or Lwn_f/Q (depending on the inputted BRDF_option)
-    :param pathInput: a string, /full/path/to/the/original/AERONETOC/data
+    :param pathRaw: a string, /full/path/to/the/original/AERONETOC/data
     :param pathOutput: a string, /full/path/to/the/output/OCDB-transformed/AERONETOC/data
-    :param F0option: a string, TODO
-    :param BRDF_option: a string, indicating which BRDF correction to consider for the calculation of Rrs.'
-        Three options are currently supported:
-            i)   BRDF_option = 'noBRDF' --> Take Lwn as input to Rrs, i.e. non-BRDF corrected.
-            ii)  BRDF_option = 'MO2' --> Take Lwn_f/Q as input to Rrs, following approach by Morel, Antoine and Gentili 2002
-            iii) BRDF_option = 'L11' --> Tale Lwn_IOP as input to Rrs, following approach by Lee et al. 2011.
+    station
+    :param solarSpectrumFile: a string, fill path to solar extraterrestrial irradiance file (e.g. Thuillier)
+    :param dateStart: a string, format yyyymmddThhmmdd, data before this time won't be stored in SeaBASS file that will be used as input to step IDB (default: None)
+    :param dateEnd: a string, format yyyymmddThhmmdd, data after this time won't be stored in SeaBASS file that will be used as input to step IDB (default: None)
+    :param dataLevel: a float, quality level (default: 2)
+    :param BRDF_option: a string, a tag indicating the BRDF correction (default: 'noBRDF', other options: 'M02', 'L11')
     :return:
     Nothing.
     Stores output created SeaBASS/OCDB-like file into 'pathOutput'
@@ -337,8 +341,8 @@ def AERONETOC2OCDB(pathRaw,pathOutput,station,solarSpectrumFile,dateStart=None,d
 
 def AERONETOC2OCDB_main(options):
     '''
-    TODO
-    :param options:
+    Download AERONET-OC data from official URL and convert to SeaBASS/OCDB format.
+    :param options: dictionary, containing the info of the config file.
     :return:
     '''
 
@@ -393,7 +397,7 @@ def AERONETOC2OCDB_main(options):
 
 if __name__== '__main__':
 
-    parser = argparse.ArgumentParser(description="")
+    parser = argparse.ArgumentParser(description="Download AERONET-OC data and convert to SeaBASS/OCDB format.")
     parser.add_argument('-cf', '--config_file',
                         action='store',
                         dest='config_file',
