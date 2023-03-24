@@ -18,8 +18,8 @@ def downloadMOBY(pathRaw,dateStart,dateEnd,URL='https://www.star.nesdis.noaa.gov
     '''
     Download MOBY hyperspectral files qith specified data quality.
     :param pathRaw: path to the downloaded MOBY hyperspectral files, a string.
-    :param dateStart: a string, format yyyymmddThhmmss, no data will be downloaded before this date
-    :param dateEnd: a string, format yyyymmddThhmmss, no data will be downloaded after this date
+    :param dateStart: a string, format yyyy-mm-ddThh:mm:ss, no data will be downloaded before this date
+    :param dateEnd: a string, format yyyy-mm-ddThh:mm:ss, no data will be downloaded after this date
     :param URL: MOBY URL, a string. optional. Default: 'https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/'
     :param dataQuality: data quality tags indicating the subset of MOBY submissions of interest, a list, optional. Default: ['Good','Questionable']
         e.g. if dataQuality=['Good','Questionable'], then only submissions tagged as 'Good' or 'Questionable' will be downloaded.

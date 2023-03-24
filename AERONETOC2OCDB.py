@@ -149,8 +149,8 @@ def AERONETOC2OCDB(pathRaw,pathOutput,station,solarSpectrumFile,dateStart=None,d
     :param pathOutput: a string, /full/path/to/the/output/OCDB-transformed/AERONETOC/data
     station
     :param solarSpectrumFile: a string, fill path to solar extraterrestrial irradiance file (e.g. Thuillier)
-    :param dateStart: a string, format yyyymmddThhmmdd, data before this time won't be stored in SeaBASS file that will be used as input to step IDB (default: None)
-    :param dateEnd: a string, format yyyymmddThhmmdd, data after this time won't be stored in SeaBASS file that will be used as input to step IDB (default: None)
+    :param dateStart: a string, format yyyy-mm-ddThh:mm:dd, data before this time won't be stored in SeaBASS file that will be used as input to step IDB (default: None)
+    :param dateEnd: a string, format yyyy-mm-ddThh:mm:dd, data after this time won't be stored in SeaBASS file that will be used as input to step IDB (default: None)
     :param dataLevel: a float, quality level (default: 2)
     :param BRDF_option: a string, a tag indicating the BRDF correction (default: 'noBRDF', other options: 'M02', 'L11')
     :return:
