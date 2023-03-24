@@ -8,23 +8,23 @@ import configparser
 import insitu2latLonTime as I2L
 import workflow_common as wfc
 
-#%% weightedAverage
+'''
+ThoMaS, step insitu, perform spectral matching steps (band shifting/convolution)
+
+author: Juan Ignacio Gossn (EUMETSAT)
+'''
+
 def weightedAverage(magnitude,weight,OOBtolerance=0.05):
     '''
-    Compute weighted average
-
-    Parameters
-    ----------
-    magnitude : array dimension N1x...xNnxM
-        Magnitude that will be averaged using weights defined in weight
-    weight : array dimension M
-        weights (must be >0)
-
-    Returns
-    -------
-    weightedAvg : array dimension N1x...xNn
-        Weighted average
+    Purpose: Compute weighted average
+    :param magnitude: array dimension N1x...xNnxM. Magnitude that will be averaged using weights defined in weight
+    :param weight: array dimension M, weights (must be >0)
+    :param OOBtolerance: optional, a float, out-of-band tolerance. If weight (SRF) falls outside magnitude' domain
+     by more than OOBtolerance, then retrieve NaN. default=0.05 (5%)
+    :return:
+        weightedAvg : array dimension N1x...xNn, Weighted average
     '''
+
     S0 = np.sum(weight)
     S  = np.dot((~ np.isnan(magnitude)),weight)
 
@@ -32,7 +32,6 @@ def weightedAverage(magnitude,weight,OOBtolerance=0.05):
 
     if weightedAvg.ndim ==  0:
         weightedAvg = np.array([weightedAvg])
-
 
     OOB = S < (1 - OOBtolerance) * S0
     weightedAvg[OOB] = np.nan
@@ -42,35 +41,28 @@ def weightedAverage(magnitude,weight,OOBtolerance=0.05):
 
     return weightedAvg
 
-#%% hyp2satBands
 def hyp2satBands(waveInp,spectraInp,platform,sensor,pathANC):
     '''
-    Converts hyperspectral magnitude RHOINP (dim=Mx...xL) defined at wavelengths WAVEINP (dim=L) to multispectral RHOOUT (dim=Mx...xLs) at bands from SENSOR, specified at SRFs files, found in PATHSRFS.
-    OUTPUTS:
-    WAVEBANDNOMINAL: Nominal wavelengths of bands (according to SRF files), dim=Ls
-    WAVEBANDMEAN: Mean wavelength of SRF functions, dim=Ls
-    RHOBAND: multispectral, dim=Mx...xLs
+    Purpose: Converts hyperspectral magnitude spectraInp (dim=Mx...xL) defined at wavelengths waveInp (dim=L) to
+    multispectral spectraSatBand (dim=Mx...xLs) at bands from platform/sensor, specified at SRFs files, found in pathANC.
+    :param waveInp: a numpy array, dim=L, input wavelengths.
+    :param spectraInp: a numpy array, dim=Mx...xL, input spectra
+    :param platform: a string, a platform tag (e.g. 'S3A')
+    :param sensor: a string, a sensor tag (e.g. 'OLCI')
+    :param pathANC: a string, path to SRFs
+    :return:
+    satBandNominal: Nominal wavelengths of bands (according to SRF files), dim=Ls
+    spectraSatBand: multispectral, dim=Mx...xLs
     '''
 
-    # Sample inputs:
-
-    # pathANC = ''
-    # sensor  = 'OLCI'
-    # Wtest   = 2101
-    # N       = 7
-    # M       = 1
-    # waveInp = np.linspace(400,2500,Wtest)
-    # spectraInp = np.zeros((N,M,Wtest))
-    # for n in range(N):
-    #     for m in range(M):
-    #         spectraInp[n,m,:]  = ((n/N)**2+M)*(np.sin(waveInp/1000))**2
-
+    # Read SRF
     SRFfile = os.path.join(pathANC,'SRF','SpectralResponse_%s_%s.csv' % (platform,sensor))
     try:
         SRF = pd.read_csv(SRFfile,index_col='lambdas')
     except:
         raise IOError('Problem reading SRFs from %s. Check path and SRF file format.' % SRFfile)
 
+    # Nominal wavelengths
     waveSRF = np.array(SRF.index)
 
     # Check that waveInp is either (N,) or (N,1) np.array, Transform (N,1) to (N,) if needed
@@ -94,9 +86,11 @@ def hyp2satBands(waveInp,spectraInp,platform,sensor,pathANC):
     spectraInp = np.insert(spectraInp,np.shape(spectraInp)[-1],np.nan,axis=-1)
     spectraInp = np.insert(spectraInp,np.shape(spectraInp)[-1],np.nan,axis=-1)
 
+    # Interpolate
     intF = interpolate.interp1d(waveInp, spectraInp,fill_value=np.nan,axis=-1)
     spectraSRF = intF(waveSRF)
 
+    # Initialise outputs
     B = len(SRF.columns)
 
     satBandNominal = np.array([float(w) for w in SRF.columns])
@@ -125,12 +119,16 @@ def hyp2satBands(waveInp,spectraInp,platform,sensor,pathANC):
 
 def SRF2satBandMean(platform,sensor,pathANC):
     '''
-
-    :param platform:
-    :param sensor:
-    :param pathANC:
+    Purpose: Estimate mean wavelength of satellite band based on SRFs
+    :param platform: a string, a platform tag (e.g. 'S3A')
+    :param sensor: a string, a sensor tag (e.g. 'OLCI')
+    :param pathANC: a string, path to SRFs
     :return:
+    satBandNominal, numpy array, nominal wavelengths (columns in SRF file)
+    satBandMean, numpy array, mean wavelengths (weighted by SRFs)
     '''
+
+    # Read SRF file
     SRF = pd.read_csv(os.path.join(pathANC,'SRF','SpectralResponse_%s_%s.csv' % (platform,sensor)),index_col='lambdas')
     waveSRF = np.array(SRF.index)
 
@@ -146,6 +144,20 @@ def SRF2satBandMean(platform,sensor,pathANC):
 ########################################################################################################################
 
 def QAAv6(Rrs_bands_input,Rrs_input,params,pathWaterIOP):
+    '''
+    Purpose: Return IOPs following Quasi Analytic Algorithm, version 6 (Lee et. al 2002).
+    :param Rrs_bands_input: a numpy array, input bands (dim L)
+    :param Rrs_input: a numpy array, input Rrs (dim N1x...xNnxxL)
+    :param params: parameters from Bricaud for inversion (see CODE_HOME/ANC)
+    :param pathWaterIOP: path to ancillary pure water absorption and backscattering.
+    :return:
+    agRef: gelbstoff absorption at reference wavelength (dim N1x...xNn)
+    aphRef: Phytoplankton at reference wavelength (dim N1x...xNn)
+    bbpRef: Particle backscattering at reference wavelength (dim N1x...xNn)
+    lambdaRef: Reference wavelength (dim N1x...xNn)
+    S.values: ag spectral exponential decay (dim N1x...xNn)
+    eta.values: bbp spectral potential/Angstrom decay (dim N1x...xNn)
+    '''
 
     # Params to float
     for key, val in params.items():
@@ -154,12 +166,16 @@ def QAAv6(Rrs_bands_input,Rrs_input,params,pathWaterIOP):
         except:
             pass
 
-    # Extract required bands
+    # Extract required bands (the wave of these tags are specified ANC/QAAv6_aphBricaud.ini)
     bands = ['violet', 'blue', 'cyan', 'green', 'red']
 
-    Rrs_bands = pd.DataFrame(index=range(Rrs_input.shape[0]),columns=bands,dtype='float64')
+    # Rrs: Taken from Rrs_input at the needed bands for inversion (violet, blue...)
     Rrs = pd.DataFrame(index=range(Rrs_input.shape[0]),columns=bands)
 
+    # Rrs_bands: the bands from Rrs_bands_input that better fit the wavelengths associated to 'bands' (violet, blue...)
+    Rrs_bands = pd.DataFrame(index=range(Rrs_input.shape[0]),columns=bands,dtype='float64')
+
+    # Populate Rrs and Rrs_bands before proceeding to inversion
     for band in bands:
         relatedWavelength = np.nanargmin(np.abs(Rrs_bands_input - params['lambda_' + band]),axis=1)
         relatedWavelength = [el+r*np.shape(Rrs_bands_input)[1] for r,el in enumerate(relatedWavelength)]
@@ -183,16 +199,19 @@ def QAAv6(Rrs_bands_input,Rrs_input,params,pathWaterIOP):
     # Rrs.loc[4,'red'] = 0.0016
     # Rrs.loc[5,'red'] = 0.0016
 
+    #### Inversion: Steps followed from https://www.ioccg.org/groups/Software_OCA/QAA_v6_2014209.pdf
+
     # Step 1: Compute u and rrs from Rrs
     rrs = (Rrs/(params['Rrs2rrs0'] + params['Rrs2rrs1']*Rrs)).astype(float)
 
     u = (-params['g0'] + np.sqrt(params['g0']**2 + 4*params['g1']*rrs))/(2*params['g1'])
 
-    # Steps 2 & 3
+    # Steps 2 & 3: Deteremine a(lambda0) and bbp(lambda0)
     a   = pd.DataFrame(index=range(Rrs_input.shape[0]),columns=bands)
     bbp = pd.DataFrame(index=range(Rrs_input.shape[0]),columns=bands)
     lambda0 = pd.Series(index=range(Rrs_input.shape[0]),dtype='float64')
 
+    # Read pure water IOPs and interpolate
     awLUT  = pd.read_csv(os.path.join(pathWaterIOP,'a_water.csv' ))
     bbwLUT = pd.read_csv(os.path.join(pathWaterIOP,'bb_water.csv')) # TBD
 
@@ -217,31 +236,33 @@ def QAAv6(Rrs_bands_input,Rrs_input,params,pathWaterIOP):
     a.loc[  highRed,'red'] = aw.loc[highRed,'red'] + params['a_highRed0'] * ((Rrs.loc[highRed,'red']/(Rrs.loc[highRed,'blue']+Rrs.loc[highRed,'cyan'])) ** params['a_highRed1'])
     bbp.loc[highRed,'red'] =  u.loc[highRed,'red']*a.loc[highRed,'red']/(1-u.loc[highRed,'red']) - bbw.loc[highRed,'red']
 
-    # Step 4
+    # Step 4: determine eta (Angstrom exponent of bbp)
     eta = params['eta0']*(1 - params['eta1'] * np.exp(-params['eta2']*rrs['blue']/rrs['green']))
 
-    # Step 5
+    # Step 5: get bbp at other bands
     bbp.loc[lowRed ,:] = (bbp.loc[lowRed ,'green'].values.flatten() * (Rrs_bands.loc[lowRed  ,'green'].values/Rrs_bands.loc[lowRed  ,:].values.T) ** eta.loc[lowRed ].values).T
     bbp.loc[highRed,:] = (bbp.loc[highRed,'red'  ].values.flatten() * (Rrs_bands.loc[highRed ,'red'  ].values/Rrs_bands.loc[highRed ,:].values.T) ** eta.loc[highRed].values).T
 
-    # Step 6
+    # Step 6: get absorption at other bands
     a = (1-u)*(bbw+bbp)/u
 
-    # Step 7&8
+    # Step 7&8: zeta, xi (a transformation of S), and S (spectral slope of adg)
     zeta = params['zeta0'] + params['zeta1']/(params['zeta2']+rrs['blue']/rrs['green'])
     S    = params['S0'   ] + params['S1'   ]/(params['S2'   ]+rrs['blue']/rrs['green'])
     xi = np.exp(S*(Rrs_bands['blue']-Rrs_bands['violet']))
 
-    # Step 9 & 10
+    # Step 9 & 10: retreive components of absorption
     ag = pd.DataFrame(index=range(Rrs_input.shape[0]),columns=bands)
     ag['blue'] = ((a['violet'] - aw['violet']) - zeta*(a['blue'] - aw['blue']))/(xi-zeta)
     ag.loc[:,:] = (ag['blue'].values * np.exp(-(S.values)*(Rrs_bands.values.T - Rrs_bands['blue'].values))).T
 
-    # Detect cases where gelbstoff + water absorption exceed total
+    # Detect cases where gelbstoff + water absorption exceed total, then set to NaN
     ag[ag>a-aw] = np.nan
 
+    # Absorption of phytoplankton
     aph = a - ag - aw
 
+    # Output: Values ar reference wavelength
     agRef = ag[params['lambda_ref']].values
     aphRef = aph[params['lambda_ref']].values
     bbpRef = bbp[params['lambda_ref']].values
@@ -250,14 +271,34 @@ def QAAv6(Rrs_bands_input,Rrs_input,params,pathWaterIOP):
     return agRef,aphRef,bbpRef,lambdaRef,S.values,eta.values
 
 def IOPlambdaRef2RrsInpOut(spectraBandsInp,spectraBandsOut,agRef,aphRef,bbpRef,lambdaRef,S,eta,params,pathANC):
+    '''
+    Purpose: Get modelled Rrs (QAAv6) at input and output spectra
 
+    :param spectraBandsInp: a numpy array, input spectral wavelengths (dim L1)
+    :param spectraBandsOut: a numpy array, output spectral wavelengths (dim L2)
+    :param agRef: a numpy array, gelbstoff absorption at reference wavelength (dim N)
+    :param aphRef: a numpy array, phtyoplankton absorption at reference wavelength (dim N)
+    :param bbpRef: a numpy array, particle backscattering at reference wavelength (dim N)
+    :param lambdaRef: a numpy array, reference wavelength, (dim L)
+    :param S: a numpy array, (dim N)
+    :param eta: a numpy array, (dim N)
+    :param params: a dictionary, parameters needed for model (from ANC/QAAv6_aphBricaud.ini)
+    :param pathANC: a string, /full/path/to/ANC
+    :return:
+    RrsModelledInp: a numpy array, modelled Rrs from input bands, (dim NxL1)
+    RrsModelledOut: a numpy array, modelled Rrs from output bands, (dim NxL2)
+    '''
+
+    # Number of stations
     Nstations = np.shape(spectraBandsInp)[0]
     spectraBandsOut = np.tile(spectraBandsOut.flatten(),(Nstations,1))
 
+    # Read ancillary input aspectra (pure water IOPs + Bricaud's A & B coefficients)
     awLUT      = pd.read_csv(os.path.join(pathANC,'a_water.csv'))
     bbwLUT     = pd.read_csv(os.path.join(pathANC,'bb_water.csv'))
     AB_Bricaud = pd.read_csv(os.path.join(pathANC,'Bricaud_A_B.csv'))
 
+    # Define inputted IOPs as functions of wavelength
     ag  = lambda agRef, S, l: (agRef * np.exp(-S * (l.T - lambdaRef))).T
     bbp = lambda bbpRef, eta, l: (bbpRef * ((lambdaRef/l.T) ** eta)).T
     aw  = lambda l: np.interp(l,awLUT['Wavelength[nm]'],awLUT['a_w[m-1]'])
@@ -266,18 +307,36 @@ def IOPlambdaRef2RrsInpOut(spectraBandsInp,spectraBandsOut,agRef,aphRef,bbpRef,l
     B_Bricaud = lambda l: np.interp(l,AB_Bricaud['Wavelength[nm]'],AB_Bricaud['B_Bricaud'])
     aph = lambda aphRef, l: A_Bricaud(l)*(((aphRef/A_Bricaud(lambdaRef)) ** ((1-B_Bricaud(l).T)/(1-B_Bricaud(lambdaRef)))).T)
 
+    # single scattering albedo as a function of wavelength
     u = lambda agRef,S,bbpRef,eta,aphRef,l: (bbp(bbpRef,eta,l) + bbw(l))/(aw(l) + ag(agRef,S,l) + aph(aphRef,l) + bbp(bbpRef,eta,l) + bbw(l))
 
+    # in water Rrs as a function of wavelength
     rrs = lambda agRef,S,bbpRef,eta,aphRef,g0,g1,l: g0*u(agRef,S,bbpRef,eta,aphRef,l) + g1*(u(agRef,S,bbpRef,eta,aphRef,l)**2)
 
+    # Rrs as a function of wavelength
     Rrs = lambda agRef,S,bbpRef,eta,aphRef,g0,g1,Rrs2rrs0,Rrs2rrs1,l: Rrs2rrs0*rrs(agRef,S,bbpRef,eta,aphRef,g0,g1,l)/(1-Rrs2rrs1*rrs(agRef,S,bbpRef,eta,aphRef,g0,g1,l))
 
+    # Rrs specified in the queried input and output bands
     RrsModelledInp = Rrs(agRef,S,bbpRef,eta,aphRef,params['g0'],params['g1'],params['Rrs2rrs0'],params['Rrs2rrs1'],spectraBandsInp)
     RrsModelledOut = Rrs(agRef,S,bbpRef,eta,aphRef,params['g0'],params['g1'],params['Rrs2rrs0'],params['Rrs2rrs1'],spectraBandsOut)
 
     return RrsModelledInp,RrsModelledOut
 
 def bandShifting_main(RrsBandsExact,Rrs,platform,sensor,pathANC,bandShifting):
+    '''
+    Apply band shifting correction factors
+
+    :param RrsBandsExact: a numpy array, reported input bands for Rrs (dim L)
+    :param Rrs: a numpy array, inputted Rrs (dim NxL)
+    :param platform: a string, a platform tag (e.g. S3A)
+    :param sensor: a string, a sensor tag (e.g. OLCI)
+    :param pathANC: a string, /full/path/to/ANC
+    :param bandShifting: a string, tag associated to a particular bandShifting method
+    :return:
+    bandsSatNominal: a numpy array, nominal wavelengths of satellite (given by platform/sensor)
+    RrsMatched: a numpy array, band-shifted Rrs (dim NxL)
+    desc: a string, describing the band shifting procedure applied.
+    '''
 
     bandsSatNominal, bandsSatMean = SRF2satBandMean(platform, sensor, pathANC)
 
@@ -291,16 +350,22 @@ def bandShifting_main(RrsBandsExact,Rrs,platform,sensor,pathANC,bandShifting):
 
         deltaBands = np.swapaxes(np.abs(np.subtract.outer(RrsBandsExact,bandsSatMean.flatten())),1,2)
 
+        #  Matching bands
         match = np.empty(np.shape(deltaBands))
         match[:] = np.nan
+        # If output band is closer than 'deltaBandsThresh0' to other band, then use that band
         match[deltaBands <= params['deltaBandsThresh0']] = 0
+        # If output band is closer than 'deltaBandsThresh1' but farther than 'deltaBandsThresh0' to a set of bands, then choose those bands and interpolate
         match[(deltaBands <= params['deltaBandsThresh1']) & (deltaBands > params['deltaBandsThresh0'])] = 1
 
+        # Initialise otput
         Nstations = match.shape[0]
         NsatBands = match.shape[1]
 
         RrsMatched = np.empty((Nstations,NsatBands)); RrsMatched[:] = np.nan
 
+        # cond0: bands closer than 'deltaBandsThresh0' to other band
+        # cond1: bands closer than 'deltaBandsThresh1' but farther than 'deltaBandsThresh0' to other band(s)
         cond0 = match == 0
         cond1 = match == 1
 
@@ -330,19 +395,35 @@ def bandShifting_main(RrsBandsExact,Rrs,platform,sensor,pathANC,bandShifting):
 
 #######################################################################################################################
 
-def insitu2satellite_spectralMatching_main(DB,options,IDB_config,wavelength_option):
+def insitu2satellite_spectralMatching_main(DB,options,wavelength_option):
+    '''
+    Purpose: Apply corresponding spectral matching procedure to make insitu comparable to satellite (convolution, band shifting)
 
+    :param DB: an xarray dataset, containing all the relevant insitu information...
+    :param options: dictionary, containing the info of config_file.ini.
+    :param wavelength_option: a string, either multispectral or hyperspectral
+    :return:
+    DB, an xarray dataset, updated
+    '''
+
+    # IDB will be filled with all convoluted band shifted Rrs's from all the platform/sensors detailed in satellite_datasets.csv
     satellite_datasets = pd.read_csv(os.path.join(options['path_output'],'satellite_datasets.csv'))
+
+    # Read ancillary
     pathANC = os.path.join(options['path_CODE_HOME'],'ANC')
 
+    # fields from the inputted dataset
     fields = [field for field in list(DB.variables) if field not in list(DB.indexes)]
 
+    # iterate over satellite dataset rows
     for satSet,satVal in satellite_datasets.iterrows():
         platform = satVal['Platform']
         sensor   = satVal['Sensor']
 
         RrsSat = 'Rrs_%s_%s' % (platform,sensor)
         RrsSatBands = RrsSat + '_bands'
+
+        # if multispectral, go directly to band shifting
         if wavelength_option == 'multispectral':
             if 'Rrs' in fields:
                 Rrs = DB['Rrs'].values
@@ -359,7 +440,7 @@ def insitu2satellite_spectralMatching_main(DB,options,IDB_config,wavelength_opti
                 bandsSatNominal, RrsMatched, desc = bandShifting_main(RrsBandsExact, Rrs, platform,sensor, pathANC, bandShifting)
             else:
                 raise ValueError('Rrs should be reported in the SeaBASS/OCDB file if wavelength_option=multispectral in header.')
-
+        # if hyperspectral, convolution, then (TODO) band shifting from mean to nominal SRF
         elif wavelength_option == 'hyperspectral':
             if 'Rrs' not in fields:
                 if 'Lwex' in fields:
@@ -390,7 +471,7 @@ def insitu2satellite_spectralMatching_main(DB,options,IDB_config,wavelength_opti
             raise ValueError('wavelength_option should be either multispectral or hyperspectral, %s instead' % wavelength_option)
 
         DB[RrsSat] = xr.DataArray(RrsMatched,dims = ('stations',RrsSatBands),
-                                   coords = {'stations':DB.stations.values,RrsSatBands :bandsSatNominal})
+                                           coords = {'stations':DB.stations.values,RrsSatBands :bandsSatNominal})
         DB[RrsSat].attrs['units']     = 'sr-1'
         DB[RrsSat].attrs['long_name'] = 'Remote-sensing reflectance (%s to %s/%s bands)' % (desc,platform,sensor)
 
