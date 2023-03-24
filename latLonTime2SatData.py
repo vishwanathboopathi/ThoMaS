@@ -237,8 +237,8 @@ def eumdacSearchDownload(platform, collection, lat, lon, time_start, time_stop, 
     :param collection: a string, indicating the collection baseline.
     :param lat: a string, indicating the latitude of the point of interest (decimal degrees North)
     :param lon: a string, indicating the latitude of the point of interest (decimal degrees East)
-    :param time_start: a string, indicating the start time of the period of interest: format yyyy-mm-dd hh:mm:ss
-    :param time_stop: a string, indicating the end time of the period of interest: format yyyy-mm-dd hh:mm:ss
+    :param time_start: a string, indicating the start time of the period of interest: format yyyy-mm-ddThh:mm:ss
+    :param time_stop: a string, indicating the end time of the period of interest: format yyyy-mm-ddThh:mm:ss
     :param EUMETSATdataStore_IDs: a list of strings, each indicating a Collection ID in EUMETSAT's Data Store (e.g. EUM:DAT:0407)
     :param path_EUMETSATdataStore_credentials: a string, the full path to the file containing the EUMETSAT's Data Store credentials
         The file must contain a single line containing your EUMETSAT Data Store consumer_key and consumer_secret
@@ -345,8 +345,8 @@ def latLonTime2SatData(lat, lon, time_start, time_stop, path_to_SatDataVertices,
     fall between "time_start" and "time_stop".
     :param lat: a string, the queried latitude,  degrees North
     :param lon: a string, the queried longitude, degrees East
-    :param time_start: a string, the start time, of the format 'yyyy-mm-dd hh:mm:ss'
-    :param time_stop: a string, the stop time, of the format 'yyyy-mm-dd hh:mm:ss'
+    :param time_start: a string, the start time, of the format 'yyyy-mm-ddThh:mm:ss'
+    :param time_stop: a string, the stop time, of the format 'yyyy-mm-ddThh:mm:ss'
     :param path_to_SatDataVertices: a string, the full path to the SatDataVertices directory tree of a given set of SatData
         (defined according to Platform, Sensor, Level, Processor, Resolution)
     :param path_to_DB: optional (must be provided together with FS), a string, the path to the SatData database that is to be
@@ -472,9 +472,9 @@ def latLonTime2SatData_batch(options):
                                                       'time_start':[setInfo['time_start']], 'time_stop':[setInfo['time_stop']]},
                                              columns=['Lat','Lon','time_start','time_stop'])
         elif ('time_start' not in setInfo) and ('time_stop' not in setInfo) and ('Lat' in setInfo) and ('Lon' in setInfo):# No time limit considered (arbitrary starting point: 1978-10-24, launch of CZCS ...)
-            now = datetime.utcnow(); now = '%s-%02d-%02d %02d:%02d:%02d' % (now.year,now.month,now.day,now.hour,now.minute,now.second)
+            now = datetime.utcnow(); now = '%s-%02d-%02dT%02d:%02d:%02d' % (now.year,now.month,now.day,now.hour,now.minute,now.second)
             latLonTimeRanges[s0] = pd.DataFrame(data={'Lat':[setInfo['Lat']],'Lon':[setInfo['Lon']],
-                                                      'time_start':['1978-10-24 00:00:00'], 'time_stop':[now]},
+                                                      'time_start':['1978-10-24T00:00:00'], 'time_stop':[now]},
                                              columns=['Lat','Lon','time_start','time_stop'])
         else:
             raise ValueError('Please review lat, lon, time_start and time_stop inputs in: %s' % options['satellite_datasets'])
@@ -605,8 +605,8 @@ if __name__ == '__main__':
     # a = queryInsideVertices(latq,lonq,vertices)
 
     # TEST
-    # time_start = '2013-01-01 14:06:00'
-    # time_stop = '2020-12-31 14:36:00'
+    # time_start = '2013-01-01T14:06:00'
+    # time_stop = '2020-12-31T14:36:00'
     # path_to_SatDataVertices = '/tcenas/s3optcal/workdata/ocean_colour/mdb/SatDataVertices/S3A'
     #
     # pd.set_option('display.max_rows', None)

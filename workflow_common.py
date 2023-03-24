@@ -217,7 +217,7 @@ def extractionSuffix2latLonWinSize(extractionID):
     :return:
     latIS: a float, the latitude of the lat/lon pair used to identify the centroid of the extraction
     lonIS: a float, the longitude of the lat/lon pair used to identify the centroid of the extraction
-    timeStamp: a string, the time stamp, of format yyyymmddThhmmss
+    timeStamp: a string, the time stamp, of format yyyy-mm-ddThh:mm:ss
     '''
     try:
         extractionInfo = extractionID.split('_')
@@ -269,8 +269,8 @@ def imgSeries(time_start, time_stop, setInfo, FS):
     '''
     Purpose of this function: Obtain which is the SatData/minifile dataset according to the specifications in setInfo
 
-    :param time_start: a string, format yyyymmddThhmmss, indicating the start of the queried period.
-    :param time_stop: a string, format yyyymmddThhmmss, indicating the stop of the queried period.
+    :param time_start: a string, format yyyy-mm-ddThh:mm:ss, indicating the start of the queried period.
+    :param time_stop: a string, format yyyy-mm-ddThh:mm:ss, indicating the stop of the queried period.
     :param setInfo: a dictionary, containing the info on the set (a row in satellite_datasets.csv)
     :param FS: a dictionary, containing info on SatData and minifile file structure.
     :return:
