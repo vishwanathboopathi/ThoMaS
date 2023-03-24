@@ -22,7 +22,7 @@ def buildSatelliteDatasets(options):
     '''
 
     # Check required fields
-    wfc.checkrequiredFields(options, requiredFields=['path_CODE_HOME','path_output','SetID'],
+    wfc.checkrequiredFields(options, requiredFields=['path_CODE_HOME','path_output'],
                             message='Field %s should be specified in the inputted config_file.ini')
 
     # Skip if file already exists
@@ -30,6 +30,8 @@ def buildSatelliteDatasets(options):
     if os.path.exists(path_satellite_datasets):
         print('satellite_datasets file already exists! %s' % path_satellite_datasets)
         return
+
+    wfc.checkrequiredFields(options, requiredFields=['SetID'],message='Field %s should be specified in the inputted config_file.ini')
 
     print('Building satellite_datasets file from specified options in config_file...')
 

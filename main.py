@@ -46,7 +46,7 @@ options = wfc.set_path_CODE_HOME(options)
 
 # Check workflow options
 workflow_full = ['insitu','SatData','minifiles', 'EDB', 'MDB']
-wfc.checkrequiredFields(options, requiredFields=['path_CODE_HOME', 'path_output', 'SetID', 'workflow'],
+wfc.checkrequiredFields(options, requiredFields=['path_CODE_HOME', 'path_output', 'workflow'],
                         message='%s should be defined in config_file.ini!')
 workflow = wfc.splitS(options['workflow'])
 try:
