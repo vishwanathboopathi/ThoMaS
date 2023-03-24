@@ -11,7 +11,7 @@ from ECMWF reanalysis data sets, and do the pertinent processes to the data
 
    - ThoMaS has some converters from the original source to SeaBASS/OCDB format: 
    [MOBY](https://mlml.sjsu.edu/moby/) and 
-   [AERONET-OC](https://aeronet.gsfc.nasa.gov/new_web/ocean_color.html). - read [below](readme_insitu.md/#moby-converter).
+   [AERONET-OC](https://aeronet.gsfc.nasa.gov/new_web/ocean_color.html). - read [below](README_insitu.md/#moby-converter).
 
 2. standardisation of names and units of variables (including scale transformations) to a common format with satellite data.
 
@@ -19,7 +19,7 @@ from ECMWF reanalysis data sets, and do the pertinent processes to the data
 
    - these datasets have a latency of 3 days.
    
-   - read about how to obtain access to ECMWF datasets [here](readme.md/#running-the-code).
+   - read about how to obtain access to ECMWF datasets [here](README.md/#running-the-code).
 
 4. spectral matching conversions (remote-sensing reflectance (Rrs) is the spectral magnitude used for the comparison with satellite): 
 
@@ -56,7 +56,7 @@ insitu_satelliteTimeToleranceSeconds: 3600
 
  - ```insitu_input``` indicates the full path where your SeaBASS/OCDB insitu file is stored in your local system.
  
-     - NB: in case you are using a format converter (e.g. [MOBY converter](readme_insitu.md/#moby-converter)) 
+     - NB: in case you are using a format converter (e.g. [MOBY converter](README_insitu.md/#moby-converter)) 
  ```insitu_input``` will indicate the output of this converter.
  
  - ```insitu_satelliteTimeToleranceSeconds``` indicates the maximum time tolerance between insitu and satellite time stamps
@@ -109,10 +109,10 @@ the user wishes to apply over Rrs (remote sensing reflectance). The supported in
 - ```satellite_datasets.csv``` (to apply spectral matching to the requested satellite sensors). This file will be 
 generated automatically by ThoMaS following the ```[satellite]``` section in ```config_file.ini```, 
 or you may create it manually,
-read [here](readme_SatData.md/#define-the-satellite-datasets-file).
+read [here](README_SatData.md/#define-the-satellite-datasets-file).
 
 - an input SeaBASS/OCDB file (unless you are using a converter, e.g. 
-[AERONET-OC converter](readme_insitu.md/#aeronet-oc-converter))
+[AERONET-OC converter](README_insitu.md/#aeronet-oc-converter))
 
 ## Step insitu: expected outputs
 

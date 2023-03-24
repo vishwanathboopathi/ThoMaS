@@ -1,7 +1,7 @@
 # Step "EDB"
 
-EDB (Extraction Data Base) files are netCDF files stacking all the [minifiles](readme_minifiles.md) relevant to a 
-particular user request (i.e. a particular row in ```satellite_datasets.csv```, read [here](readme_SatData.md)) into a 
+EDB (Extraction Data Base) files are netCDF files stacking all the [minifiles](README_minifiles.md) relevant to a 
+particular user request (i.e. a particular row in ```satellite_datasets.csv```, read [here](README_SatData.md)) into a 
 single netCDF, additionally containing all the relevant statistical information (pixel-by-pixel flagging, outlier 
 removal, central and dispersion values before/after outlier/mask removal, etc.) following a user-specified 
 extraction protocol.
@@ -17,10 +17,10 @@ During the step EDB, ThoMaS will
         - log10-to-linear conversion for tsm - total suspended matter - over OLCI standard TSM_NN product
 
 - Apply BRDF correction over Remote-sensing reflectance (if specified by user under ```satellite_BRDF```, 
-read [here](readme_SatData.md)).
+read [here](README_SatData.md)).
     
 - Calculate statistics of macropixels (extraction windows) under user-requested extraction protocols 
-(read [here](readme_EDB.md/#create-your-own-extraction-protocols)).
+(read [here](README_EDB.md/#create-your-own-extraction-protocols)).
 
 ## EDB section in config file
 
@@ -37,7 +37,7 @@ EDB_protocols_L2: EUMETSAT_standard_L2
 (separated by COMMA+SPACE as in the example).
 
     - NB: This value (or list of values) must be odd integer(s) (e.g. 1, 3, 5) 
-    all smaller or equal than ```minifiles_winSize``` (read [here](readme_minifiles.md))
+    all smaller or equal than ```minifiles_winSize``` (read [here](README_minifiles.md))
 
 - ```EDB_protocols_L1``` is the requested extraction protocol or list of extraction protocols
 (separated by COMMA+SPACE as in the example) for level L1 products. If not interested in L1 products, you can leave this
@@ -48,11 +48,11 @@ option blank or not define it.
 option blank or not define it.
 
     - See which ```protocols``` are currently implemented on ThoMaS or customize your own extraction protocol, 
-    read [here](readme_EDB.md/#create-your-own-extraction-protocols)
+    read [here](README_EDB.md/#create-your-own-extraction-protocols)
 
 ## Step EDB: expected inputs
 
-To execute step ```EDB```, [step ```minifiles```](readme_minifiles.md) should have been run first.
+To execute step ```EDB```, [step ```minifiles```](README_minifiles.md) should have been run first.
 The following inputs are required:
 
 - ```satellite_datasets.csv``` file 

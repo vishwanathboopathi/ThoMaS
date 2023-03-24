@@ -6,7 +6,7 @@
  to the pixel of minimum orthodromic distance to a queried (lat,lon) pair.
 
 When executing step **minifiles**, ThoMaS will extract minifiles from the listed files in SatDataLists 
-(see [here](readme_SatData.md/step-satdata-expected-outputs)):
+(see [here](README_SatData.md/step-satdata-expected-outputs)):
 
 - centred at the location of interest,
 
@@ -45,7 +45,7 @@ minifiles_winSize: 5
 
 ## Step minifiles: expected inputs
 
-To execute step ```minifiles```, [step ```SatData```](readme_SatData.md) should have been run first. 
+To execute step ```minifiles```, [step ```SatData```](README_SatData.md) should have been run first. 
 The following inputs are required:
 
 - ```satellite_datasets.csv``` file 

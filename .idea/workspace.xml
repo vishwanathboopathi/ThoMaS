@@ -30,9 +30,13 @@
       <change beforePath="$PROJECT_DIR$/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/minifile2EDB.py" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/minifiles2EDB.py" beforeDir="false" afterPath="$PROJECT_DIR$/minifiles2EDB.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/readme.md" beforeDir="false" afterPath="$PROJECT_DIR$/readme.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/readme_examples.md" beforeDir="false" afterPath="$PROJECT_DIR$/readme_examples.md" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/readme_minifiles.md" beforeDir="false" afterPath="$PROJECT_DIR$/readme_minifiles.md" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/readme.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/readme_EDB.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/readme_MDB.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/readme_SatData.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/readme_examples.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/readme_insitu.md" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/readme_minifiles.md" beforeDir="false" />
       <change beforePath="$PROJECT_DIR$/workflow_common.py" beforeDir="false" afterPath="$PROJECT_DIR$/workflow_common.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -148,7 +152,7 @@
       <workItem from="1679415540268" duration="3730000" />
       <workItem from="1679494217046" duration="16759000" />
       <workItem from="1679568814689" duration="33000" />
-      <workItem from="1679569244690" duration="27605000" />
+      <workItem from="1679569244690" duration="28497000" />
     </task>
     <servers />
   </component>

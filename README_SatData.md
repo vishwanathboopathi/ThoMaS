@@ -32,7 +32,7 @@ satellite_source: EUMETSATdataStore
 
 - Specify the following fields in the ```[satellite]``` section of ```config_file.ini```, or alternatively, define a 
 ```satellite_datasets.csv``` file manually
- (read [here](readme_SatData.md/#step-satdata-expected-inputs)).
+ (read [here](README_SatData.md/#step-satdata-expected-inputs)).
 
     ```
     [satellite]
@@ -82,7 +82,7 @@ correction over Rrs (remote sensing reflectance, only for L2 products), please p
     - ```M02```, i.e., following 
 [Morel, Antoine and Gentili 2002](https://ioccg.org/bibliography/morel-a-antoine-d-and-b-gentili-2002/).
 
-    - NB: ThoMaS will apply this correction only at the [EDB](readme_EDB.md) level and only if the SatData are not already
+    - NB: ThoMaS will apply this correction only at the [EDB](README_EDB.md) level and only if the SatData are not already
     BRDF corrected (e.g. it won't apply BRDF over standard OBPG products, since these are already BRDF corrected).
 
     - NB: If ```satellite_BRDF``` is not specified, ThoMaS will take the Rrs as provided in the SatData as they are
@@ -93,7 +93,7 @@ correction over Rrs (remote sensing reflectance, only for L2 products), please p
 
 -  **lat/lon/time range file**: This file indicates your query lat/lon pairs and query time windows.
 
-   - _Not_ needed if running step [insitu](readme_insitu.md/#step-insitu-expected-outputs), this file will be created 
+   - _Not_ needed if running step [insitu](README_insitu.md/#step-insitu-expected-outputs), this file will be created 
    automatically before running the ```SatData``` step, based on the lat/lon pairs and time stamps provided in your 
    ```insitu_input``` file, specified in ```config_file.ini``` and time windows given by these time stamps and the 
    parameter ```insitu_satelliteTimeToleranceSeconds```.
@@ -130,7 +130,7 @@ step "SatData" - ```satellite_datasets.csv``` under ```path_output``` specified 
 
     - To allow ThoMaS to create this file automatically, please specify the fields ```satellite_collections```, 
     ```satellite_platforms```, and ```satellite_resolutions``` as detailed 
-    [above](readme_SatData.md/#satellite-section-in-config-file-optional-inputs).
+    [above](README_SatData.md/#satellite-section-in-config-file-optional-inputs).
 
     - If willing to create this file manually, create a CSV file ```satellite_datasets.csv``` and store under 
     ```path_output``` specified in ```config_file.ini```.
@@ -148,7 +148,7 @@ step "SatData" - ```satellite_datasets.csv``` under ```path_output``` specified 
     
     - **SetID**: e.g. mySite, my_site, mySite1. Avoid spaces or special characters except for "_".
 
-    - **Region**: a region (not required, will be added to [EDB](#readme_EDB.md) netCDF as global attribute, as well as 
+    - **Region**: a region (not required, will be added to [EDB](#README_EDB.md) netCDF as global attribute, as well as 
     any field in  ```satellite_datasets.csv```).
      
     - **Country**: a country (not required)

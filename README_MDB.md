@@ -8,7 +8,7 @@ Perform plots with the results of the matchups.
 During this step, ThoMaS will:
 
 - merge the information contained in the insitu and extraction data base files created in the
-steps [IDB](readme_insitu.md) and [EDB](readme_EDB.md) and 
+steps [IDB](README_insitu.md) and [EDB](README_EDB.md) and 
 
 - re-index this information according to matchup pairs (according to ```insitu_satelliteTimeToleranceSeconds```).
 
@@ -60,10 +60,10 @@ MDB_plots_Rrs_range: 0, 0.001
     - Default is ```True```. If ```False```, the remaining options become dummy.
     
 - ```MDB_stats_protocol``` is the matchup statistics protocol, defining which statistics will be computed for each 
-specified product, read [here](readme_MDB.md/#mdb-statistics-protocols).
+specified product, read [here](README_MDB.md/#mdb-statistics-protocols).
 
 - ```MDB_plots_Rrs_range``` can be indicated if you wish to fix the range of Rrs, this could be any other product, such 
-as tsm, the list of product names is [here](readme_EDB.md/#definition-of-some-standard-products-present-in-an-edb-file).
+as tsm, the list of product names is [here](README_EDB.md/#definition-of-some-standard-products-present-in-an-edb-file).
  The input must be a pair of numbers in ascending order separated by COMMA+SPACE, as provided in the example, indicating
  the minimum and maximum of the plot range.
 
@@ -72,7 +72,7 @@ as tsm, the list of product names is [here](readme_EDB.md/#definition-of-some-st
 
 ## Step MDB: expected inputs
 
-To execute step ```MDB```, [step ```IDB```](readme_IDB.md) and [```EDB```](readme_EDB.md) should have been run first.
+To execute step ```MDB```, [step ```IDB```](README_IDB.md) and [```EDB```](README_EDB.md) should have been run first.
 The following inputs are required:
 
 - An "IDB" directory under ```path_output``` containing:
@@ -99,7 +99,7 @@ The MDB file name is the same as the corresponding EDB file but with the prefix 
 
 ```MDB_(Satellite_Platform)_(Satellite_Sensor)_(Level)_(Processor)_(Collection)_(Resolution)_(ExtractionProtocol)_(WinSizexWinSize)_(SiteID).nc```
 
-Read [here](readme_EDB.md/#edb-file-naming-convention) for more detail.
+Read [here](README_EDB.md/#edb-file-naming-convention) for more detail.
 
 ## Global attributes in the MDB file
 

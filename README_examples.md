@@ -233,7 +233,7 @@ Run ThoMaS for:
 
 #### Case 5 description:
 
-Same as case 4, but now your instrument is on a buoy that is drifting North-West...
+Same as case 4, but now your instrument is on a buoy that is drifting...
 
 **Solution**
 
@@ -254,8 +254,7 @@ Same as case 4, but now your instrument is on a buoy that is drifting North-West
     Gironde_outer | Gironde | France  | /home/myName/Gironde/latLonTimeRanges.csv | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
     Gironde_outer | Gironde | France  | /home/myName/Gironde/latLonTimeRanges.csv | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
 
-        NB: ```path_to_latLonTimeRanges``` replaces 
-        ```Lat```, ```Lon```, ```time_start``` and ```time_stop```
+    NB: ```path_to_latLonTimeRanges``` replaces ```Lat```, ```Lon```, ```time_start``` and ```time_stop```
 
 3. Your configuration file ```config_file.ini``` must look exactly the same as in case 2:
 
@@ -282,7 +281,7 @@ Run ThoMaS for:
 #### Case 6 description:
 
 1. You have a prepared a set of hyperspectral Rrs insitu measurements from [MOBY](https://mlml.sjsu.edu/moby/)
- in SeaBASS format not corrected for BRDF effects.
+ in SeaBASS format not corrected for BRDF effects. It is stored under ```/home/myName/MOBY/MOBY_OCDB.csv```.
  
 2. You wish to get matchups between this MOBY subset and S3A/OLCI standard FR Level 2 SatData, 
 
@@ -300,6 +299,13 @@ Run ThoMaS for:
     
 5. You may have several insitu measurements corresponding to one single SatData within the time window that
         you selected, but you wish to keep only the closest in time with the satellite overpass.
+
+6. You wish:
+
+- SatData to be stored at ```/home/myName/MOBY/SatData```
+
+- all the other outputs (IDB, minifiles, EDB, MDB, etc.) to be stored at ```/home/myName/MOBY```
+
 
 
 **Solution**
@@ -373,7 +379,8 @@ station (PI Giuseppe Zibordi), stored in a OCDB/SeaBASS-compatible file in your 
 
 **Solution**
 
-1. Your ```config_file.ini``` must look exactly the same as in case 6, but now you should change the ```SetID```, e.g.
+1. Your ```config_file.ini``` must look exactly the same as in case 6, but now you should change the ```SetID``` 
+and the paths to give them a more meaningful name, e.g.
 
 ```
 [global]
@@ -411,7 +418,7 @@ Run ThoMaS for:
 1. Run ThoMaS using the same conditions of case 7 but now with a subset of AERONET-OC data belonging to the Venise 
 station (PI Giuseppe Zibordi), but
 
-2. downloaded and converted to SeaBASS file using ThoMaS 'AERONET-OC to OCDB converter'.
+2. you wish to download and convert it to SeaBASS file using ThoMaS' 'AERONET-OC to OCDB converter'.
 
 3. You are interested only in using AERONET-OC data of quality level 2.0, and belonging to the year 2021 onwards.
 
@@ -419,7 +426,7 @@ station (PI Giuseppe Zibordi), but
 
 1. Your ```config_file.ini``` shall look the same as in Case 7 but now and ```[AERONETOC]```
 section must be added to specify the required dataset that you wish to download and convert.
-Please read [this](readme_insitu.md/#aeronet-oc-converter) for more details.
+Please read [this](README_insitu.md/#aeronet-oc-converter) for more details.
 
 ```
 [global]

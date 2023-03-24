@@ -104,17 +104,17 @@ at the insitu geographic location and time stamp.
 An example IDB file in the ```examples``` directory.
 
 **Minifile**: A single netCDF file containing all the relevant L1/L2 products from a single SatData, but only at the
-required location (and with a predefined window size, see [here](readme_minifiles.md)). 
+required location (and with a predefined window size, see [here](README_minifiles.md)). 
 An example minifile file in the ```examples``` directory.
 
 **EDB** (Extraction Data Base): All the statistical information (pixel-by-pixel flagging, outlier removal,
  central and dispersion values before/after outlier/mask removal, etc., details of the extraction protocol) is stored
   for all the extractions in one single netCDF file per extraction set 
-  (as defined in the ```satellite_datasets.csv``` file, see [Run the code](readme.md/#run-the-code). 
+  (as defined in the ```satellite_datasets.csv``` file, see [Run the code](README.md/#run-the-code). 
 An example EDB file in the ```examples``` directory.
 
 **MDB** (Match-up Data Base): All the information from IDB and EDB combined and re-indexed according to matchup pairs
- + matchup statistics (see [here](readme_MDB.md)).
+ + matchup statistics (see [here](README_MDB.md)).
 An example MDB file in the ```examples``` directory.
 
 ### Running the code
@@ -171,7 +171,7 @@ These are fix for each user.
     
     ```sar6lgwqpcF_ArsoFc_LQan0QxEa,D1g1Lx9aIqKv7HtZzyjeoeWW7s4x``` [fake credentials for the purpose of this example]
 
-6. [Only if processing in situ data and ingesting ancillary information, as detailed [here](readme_insitu.md)]
+6. [Only if processing in situ data and ingesting ancillary information, as detailed [here](README_insitu.md)]
 Obtain ECMWF url and keys, both for "ads" and "cds" datasets:
     
     a. Obtain your cds url and key at: https://cds.climate.copernicus.eu/api-how-to. [Register and log in first]
@@ -192,7 +192,7 @@ Obtain ECMWF url and keys, both for "ads" and "cds" datasets:
     ```
 
 7. Define the configuration of your run in a configuration file ```config_file.ini``` and save it somewhere 
-in your local system (read the [examples](readme_examples.md)). The file structure must contain 
+in your local system (read the [examples](README_examples.md)). The file structure must contain 
 the mandatory sections ```[global]``` and ```[workflow]```:
 
     ```
@@ -212,31 +212,31 @@ the mandatory sections ```[global]``` and ```[workflow]```:
 
 8. Optional: if ingesting insitu data into your ThoMaS run (alternatively, you may be interested in getting only satellite 
 extractions and statistics at queried lat-lon/time windows), add an ```[insitu]``` section to your ```config_file.ini``` 
-as specified [here](readme_insitu.md).
+as specified [here](README_insitu.md).
 
 9. Define the ```[satellite]``` section in ```config_file.ini``` to run step ```SatData```
-as specified [here](readme_SatData.md).
+as specified [here](README_SatData.md).
 
 10. Optional: If interested in extracting minifiles from the listed/downloaded SatData centred at the queried 
 lat/lon pairs, include the ```[minifiles]``` section in ```config_file.ini```
-as specified [here](readme_minifiles.md).
+as specified [here](README_minifiles.md).
 
-    - [Outputs from step ```SatData```](readme_SatData.md/#step-satdata-expected-outputs) must be available 
+    - [Outputs from step ```SatData```](README_SatData.md/#step-satdata-expected-outputs) must be available 
     before executing step ```minifiles```.
 
 11. Optional: If interested in generating an Extraction Data Base (EDB) file compiling all extractions and statistics, 
 define the ```[EDB]``` section in ```config_file.ini```
-as specified [here](readme_EDB.md).
+as specified [here](README_EDB.md).
 
-    - [Outputs from step ```minifiles```](readme_minifiles.md/#step-minifiles-expected-outputs) must be available 
+    - [Outputs from step ```minifiles```](README_minifiles.md/#step-minifiles-expected-outputs) must be available 
     before executing step ```EDB```.
     
 12. Optional: If interested in generating a Matchups Data Base (MDB) file compiling all insitu-satellite matchup
  pairs and statistics, define the ```[MDB]``` section in ```config_file.ini```
- as specified [here](readme_MDB.md).
+ as specified [here](README_MDB.md).
 
-    - [Outputs from step ```EDB```](readme_EDBinifiles.md/#step-edb-expected-outputs) and 
-    [from step ```insitu```](readme_insitu.md/#step-insitu-expected-outputs) must be available 
+    - [Outputs from step ```EDB```](README_EDBinifiles.md/#step-edb-expected-outputs) and 
+    [from step ```insitu```](README_insitu.md/#step-insitu-expected-outputs) must be available 
     before executing step ```MDB```.
 
 13. To execute the code (from ```ThoMaS``` directory, with ```thomas``` environment activated):
@@ -249,4 +249,4 @@ python main.py -cf /path/to/config_file.ini
 
 ## Examples
 
-See several examples of how to run the code [here](readme_examples.md)
+See several examples of how to run the code [here](README_examples.md)
