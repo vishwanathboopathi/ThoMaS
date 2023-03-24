@@ -1,3 +1,3 @@
-Site ID,Region,Country,Lat,Lon,path_to_timeRanges,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData
+SetID,Region,Country,Lat,Lon,path_to_timeRanges,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData
 Gironde_outer,Gironde,France,45.6,-1.6,/home/myName/Gironde/timeRanges.csv,S3A,OLCI,L2,IPF,OL__L2M.003,FR,EUMETSATdataStore:/home/myName/Gironde/SatData
 Gironde_outer,Gironde,France,45.6,-1.6,/home/myName/Gironde/timeRanges.csv,S3B,OLCI,L2,IPF,OL__L2M.003,FR,EUMETSATdataStore:/home/myName/Gironde/SatData
