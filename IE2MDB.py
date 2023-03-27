@@ -330,7 +330,7 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
 
     # Initialise output
     MDB = xr.Dataset()
-    MDB.attrs['description'] = 'Matchup Data Base (MDB) file from In situ Data Base (IDB) file %s and Extraction Data Base (EDB) file %s' % (IDBfile,EDBfile)
+    MDB.attrs['description'] = 'Matchup Data Base (MDB) file from In situ Data Base (IDB) file %s and Extraction Data Base (EDB) file %s' % (os.path.basename(IDBfile),os.path.basename(EDBfile))
     MDB.attrs = wfc.DB_general_attributes(MDB.attrs)
 
     # Read IDB and EDB
