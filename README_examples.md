@@ -36,18 +36,19 @@ and activated this environment (```conda activate ThoMaS```).
 1. Create ```satellite_datasets.csv```. Store it at ```/home/myName/Gironde``` for convenience.
 Your file must look like:
 
-    SetID         | Region  | Country | Lat  | Lon  | time_start          | time_stop           | Platform | Sensor | Level | Processor | Collection  | Resolution | path_to_SatData
-    ---           | ---     | ---     | ---  | ---  | ---                 | ---                 | ---      | ---    | ---   | ---       | ---         | ---        | --- 
-    Gironde_outer | Gironde | France  | 45.6 | -1.6 | 2021-09-01T00:00:00 | 2021-09-05T23:59:59 | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
-    Gironde_outer | Gironde | France  | 45.6 | -1.6 | 2021-09-01T00:00:00 | 2021-09-05T23:59:59 | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
-    Gironde_outer | Gironde | France  | 45.6 | -1.6 | 2021-09-01T00:00:00 | 2021-09-05T23:59:59 | S3A      | OLCI   | L1    | IPF       | OL__L1_.002 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
-    Gironde_outer | Gironde | France  | 45.6 | -1.6 | 2021-09-01T00:00:00 | 2021-09-05T23:59:59 | S3B      | OLCI   | L1    | IPF       | OL__L1_.002 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
+    SetID   | Region  | Country | Lat  | Lon  | time_start          | time_stop           | Platform | Sensor | Level | Processor | Collection  | Resolution | path_to_SatData
+    ---     | ---     | ---     | ---  | ---  | ---                 | ---                 | ---      | ---    | ---   | ---       | ---         | ---        | --- 
+    Gironde | Gironde | France  | 45.6 | -1.6 | 2021-09-01T00:00:00 | 2021-09-05T23:59:59 | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
+    Gironde | Gironde | France  | 45.6 | -1.6 | 2021-09-01T00:00:00 | 2021-09-05T23:59:59 | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
+    Gironde | Gironde | France  | 45.6 | -1.6 | 2021-09-01T00:00:00 | 2021-09-05T23:59:59 | S3A      | OLCI   | L1    | IPF       | OL__L1_.002 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
+    Gironde | Gironde | France  | 45.6 | -1.6 | 2021-09-01T00:00:00 | 2021-09-05T23:59:59 | S3B      | OLCI   | L1    | IPF       | OL__L1_.002 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
 
 2. Create configuration file ```config_file.ini```. Store it at ```/home/myName/Gironde```.
 
 ```
 [global]
 path_output: /home/myName/Gironde
+SetID: Gironde
     
 [workflow]
 workflow: SatData
@@ -59,7 +60,7 @@ workflow: SatData
 python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
 ```
 
-### Example case 2 (see ```examples/readme_case2```):
+### Example case 2 (see ```examples/example2```):
 
 #### Case 2 summary: 
 
@@ -71,7 +72,7 @@ Run ThoMaS for:
 
 - Satellite extractions + minifiles + extraction statistics
 
-#### Case description:
+#### Case 2 description:
 
 1. I want to repeat the run from case 1 but I am now interested in obtaining 
 the statistics of the extractions with this code. I am no longer interested in L1.
@@ -82,16 +83,17 @@ the statistics of the extractions with this code. I am no longer interested in L
 
 1. Your ```satellite_datasets.csv``` file must now look like:
 
-    SetID         | Region  | Country | Lat  | Lon  | time_start          | time_stop           | Platform | Sensor | Level | Processor | Collection  | Resolution | path_to_SatData
-    ---           | ---     | ---     | ---  | ---  | ---                 | ---                 | ---      | ---    | ---   | ---       | ---         | ---        | --- 
-    Gironde_outer | Gironde | France  | 45.6 | -1.6 | 2021-09-01T00:00:00 | 2021-09-05T23:59:59 | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
-    Gironde_outer | Gironde | France  | 45.6 | -1.6 | 2021-09-01T00:00:00 | 2021-09-05T23:59:59 | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
+    SetID   | Region  | Country | Lat  | Lon  | time_start          | time_stop           | Platform | Sensor | Level | Processor | Collection  | Resolution | path_to_SatData
+    ---     | ---     | ---     | ---  | ---  | ---                 | ---                 | ---      | ---    | ---   | ---       | ---         | ---        | --- 
+    Gironde | Gironde | France  | 45.6 | -1.6 | 2021-09-01T00:00:00 | 2021-09-05T23:59:59 | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
+    Gironde | Gironde | France  | 45.6 | -1.6 | 2021-09-01T00:00:00 | 2021-09-05T23:59:59 | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
 
 2. Your configuration file ```config_file.ini``` must now look like:
 
 ```
 [global]
 path_output: /home/myName/Gironde
+SetID: Gironde
 
 [workflow]
 workflow: SatData, minifiles, EDB
@@ -110,7 +112,7 @@ EDB_winSizes: 3, 5, 7
 python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
 ```
 
-### Example case 3 (see ```examples/readme_case3```):
+### Example case 3 (see ```examples/example3```):
 
 #### Case 3 summary: 
 
@@ -166,7 +168,7 @@ Run ThoMaS for:
 python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
 ```
 
-### Example case 4 (see ```examples/readme_case4```):
+### Example case 4 (see ```examples/example4```):
 
 #### Case 4 summary:
 
@@ -202,10 +204,10 @@ exactly the same as in case 2. I'm not interested in ingesting my insitu data in
 
 2. Your ```satellite_datasets.csv``` file must now look like:
 
-    SetID         | Region  | Country | Lat  | Lon  | path_to_timeRanges                  | Platform | Sensor | Level | Processor | Collection  | Resolution | path_to_SatData
-    ---           | ---     | ---     | ---  | ---  | ---                                 | ---      | ---    | ---   | ---       | ---         | ---        | --- 
-    Gironde_outer | Gironde | France  | 45.6 | -1.6 | /home/myName/Gironde/timeRanges.csv | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
-    Gironde_outer | Gironde | France  | 45.6 | -1.6 | /home/myName/Gironde/timeRanges.csv | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
+    SetID   | Region  | Country | Lat  | Lon  | path_to_timeRanges                  | Platform | Sensor | Level | Processor | Collection  | Resolution | path_to_SatData
+    ---     | ---     | ---     | ---  | ---  | ---                                 | ---      | ---    | ---   | ---       | ---         | ---        | --- 
+    Gironde | Gironde | France  | 45.6 | -1.6 | /home/myName/Gironde/timeRanges.csv | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
+    Gironde | Gironde | France  | 45.6 | -1.6 | /home/myName/Gironde/timeRanges.csv | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
 
         NB: ```path_to_timeRanges``` replaces ```time_start``` and ```time_stop```
 
@@ -217,7 +219,7 @@ exactly the same as in case 2. I'm not interested in ingesting my insitu data in
 python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
 ```
 
-### Example case 5 (see ```examples/readme_case5```):
+### Example case 5 (see ```examples/example5```):
 
 #### Case 5 summary:
 
@@ -239,20 +241,20 @@ Same as case 4, but now your instrument is on a buoy that is drifting...
 
 1. Create a separate file ```latLonTimeRanges.csv``` and store it under ```/home/myName/Gironde```:
 
-    StationID       | Lat  | Lon  | time_start          | time_stop
-    ---             | ---  | ---  | ---                 | ---
-    Gironde_outer01 | 45.6 | -1.6 | 2021-09-01T07:30:00 | 2021-09-01T13:30:00
-    Gironde_outer01 | 45.7 | -1.7 | 2021-09-02T07:30:00 | 2021-09-02T13:30:00
-    Gironde_outer01 | 45.8 | -1.8 | 2021-09-03T07:30:00 | 2021-09-03T13:30:00
-    Gironde_outer01 | 45.9 | -1.9 | 2021-09-04T07:30:00 | 2021-09-04T13:30:00
-    Gironde_outer01 | 46.0 | -2.0 | 2021-09-05T07:30:00 | 2021-09-05T13:30:00
+    StationID | Lat  | Lon  | time_start          | time_stop
+    ---       | ---  | ---  | ---                 | ---
+    Gironde   | 45.6 | -1.6 | 2021-09-01T07:30:00 | 2021-09-01T13:30:00
+    Gironde   | 45.7 | -1.7 | 2021-09-02T07:30:00 | 2021-09-02T13:30:00
+    Gironde   | 45.8 | -1.8 | 2021-09-03T07:30:00 | 2021-09-03T13:30:00
+    Gironde   | 45.9 | -1.9 | 2021-09-04T07:30:00 | 2021-09-04T13:30:00
+    Gironde   | 46.0 | -2.0 | 2021-09-05T07:30:00 | 2021-09-05T13:30:00
     
 2. Your ```satellite_datasets.csv``` file must now look like:
 
-    SetID         | Region  | Country | path_to_latLonTimeRanges                  | Platform | Sensor | Level | Processor | Collection  | Resolution | path_to_SatData
-    ---           | ---     | ---     | ---                                       | ---      | ---    | ---   | ---       | ---         | ---        | --- 
-    Gironde_outer | Gironde | France  | /home/myName/Gironde/latLonTimeRanges.csv | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
-    Gironde_outer | Gironde | France  | /home/myName/Gironde/latLonTimeRanges.csv | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
+    SetID   | Region  | Country | path_to_latLonTimeRanges                  | Platform | Sensor | Level | Processor | Collection  | Resolution | path_to_SatData
+    ---     | ---     | ---     | ---                                       | ---      | ---    | ---   | ---       | ---         | ---        | --- 
+    Gironde | Gironde | France  | /home/myName/Gironde/latLonTimeRanges.csv | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
+    Gironde | Gironde | France  | /home/myName/Gironde/latLonTimeRanges.csv | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/home/myName/Gironde/SatData
 
     NB: ```path_to_latLonTimeRanges``` replaces ```Lat```, ```Lon```, ```time_start``` and ```time_stop```
 
@@ -264,7 +266,7 @@ Same as case 4, but now your instrument is on a buoy that is drifting...
 python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
 ```
 
-### Example case 6 (see ```examples/readme_case6```):
+### Example case 6 (see ```examples/example6```):
 
 #### Case 6 summary:
 
@@ -358,7 +360,7 @@ based on your inputs in the ```[satellite]``` section.
 python /home/myName/ThoMaS/main.py -cf /home/myName/MOBY/config_file.ini
 ```
 
-### Example case 7 (see ```examples/readme_case7```):
+### Example case 7 (see ```examples/example7```):
 
 #### Case 7 summary:
 
@@ -399,7 +401,7 @@ insitu_input: home/myName/Venise/Venise_OCDB.csv
 python /home/myName/ThoMaS/main.py -cf /home/myName/Venise/config_file.ini
 ```
 
-### Example case 8 (see ```examples/readme_case8```):
+### Example case 8 (see ```examples/example8```):
 
 #### Case 8 summary:
 

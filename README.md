@@ -48,7 +48,7 @@ We recommend that you install the latest [Anaconda Python distribution](https://
 |scipy|1.8.1|BSD-3-Clause|https://anaconda.org/conda-forge/scipy|
 |xarray|2022.3.0|Apache-2.0|https://anaconda.org/conda-forge/xarray|
 
-## Related online sources:
+## Related online sources
 
 **EUMETSAT Ocean Colour Services**: https://www.eumetsat.int/ocean-colour-services 
 
@@ -74,50 +74,51 @@ We recommend that you install the latest [Anaconda Python distribution](https://
  Matchup Protocols**: https://www.eumetsat.int/media/44087
 
 
-## Usage:
+## Usage
 
-The following steps can be executed sequentially or independently if the result of previous step exists.
+The following steps can be executed sequentially or independently 
+if the result of the previous step is needed and already exists.
 
 1. Step **insitu**: Ingest provided insitu data and apply several transformations to make insitu comparable to 
-satellite data (e.g. spectral matching with satellite) and store them into standard netCDF4 file (In situ database, IDB).
+satellite data (e.g. spectral matching with satellite) and store them into standard IDB (In situ Data Base) netCDF4 file.
 
 2. Step **SatData**: Obtain/list the satellite products matching spatially-temporally your insitu data. 
 
 3. Step **minifiles**: Select satellite products falling within the queried time windows and containing the queried 
-lat/lon and extract 'minifiles'(SatData sliced in horizontal dimensions, centred at the desired (in situ) locations).
+lat/lon and extract 'minifiles' (SatData sliced in horizontal dimensions, centred at the desired (in situ) locations).
 
 4. Step **EDB**. Apply transformations to satellite data to make them comparable to in situ and store into a standard 
-netCDF4 file (Extraction Data Base, EDB).
+netCDF4 EDB (Extraction Data Base) file.
 
 5. Step **MDB**. Combine insitu (IDB) and satellite (EDB) information indexed into insitu-satellite matchup pairs and 
-store into a standard netCDF file (Matchup Data Base, MDB).
+store into a standard MDB (Matchup Data Base) netCDF file.
 
-### Some definitions:
+### Some definitions
 
 **SatData**: We will use "SatData" to refer to an image file/directory. In the case of standard L1/L2 OLCI products, it 
 is composed of a directory containing several netCDF files, each containing one/several products + a manifest.xml file 
 (see [OLCI User Manual](https://earth.esa.int/eogateway/documents/20142/1564943/Sentinel-3-OLCI-Marine-User-Handbook.pdf)).
 
-**IDB** (In situ Data Base): a netCDF file containng all the information related to the inputted insitu data 
+**IDB** (In situ Data Base): a netCDF file containng all the information related to the inputted insitu data.
 + (if requested) ancillary information from [ECMWF reanalysis datasets](https://www.ecmwf.int/en/forecasts/datasets) 
 at the insitu geographic location and time stamp. 
-An example IDB file in the ```examples``` directory.
+Find an example IDB file in the ```examples/example_files``` directory.
 
 **Minifile**: A single netCDF file containing all the relevant L1/L2 products from a single SatData, but only at the
 required location (and with a predefined window size, see [here](README_minifiles.md)). 
-An example minifile file in the ```examples``` directory.
+Find an example minifile in the ```examples/example_files``` directory.
 
 **EDB** (Extraction Data Base): All the statistical information (pixel-by-pixel flagging, outlier removal,
  central and dispersion values before/after outlier/mask removal, etc., details of the extraction protocol) is stored
   for all the extractions in one single netCDF file per extraction set 
-  (as defined in the ```satellite_datasets.csv``` file, see [Run the code](README.md/#run-the-code). 
-An example EDB file in the ```examples``` directory.
+  (as defined in the ```satellite_datasets.csv``` file, see [Run the code](README.md/#run-the-code)).
+Find an example EDB file in the ```examples/example_files``` directory.
 
-**MDB** (Match-up Data Base): All the information from IDB and EDB combined and re-indexed according to matchup pairs
- + matchup statistics (see [here](README_MDB.md)).
-An example MDB file in the ```examples``` directory.
+**MDB** (Match-up Data Base): All the information from IDB and EDB combined and re-indexed according to matchup pairs + 
+matchup statistics (see [here](README_MDB.md)). 
+Find an example MDB file in the ```examples/example_files``` directory.
 
-### Running the code
+## Running the code
 
 1. You need a Linux, Mac or Windows environment, and have 
 [conda](https://docs.conda.io/projects/conda/en/latest/user-guide/install/index.html) and 
