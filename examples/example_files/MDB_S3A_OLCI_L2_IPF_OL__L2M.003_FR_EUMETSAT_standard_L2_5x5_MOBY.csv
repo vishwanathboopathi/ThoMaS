@@ -1,9 +1,9 @@
 GLOBAL INFO
 
-description,Matchup Data Base (MDB) file from In situ Data Base (IDB) file /tcenas/home/gossn/MOBY/IDB/IDB_MOBY.nc and Extraction Data Base (EDB) file /tcenas/home/gossn/MOBY/EDB/EDB_S3A_OLCI_L2_IPF_OL__L2M.003_FR_EUMETSAT_standard_L2_5x5_MOBY.nc
+description,Matchup Data Base (MDB) file from In situ Data Base (IDB) file IDB_MOBY.nc and Extraction Data Base (EDB) file EDB_S3A_OLCI_L2_IPF_OL__L2M.003_FR_EUMETSAT_standard_L2_5x5_MOBY.nc
 institution,European Agency for the Exploitation of Meteorological Satellites (EUMETSAT)
 contact,Juan Ignacio Gossn  ops@eumetsat.int
-creation_time,2023-03-27T14:41:13.822030
+creation_time,2023-03-27T15:58:55.014331
 IDB_description,In situ database file (IDB) for insitu set MOBY.
 IDB_institution,European Agency for the Exploitation of Meteorological Satellites (EUMETSAT)
 IDB_contact,kvoss@miami.edu twinsf2@gmail.com
