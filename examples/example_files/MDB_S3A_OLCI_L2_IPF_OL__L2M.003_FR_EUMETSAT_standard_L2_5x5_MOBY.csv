@@ -1,0 +1,85 @@
+GLOBAL INFO
+
+description,Matchup Data Base (MDB) file from In situ Data Base (IDB) file /tcenas/home/gossn/MOBY/IDB/IDB_MOBY.nc and Extraction Data Base (EDB) file /tcenas/home/gossn/MOBY/EDB/EDB_S3A_OLCI_L2_IPF_OL__L2M.003_FR_EUMETSAT_standard_L2_5x5_MOBY.nc
+institution,European Agency for the Exploitation of Meteorological Satellites (EUMETSAT)
+contact,Juan Ignacio Gossn  ops@eumetsat.int
+creation_time,2023-03-27T14:41:13.822030
+IDB_description,In situ database file (IDB) for insitu set MOBY.
+IDB_institution,European Agency for the Exploitation of Meteorological Satellites (EUMETSAT)
+IDB_contact,kvoss@miami.edu twinsf2@gmail.com
+IDB_creation_time,2023-03-27T14:25:12.639645
+IDB_investigators,KennethJVoss StephanieFlora
+IDB_affiliations,UniversityofMiami MossLandingMarineMarineLaboratories(MLML)
+IDB_experiment,MarineOpticalBuoy(MOBY)
+IDB_cruise,MOBY
+IDB_BRDF,M02
+EDB_description,Extraction database file (EDB) for set MOBY  satellite platform S3A  satellite sensor OLCI  product level L2  processor IPF  collection OL__L2M.003  resolution FR  extraction protocol EUMETSAT_standard_L2 and window size 5
+EDB_institution,European Agency for the Exploitation of Meteorological Satellites (EUMETSAT)
+EDB_contact,Juan Ignacio Gossn  ops@eumetsat.int
+EDB_creation_time,2023-03-27T14:40:55.250871
+EDB_products_spectral,Rrs  aot  ang
+EDB_products_nonSpectral,chl  tsm  par
+EDB_products_ancillary,lat  lon  sza  oza  saa  oaa  wind  sea_level_pressure  atmospheric_temperature_profile  total_columnar_water_vapour  Oz  humidity  reference_pressure_level  detector_index  lambda0  FWHM  solar_flux  flags
+EDB_global_flags-exclude,nonOp_sza_>_70  nonOp_oza_>_60  LAND  CLOUD  CLOUD_AMBIGUOUS  CLOUD_MARGIN  INVALID  COSMETIC  SATURATED  SUSPECT  HISOLZEN  HIGHGLINT  SNOW_ICE
+EDB_Rrs_flags-exclude,AC_FAIL  WHITECAPS  ADJAC  RWNEG_O2  RWNEG_O3  RWNEG_O4  RWNEG_O5  RWNEG_O6  RWNEG_O7  RWNEG_O8
+EDB_chl_flags-exclude,AC_FAIL  WHITECAPS  ADJAC  RWNEG_O2  RWNEG_O3  RWNEG_O4  RWNEG_O5  RWNEG_O6  RWNEG_O7  RWNEG_O8  OC4ME_FAIL
+EDB_tsm_flags-exclude,OCNN_FAIL
+EDB_par_flags-exclude,PAR_FAIL
+EDB_global_outliers,above_mean_1.5_std  below_mean_1.5_std
+EDB_global_stats,mean  median  std  iqr  cv  qcd  N  N_flagged  N_outliers
+EDB_global_stats_central,median
+EDB_global_stats_dispersion,std
+EDB_global_stats_percentual-dispersion,cv
+EDB_macropixel-screening,Rrs:flag-free-fraction:<_0.5  Rrs:cv:560.0:>_20
+EDB_Rrs_central,median
+EDB_Rrs_dispersion,std
+EDB_Rrs_percentual-dispersion,cv
+EDB_aot_central,median
+EDB_aot_dispersion,std
+EDB_aot_percentual-dispersion,cv
+EDB_ang_central,median
+EDB_ang_dispersion,std
+EDB_ang_percentual-dispersion,cv
+EDB_chl_central,median
+EDB_chl_dispersion,std
+EDB_chl_percentual-dispersion,cv
+EDB_tsm_central,median
+EDB_tsm_dispersion,std
+EDB_tsm_percentual-dispersion,cv
+EDB_par_central,median
+EDB_par_dispersion,std
+EDB_par_percentual-dispersion,cv
+EDB_SetID,MOBY
+EDB_Platform,S3A
+EDB_Sensor,OLCI
+EDB_Level,L2
+EDB_Processor,IPF
+EDB_Collection,OL__L2M.003
+EDB_Resolution,FR
+EDB_path_to_latLonTimeRanges,/tcenas/home/gossn/MOBY/latLonTimeRanges.csv
+EDB_path_to_SatData,EUMETSATdataStore:/tcenas/home/gossn/MOBY/SatData
+EDB_BRDF,M02
+EDB_stats_stages,final
+MDB_time_interpolation,insitu2satellite_NN
+MDB_stats_plots,True
+
+
+STATISTICS: BAND PER BAND
+
+Product,N,slope,intercept,R2,MdD,MdAD,MdPD,MdAPD,LogMdD,LogMdAD,MD,MPD,MAD,MAPD,LogMD,LogMAD
+Rrs_400.0,30.0,0.595839280004379,0.004520027169070677,0.6231234378784946,-0.0011672660995212464,0.0014699082871377257,-9.322375073979524,10.393514347881263,,,,,,,,
+Rrs_412.5,30.0,0.6117335771888327,0.00413535962527429,0.642449802929085,-0.0009858069472583149,0.001047795068372828,-7.73030002328204,8.5725796554796,,,,,,,,
+Rrs_442.5,30.0,0.6082098719461705,0.0030770977833782564,0.6318705996253979,-0.0008035955580602402,0.0009558140894912314,-8.287911463845107,9.862636486407483,,,,,,,,
+Rrs_490.0,30.0,0.5126779372619845,0.0024917606556710136,0.5087734431347961,-0.000495589662790061,0.0005929935750282095,-7.4558781114810415,10.192218963918744,,,,,,,,
+Rrs_510.0,30.0,0.4316448187872687,0.0015532001746046968,0.33447128309202895,-0.0002168052823574159,0.00031672286061880145,-6.666830175925065,11.197975699729918,,,,,,,,
+Rrs_560.0,30.0,0.5685249955992477,0.000449121365130624,0.32335432152295573,-9.377624125807651e-05,0.00013633302949987095,-7.673008047636321,12.54989433492918,,,,,,,,
+Rrs_620.0,30.0,0.1393304731941102,0.00016389223609830167,0.027475507899170668,-1.6538179219134457e-05,6.176479427244793e-05,-8.614506549173093,34.27843913996939,,,,,,,,
+Rrs_665.0,30.0,0.3944918544506686,7.805110461011022e-05,0.08977394624569407,3.6067767818333808e-06,3.2713168278002654e-05,3.261247679593603,28.75883439445492,,,,,,,,
+Rrs_673.75,30.0,0.21733310072242287,9.246579853826129e-05,0.05176824906220325,9.41716673752706e-06,3.315897010963529e-05,10.509377051244648,32.371662927692704,,,,,,,,
+Rrs_681.25,30.0,0.07217116120693993,0.00010179840268465493,0.020204069386911487,1.6900393224159178e-05,3.123467963394072e-05,16.945727623917563,35.19377442973081,,,,,,,,
+
+
+STATISTICS: SPECTRAL
+
+Product,N,Nbands,SAM,chi2
+Rrs,30.0,10.0,0.9015807648283193,0.460966160792079
