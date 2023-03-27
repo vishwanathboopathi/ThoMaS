@@ -268,6 +268,54 @@ def MDBstatistics(MDB,options):
 
     return MDB
 
+def MDB2CSV(MDBfile):
+    '''
+    Write main MDB information to CSV file
+    :param MDBfile: /full/path/to/MDB.nc file
+    :return: (nothing)
+    # Creates an MDB CSV file (only statistics stored, more detailed information is only kept in MDB netCDF4 file).
+    '''
+
+    # Read MDB file
+    try:
+        MDB = xr.open_dataset(MDBfile,engine='netcdf4')
+    except:
+        pass
+
+    # Set output
+    pathOut = '.'.join(MDBfile.split('.')[:-1] + ['csv'])
+
+    print('Creating MDB CSV: %s' % pathOut)
+
+    # Write general attributes as header
+    with open(pathOut, 'w') as f:
+        f.write('GLOBAL INFO\n\n')
+        for key,val in MDB.attrs.items():
+            f.write('%s,%s\n' % (key,str(val).replace(',',' ')))
+        f.write('\n\nSTATISTICS: BAND PER BAND\n\n')
+    f.close()
+
+    # MDB main statistics to pandas dataframe: single band statistics
+    df_single = pd.DataFrame(index=MDB.products_singleBand,columns=MDB.statistics_singleBand)
+    df_single.index.name = 'Product'
+    df_single[:] = MDB['matchup_statistics_singleBand'].values
+    df_single = df_single.drop(columns=['spectral'])
+
+    df_single.to_csv(pathOut,mode='a')
+
+    # MDB main statistics to pandas dataframe: spectral statistics (e.g. Spectral Angle Mapper)
+    with open(pathOut, 'a') as f:
+        f.write('\n\nSTATISTICS: SPECTRAL\n\n')
+    f.close()
+
+    df_spectral = pd.DataFrame(index=MDB.products_spectral,columns=MDB.statistics_spectral)
+    df_spectral.index.name = 'Product'
+    df_spectral[:] = MDB['matchup_statistics_spectral'].values
+
+    df_spectral.to_csv(pathOut,mode='a')
+
+    return
+
 def MDB_main(IDBfile,EDBfile,MDBfile,options):
     '''
     Purpose: Create MDB file
@@ -388,6 +436,10 @@ def MDB_main(IDBfile,EDBfile,MDBfile,options):
         MDB.close(); del MDB
     except:
         print('Problem creating MDB file. Skipping...')
+
+    # Create CSV output
+    if ('MDB_stats_plots' in options) and options['MDB_stats_plots']:
+        MDB2CSV(MDBfile)
 
 def MDB_batch(options):
     '''
