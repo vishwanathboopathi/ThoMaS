@@ -78,7 +78,7 @@ The following inputs are required:
 - An "IDB" directory under ```path_output``` containing:
  
    - an IDB netCDF file named e.g. ```IDB_SetID.nc```, where ```SetID``` was indicated in your ```config_file.ini```.
-   Find an example IDB file in the ```examples``` directory.
+   Find an example IDB file in the ```examples/example_files``` directory.
 
 - an "EDB" directory, stored under ```path_output```, containing all the processed EDB files.
 
@@ -91,7 +91,7 @@ The following inputs are required:
 
     - all the MDB plots
 
-You will find an example of MDB netCDF file in the ```examples``` folder.
+You will find an example of MDB netCDF file in the ```examples/example_files``` folder.
 
 ## MDB file naming convention
 

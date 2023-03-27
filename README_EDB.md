@@ -73,6 +73,8 @@ The following inputs are required:
         
         - Each window size, specified in ```config_file.ini```.
 
+- Find an example of EDB file in ```examples/example_files```.
+
 ## EDB file naming convention
 
 ```EDB_(Satellite_Platform)_(Satellite_Sensor)_(Level)_(Processor)_(Collection)_(Resolution)_(ExtractionProtocol)_(WinSizexWinSize)_(SiteID).nc```

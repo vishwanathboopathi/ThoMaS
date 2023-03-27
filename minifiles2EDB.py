@@ -287,7 +287,65 @@ def flagMatrices_combine(minifile, FS):
         minifile[new_flag_name] = new_flag
 
     return minifile
-########### MAIN FUNCTION ###########
+
+def EDB2CSV(pathEDB):
+    '''
+    Write main EDB information to CSV file
+    :param pathEDB: /full/path/to/EDB.nc file
+    :return: (nothing)
+    # Creates an EDB CSV file
+    '''
+
+    # Read EDB file
+    try:
+        EDB = xr.open_dataset(pathEDB,engine='netcdf4')
+    except:
+        pass
+
+    # Set output
+    pathOut = '.'.join(pathEDB.split('.')[:-1] + ['csv'])
+
+    print('Creating EDB CSV: %s' % pathOut)
+
+    # Write general attributes as header
+    with open(pathOut, 'w') as f:
+        f.write('GLOBAL INFO\n\n')
+        for key,val in EDB.attrs.items():
+            f.write('%s,%s\n' % (key,str(val).replace(',',' ')))
+        f.write('\n\nDATA\n\n')
+    f.close()
+
+    # EDB main data to pandas dataframe
+    df = pd.DataFrame(index=EDB.extractions.values)
+    df.index.name = 'Extraction ID'
+
+    # Store main ancillary
+    df['SatData_name'] = EDB['SatData_name'].values
+    df['query_lat']    = EDB['query_lat'].values
+    df['query_lon']    = EDB['query_lon'].values
+    try:
+        df['sza'] = EDB['centroid_sza'].values
+        df['oza'] = EDB['centroid_oza'].values
+    except:
+        pass
+
+    # Store only products central, dispersion and percentual-dispersion in its final status (stats_stage='final')
+    products = wfc.splitS(EDB.attrs['products_spectral']) + wfc.splitS(EDB.attrs['products_nonSpectral'])
+    for prod in products:
+        for stat0 in ['central','dispersion','percentual-dispersion']:
+            stat = EDB.attrs['%s_%s' % (prod,stat0)]
+            val0 = EDB['%s_%s' % (prod,stat)]
+            if prod + '_bands' not in val0.coords:
+                df['%s_%s' % (prod,stat)] = val0.sel({'stats_stages': 'final'}).values
+            else:
+                bands = val0[prod + '_bands'].values
+                for band in bands:
+                    df['%s_%s_%s' % (prod, band, stat)] = val0.sel({'stats_stages': 'final', prod + '_bands': band}).values
+
+    # Save to CSV
+    df.to_csv(pathOut,mode='a')
+
+    return
 
 def minifiles2EDB_main(options):
     '''
@@ -783,6 +841,8 @@ def minifiles2EDB_main(options):
                 # Store EDB in netcdf4
 
                 EDB.to_netcdf(path=pathEDB,mode='w',engine='netcdf4')
+
+                EDB2CSV(pathEDB)
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Create EDB files, containing information on extractions.")

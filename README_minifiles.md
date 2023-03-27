@@ -58,6 +58,8 @@ The following inputs are required:
 
 - "minifiles" directory, stored under ```path_output```, containing all the processed minifiles.
 
+- Find an example minifile in ```examples/example_files```.
+
 ## Additional information
 
 - In minifiles obtained from standard EUMETSAT S3/OLCI products, the geometric variables such as 

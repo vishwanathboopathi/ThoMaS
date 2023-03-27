@@ -4,7 +4,7 @@ Read the - SeaBASS/OCDB-compatible - inputted insitu data, ingest the co-located
 from ECMWF reanalysis data sets, and do the pertinent processes to the data 
 (e.g. spectral convolution) to make it directly comparable with satellite products. This step will:
 
-1. Ingest insitu data into standardised netCDF4 file
+1. Ingest insitu data into a standardised IDB (In situ Data Base) netCDF4 file.
 
    - In situ data have to be inputted following the [SeaBASS/OCDB format](https://seabass.gsfc.nasa.gov/) - 
    example files are provided under ```examples```.
@@ -59,10 +59,10 @@ insitu_satelliteTimeToleranceSeconds: 3600
      - NB: in case you are using a format converter (e.g. [MOBY converter](README_insitu.md/#moby-converter)) 
  ```insitu_input``` will indicate the output of this converter.
  
- - ```insitu_satelliteTimeToleranceSeconds``` indicates the maximum time tolerance between insitu and satellite time stamps
+ - ```insitu_satelliteTimeToleranceSeconds``` indicates the maximum time tolerance between insitu and satellite time stamps.
  
     - typical is a maximum time window of 1 hour (=3600 as in the example), as recommended in the 
-     [EUMETSAT Matchup Protocols](https://www.eumetsat.int/media/44087)
+     [EUMETSAT Matchup Protocols](https://www.eumetsat.int/media/44087).
 
 ### insitu section in config file: optional inputs
 
@@ -112,7 +112,7 @@ or you may create it manually,
 read [here](README_SatData.md/#define-the-satellite-datasets-file).
 
 - an input SeaBASS/OCDB file (unless you are using a converter, e.g. 
-[AERONET-OC converter](README_insitu.md/#aeronet-oc-converter))
+[AERONET-OC converter](README_insitu.md/#aeronet-oc-converter)).
 
 ## Step insitu: expected outputs
 
@@ -121,7 +121,6 @@ After running through the step **insitu** the expected outputs under ```path_out
 - An "IDB" directory under ```path_output``` containing:
  
    - an IDB netCDF file named e.g. ```IDB_SetID.nc```, where ```SetID``` was indicated in your ```config_file.ini```.
-   Find an example IDB file in the ```examples``` directory.
    
    - subdirectories contained in the IDB directory with ECMWF datasets (data also included in IDB), 
    only if ```insitu_getAncillary: True```.
@@ -129,6 +128,8 @@ After running through the step **insitu** the expected outputs under ```path_out
 - a file ```latLonTimeRanges.csv``` containing details of geographic location of each inputted "station" in the 
 SeaBASS/OCDB file and time window to be considered for the matchup, centred at the given in situ time stamp and of
 duration _double_ of ```insitu_satelliteTimeToleranceSeconds```. See example in the ```examples``` directory.
+
+- Examples of these files can be found in ```examples/example_files```.
 
 ## MOBY converter
 

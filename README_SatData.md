@@ -228,6 +228,8 @@ the queried lat/lon time windows.
 - In case of downloading data from EUMETSAT data store, then a file ```eumdacSearchInventory``` will be created
 listing all the ```eumdac``` searches done to perform this step.
 
+- Examples of these outputs can be found in ```examples/example_files```.
+
 <!-- Alternative [only supported for internal use at EUMETSAT]: the option ```query_local_DB``` will perform a  search 
 according to the queried lat, lon and time ranges using the "SatData vertices" method. -->
 <!-- [Only for internal use at EUMETSAT] Alternatively, if ```query_local_DB``` is introduced, a search on 
