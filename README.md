@@ -77,21 +77,25 @@ We recommend that you install the latest [Anaconda Python distribution](https://
 ## Usage
 
 The following steps can be executed sequentially or independently 
-if the result of the previous step is needed and already exists.
+in case the needed outputs of the previous steps are available.
 
-1. Step **insitu**: Ingest provided insitu data and apply several transformations to make insitu comparable to 
-satellite data (e.g. spectral matching with satellite) and store them into standard IDB (In situ Data Base) netCDF4 file.
+1. Step **insitu**: Ingest insitu data from SeaBASS/OCDB input file and apply several transformations to make insitu 
+comparable to satellite data (e.g. spectral matching with satellite, BRDF correction) and store them into standard 
+IDB (In situ Data Base) netCDF4 file. This step can optionally include the acquisition of ancillary information 
+from ECMWF at the lat-lon-times of your insitu measurements.
 
-2. Step **SatData**: Obtain/list the satellite products matching spatially-temporally your insitu data. 
+2. Step **SatData**: Obtain/list the satellite products (L1B and/or L2) matching spatially-temporally your insitu data.
 
-3. Step **minifiles**: Select satellite products falling within the queried time windows and containing the queried 
-lat/lon and extract 'minifiles' (SatData sliced in horizontal dimensions, centred at the desired (in situ) locations).
+3. Step **minifiles**: SatData are grouped/unnested into single netCDF4 file, sliced in horizontal dimensions, centred at 
+the desired (in situ) location.
 
-4. Step **EDB**. Apply transformations to satellite data to make them comparable to in situ and store into a standard 
-netCDF4 EDB (Extraction Data Base) file.
+4. Step **EDB**. Stack minifiles, apply transformations to SatData to make them comparable to in situ (e.g. scale/unit 
+conversion, BRDF correction) and store into standard netCDF4 and CSV EDB (Extraction Data Base) files. 
+This step includes calculating statistics over the extraction window following EUMETSAT’s or any user-defined Matchup Protocol.
 
-5. Step **MDB**. Combine insitu (IDB) and satellite (EDB) information indexed into insitu-satellite matchup pairs and 
-store into a standard MDB (Matchup Data Base) netCDF file.
+5. Step MDB. Combine insitu (IDB) and satellite (EDB) information indexed into insitu-satellite matchup pairs, 
+optionally apply time interpolation, calculate matchup statistics, and store into standard MDB 
+(Matchup Data Base) netCDF4 and CSV files.
 
 ### Some definitions
 
