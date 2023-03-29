@@ -79,4 +79,4 @@ if 'MDB' in workflow:
     IE2M.MDB_batch(options)
     print('\nCreating MDB (matchup data base) plots')
     IE2M.MDB_plot_batch(options)
-print('\nCode ran successfully!')
+print('\nThoMaS finished!')
