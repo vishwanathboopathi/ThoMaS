@@ -37,7 +37,7 @@ config_file = parser.parse_args()
 # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/TestNoInsitu/config_file.ini'
 # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/AERONET_newMDB/Galata_Platform/config_file.ini'
 # config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/mdb/MDBOCDB_tools/EDB/examples/readme_case7/config_file.ini'
-# config_file.config_file = '/tcenas/home/gossn/MOBY/config_file.ini'
+# config_file.config_file = '/tcenas/home/gossn/Gironde/config_file.ini'
 
 # Read config_file.ini
 options = wfc.config2options(config_file.config_file)

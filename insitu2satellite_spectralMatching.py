@@ -407,7 +407,7 @@ def insitu2satellite_spectralMatching_main(DB,options,wavelength_option):
     '''
 
     # IDB will be filled with all convoluted band shifted Rrs's from all the platform/sensors detailed in satellite_datasets.csv
-    satellite_datasets = pd.read_csv(os.path.join(options['path_output'],'satellite_datasets.csv'))
+    satellite_datasets = wfc.read_satellite_datasets(options['path_output'])
 
     # Read ancillary
     pathANC = os.path.join(options['path_CODE_HOME'],'ANC')

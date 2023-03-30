@@ -103,6 +103,39 @@ def splitS(string):
         a = []
     return a
 
+def read_satellite_datasets(path_to_satellite_datasets):
+    '''
+    Purpose: Read satellite_datasets.csv file
+
+    :param path_to_satellite_datasets: path where satellite_datasets.csv should be stored
+    (Should be 'path_output' defined in config_file.ini)
+    :return:
+    satellite_datasets, a pd.DataFrame with strings, with the table defined in satellite_datasets.csv
+     (after checks for spaces, NaNs, etc.)
+    '''
+
+    # Get full path and check file is existing.
+    satellite_datasets_file = os.path.join(path_to_satellite_datasets,'satellite_datasets.csv')
+    if not os.path.exists(satellite_datasets_file):
+        raise ValueError('Missing satellite_datasets.csv file. Should be stored under path_output, defined in config_file.ini')
+
+    # Read into DataFrame
+    satellite_datasets = pd.read_csv(satellite_datasets_file,header=0, dtype=str)
+
+    # Fill NaNs with 'NA'
+    satellite_datasets = satellite_datasets.fillna('NA')
+
+    # Remove unnecessary spaces from column names and inputs
+    satellite_datasets = satellite_datasets.apply(lambda x: x.str.strip()).rename(columns=lambda x: x.strip())
+
+    # Check all input fields are correct
+    satellite_datasets_mandatory_columns =  ['SetID', 'Platform', 'Sensor', 'Level', 'Processor', 'Collection',
+                                             'Resolution', 'path_to_latLonTimeRanges', 'path_to_SatData']
+    errorMessage = 'Mandatory field %s missing from satellite_datasets.csv'
+    checkrequiredFields(satellite_datasets.columns,satellite_datasets_mandatory_columns, message=errorMessage)
+
+    return satellite_datasets
+
 def config2options(path_to_config, sections=False):
     '''
     Purpose of this function: Parse config_file.ini (located in path_to_config) to a dictionary (options)

@@ -439,9 +439,7 @@ def latLonTime2SatData_batch(options):
         2) SatDataLists directory with lists of satellite data...
     '''
 
-    path_satellite_datasets = os.path.join(options['path_output'],'satellite_datasets.csv')
-
-    satellite_datasets = pd.read_csv(path_satellite_datasets,header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
+    satellite_datasets = wfc.read_satellite_datasets(options['path_output'])
 
     path_to_SatDataLists = os.path.join(options['path_output'],'SatDataLists')
     if not os.path.exists(path_to_SatDataLists):
