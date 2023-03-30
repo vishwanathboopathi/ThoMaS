@@ -6,6 +6,8 @@ license: LICENSE.txt
 Juan Ignacio Gossn
 
 # List of contributory authors
+Ewa Kwiatkowska
+David Dessailly
 Ben Loveday
 Hayley Evers-King
 

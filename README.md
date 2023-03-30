@@ -22,6 +22,10 @@ purposes only.
 
 ## Contributory Authors
 
+* [**Ewa Kwiatkowska**](mailto://ops@eumetsat.int) - [EUMETSAT](http://www.eumetsat.int)
+
+* [**David Dessailly**](mailto://ops@eumetsat.int) - [EUMETSAT](http://www.eumetsat.int)
+
 * [**Ben Loveday**](mailto://ops@eumetsat.int) - [EUMETSAT](http://www.eumetsat.int)
 
 * [**Hayley Evers-King**](mailto://ops@eumetsat.int) - [EUMETSAT](http://www.eumetsat.int)
