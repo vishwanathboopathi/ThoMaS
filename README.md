@@ -97,7 +97,7 @@ the desired (in situ) location.
 conversion, BRDF correction) and store into standard netCDF4 and CSV EDB (Extraction Data Base) files. 
 This step includes calculating statistics over the extraction window following EUMETSAT’s or any user-defined Matchup Protocol.
 
-5. Step MDB. Combine insitu (IDB) and satellite (EDB) information indexed into insitu-satellite matchup pairs, 
+5. Step **MDB**. Combine insitu (IDB) and satellite (EDB) information indexed into insitu-satellite matchup pairs, 
 optionally apply time interpolation, calculate matchup statistics, and store into standard MDB 
 (Matchup Data Base) netCDF4 and CSV files.
 
@@ -244,7 +244,7 @@ as specified [here](README_EDB.md).
  pairs and statistics, define the ```[MDB]``` section in ```config_file.ini```
  as specified [here](README_MDB.md).
 
-    - [Outputs from step ```EDB```](README_EDBinifiles.md/#step-edb-expected-outputs) and 
+    - [Outputs from step ```EDB```](README_EDB.md/#step-edb-expected-outputs) and 
     [from step ```insitu```](README_insitu.md/#step-insitu-expected-outputs) must be available 
     before executing step ```MDB```.
 
