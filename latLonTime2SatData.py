@@ -457,7 +457,7 @@ def latLonTime2SatData_batch(options):
 
         FS = wfc.fileStruct(setInfo, options)
 
-        path_to_SatDataList = os.path.join(path_to_SatDataLists,'SatDataList_' + SatDataSetID)
+        path_to_SatDataList = os.path.join(path_to_SatDataLists,'SatDataList_%s.txt' % SatDataSetID)
         if os.path.exists(path_to_SatDataList):
             print('List %s already exists at: %s!' % (os.path.basename(path_to_SatDataList),path_to_SatDataLists))
             continue
