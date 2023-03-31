@@ -58,6 +58,8 @@ The following inputs are required:
 
 - "minifiles" directory, stored under ```path_output```, containing all the processed minifiles.
 
+- "minifilesLists" directory, stored under ```path_output```, containing lists of minifiles.
+
 - Find an example minifile in ```examples/example_files```.
 
 ## Additional information
