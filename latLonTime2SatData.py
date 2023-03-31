@@ -250,6 +250,10 @@ def eumdacSearchDownload(platform, collection, lat, lon, time_start, time_stop, 
     SatDataList: a list, containing the list of SatData that satisfy the search
     '''
 
+    # Windows fix:
+    if os.path.exists(path_EUMETSATdataStore_credentials + '.txt'):
+        path_EUMETSATdataStore_credentials = path_EUMETSATdataStore_credentials + '.txt'
+
     if not os.path.exists(path_EUMETSATdataStore_credentials):
         raise IOError('Credentials file not found at: %s' % path_EUMETSATdataStore_credentials)
 
@@ -489,7 +493,7 @@ def latLonTime2SatData_batch(options):
                 eumdacSearches = pd.DataFrame(columns=['platform', 'collection', 'Lat','Lon','time_start','time_stop'])
 
             try:
-                path_to_SatData = setInfo['path_to_SatData'].split(':')[1]
+                path_to_SatData = ':'.join(setInfo['path_to_SatData'].split(':')[1:])
                 assert(len(path_to_SatData)>0)
             except:
                 raise ValueError('If choosing the EUMETSATdataStore option, then path_to_SatData must be written as EUMETSATdataStore:/full/path/to/SatData')
@@ -559,11 +563,11 @@ def latLonTime2SatData_batch(options):
         SatDataList = sorted(list(set(SatDataList)))
 
         # Write SatDataList
-        print('Writing SatDataList for set %s to: %s' % (SatDataSetID,path_to_SatDataList))
-        with open(path_to_SatDataList, mode='wt', encoding='utf-8') as myfile:
+        print('Writing SatDataList for set %s to: %s.txt' % (SatDataSetID,path_to_SatDataList))
+        with open(path_to_SatDataList + '.txt', mode='wt', encoding='utf-8') as myfile:
             myfile.write('\n'.join(SatDataList))
 
-        latLonTimeRanges[s0].to_csv(path_to_SatDataList + '_latLonTimeRanges',index=False)
+        latLonTimeRanges[s0].to_csv(path_to_SatDataList + '_latLonTimeRanges.csv',index=False)
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Obtain a list of SatData according to specifications.")

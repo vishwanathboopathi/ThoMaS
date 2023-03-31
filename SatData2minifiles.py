@@ -576,7 +576,7 @@ def SatData2minifiles_batch(options):
         path_to_SatDataList = os.path.join(path_to_SatDataLists,'SatDataList_' + SatDataSetID)
 
         #############################################
-        SatDatas = [SatData.replace('\n','') for SatData in open(path_to_SatDataList, 'r').readlines()]
+        SatDatas = [SatData.replace('\n','') for SatData in open(path_to_SatDataList + '.txt', 'r').readlines()]
         if not SatDatas:
             print('No SatData found for %s!' % SatDataSetID)
         #############################################
@@ -587,7 +587,7 @@ def SatData2minifiles_batch(options):
                 stationLats = [float(setInfo['Lat'])]
                 stationLons = [float(setInfo['Lon'])]
             elif 'path_to_latLonTimeRanges' in setInfo:
-                path_to_latLonTimeRanges = path_to_SatDataList + '_latLonTimeRanges'
+                path_to_latLonTimeRanges = path_to_SatDataList + '_latLonTimeRanges.csv'
                 try:
                     latLonTimeRanges = pd.read_csv(path_to_latLonTimeRanges)
                     # Stations to which the SatData is matched
@@ -602,8 +602,8 @@ def SatData2minifiles_batch(options):
             for stationLat,stationLon in zip(stationLats,stationLons):
                 minifile = minifileName(SatData,stationLat,stationLon,options)
 
-                outOfScene = wfc.listlog(path_to_minifilesLists, 'outOfSceneLog_' + SatDataSetID, minifile)
-                errorScene = wfc.listlog(path_to_minifilesLists, 'errorSceneLog_' + SatDataSetID, minifile)
+                outOfScene = wfc.listlog(path_to_minifilesLists, 'outOfSceneLog_%s.txt' % SatDataSetID, minifile)
+                errorScene = wfc.listlog(path_to_minifilesLists, 'errorSceneLog_%s.txt' % SatDataSetID, minifile)
 
                 # status = SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
 
@@ -618,19 +618,19 @@ def SatData2minifiles_batch(options):
                     status = SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
                     if status == 'outOfScene':
                         print('minifile window falls partially/totally out of satellite product!')
-                        wfc.append2listlog(path_to_minifilesLists, 'outOfSceneLog_' + SatDataSetID, minifile)
+                        wfc.append2listlog(path_to_minifilesLists, 'outOfSceneLog_%s.txt' % SatDataSetID, minifile)
                 except:
                     print('Problem processing minifile')
-                    wfc.append2listlog(path_to_minifilesLists, 'errorSceneLog_' + SatDataSetID, minifile)
+                    wfc.append2listlog(path_to_minifilesLists, 'errorSceneLog_%s.txt' % SatDataSetID, minifile)
                     continue
 
                 # if no error found, write to minifile list
-                outOfScene  = wfc.listlog(path_to_minifilesLists, 'outOfSceneLog_' + SatDataSetID, minifile)
-                errorScene  = wfc.listlog(path_to_minifilesLists, 'errorSceneLog_' + SatDataSetID, minifile)
-                inListScene = wfc.listlog(path_to_minifilesLists, 'minifilesList_' + SatDataSetID, minifile)
+                outOfScene  = wfc.listlog(path_to_minifilesLists, 'outOfSceneLog_%s.txt' % SatDataSetID, minifile)
+                errorScene  = wfc.listlog(path_to_minifilesLists, 'errorSceneLog_%s.txt' % SatDataSetID, minifile)
+                inListScene = wfc.listlog(path_to_minifilesLists, 'minifilesList_%s.txt' % SatDataSetID, minifile)
 
                 if (not outOfScene) and (not errorScene) and (not inListScene):
-                    wfc.append2listlog(path_to_minifilesLists, 'minifilesList_' + SatDataSetID, minifile)
+                    wfc.append2listlog(path_to_minifilesLists, 'minifilesList_%s.txt' % SatDataSetID, minifile)
 
 
 if __name__ == '__main__':

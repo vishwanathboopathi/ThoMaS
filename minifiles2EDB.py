@@ -127,7 +127,7 @@ def EDBlist(setInfo, FS, options, EDB_protocol, EDB_winSize):
 
     extractions_setID = '_'.join(['EDB',platform,sensor,level,processor,coll,res,EDB_protocol,winStr,setID])
 
-    minifilesList0 = os.path.join(path_to_minifilesLists, '_'.join(['minifilesList',platform,sensor,level,processor,coll,res,setID]))
+    minifilesList0 = os.path.join(path_to_minifilesLists, '_'.join(['minifilesList',platform,sensor,level,processor,coll,res,setID]) + '.txt')
     try:
         minifilesList = sorted([minifile.replace('\n','') for minifile in open(minifilesList0, 'r').readlines()])
         minifilesList.remove('')
