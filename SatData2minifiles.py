@@ -573,10 +573,10 @@ def SatData2minifiles_batch(options):
 
         SatDataSetID = wfc.setInfo2setID(setInfo)
 
-        path_to_SatDataList = os.path.join(path_to_SatDataLists,'SatDataList_' + SatDataSetID)
+        path_to_SatDataList = os.path.join(path_to_SatDataLists,'SatDataList_%s.txt' % SatDataSetID)
 
         #############################################
-        SatDatas = [SatData.replace('\n','') for SatData in open(path_to_SatDataList + '.txt', 'r').readlines()]
+        SatDatas = [SatData.replace('\n','') for SatData in open(path_to_SatDataList, 'r').readlines()]
         if not SatDatas:
             print('No SatData found for %s!' % SatDataSetID)
         #############################################
@@ -587,17 +587,17 @@ def SatData2minifiles_batch(options):
                 stationLats = [float(setInfo['Lat'])]
                 stationLons = [float(setInfo['Lon'])]
             elif 'path_to_latLonTimeRanges' in setInfo:
-                path_to_latLonTimeRanges = path_to_SatDataList + '_latLonTimeRanges.csv'
+                path_to_SatDataList_llt = os.path.join(path_to_SatDataLists,'SatDataList_%s_latLonTimeRanges.csv' % SatDataSetID)
                 try:
-                    latLonTimeRanges = pd.read_csv(path_to_latLonTimeRanges)
+                    latLonTimeRanges = pd.read_csv(path_to_SatDataList_llt)
                     # Stations to which the SatData is matched
                     SatDatasStation = latLonTimeRanges[SatDataSetID].str.contains(os.path.basename(SatData)).fillna(False)
                     stationLats = latLonTimeRanges.loc[SatDatasStation,'Lat']
                     stationLons = latLonTimeRanges.loc[SatDatasStation,'Lon']
                 except:
-                    raise IOError('%s should exist! And it should at least contain columns "Lat", "Lon", and "%s"' % (path_to_latLonTimeRanges,SatDataSetID))
+                    raise IOError('%s should exist! And it should at least contain columns "Lat", "Lon", and "%s"' % (path_to_SatDataList_llt,SatDataSetID))
             else:
-                raise ValueError('Either "path_to_latLonTimeRanges" or both "Lat" and "Lon" fields must be determined in satellite_datasets.csv')
+                raise ValueError('Either "path_to_SatDataList_llt" or both "Lat" and "Lon" fields must be determined in satellite_datasets.csv')
 
             for stationLat,stationLon in zip(stationLats,stationLons):
                 minifile = minifileName(SatData,stationLat,stationLon,options)

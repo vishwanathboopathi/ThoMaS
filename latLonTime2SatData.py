@@ -563,11 +563,12 @@ def latLonTime2SatData_batch(options):
         SatDataList = sorted(list(set(SatDataList)))
 
         # Write SatDataList
-        print('Writing SatDataList for set %s to: %s.txt' % (SatDataSetID,path_to_SatDataList))
-        with open(path_to_SatDataList + '.txt', mode='wt', encoding='utf-8') as myfile:
+        print('Writing SatDataList for set %s to: %s' % (SatDataSetID,path_to_SatDataList))
+        with open(path_to_SatDataList, mode='wt', encoding='utf-8') as myfile:
             myfile.write('\n'.join(SatDataList))
 
-        latLonTimeRanges[s0].to_csv(path_to_SatDataList + '_latLonTimeRanges.csv',index=False)
+        path_to_SatDataList_llt = os.path.join(path_to_SatDataLists,'SatDataList_%s_latLonTimeRanges.csv' % SatDataSetID)
+        latLonTimeRanges[s0].to_csv(path_to_SatDataList_llt,index=False)
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Obtain a list of SatData according to specifications.")
