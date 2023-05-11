@@ -415,6 +415,9 @@ def bandShifting_main(RrsBandsExact,Rrs,platform,sensor,pathANC,bandShifting):
         for station in range(Nstations):
             for satBand in range(NsatBands):
                 bandShiftingFactorAllBands = np.divide.outer(RrsModelledOut[station,satBand], RrsModelledInp[station,:])
+                # Set band-shifting factors to 1 if QAAv6 failed (only when not-NaN...)
+                if QAAv6_fail[station]:
+                    bandShiftingFactorAllBands[~np.isnan(bandShiftingFactorAllBands)] = 1
                 x0 = bandsSatMean[satBand].astype('float64')
                 xp0 = RrsBandsExact[station,cond0[station,satBand,:]].astype('float64')
                 fp0 = bandShiftingFactorAllBands[cond0[station,satBand,:]].astype('float64') * Rrs[station,cond0[station,satBand,:]]
