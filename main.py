@@ -27,28 +27,21 @@ parser.add_argument('-cf', '--config_file',
                     help='full path to config file')
 
 # Read options from config_file.ini
-config_file = parser.parse_args()
+args = parser.parse_args()
 
 # Manually test the workflow:
-# config_file.config_file = '/full/path/to/config_file.ini'
-# config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/config_file.ini'
-# config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/AERONET_newMDB/Venise/config_file.ini'
-# config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/TestTriOS/config_file.ini'
-# config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/TestNoInsitu/config_file.ini'
-# config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/AERONET_newMDB/Galata_Platform/config_file.ini'
-# config_file.config_file = '/tcenas/s3optcal/workdata/ocean_colour/mdb/MDBOCDB_tools/EDB/examples/readme_case7/config_file.ini'
-# config_file.config_file = '/tcenas/home/gossn/Gironde/config_file.ini'
+# args.config_file = '/full/path/to/config_file.ini'
+args.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/AERONET_newMDB/Galata_Platform/config_file.ini'
 
 # Read config_file.ini
-options = wfc.config2options(config_file.config_file)
+options = wfc.config2options(args.config_file)
 
 # If not specified in config_file.ini set path_to_CODE_HOME
 options = wfc.set_path_CODE_HOME(options)
 
 # Check workflow options
 workflow_full = ['insitu','SatData','minifiles', 'EDB', 'MDB']
-wfc.checkrequiredFields(options, requiredFields=['path_CODE_HOME', 'path_output', 'workflow'],
-                        message='%s should be defined in config_file.ini!')
+wfc.checkrequiredFields(options, requiredFields=['path_CODE_HOME', 'path_output', 'workflow'],message='%s should be defined in config_file.ini!')
 workflow = wfc.splitS(options['workflow'])
 try:
     for task in workflow:

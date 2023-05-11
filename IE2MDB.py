@@ -861,13 +861,13 @@ if __name__ == '__main__':
                         metavar='CONFIG_FILE',
                         help='full path to config file')
 
-    config_file = parser.parse_args()
+    args = parser.parse_args()
 
     # Manual test
-    # config_file.config_file = '/full/path/to/config_file.ini'
+    # args.config_file = '/full/path/to/config_file.ini'
 
-    options = wfc.config2options(config_file.config_file)
-    options = wfc.set_path_CODE_HOME(config_file.config_file)
+    options = wfc.config2options(args.config_file)
+    options = wfc.set_path_CODE_HOME(args.config_file)
 
     MDB_batch(options)
     MDB_plot_batch(options)
