@@ -279,7 +279,11 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF,options):
 
     # Solar zenith angle
     if 'sza' in IDB:
-        I['sza'] = IDB['sza'].values
+        # In case of different SZA across bands (e.g. AERONET-OC), assume a mean SZA
+        if 'sza_bands' in IDB['sza'].dims:
+            I['sza'] = IDB['sza'].mean(dim='sza_bands',skipna=True)
+        else:
+            I['sza'] = IDB['sza'].values
     elif 'sza_pyephem' in IDB:
         I['sza'] = IDB['sza_pyephem'].values
     else:
@@ -289,11 +293,16 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF,options):
 
     # Relative azimuth angle
     if 'raa' in IDB.variables:
-        I['raa'] = IDB['raa'].values
+        # Assume reflection symmetry across the principal plane
+        I['raa'] = np.abs(IDB['raa'].values)
     elif 'oaa' in IDB.variables:
         I['oaa'] = IDB['oaa'].values
         if 'saa' in IDB.variables:
-            I['saa'] = IDB['saa'].values
+            # In case of different SAA across bands (e.g. AERONET-OC), assume a mean SAA
+            if 'saa_bands' in IDB['saa'].dims:
+                I['saa'] = IDB['saa'].mean(dim='saa_bands', skipna=True)
+            else:
+                I['saa'] = IDB['saa'].values
         elif 'saa_pyephem' in IDB.variables:
             I['saa_pyephem'] = IDB['saa_pyephem'].values
         else:
@@ -339,7 +348,7 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF,options):
     # (e.g. Rrs_S3A_OLCI, obtained after convolution/band-shifting considering S3A/OLCI bands)
     path_CODE_HOME = options['path_CODE_HOME']
     varSplits = [var.split('_') for var in IDB.variables]
-    platformsSensors = [(var[1],var[2]) for var in varSplits if var[0] == 'Rrs' and 'bands' not in var]
+    platformsSensors = [(var[1],var[2]) for var in varSplits if ((var[0] == 'Rrs') and (len(var) == 3) and ('bands' not in var))]
 
     # Rrs for the various inputted sensors
     for platform, sensor in platformsSensors:
