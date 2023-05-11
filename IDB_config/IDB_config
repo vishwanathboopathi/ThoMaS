@@ -303,7 +303,7 @@ RelAz_units: degrees
 RelAz_description: The azimuth angle between i) vector pointing from base of measuring sensor to Sun and ii) vector pointing from base of measuring sensor to viewing target.
 RelAz_convert_name: raa
 raa_dtype: float64
-raa_threshMin: 0
+raa_threshMin: -180
 raa_threshMax: 180
 
 [Rrs]
@@ -365,6 +365,14 @@ SZA_convert_name: sza
 sza_dtype: float64
 sza_threshMin: 0
 sza_threshMax: 180
+
+[tilt]
+tilt_long_name: Instrument tilt
+tilt_units: degrees
+tilt_description:
+tilt_dtype: float64
+tilt_threshMin: 0
+tilt_threshMax: 90
 
 [total_no2]
 total_no2_long_name: Total column Nitorgen Dioxide
