@@ -294,7 +294,7 @@ def eumdacSearchDownload(platform, collection, lat, lon, time_start, time_stop, 
         try:
             products = selected_collection.search(bbox=bbox, dtstart=time_start.replace(' ','T'), dtend=time_stop.replace(' ','T'), sat=sat)
         except:
-            print('Problem with EUMDAC search. Skipping')
+            print('No SatData found overpassing (lat=%s, lon=%s) between %s (UTC) and %s (UTC). Skipping...' % (lat,lon,time_start,time_stop))
             products = []
         # Download full products
         for product0 in products:
