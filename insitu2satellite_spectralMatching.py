@@ -53,6 +53,11 @@ def hyp2satBands(waveInp,spectraInp,platform,sensor,pathANC):
     :return:
     satBandNominal: Nominal wavelengths of bands (according to SRF files), dim=Ls
     spectraSatBand: multispectral, dim=Mx...xLs
+    convolution_fail: a np.array (dim N), flag-to-bit mapping
+        e.g. of convolution_fail flags:
+            outOfInsituRange_400.0: satellite nominal band 400 falls out of the insitu spectral range.
+    convolution_fail_masks: bits associated to each flag
+    convolution_fail_meanings: meanings associated to each flag
     '''
 
     # Read SRF
@@ -106,16 +111,30 @@ def hyp2satBands(waveInp,spectraInp,platform,sensor,pathANC):
         spectraSatBand[...,bandNum ] = weightedAverage( spectraSRF,SRF[band].values)
 
     satBandNominal = satBandNominal.flatten()
-    satBandMean = satBandMean.flatten()
+    # satBandMean = satBandMean.flatten()
+
+    # Flags to be raised if weightedAverage retrieves NaN, i.e. SRF or weight fucntion falls out of input (spectral)
+    # range by more than OOBtolerance (default 5%)
+    OOB = np.isnan(spectraSatBand)
+    convolution_fail = np.zeros(spectraSatBand.shape[0],dtype='int64')
+    convolution_fail_masks = []
+    convolution_fail_meanings = ''
+
+    for band_idx,band_wave in enumerate(satBandNominal):
+        bit = 2**band_idx
+        convolution_fail += bit*OOB[:,band_idx]
+        convolution_fail_masks.append(bit)
+        convolution_fail_meanings += 'outOfInsituRange_%s ' % band_wave
+    convolution_fail_meanings = convolution_fail_meanings.strip()
 
     outOfRange = np.all(np.isnan(spectraSatBand),axis=0)
     satBandNominal = satBandNominal[~outOfRange]
-    satBandMean    = satBandMean[~outOfRange]
+    # satBandMean    = satBandMean[~outOfRange]
     spectraSatBand = spectraSatBand[...,~outOfRange]
 
     desc = 'Convoluted'
 
-    return satBandNominal,spectraSatBand, desc
+    return satBandNominal,spectraSatBand, desc, convolution_fail, convolution_fail_masks, convolution_fail_meanings
 
 def SRF2satBandMean(platform,sensor,pathANC):
     '''
@@ -157,6 +176,8 @@ def QAAv6(Rrs_bands_input,Rrs_input,params,pathWaterIOP):
     lambdaRef: Reference wavelength (dim N1x...xNn)
     S.values: ag spectral exponential decay (dim N1x...xNn)
     eta.values: bbp spectral potential/Angstrom decay (dim N1x...xNn)
+    QAAv6_fail: True if any of the IOPs at lambdaRef is NaN,
+        or if ag > a - aw (i.e. gelbstoff exceeds total - pure water absorption) at any band
     '''
 
     # Params to float
@@ -256,19 +277,31 @@ def QAAv6(Rrs_bands_input,Rrs_input,params,pathWaterIOP):
     ag['blue'] = ((a['violet'] - aw['violet']) - zeta*(a['blue'] - aw['blue']))/(xi-zeta)
     ag.loc[:,:] = (ag['blue'].values * np.exp(-(S.values)*(Rrs_bands.values.T - Rrs_bands['blue'].values))).T
 
-    # Detect cases where gelbstoff + water absorption exceed total, then set to NaN
-    ag[ag>a-aw] = np.nan
+    # Detect cases where gelbstoff + pure water absorption exceed total in any of the bands
+    # (violet, blue, cyan, green, red), if this occurs set ag = a - aw
+    ag_fail = (ag>a-aw).any(axis=1)
+    ag[ag>a-aw] = (a-aw)[ag>a-aw]
 
     # Absorption of phytoplankton
     aph = a - ag - aw
 
-    # Output: Values ar reference wavelength
-    agRef = ag[params['lambda_ref']].values
-    aphRef = aph[params['lambda_ref']].values
-    bbpRef = bbp[params['lambda_ref']].values
-    lambdaRef = Rrs_bands[params['lambda_ref']].values
+    # Set "infinitesimal" negative values to 0
+    # NB: This may arise as a consequence of catastrophic cancellation when ag is forced to match a-aw
+    aph[aph<0] = 0
 
-    return agRef,aphRef,bbpRef,lambdaRef,S.values,eta.values
+    # Output: Values ar reference wavelength
+    agRef = ag[params['lambda_ref']].values.astype('float64')
+    aphRef = aph[params['lambda_ref']].values.astype('float64')
+    bbpRef = bbp[params['lambda_ref']].values.astype('float64')
+    lambdaRef = Rrs_bands[params['lambda_ref']].values.astype('float64')
+
+    QAAv6_fail = ag_fail | np.any(np.isnan(np.array([agRef, aphRef, bbpRef, lambdaRef])),axis=0)
+
+    # TEST
+    # agRef[QAAv6_fail] = np.nan
+    # aphRef[QAAv6_fail] = np.nan
+
+    return agRef,aphRef,bbpRef,lambdaRef,S.values,eta.values,QAAv6_fail
 
 def IOPlambdaRef2RrsInpOut(spectraBandsInp,spectraBandsOut,agRef,aphRef,bbpRef,lambdaRef,S,eta,params,pathANC):
     '''
@@ -336,18 +369,26 @@ def bandShifting_main(RrsBandsExact,Rrs,platform,sensor,pathANC,bandShifting):
     bandsSatNominal: a numpy array, nominal wavelengths of satellite (given by platform/sensor)
     RrsMatched: a numpy array, band-shifted Rrs (dim NxL)
     desc: a string, describing the band shifting procedure applied.
+    bandShifting_fail: a np.array (dim N), flag-to-bit mapping:
+        e.g. of band-shifting_fail flags:
+            1) QAAv6_fail,
+            2) sat band out of insitu range
+    bandShifting_fail_masks: bits associated to each flag
+    bandShifting_fail_meanings: meanings associated to each flag
     '''
 
     bandsSatNominal, bandsSatMean = SRF2satBandMean(platform, sensor, pathANC)
 
     if bandShifting == 'MelinSclep2015':
         params = wfc.config2options(os.path.join(pathANC, 'QAAv6_aphBricaud.ini'), sections=False)
-        agRef,aphRef,bbpRef,lambdaRef,S,eta = QAAv6(RrsBandsExact,Rrs,params,pathANC)
+        agRef,aphRef,bbpRef,lambdaRef,S,eta,QAAv6_fail = QAAv6(RrsBandsExact,Rrs,params,pathANC)
         RrsModelledInp,RrsModelledOut = IOPlambdaRef2RrsInpOut(RrsBandsExact,bandsSatMean,agRef,aphRef,bbpRef,lambdaRef,S,eta,params,pathANC)
 
         params['deltaBandsThresh0'] = 2
         params['deltaBandsThresh1'] = 20
 
+        # Compute deltaBands (difference in nm between exact insitu and satellite mean bands) to check which are the
+        # matching bands to perform band-shifting
         deltaBands = np.swapaxes(np.abs(np.subtract.outer(RrsBandsExact,bandsSatMean.flatten())),1,2)
 
         #  Matching bands
@@ -358,11 +399,12 @@ def bandShifting_main(RrsBandsExact,Rrs,platform,sensor,pathANC,bandShifting):
         # If output band is closer than 'deltaBandsThresh1' but farther than 'deltaBandsThresh0' to a set of bands, then choose those bands and interpolate
         match[(deltaBands <= params['deltaBandsThresh1']) & (deltaBands > params['deltaBandsThresh0'])] = 1
 
-        # Initialise otput
+        # Initialise output
         Nstations = match.shape[0]
         NsatBands = match.shape[1]
 
         RrsMatched = np.empty((Nstations,NsatBands)); RrsMatched[:] = np.nan
+        RrsOOB = np.zeros((Nstations,NsatBands),dtype=bool)
 
         # cond0: bands closer than 'deltaBandsThresh0' to other band
         # cond1: bands closer than 'deltaBandsThresh1' but farther than 'deltaBandsThresh0' to other band(s)
@@ -385,13 +427,32 @@ def bandShifting_main(RrsBandsExact,Rrs,platform,sensor,pathANC,bandShifting):
                         RrsMatched[station,satBand] = np.interp(x0,xp1,fp1)
                     except:
                         RrsMatched[station, satBand] = np.nan
+                        RrsOOB[station, satBand] = True
 
 
         desc = 'Shifted (using Melin & Sclep 2015 approach)'
+
+        # bandShifting flag
+        bandShifting_fail = np.zeros((Nstations),dtype='int64')
+        bandShifting_fail_masks = []
+        bandShifting_fail_meanings = ''
+
+        # QAAv6_fail
+        bandShifting_fail_masks.append(1)
+        bandShifting_fail_meanings += 'QAAv6_fail '
+        bandShifting_fail = bandShifting_fail + QAAv6_fail
+
+        # Satellite bands out of insitu spectral range
+        for satBand,bandSatNominal in enumerate(bandsSatNominal):
+            bit = 2**(satBand+1) # First bit is QAAv6_fail
+            bandShifting_fail_masks.append(bit)
+            bandShifting_fail_meanings += 'outOfInSituRange_%s ' % bandSatNominal
+            bandShifting_fail = bandShifting_fail + bit*RrsOOB[:, satBand]
+        bandShifting_fail_meanings = bandShifting_fail_meanings.strip()
     else:
         raise ValueError('Band shifting option %s not supported!' % bandShifting)
 
-    return bandsSatNominal, RrsMatched, desc
+    return bandsSatNominal, RrsMatched, desc, bandShifting_fail, bandShifting_fail_masks, bandShifting_fail_meanings
 
 #######################################################################################################################
 
@@ -437,7 +498,7 @@ def insitu2satellite_spectralMatching_main(DB,options,wavelength_option):
                     options['insitu_bandShifting'] = 'MelinSclep2015'
 
                 bandShifting = options['insitu_bandShifting']
-                bandsSatNominal, RrsMatched, desc = bandShifting_main(RrsBandsExact, Rrs, platform,sensor, pathANC, bandShifting)
+                bandsSatNominal, RrsMatched, desc, specMatchFail, specMatchFail_masks, specMatchFail_meanings = bandShifting_main(RrsBandsExact, Rrs, platform,sensor, pathANC, bandShifting)
             else:
                 raise ValueError('Rrs should be reported in the SeaBASS/OCDB file if wavelength_option=multispectral in header.')
         # if hyperspectral, convolution, then (TODO) band shifting from mean to nominal SRF
@@ -448,25 +509,25 @@ def insitu2satellite_spectralMatching_main(DB,options,wavelength_option):
                 elif 'Lw' in fields:
                     LwXstr = 'Lw'
                 else:
-                    raise ValueError('Either Lw or Lwex should be reported in SeaBASS/OCDB file '
-                                     'if wavelength_option=hyperspectral in header and Rrs is not reported')
+                    raise ValueError('SeaBASS/OCDB file: if wavelength_option=hyperspectral and Rrs is missing, then '
+                                     'either Lw or Lwex should be reported.')
                 LwX = DB[LwXstr].values
                 LwXbandsNominal = DB[LwXstr + '_bands'].values
 
-                bandsSatNominal, LwXmatched, desc = hyp2satBands(LwXbandsNominal, LwX, platform, sensor, pathANC)
+                bandsSatNominal, LwXmatched, desc, specMatchFail, specMatchFail_masks, specMatchFail_meanings = hyp2satBands(LwXbandsNominal, LwX, platform, sensor, pathANC)
 
                 if 'Ed' not in fields:
-                    raise ValueError('Ed should be reported in SeaBASS/OCDB file '
-                                     'if wavelength_option=hyperspectral in header and Rrs is not reported')
+                    raise ValueError('SeaBASS/OCDB file: if wavelength_option=hyperspectral and Rrs is missing, then '
+                                     'Ed should be reported.')
                 Ed   = DB['Ed'].values
                 EdBandsNominal = DB['Ed_bands'].values
-                bandsSatNominal, EdMatched, desc = hyp2satBands(EdBandsNominal, Ed, platform, sensor, pathANC)
+                bandsSatNominal, EdMatched, desc, specMatchFail, specMatchFail_masks, specMatchFail_meanings = hyp2satBands(EdBandsNominal, Ed, platform, sensor, pathANC)
 
                 RrsMatched = LwXmatched/EdMatched
             else:
                 Rrs   = DB['Rrs'].values
                 RrsBandsNominal = DB['Rrs_bands'].values
-                bandsSatNominal, RrsMatched, desc = hyp2satBands(RrsBandsNominal, Rrs, platform, sensor, pathANC)
+                bandsSatNominal, RrsMatched, desc, specMatchFail, specMatchFail_masks, specMatchFail_meanings = hyp2satBands(RrsBandsNominal, Rrs, platform, sensor, pathANC)
         else:
             raise ValueError('wavelength_option should be either multispectral or hyperspectral, %s instead' % wavelength_option)
 
@@ -474,6 +535,11 @@ def insitu2satellite_spectralMatching_main(DB,options,wavelength_option):
                                            coords = {'stations':DB.stations.values,RrsSatBands :bandsSatNominal})
         DB[RrsSat].attrs['units']     = 'sr-1'
         DB[RrsSat].attrs['long_name'] = 'Remote-sensing reflectance (%s to %s/%s bands)' % (desc,platform,sensor)
+
+        # Spectral matching fail flag
+        DB['spectralMatchingFail'] = xr.DataArray(specMatchFail, dims=('stations'),coords={'stations': DB.stations.values}).astype('uint64')
+        DB['spectralMatchingFail'].attrs['flags_masks'] = specMatchFail_masks
+        DB['spectralMatchingFail'].attrs['flags_meanings'] = specMatchFail_meanings
 
     return DB
 
