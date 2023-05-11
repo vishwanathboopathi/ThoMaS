@@ -162,7 +162,7 @@ def Morel2002singleIteration(I, Rgoth, foq, OC4MEcoeff, chlConvergeFlag):
         OC4MEwaveNominalSensor[color] = I['wavelengths'][waveSat][0]
 
     # Negative values not useful for OC4ME: set to nan
-    I['Rrs'][I['Rrs']<0] = np.nan
+    # I['Rrs'][I['Rrs']<0] = np.nan
 
     #  Cache necessary bands with generic tags (colours, given that nominal wavelengths may change between sensors)
     OC4ME_Rrs = {color:I['Rrs'][..., np.where(I['wavelengths'] == OC4MEwaveNominalSensor[color])[0][0]] for color in OC4MEwaveNominalSensor}
