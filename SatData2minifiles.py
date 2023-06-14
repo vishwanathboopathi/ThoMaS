@@ -81,9 +81,15 @@ def locatePixel(lat, lon, latStation, lonStation):
 
     # Degree to radian conversion factor
     rd = ld(math.pi / 180)
+
     # Orthodromic distance
-    dS = np.arccos(np.sin(ld(lat) * rd) * np.sin(latStation * rd) + \
-                   np.cos(ld(lat) * rd) * np.cos(latStation * rd) * np.cos((ld(lon) - lonStation) * rd))
+    cos_phi = np.sin(ld(lat) * rd) * np.sin(latStation * rd) + \
+                   np.cos(ld(lat) * rd) * np.cos(latStation * rd) * np.cos((ld(lon) - lonStation) * rd)
+
+    # NB: np.clip is used because cos_phi may return values (very slightly, in the order of the np.longdouble precision)
+    # higher than 1 in the exceptional case in which (lat,lon)_insitu coincides (in the order of the np.longdouble precision)
+    # with the (lat,lon) of a given pixel, thus arcosine returns NaN.
+    dS = np.arccos(np.clip(cos_phi,None,1))
 
     # dS.argmin: given as linear index, must be tranformed to 2D index (done with np.unravel_index)
     centroid = np.unravel_index(dS.argmin(), np.shape(dS))
