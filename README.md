@@ -51,6 +51,7 @@ We recommend that you install the latest [Anaconda Python distribution](https://
 |python|3.9|PSF|https://docs.python.org/3/license.html|
 |scipy|1.8.1|BSD-3-Clause|https://anaconda.org/conda-forge/scipy|
 |xarray|2022.3.0|Apache-2.0|https://anaconda.org/conda-forge/xarray|
+|jupyter|1.0.0|Unspecified|https://anaconda.org/anaconda/jupyter|
 
 ## Related online sources
 
@@ -248,13 +249,13 @@ as specified [here](README_EDB.md).
     [from step ```insitu```](README_insitu.md/#step-insitu-expected-outputs) must be available 
     before executing step ```MDB```.
 
-13. To execute the code (from ```ThoMaS``` directory, with ```thomas``` environment activated):
+13. To execute the code from the command line (from ```ThoMaS``` directory, with ```thomas``` environment activated):
 
 ```
 python main.py -cf /path/to/config_file.ini
 ```
 
-
+Otherwise, execute the code with the provided jupyter notebook: ```ThoMas_overview.ipynb```.
 
 ## Examples
 

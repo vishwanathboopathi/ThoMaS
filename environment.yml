@@ -15,4 +15,5 @@ dependencies:
   - conda-forge::scipy=1.8.1
   - conda-forge::xarray=2022.3.0
   - conda-forge::ephem=4.1.3
+  - conda-forge::jupyter=1.0.0
   - eumetsat::eumdac=2.0.1
