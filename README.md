@@ -144,7 +144,7 @@ Find an example MDB file in the ```examples/example_files``` directory.
 
 	b. Clone the repo
 	```
-	git clone https://gitlab.eumetsat.int/eumetlab/oceans/ocean-science-studies/ThoMaS.git .
+	git clone -depth 1 https://gitlab.eumetsat.int/eumetlab/oceans/ocean-science-studies/ThoMaS.git .
 	```
    
 	NB: ``` .``` in the above command will avoid an unnecessary extra nesting of the ThoMaS code directory.
