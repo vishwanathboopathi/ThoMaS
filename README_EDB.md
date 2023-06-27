@@ -1,4 +1,4 @@
-# Step "EDB"
+dd# Step "EDB"
 
 EDB (Extraction Data Base) files are netCDF files stacking all the [minifiles](README_minifiles.md) relevant to a 
 particular user request (i.e. a particular row in ```satellite_datasets.csv```, read [here](README_SatData.md)) into a 
