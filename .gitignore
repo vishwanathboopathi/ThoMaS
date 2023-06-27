@@ -29,3 +29,6 @@ wheels/
 *DS_Store*
 
 # Repo specific
+
+# Pycharm
+.idea/
