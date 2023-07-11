@@ -91,6 +91,9 @@ def locatePixel(lat, lon, latStation, lonStation):
     # with the (lat,lon) of a given pixel, thus arcosine returns NaN.
     dS = np.arccos(np.clip(cos_phi,None,1))
 
+    # Replace NaN by infinity to avoid problems in the minimization
+    dS[np.isnan(dS)] = np.inf
+
     # dS.argmin: given as linear index, must be tranformed to 2D index (done with np.unravel_index)
     centroid = np.unravel_index(dS.argmin(), np.shape(dS))
 
@@ -657,6 +660,7 @@ def SatData2minifiles_batch(options):
                 outOfScene = wfc.listlog(path_to_minifilesLists, 'outOfSceneLog_%s.txt' % SatDataSetID, minifile)
                 errorScene = wfc.listlog(path_to_minifilesLists, 'errorSceneLog_%s.txt' % SatDataSetID, minifile)
 
+                # TEST
                 # status = SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
 
                 if outOfScene:

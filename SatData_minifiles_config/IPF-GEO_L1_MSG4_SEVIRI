@@ -1,0 +1,74 @@
+[SatData]
+SatData_name_format: MSG4-SEVI-MSG15-0100-NA-??????????????.nc
+SatData_name_check: 
+SatData_name_time: %%Y%%m%%d%%H%%M%%S, 24:38
+SatData_format: single_netcdf
+SatData_latitude: /latitude
+SatData_longitude: /longitude
+SatData_BRDF: noBRDF
+
+[minfiles]
+minifiles_name_format: MSG4-SEVI-MSG15-0100-NA-??????????????.?????????????_*x*.nc
+minifiles_name_check:
+minifiles_name_time: %%Y%%m%%d%%H%%M%%S, 24:38
+minifiles_except-files: 
+minifiles_except-variables:
+minifiles_apply_tie-point-regridding: False
+minifile_dimension_replace: x:columns, y:rows
+minifiles_comment: Original MSG4-SEVIRI L1 products imported and subset to the macropixel size.
+minifiles_institution: European Organisation for the Exploitation of Meteorological Satellites (EUMETSAT).
+minifiles_centre: EUMETSAT
+minifiles_source-attribute-list: 
+
+
+[products]
+products_spectral: rhotoa
+products_nonSpectral:
+products_ancillary: lat, lon, sza, oza, saa, oaa
+
+[bands]
+bands: 638.0, 810.0, 1640.0
+rhotoa_bands: 638.0, 810.0, 1640.0
+
+[rhotoa]
+rhotoa_638.0_name: VIS006
+rhotoa_810.0_name: VIS008
+rhotoa_1640.0_name: IR_016
+rhotoa_gain: 0.01
+rhotoa_units: unitless
+rhotoa_standard-name: Spectral top-of-atmosphere reflectance
+
+[sza]
+sza_name: sza
+sza_units: degrees
+sza_standard-name: Sun Zenith Angle
+
+[oza]
+oza_name: vza
+oza_units: degrees
+oza_standard-name: Observation (Viewing) Zenith Angle
+
+[saa]
+saa_name: saa
+saa_units: degrees
+saa_standard-name: Sun Azimuth Angle
+
+[oaa]
+oaa_name: vaa
+oaa_units: degrees
+oaa_standard-name: Observation (Viewing) Azimuth Angle
+
+[raa]
+raa_name: raa
+raa_units: degrees
+raa_standard-name: Relative (Sun - Viewing) Azimuth Angle
+
+[lat]
+lat_name: latitude
+lat_units: degrees
+lat_standard-name: DEM-corrected latitude
+
+[lon]
+lon_name: longitude
+lon_units: degrees
+lon_standard-name: DEM-corrected longitude
