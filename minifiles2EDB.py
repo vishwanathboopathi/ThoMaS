@@ -648,14 +648,15 @@ def minifiles2EDB_main(options):
                         else:
                             raise ValueError('Scale transformation %s still not implemented' % FS['%s_scale' % prod])
                     if '%s_gain' % prod in FS:
-                        if FS['%s_gain' % prod].isdigit():
+                        try:
                             gain = float(FS['%s_gain' % prod])
-                        elif FS['%s_gain' % prod] == 'pi':
-                            gain = np.pi
-                        elif FS['%s_gain' % prod] == '1/pi':
-                            gain = 1/np.pi
-                        else:
-                            raise ValueError('Check gain for %s: %s' % (prod, FS['%s_gain' % prod]))
+                        except:
+                            if FS['%s_gain' % prod] == 'pi':
+                                gain = np.pi
+                            elif FS['%s_gain' % prod] == '1/pi':
+                                gain = 1/np.pi
+                            else:
+                                raise ValueError('Check gain for %s: %s' % (prod, FS['%s_gain' % prod]))
                         EDB[prod] = gain * EDB[prod]
                     if '%s_offset' % prod in FS:
                         if FS['%s_offset' % prod].isdigit():
