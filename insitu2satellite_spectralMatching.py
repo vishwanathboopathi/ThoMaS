@@ -516,8 +516,13 @@ def insitu2satellite_spectralMatching_main(DB,options,wavelength_option):
                                      'either Lw or Lwex should be reported.')
                 LwX = DB[LwXstr].values
                 LwXbandsNominal = DB[LwXstr + '_bands'].values
-
                 bandsSatNominal, LwXmatched, desc, specMatchFail, specMatchFail_masks, specMatchFail_meanings = hyp2satBands(LwXbandsNominal, LwX, platform, sensor, pathANC)
+                LwXSat = '%s_%s_%s' % (LwXstr,platform, sensor)
+                LwXSatBands = LwXSat + '_bands'
+                DB[LwXSat] = xr.DataArray(LwXmatched, dims=('stations', LwXSatBands),
+                                          coords={'stations': DB.stations.values, LwXSatBands: bandsSatNominal})
+                DB[LwXSat].attrs['units'] = 'uW.cm-2.nm-1.sr-1'
+                DB[LwXSat].attrs['long_name'] = 'Upwelling water-leaving radiance (%s to %s/%s bands)' % (desc, platform, sensor)
 
                 if 'Ed' not in fields:
                     raise ValueError('SeaBASS/OCDB file: if wavelength_option=hyperspectral and Rrs is missing, then '
@@ -525,6 +530,12 @@ def insitu2satellite_spectralMatching_main(DB,options,wavelength_option):
                 Ed   = DB['Ed'].values
                 EdBandsNominal = DB['Ed_bands'].values
                 bandsSatNominal, EdMatched, desc, specMatchFail, specMatchFail_masks, specMatchFail_meanings = hyp2satBands(EdBandsNominal, Ed, platform, sensor, pathANC)
+                EdSat = 'Ed_%s_%s' % (platform, sensor)
+                EdSatBands = EdSat + '_bands'
+                DB[EdSat] = xr.DataArray(EdMatched, dims=('stations', EdSatBands),
+                                          coords={'stations': DB.stations.values, EdSatBands: bandsSatNominal})
+                DB[EdSat].attrs['units'] = 'uW.cm-2.nm-1'
+                DB[EdSat].attrs['long_name'] = 'Downwelling irradiance (%s to %s/%s bands)' % (desc, platform, sensor)
 
                 RrsMatched = LwXmatched/EdMatched
             else:
