@@ -50,6 +50,16 @@ def checkrequiredFields(inputDict, requiredFields=[], message='Mandatory field %
 
     return
 
+def list_files_in_directory(directory):
+    '''
+    List all files in directory including those in saubdirectories
+    '''
+    file_list = []
+    for root, _, files in os.walk(directory):
+        for file in files:
+            file_list.append(os.path.join(root, file))
+    return file_list
+
 def listlog(pathFile,logfileName,fileName):
     '''
     Purpose of this function:
@@ -321,7 +331,22 @@ def imgSeries(time_start, time_stop, setInfo, FS):
     elif imgDir == 'query_local_DB':
         raise ValueError('Function not supported for path_to_SatData option: %s' % (imgDir))
 
-    imgPaths = glob.glob(os.path.join(imgDir,imgTag))
+    imgPaths0 = list_files_in_directory(imgDir)
+
+    # mainDir: In which level is the main directory of SatData...
+    mainDir = {}
+    mainDir['multiple_netcdf'] = -2
+    mainDir['single_netcdf'] = -1
+
+    if FS['SatData_format'] not in mainDir:
+        raise ValueError('Please include %s in mainDir (dict)' % FS['SatData_format'])
+
+    imgPaths1 = list(set([os.path.sep.join(f.split(os.path.sep)[:mainDir[FS['SatData_format']]]) for f in imgPaths0]))
+
+    imgPaths = []
+    for path in imgPaths1:
+        imgPath0 = glob.glob(os.path.join(path, imgTag))
+        imgPaths += imgPath0
 
     if len(imgPaths) == 0:
         print('No SatData available in %s' % (imgDir))
