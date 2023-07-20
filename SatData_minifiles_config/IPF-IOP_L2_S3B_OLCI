@@ -23,7 +23,7 @@ minifiles_source-attribute-list: absolute_orbit_number, ac_subsampling_factor, a
 
 [products]
 products_spectral: Rrs, aot, ang, anw, Kd, bbp, aphy, acdm, acdom
-products_nonSpectral: chl, tsm, par, RetDiff
+products_nonSpectral: chl, tsm, par, RetDiff, bbpSlope, OWC
 products_ancillary: lat, lon, sza, oza, saa, oaa, wind, sea_level_pressure, atmospheric_temperature_profile, total_columnar_water_vapour, Oz, humidity, reference_pressure_level, detector_index, lambda0, FWHM, solar_flux, flags
 
 [bands]
@@ -266,6 +266,17 @@ acdom_standard-name: (Loisel et al 2018) Colored dissolved organic matters coeff
 RetDiff_name: RetDiff
 RetDiff_units: %%
 RetDiff_standard-name: Absolute percentage of difference between measured Rrs and Rrs reconstructed from bbp and atot
+
+[OWC]
+OWC_name: Class
+OWC_units: unitless
+OWC_standard-name: Optical Water Classes. Spectral OCR classification (Vantrepotte et al RSE 2012)
+
+[bbpSlope]
+bbpSlope_name: gamma
+bbpSlope_scale: log-10
+bbpSlope_units: nm-1
+bbpSlope_standard-name: (Loisel et al 2018) bbp spectral slope
 
 [flags]
 flags_name: WQSF, Flag_validation

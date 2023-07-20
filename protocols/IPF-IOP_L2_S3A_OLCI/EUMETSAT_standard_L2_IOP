@@ -11,6 +11,8 @@ aphy_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWN
 acdm_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, Rrs_reconstruction_fail, bbp_fail, acdm_fail, aphy_fail, Kd_fail
 acdom_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, Rrs_reconstruction_fail, bbp_fail, acdm_fail, aphy_fail, Kd_fail
 RetDiff_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, Rrs_reconstruction_fail, bbp_fail, acdm_fail, aphy_fail, Kd_fail
+bbpSlope_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, Rrs_reconstruction_fail, bbp_fail, acdm_fail, aphy_fail, Kd_fail
+OWC_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, Rrs_reconstruction_fail, bbp_fail, acdm_fail, aphy_fail, Kd_fail
 global_outliers: above_mean_1.5_std, below_mean_1.5_std
 
 [stats]
