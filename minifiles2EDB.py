@@ -383,6 +383,11 @@ def minifiles2EDB_main(options):
 
         products = spectral + nonSpectral + ancillary
 
+        for prod in spectral + nonSpectral:
+            if '_' in prod:
+                raise ValueError('Product name cannot contain "_", please change name of product %s '
+                                 'under /SatData_minifiles, /protocols, and /MDB_stats_protocols' % prod)
+
         platform  = setInfo['Platform']
         sensor    = setInfo['Sensor']
         level     = setInfo['Level']
@@ -719,6 +724,7 @@ def minifiles2EDB_main(options):
 
                     spectral    = wfc.splitS(FS['products_spectral'])
                     nonSpectral = wfc.splitS(FS['products_nonSpectral'])
+
                     for prod in spectral:
                         bands = [float(band) for band in prod_specs(FS, prod, 'bands', mandatory=False)]
                         for band in bands:
