@@ -316,7 +316,7 @@ def MDB2CSV(MDBfile):
 
     return
 
-def MDB_main(IDBfile,EDBfile,MDBfile,options):
+def MDB_build(IDBfile,EDBfile,MDBfile,options):
     '''
     Purpose: Create MDB file
 
@@ -446,7 +446,7 @@ def MDB_batch(options):
     MDB batch processin
     :param options: dictionary, containing the info of the config file.
     :return: (nothing)
-    Executes MDB_main several times... (several MDB created)
+    Executes MDB_build several times... (several MDB created)
     '''
 
     pathIDB = os.path.join(options['path_output'],'IDB')
@@ -469,7 +469,7 @@ def MDB_batch(options):
                 continue
             else:
                 print('Creating MDB file: %s!' % MDBfile)
-                MDB_main(IDBfile, EDBfile, MDBfile, options)
+                MDB_build(IDBfile, EDBfile, MDBfile, options)
 
 def MDB_plot_nonSpectral_main(fileMDB,options):
     '''
