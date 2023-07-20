@@ -845,6 +845,8 @@ def MDB_plot_batch(options):
     if not MDB_stats_plots:
         return
 
+    print('\nCreating MDB (matchup data base) plots')
+
     pathMDB = os.path.join(options['path_output'],'MDB')
 
     filesMDB = glob.glob(os.path.join(pathMDB,'MDB_*.nc'))
@@ -852,6 +854,16 @@ def MDB_plot_batch(options):
     for fileMDB in filesMDB:
        MDB_plot_nonSpectral_main(fileMDB, options)
        MDB_plot_spectral_main(fileMDB, options)
+
+def MDB_main(options):
+    '''
+    MDB build + plots batch function
+    :param options: dictionary, containing the info of the config file.
+    :return:(nothing)
+    Several MDB netCDF4 and CSV files and plots (PNGs) will be created and stored under path_output/MDB
+    '''
+    MDB_batch(options)
+    MDB_plot_batch(options)
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Perform step MDB (Matchup Data Base).")
@@ -869,5 +881,4 @@ if __name__ == '__main__':
     options = wfc.config2options(args.config_file)
     options = wfc.set_path_CODE_HOME(args.config_file)
 
-    MDB_batch(options)
-    MDB_plot_batch(options)
+    MDB_main(options)
