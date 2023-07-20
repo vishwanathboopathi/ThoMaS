@@ -24,7 +24,7 @@ minifiles_source-attribute-list: absolute_orbit_number, ac_subsampling_factor, a
 [products]
 products_spectral: Rrs, aot, ang
 products_nonSpectral: chl, tsm, par
-products_ancillary: lat, lon, sza, oza, saa, oaa, wind, sea_level_pressure, atmospheric_temperature_profile, total_columnar_water_vapour, Oz, humidity, reference_pressure_level, detector_index, lambda0, FWHM, solar_flux, flags
+products_ancillary: lat, lon, alt, sza, oza, saa, oaa, wind, sea_level_pressure, atmospheric_temperature_profile, total_columnar_water_vapour, Oz, humidity, reference_pressure_level, detector_index, lambda0, FWHM, solar_flux, flags
 
 [bands]
 bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0, 673.5, 681.25, 708.75, 753.75, 778.75, 865.0, 885.0, 1020.0

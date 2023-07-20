@@ -28,7 +28,7 @@ ltoa_bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0, 673.75, 681.
 [products]
 products_spectral: ltoa
 products_nonSpectral:
-products_ancillary: lat, lon, sza, oza, saa, oaa, wind, sea_level_pressure, atmospheric_temperature_profile, total_columnar_water_vapour, Oz, humidity, reference_pressure_level, detector_index, lambda0, FWHM, solar_flux, flags
+products_ancillary: lat, lon, alt, sza, oza, saa, oaa, wind, sea_level_pressure, atmospheric_temperature_profile, total_columnar_water_vapour, Oz, humidity, reference_pressure_level, detector_index, lambda0, FWHM, solar_flux, frame_offset, flags
 
 [special-dimensions]
 special-dimensions_tie_pressure_levels: 25
@@ -58,8 +58,8 @@ ltoa_885.0_name: Oa18_radiance
 ltoa_900.0_name: Oa19_radiance
 ltoa_940.0_name: Oa20_radiance
 ltoa_1020.0_name: Oa21_radiance
-ltoa_units: Top-of-atmosphere upwelling spectral radiance
-ltoa_standard-name: mW.m-2.sr-1.nm-1
+ltoa_units: mW.m-2.sr-1.nm-1
+ltoa_standard-name: Top-of-atmosphere upwelling spectral radiance
 
 [sza]
 sza_name: SZA
@@ -159,6 +159,13 @@ solar_flux_special-dimensions: bands, detectors
 solar_flux_name = solar_flux
 solar_flux_units: mW.m-2.nm-1
 solar_flux_standard-name: In-band solar irradiance, seasonally corrected
+
+[frame_offset]
+frame_offset_implicit-dependency: detectors:detectors_index
+frame_offset_special-dimensions: detectors
+frame_offset_name: frame_offset
+frame_offset_units: none
+frame_offset_standard-name: Re-sampling along-track frame offset
 
 [flags]
 flags_name: quality_flags
