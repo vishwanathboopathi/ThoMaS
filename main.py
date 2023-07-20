@@ -1,12 +1,6 @@
 import argparse
-
 import workflow_common as wfc
 import buildSatelliteDatasets
-import insitu2latLonTime as I2L
-import latLonTime2SatData as L2S
-import SatData2minifiles as S2M
-import minifiles2EDB as M2E
-import IE2MDB as IE2M
 
 '''
 Main script to execute ThoMaS workflow.
@@ -43,25 +37,28 @@ def ThoMaS_main(config_file):
 
     # Run through all steps specified in workflow in config_file.ini
     if 'insitu' in workflow:
+        import insitu2latLonTime as I2L
         I2L.insitu_data2OCDBfile(options)
         print(
             '\nStep insitu\nCreating IDB (in situ database) netcdf file and calculating timeRanges and satellite datasets '
             'from input SeaBASS/OCDB file (in situ)')
         I2L.insitu2latLonTimeRanges_IDB(options)
     if 'SatData' in workflow:
+        import latLonTime2SatData as L2S
         print('\nStep SatData\nDownloading and/or creating lists of satellite data')
         L2S.latLonTime2SatData_batch(options)
     if 'minifiles' in workflow:
+        import SatData2minifiles as S2M
         print('\nStep minifiles\nExtracting minifiles from satellite data')
         S2M.SatData2minifiles_batch(options)
     if 'EDB' in workflow:
+        import minifiles2EDB as M2E
         print('\nStep EDB\nCreating EDB (extraction data base)')
         M2E.minifiles2EDB_main(options)
     if 'MDB' in workflow:
+        import IE2MDB as IE2M
         print('\nStep MDB\nCreating MDB (matchup data base) by merging IDB (insitu) and EDB (extraction) data bases')
-        IE2M.MDB_batch(options)
-        print('\nCreating MDB (matchup data base) plots')
-        IE2M.MDB_plot_batch(options)
+        IE2M.MDB_main(options)
     print('\nThoMaS finished!')
 
 if __name__ == "__main__":
