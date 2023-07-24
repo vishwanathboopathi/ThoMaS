@@ -312,6 +312,7 @@ def EDB2CSV(pathEDB):
         f.write('GLOBAL INFO\n\n')
         for key,val in EDB.attrs.items():
             f.write('%s,%s\n' % (key,str(val).replace(',',' ')))
+        f.write('%s,%s\n' % ('flags_macropixel',EDB['flags_macropixel'].flag_meanings.replace(',',' ')))
         f.write('\n\nDATA\n\n')
     f.close()
 
@@ -321,8 +322,10 @@ def EDB2CSV(pathEDB):
 
     # Store main ancillary
     df['SatData_name'] = EDB['SatData_name'].values
+    df['acquisition_time'] = EDB['acquisition_time'].values
     df['query_lat']    = EDB['query_lat'].values
     df['query_lon']    = EDB['query_lon'].values
+    df['flags_macropixel']    = EDB['flags_macropixel'].values
     try:
         df['sza'] = EDB['centroid_sza'].values
         df['oza'] = EDB['centroid_oza'].values
@@ -332,8 +335,11 @@ def EDB2CSV(pathEDB):
     # Store only products central, dispersion and percentual-dispersion in its final status (stats_stage='final')
     products = wfc.splitS(EDB.attrs['products_spectral']) + wfc.splitS(EDB.attrs['products_nonSpectral'])
     for prod in products:
-        for stat0 in ['central','dispersion','percentual-dispersion']:
-            stat = EDB.attrs['%s_%s' % (prod,stat0)]
+        for stat0 in ['central','dispersion','percentual-dispersion','N_flagged','N_outliers']:
+            try:
+                stat = EDB.attrs['%s_%s' % (prod,stat0)]
+            except:
+                stat = stat0
             val0 = EDB['%s_%s' % (prod,stat)]
             if prod + '_bands' not in val0.coords:
                 df['%s_%s' % (prod,stat)] = val0.sel({'stats_stages': 'final'}).values
