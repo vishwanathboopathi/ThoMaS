@@ -38,7 +38,8 @@ acquisition_time_dtype: str
 altitude_long_name: Altitude of measurement wrt sea surface.
 altitude_units: m
 altitude_description:
-altitude_dtype: float64
+altitude_convert_name: alt
+alt_dtype: float64
 
 [AOT]
 AOT_long_name: Aerosol Optical Thickness.
