@@ -18,6 +18,21 @@ Create MDB files and MDB plots
 Author: Juan Ignacio Gossn (EUMETSAT)
 '''
 
+
+def get_unitsString(prod):
+    '''
+    Get units string, in the form ' [units]', e.g. 'Rrs [sr-1]'.
+    If no units, returns empty string.
+    '''
+    unitsString = ''
+    try:
+        units = prod.units
+        if units != 'none':
+            unitsString = ' [%s]' % units
+    except:
+        pass
+    return unitsString
+
 def MDBplotRange(prod,insitu_prod_values, satell_prod_values, options):
     '''
     Determine axis range.
@@ -154,8 +169,8 @@ def MDBtemporalInterpolation(MDB,options):
 
     if interpMethod == 'NN':
         # Select the available 'nodes' in the MDB:
-        #   nodes = the available extractions in the case insitu2satellite,
-        #   nodes = the available insitu stations in the case satellite2insitu
+        #   nodes = the available extractions in the case interpMethod = 'insitu2satellite',
+        #   nodes = the available insitu stations in the case interpMethod = 'satellite2insitu'
         nodes = sorted(list(set([mu.split('_')[0] for mu in MDB['matchup_id'].values])))
         # Only keep the NNs (nearest neighbors).
         NNs = []
@@ -291,7 +306,8 @@ def MDB2CSV(MDBfile):
     with open(pathOut, 'w') as f:
         f.write('GLOBAL INFO\n\n')
         for key,val in MDB.attrs.items():
-            f.write('%s,%s\n' % (key,str(val).replace(',',' ')))
+            f.write('%s,%s\n' % (key,str(val)))
+        f.write('%s,%s\n' % ('flags_macropixel', MDB['satellite_flags_macropixel'].flag_meanings))
         f.write('\n\nSTATISTICS: BAND PER BAND\n\n')
     f.close()
 
@@ -313,6 +329,82 @@ def MDB2CSV(MDBfile):
     df_spectral[:] = MDB['matchup_statistics_spectral'].values
 
     df_spectral.to_csv(pathOut,mode='a')
+
+    # MDB all valid matchup pairs
+    with open(pathOut, 'a') as f:
+        f.write('\n\nDATA\n\n')
+    f.close()
+
+    df = pd.DataFrame(index=MDB.matchup_id)
+    df.index.name = 'Matchup ID'
+
+    # Store main ancillary
+    df['insitu_stations']         = MDB['insitu_stations'].values
+    df['satellite_SatData_name'] = MDB['satellite_SatData_name'].values
+
+    df['insitu_acquisition_time'] = MDB['insitu_acquisition_time'].values
+    df['satellite_acquisition_time'] = MDB['satellite_acquisition_time'].values
+    df['time_difference'] = MDB['time_difference'].values
+
+    geometries = ['lat','lon','alt','sza','saa','oza','oaa','raa']
+
+    for geo in geometries:
+        for attrName,attrName0 in {'insitu_%s':'insitu_%s', 'satellite_%s':'satellite_centroid_%s'}.items():
+            try:
+                val0 = MDB[attrName0 % geo]
+                unitsString = get_unitsString(val0)
+                df[(attrName % geo) + unitsString] = val0.values
+            except:
+                pass
+
+    df['satellite_flags_macropixel'] = MDB['satellite_flags_macropixel'].values
+
+    insitu0 = [m for m in MDB.variables if m.startswith('insitu') and m not in MDB.coords and m not in df.columns]
+
+    platform = MDB.attrs['EDB_Platform']
+    sensor = MDB.attrs['EDB_Sensor']
+    platSen = '%s_%s' % (platform, sensor)
+
+    insitu = []
+    for prod in insitu0:
+        # Suppress insitu spectral data that is not reported in the corresponding satellite bands...
+        condBands = [c for c in list(MDB[prod].coords) if c.endswith('_bands') and not c.endswith('%s_bands' % platSen)]
+        if (not condBands) and (not 'BRDFfactors' in prod):
+            insitu.append(prod)
+
+    for prod in insitu:
+        unitsString = get_unitsString(MDB[prod])
+        condBands = [c for c in list(MDB[prod].coords) if c.endswith('%s_bands' % platSen)]
+        if condBands:
+            bands = MDB[prod + '_bands'].values
+            for band in bands:
+                df['%s_%s%s' % (prod[:-(len(platSen)+1)], band, unitsString)] = MDB[prod].sel({prod + '_bands': band}).values
+        elif list(MDB[prod].coords) == ['matchup_id']:
+            df[prod + unitsString] = MDB[prod].values
+        else:
+            # Do not store if variable is indexed by coords other than matchup_id or bands
+            pass
+
+    # Store only products central, dispersion and percentual-dispersion in its final status (stats_stage='final')
+    satellite = wfc.splitS(MDB.attrs['EDB_products_spectral']) + wfc.splitS(MDB.attrs['EDB_products_nonSpectral'])
+    for prod in satellite:
+        for stat0 in ['central','dispersion','percentual-dispersion']:
+            try:
+                stat = MDB.attrs['EDB_%s_%s' % (prod,stat0)]
+            except:
+                stat = stat0
+            val0 = MDB['satellite_%s_%s' % (prod,stat)]
+
+            unitsString = get_unitsString(val0)
+
+            if ('satellite_%s_bands' % prod) not in val0.coords:
+                df['satellite_%s_%s%s' % (prod, stat, unitsString)] = val0.values
+            else:
+                bands = val0['satellite_%s_bands' % prod].values
+                for band in bands:
+                    df['satellite_%s_%s_%s%s' % (prod, band, stat, unitsString)] = val0.sel({'satellite_%s_bands' % prod: band}).values
+
+    df.to_csv(pathOut, mode='a')
 
     return
 
@@ -430,6 +522,10 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     # Add MDB statistics
     MDB = MDBstatistics(MDB,options)
 
+    # Add config_file.ini parameters as attributes in MDB
+    for key,val in options.items():
+        MDB.attrs['config_%s' % key] = str(val)
+
     # Store into netCDF4
     try:
         MDB.to_netcdf(path=MDBfile,mode='w',engine='netcdf4')
@@ -438,8 +534,7 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
         print('Problem creating MDB file. Skipping...')
 
     # Create CSV output
-    if ('MDB_stats_plots' in options) and options['MDB_stats_plots']:
-        MDB2CSV(MDBfile)
+    MDB2CSV(MDBfile)
 
 def MDB_batch(options):
     '''

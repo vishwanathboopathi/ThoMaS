@@ -311,8 +311,8 @@ def EDB2CSV(pathEDB):
     with open(pathOut, 'w') as f:
         f.write('GLOBAL INFO\n\n')
         for key,val in EDB.attrs.items():
-            f.write('%s,%s\n' % (key,str(val).replace(',',' ')))
-        f.write('%s,%s\n' % ('flags_macropixel',EDB['flags_macropixel'].flag_meanings.replace(',',' ')))
+            f.write('%s,%s\n' % (key,str(val)))
+        f.write('%s,%s\n' % ('flags_macropixel',EDB['flags_macropixel'].flag_meanings))
         f.write('\n\nDATA\n\n')
     f.close()
 
@@ -388,11 +388,6 @@ def minifiles2EDB_main(options):
         ancillary   = wfc.splitS(FS['products_ancillary'])
 
         products = spectral + nonSpectral + ancillary
-
-        for prod in spectral + nonSpectral:
-            if '_' in prod:
-                raise ValueError('Product name cannot contain "_", please change name of product %s '
-                                 'under /SatData_minifiles, /protocols, and /MDB_stats_protocols' % prod)
 
         platform  = setInfo['Platform']
         sensor    = setInfo['Sensor']
@@ -483,8 +478,8 @@ def minifiles2EDB_main(options):
 
                 EDB = xr.Dataset()
 
-                EDB.attrs['description'] = 'Extraction database file (EDB) for set %s, satellite platform %s, satellite ' \
-                                           'sensor %s, product level %s, processor %s, collection %s, resolution %s, ' \
+                EDB.attrs['description'] = 'Extraction database file (EDB) for set %s satellite platform %s satellite ' \
+                                           'sensor %s, product level %s, processor %s collection %s resolution %s ' \
                                            'extraction protocol %s and window size %s' % \
                                            (setInfo['SetID'],setInfo['Platform'],setInfo['Sensor'],
                                             setInfo['Level'],setInfo['Processor'],setInfo['Collection'],
