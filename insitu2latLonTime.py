@@ -406,7 +406,7 @@ def insitu2latLonTimeRanges_IDB(options):
     IDB_config_path = os.path.join(options['path_CODE_HOME'], 'IDB_config', 'IDB_config')
     IDB_config, IDB_config_sections = wfc.config2options(IDB_config_path, sections=True)
 
-    # IDB_config: Split fields_body_mandatory and fields_exclude into lists.
+    # IDB_config: Split fields_xxxx in IDB_config into lists.
     for key, value in IDB_config.items():
         if key.startswith('fields_'):
             IDB_config[key] = wfc.splitS(value)
@@ -428,6 +428,10 @@ def insitu2latLonTimeRanges_IDB(options):
                 raise ValueError('Field "%s" is not valid (according to %s). Check header and body of submission: %s' % (field, IDB_config_path, insitu_input))
 
     # Check if mandatory fields are there...
+    for field in IDB_config['fields_header_mandatory']:
+        if field not in insitu_header.keys():
+            raise ValueError('%s should contained in the header of the submission %s in the form \\%s=xxxx' % (field,options['insitu_input'],field))
+
     for field in IDB_config['fields_body_mandatory']:
         if field not in insitu_data.columns:
             raise ValueError('%s should be a column of the submission %s and should have units: %s' % (field,options['insitu_input'],IDB_config[field + '_units']))
@@ -583,11 +587,9 @@ def insitu2latLonTimeRanges_IDB(options):
     # IDB: define attributes
     IDB.attrs['description'] = 'In situ database file (IDB) for insitu set %s%s' % (SetID,ancillaryStr)
     IDB.attrs = wfc.DB_general_attributes(IDB.attrs)
-    IDB.attrs['investigators'] = insitu_header['investigators']
-    IDB.attrs['affiliations' ] = insitu_header['affiliations']
-    IDB.attrs['contact'      ] = insitu_header['contact']
-    IDB.attrs['experiment'   ] = insitu_header['experiment']
-    IDB.attrs['cruise'       ] = insitu_header['cruise']
+
+    for h in IDB_config['fields_header_mandatory']:
+        IDB.attrs[h] = insitu_header[h]
 
     # IDB: define dimensions
     data_arrays_dims = {}
