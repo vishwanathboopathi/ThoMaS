@@ -14,7 +14,9 @@ python ./main.py -cf /full/path/to/config_file.ini
 
 
 def ThoMaS_main(config_file):
-
+    '''
+    ThoMaS main function, execute ThoMaS following what specified in config_file
+    '''
     # Read config_file.ini
     options = wfc.config2options(config_file)
 
