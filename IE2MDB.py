@@ -475,18 +475,19 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     EDB = EDB.sel({'extractions':EDB.extractions[MU[:,1]]})
 
     ## Mask stats of products if macropixel was flagged
-    productsStats = []
     globalStats = wfc.splitS(EDB.global_stats)
     spectral    = wfc.splitS(EDB.products_spectral)
     nonSpectral = wfc.splitS(EDB.products_nonSpectral)
     for prod in spectral + nonSpectral:
-        prodStats = globalStats
         if prod + '_stats' in EDB.attrs:
-            prodStats += EDB.attrs
+            prodStats = wfc.splitS(EDB.attrs[prod + '_stats'])
+        else:
+            prodStats = globalStats.copy()
         # Remove number of pixels "stats"
         prodStats = [st for st in prodStats if st not in ['N', 'N_flagged', 'N_outliers']]
         productsStats = productsStats + ['%s_%s' % (prod,stat) for stat in prodStats]
-    EDB[productsStats].loc[{'extractions':EDB['flags_macropixel']!=0}] = np.nan
+
+        EDB[productsStats].loc[{'extractions':EDB['flags_macropixel']!=0}] = np.nan
 
     # Select 'final' stage at EDB (after mask and outlier removal)
     EDB = EDB.sel({'stats_stages': 'final'})

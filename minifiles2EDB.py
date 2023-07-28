@@ -60,7 +60,7 @@ def replace_str_index(text,index,replacement):
     '''
     return '%s%s%s'%(text[:index],replacement,text[index+1:])
 
-def prod_specs(EPS,prod,attribute,mandatory=False):
+def prod_specs(EPS,prod,attribute,mandatory=False,overtake_global=False):
     '''
     Purpose of this function: Extract values of an 'attribute' of a product 'prod' detailed in the Extraction Protocol
     Specifications. These values will concatenate both the global and specific values of the specific attribute.
@@ -71,7 +71,10 @@ def prod_specs(EPS,prod,attribute,mandatory=False):
     chl_flags-exclude: OC4ME_FAIL
 
     then
-        prod_specs(EPS,'chl','flags-exclude') --> values = ['OC4ME_FAIL', 'CLOUD', 'CLOUD_AMBIGUOUS', ... ]
+        if overtake_global = False
+            prod_specs(EPS,'chl','flags-exclude') --> values = ['OC4ME_FAIL', 'CLOUD', 'CLOUD_AMBIGUOUS', ... ]
+        if overtake_global = True
+            prod_specs(EPS,'chl','flags-exclude') --> values = ['OC4ME_FAIL']
 
     NB: These values must be COMMA+SPACE separated in the Extraction Protocol File.
 
@@ -80,6 +83,10 @@ def prod_specs(EPS,prod,attribute,mandatory=False):
     :param attribute: an attribute of the product (e.g. 'bands')
     :param mandatory: bool (default is False), if True it means that this attribute must be specified in EPS,
         if not found an error will be raised.
+    :param overtake_global: bool (default is False), if True it means that if attribute x is specified by product
+        (i.e. EPS[prod_x] exists, then values specified in EPS[prod_x] will overtake the global values EPS[glob_x]
+        instead of appending (see example above).
+
     :return:
         values: a list, of extracted values.
     '''
@@ -89,7 +96,12 @@ def prod_specs(EPS,prod,attribute,mandatory=False):
     if 'global_%s' % (attribute,) in EPS:
         values = wfc.splitS(EPS['global_%s' % (attribute,)])
     if '%s_%s' % (prod, attribute) in EPS:
-        values += wfc.splitS(EPS['%s_%s' % (prod,attribute)])
+        if overtake_global:
+            values = wfc.splitS(EPS['%s_%s' % (prod,attribute)])
+        elif not overtake_global:
+            values += wfc.splitS(EPS['%s_%s' % (prod,attribute)])
+        else:
+            raise ValueError('"product_overtake" should be a boolean, %s instead' % type(product_overtake))
     if not values and mandatory:
         raise ValueError('%s must be specified for %s' % (attribute, prod))
 
@@ -437,7 +449,7 @@ def minifiles2EDB_main(options):
                 stats_prod = prod_specs(EPS, prod, 'stats', mandatory=True)
 
                 for stat in stats_main_0:
-                    stat_val = prod_specs(EPS, prod, 'stats_%s' % stat, mandatory=True)
+                    stat_val = prod_specs(EPS, prod, 'stats_%s' % stat, mandatory=True, overtake_global=True)
 
                     # Must be length 1
                     try:
@@ -449,7 +461,7 @@ def minifiles2EDB_main(options):
                     try:
                         assert(stat_val[0] in stats_prod)
                     except:
-                        raise ValueError('%s should be either in global_stats or in %s_stats' % (prod,EPS_file))
+                        raise ValueError('%s should be either in global_stats or in %s_stats in %s' % (stat_val[0],prod,EPS_file))
 
 
                     stats_main['%s_%s' % (prod, stat)]  = stat_val[0]
@@ -739,8 +751,8 @@ def minifiles2EDB_main(options):
 
                         data = EDB[prod].sel(extraction_slice).values
                         mask = EDB['%s_flags' % prod].sel({'extractions': extrID}).values > 0
-                        stats_set   = prod_specs(EPS, prod, 'stats'   , mandatory=False)
-                        outlierCond = prod_specs(EPS, prod, 'outliers', mandatory=False)
+                        stats_set   = prod_specs(EPS, prod, 'stats'   , mandatory=False, overtake_global=True)
+                        outlierCond = prod_specs(EPS, prod, 'outliers', mandatory=False, overtake_global=True)
 
                         try:
                             band = prod_band.split('_')[1]

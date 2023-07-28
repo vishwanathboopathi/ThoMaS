@@ -11,7 +11,7 @@ import os
 import pandas as pd
 import ephem
 # import pysolar.solar as pysol --> GPL license, not belonging to BSD
-from scipy import stats
+from scipy import stats as scipy_stats
 
 
 '''
@@ -478,7 +478,68 @@ def statsUnits(stat):
     units['N_flagged'] = 'unitless'
     units['N_outliers'] = 'unitless'
 
+    # Statistics relevant for categorical cases e.g. OWC
+    units['mode'  ] = 'keep'
+    units['std_categorical'] = 'keep'
+    units['non_mode_proportion'] = '%'
+
     return units[stat]
+
+def stats_categorical(data,ignore_nans=True):
+    '''
+    Define statistics for categorical data, e.g. Optical Water Class.
+    1) measure of central value --> mode.
+    2) measure of dispersion from central value --> "std_categorical"
+        std_categorical= sqrt{sum(i=0...K ocurrences[i]*(i^2))/sum(occurrences)}
+        where occurences is sorted in descending order.
+    3) measure of percentual dispersion --> non_mode_proportion = 100*"non-mode counts"/"total counts"
+
+    e.g. if data = ['class1','class2','class1','class1','class3','class3','class1']
+    (equivalently, data = [1,2,1,1,3,3,1])
+    then
+    mode = 'class1' (with 4 occurrences)
+    std_categorical = sqrt{(4*(0^2) {class 1} + 2*(1^2) {class 3} + 1*(2^2) {class 2})/7} = (6/7)^0.5 = 0.92582009977
+    non_mode_proportion = 100*3/7 = 42.857142857
+    '''
+
+    # TEST
+    # data = np.ma.array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2,
+    #                     1, 1, 1, 1, 1, 1, 1, 3, 2, 3, 1, 1], mask=False)
+    # data.mask[-1] = True
+    # ignore_nans = True
+
+    stats_categorical = {}
+    stats_categorical['mode'] = np.nan
+    stats_categorical['std_categorical'] = np.nan
+    stats_categorical['non_mode_proportion'] = np.nan
+
+    if ignore_nans:
+        data = data[~np.isnan(data)]
+
+    # All NaN, return NaN
+    if len(data) == 0:
+        return stats_categorical
+
+    categories, counts = np.unique(data, return_counts=True)
+
+    sortCountsIdx = np.argsort(counts)[::-1]
+
+    categories = categories[sortCountsIdx]
+    counts = counts[sortCountsIdx]
+    # non mono-modal case: return Nan
+
+    if len(counts) == 1:
+        stats_categorical['mode'] = categories[0]
+        stats_categorical['std_categorical'] = 0
+        stats_categorical['non_mode_proportion'] = 0
+    elif counts[0] == counts[1]:
+            return stats_categorical
+    else:
+        stats_categorical['mode'] = categories[0]
+        stats_categorical['std_categorical'] = np.sqrt(np.sum(counts*(np.arange(len(counts))**2)) / np.sum(counts))
+        stats_categorical['non_mode_proportion'] = 100*np.sum(counts[1:])/np.sum(counts)
+
+    return stats_categorical
 
 def statsArray(data,mask=False,stats_set=['mean', 'std', 'cv'],outliercond=None,ignore_nan=True):
     '''
@@ -526,6 +587,13 @@ def statsArray(data,mask=False,stats_set=['mean', 'std', 'cv'],outliercond=None,
     op['ignore-nan']['q1'    ] = lambda x: np.nanpercentile(x.compressed(),25)
     op['keep-nan'  ]['q3'    ] = lambda x: np.percentile(   x.compressed(),75)
     op['ignore-nan']['q3'    ] = lambda x: np.nanpercentile(x.compressed(),75)
+
+    op['keep-nan'  ]['mode'] = lambda x: stats_categorical(x.compressed(),ignore_nans=True)['mode']
+    op['ignore-nan']['mode'] = lambda x: stats_categorical(x.compressed(),ignore_nans=False)['mode']
+    op['keep-nan'  ]['std_categorical'] = lambda x: stats_categorical(x.compressed(),ignore_nans=True)['std_categorical']
+    op['ignore-nan']['std_categorical'] = lambda x: stats_categorical(x.compressed(),ignore_nans=False)['std_categorical']
+    op['keep-nan'  ]['non_mode_proportion'] = lambda x: stats_categorical(x.compressed(),ignore_nans=True)['non_mode_proportion']
+    op['ignore-nan']['non_mode_proportion'] = lambda x: stats_categorical(x.compressed(),ignore_nans=False)['non_mode_proportion']
 
     data_masked = np.ma.array(data, mask=mask)
 
@@ -675,7 +743,7 @@ def statsMetrics1D(insitu,satell,prod,stats_prod_singleBand):
     # Perform linear regression
     try:
         assert(statistics.loc[prod,'N'] >= 3)
-        gradient, intercept, r_value, p_value, std_err = stats.linregress(insitu, satell)
+        gradient, intercept, r_value, p_value, std_err = scipy_stats.linregress(insitu, satell)
     except:
         print('%s: cannot perform linear regression with less than 3 points' % prod)
         gradient, intercept, r_value, p_value, std_err = (np.nan,np.nan,np.nan,np.nan,np.nan)
