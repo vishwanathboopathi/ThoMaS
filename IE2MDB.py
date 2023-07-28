@@ -295,6 +295,7 @@ def MDB2CSV(MDBfile):
     try:
         MDB = xr.open_dataset(MDBfile,engine='netcdf4')
     except:
+        print('!!!!!!!!!!!!!!!!!!')
         pass
 
     # Set output
@@ -315,7 +316,7 @@ def MDB2CSV(MDBfile):
     df_single = pd.DataFrame(index=MDB.products_singleBand,columns=MDB.statistics_singleBand)
     df_single.index.name = 'Product'
     df_single[:] = MDB['matchup_statistics_singleBand'].values
-    df_single = df_single.drop(columns=['spectral'])
+    df_single = df_single.drop(columns=['spectral'],errors='ignore')
 
     df_single.to_csv(pathOut,mode='a')
 
@@ -534,7 +535,8 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
         print('Problem creating MDB file. Skipping...')
 
     # Create CSV output
-    MDB2CSV(MDBfile)
+    if ('MDB_stats_plots' in options) and options['MDB_stats_plots']:
+        MDB2CSV(MDBfile)
 
 def MDB_batch(options):
     '''
