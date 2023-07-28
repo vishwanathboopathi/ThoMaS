@@ -14,12 +14,17 @@ RetDiff_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, 
 bbpSlope_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, Rrs_reconstruction_fail, bbp_fail, acdm_fail, aphy_fail, Kd_fail
 OWC_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, Rrs_reconstruction_fail, bbp_fail, acdm_fail, aphy_fail, Kd_fail
 global_outliers: above_mean_1.5_std, below_mean_1.5_std
+OWC_outliers:
 
 [stats]
-global_stats: mean, median, std, iqr, cv, qcd, N, N_flagged, N_outliers
+global_stats: mean, median, std, cv, N, N_flagged, N_outliers
+OWC_stats: mode, std_categorical, non_mode_proportion, N, N_flagged, N_outliers
 global_stats_central: median
+OWC_stats_central: mode
 global_stats_dispersion: std
+OWC_stats_dispersion: std_categorical
 global_stats_percentual-dispersion: cv
+OWC_stats_percentual-dispersion: non_mode_proportion
 
 [macropixel-screening]
 macropixel-screening: Rrs:flag-free-fraction:<_0.5, Rrs:cv:560.0:>_20
