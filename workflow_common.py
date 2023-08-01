@@ -4,7 +4,8 @@
 
 import configparser
 import numpy as np
-np.warnings.filterwarnings('ignore')
+import warnings
+warnings.filterwarnings('ignore')
 import glob
 import datetime
 import os
@@ -426,10 +427,9 @@ def flag_data(flags,flags_we_want,flag_meanings='standard',flag_masks='standard'
         flag_info: a dictionary, containing the meanings and associated bits of the input set of flags 'flag_meanings'.
     '''
 
-
-    if flag_meanings == 'standard':
+    if isinstance(flag_meanings, str) and flag_meanings == 'standard':
         flag_meanings  = flags.flag_meanings
-    if flag_masks    == 'standard':
+    if isinstance(flag_masks, str) and flag_masks    == 'standard':
         flag_masks     = flags.flag_masks
 
     flag_meanings = flag_meanings.split(' ')
@@ -438,7 +438,6 @@ def flag_data(flags,flags_we_want,flag_meanings='standard',flag_masks='standard'
 
     flag_bits   = np.uint32()
     flag_data   = flags[:]
-
 
     for flag in flags_we_want:
         try:

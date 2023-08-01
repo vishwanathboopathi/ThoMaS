@@ -475,6 +475,7 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     EDB = EDB.sel({'extractions':EDB.extractions[MU[:,1]]})
 
     ## Mask stats of products if macropixel was flagged
+    productsStats = []
     globalStats = wfc.splitS(EDB.global_stats)
     spectral    = wfc.splitS(EDB.products_spectral)
     nonSpectral = wfc.splitS(EDB.products_nonSpectral)
