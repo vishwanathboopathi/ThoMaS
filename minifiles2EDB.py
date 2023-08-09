@@ -560,7 +560,7 @@ def minifiles2EDB_main(options):
                 EDB['SatData_name'    ] = EDB['SatData_name'    ].astype('<U128')
 
                 ### FILL EDB RAW PRODUCTS FROM MINIFILES (before flags, outliers, statistics, macropixel screening)
-                flag_attrs = False
+                flag_prod_attrs = False
                 for extrID,imgPath in extractions.items():
 
                     latIS, lonIS, _ = wfc.minifileSuffix2latLonWinSize(imgPath)
@@ -593,13 +593,16 @@ def minifiles2EDB_main(options):
                     EDB['query_lon'].loc[{'extractions': extrID}] = lonIS
                     EDB['SatData_name'].loc[{'extractions': extrID}] = SatData_name
 
-                    EDB['query_lat'].attrs['units'] = 'degrees'
-                    EDB['query_lon'].attrs['units'] = 'degrees'
-                    EDB['SatData_name'].attrs['units'] = 'none'
+                    if not flag_prod_attrs:
+                        EDB['acquisition_time'].attrs['units'] = 'yyyy-mm-ddThh:MM:ss'
+                        EDB['query_lat'].attrs['units'] = 'degrees'
+                        EDB['query_lon'].attrs['units'] = 'degrees'
+                        EDB['SatData_name'].attrs['units'] = 'none'
 
-                    EDB['query_lat'].attrs['standard-name'] = 'Queried latitude  (e.g. of insitu measurement).'
-                    EDB['query_lon'].attrs['standard-name'] = 'Queried longitude (e.g. of insitu measurement).'
-                    EDB['SatData_name'].attrs['standard-name'] = 'SatData name'
+                        EDB['acquisition_time'].attrs['standard-name'] = 'Satellite acquisition time.'
+                        EDB['query_lat'].attrs['standard-name'] = 'Queried latitude  (e.g. of insitu measurement).'
+                        EDB['query_lon'].attrs['standard-name'] = 'Queried longitude (e.g. of insitu measurement).'
+                        EDB['SatData_name'].attrs['standard-name'] = 'SatData name.'
 
                     minifile = flagMatrices_combine(minifile, FS)
                     # 0.3) values of all ancillary products at the centroid of the macropixel
@@ -620,18 +623,19 @@ def minifiles2EDB_main(options):
                         else:
                             EDB[prod].loc[{'extractions': extrID}] = minifile[FS['%s_name' % (prod)]].values
 
-                    # 2) Fill EDB 'flags' data array with flags following the minifile's original flag convention
-                    flags = minifile[FS['flags_name']]
-
-                    if not flag_attrs:
+                    # 2) Flags
+                    if not flag_prod_attrs:
+                        EDB['flags'] = EDB['flags'].astype('uint64')
                         flag_meanings = minifile[FS['flags_name']].flag_meanings
                         flag_masks    = minifile[FS['flags_name']].flag_masks
                         EDB['flags'].attrs['flag_meanings'] = flag_meanings
                         EDB['flags'].attrs['flag_masks'   ] = flag_masks
 
+                    flags = EDB['flags'].sel({'extractions': extrID})
+
                     for prod in spectral + nonSpectral:
                         flags_prod = prod_specs(EPS, prod, 'flags-exclude', mandatory=False)
-                        if not flag_attrs:
+                        if not flag_prod_attrs:
                             EDB['%s_flags' % prod].attrs['flag_meanings'] = ''
                             EDB['%s_flags' % prod].attrs['flag_masks'   ] = []
 
@@ -649,14 +653,14 @@ def minifiles2EDB_main(options):
                                     raise ValueError('Flag condition with spectral product (%s) still not implemented' % flagCondProd0)
                             else:
                                 flagged,_ = wfc.flag_data(flags,[flag],flag_meanings=flag_meanings,flag_masks=flag_masks)
-                            if not flag_attrs:
+                            if not flag_prod_attrs:
                                 EDB['%s_flags' % prod].attrs['flag_meanings'] += ' %s' % flag
                                 EDB['%s_flags' % prod].attrs['flag_masks'   ] += [2**bit]
                             EDB['%s_flags' % prod].loc[{'extractions': extrID}] += (2**bit)*flagged
-                        if not flag_attrs:
+                        if not flag_prod_attrs:
                             # Supress first space from flag meanings
                             EDB['%s_flags' % prod].attrs['flag_meanings'] = EDB['%s_flags' % prod].attrs['flag_meanings'][1:]
-                        flag_attrs = False
+                    flag_prod_attrs = True
 
                 # Apply scale/gain/offset transformation over raw products (NB: SCALE is applied first! Check/change if necessary)
                 for prod in products:
@@ -727,7 +731,7 @@ def minifiles2EDB_main(options):
 
 
                 # OUTLIERS AND STATS
-                flag_attrs = False
+                flag_prod_attrs = False
                 for extrID, imgPath in extractions.items():
 
                     # 3) Stats and outliers
@@ -790,7 +794,7 @@ def minifiles2EDB_main(options):
                                 EDB['%s_%s' % (prod, stat)].attrs['units'] = units
                                 EDB['%s_%s' % (prod, stat)].attrs['standard-name'] = '%s of %s' % (stat,EDB[prod].attrs['standard-name'])
                     # 4) Macropixel flagging
-                    if not flag_attrs:
+                    if not flag_prod_attrs:
                         EDB['flags_macropixel'].attrs['flag_meanings'] = ''
                         EDB['flags_macropixel'].attrs['flag_masks'] = []
 
@@ -844,14 +848,14 @@ def minifiles2EDB_main(options):
                             raise ValueError('%s should be a float. Check macropixel-screeing criterion %s in %s' % (flagThresh, flag, EPS_file))
 
                         flagged = ops[flagOP](flagIndex,flagThresh) or np.isnan(flagIndex)
-                        if not flag_attrs:
+                        if not flag_prod_attrs:
                             EDB['flags_macropixel'].attrs['flag_meanings'] += ' %s' % flag
                             EDB['flags_macropixel'].attrs['flag_masks'] += [2 ** bit]
                         EDB['flags_macropixel'].loc[{'extractions': extrID}] += (2 ** bit) * flagged
                     # Supress first space from flag meanings string
-                    if not flag_attrs:
-                        EDB['flags_macropixel'].attrs['flag_meanings'] = EDB['flags_macropixel'].attrs['flag_meanings'][1:]
-                        flag_attrs = True
+                    if not flag_prod_attrs:
+                        EDB['flags_macropixel'].attrs['flag_meanings'] = EDB['flags_macropixel'].attrs['flag_meanings'].strip()
+                        flag_prod_attrs = True
 
                 # 5) Set flags and outliers as uint64
                 for da in EDB.keys():
