@@ -9,4 +9,4 @@ global_stats_dispersion: std
 global_stats_percentual-dispersion: cv
 
 [macropixel-screening]
-macropixel-screening: Rrs:flag-free-fraction:<_1, Rrs:cv:410.0:>_15, Rrs:cv:443.0:>_15, Rrs:cv:486.0:>_15, Rrs:cv:551.0:>_15, chl:median:>_0.2, aot:median:862.0:>_0.15
+macropixel-screening: Rrs:flag_free_fraction<1, Rrs:cv:410.0>15, Rrs:cv{443.0}>15, Rrs:cv{486.0}>15, Rrs:cv{551.0}>15, chl:median>0.2, aot:median{862.0}>0.15
