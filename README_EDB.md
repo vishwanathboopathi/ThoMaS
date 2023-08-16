@@ -308,15 +308,15 @@ in the range 412 nm to 555 nm (after pixel-by-pixel and outlier screening) falls
 
 NB: Spectral ranges can be defined in several ways:
     
-    - ```Rrs{412}``` --> Specific band: 412 nm
-    
-    - ```Rrs{...}``` --> All bands
-    
-    - ```Rrs{412...555}``` --> All bands whose nominal wavelengths fall in the range 412 - 555 nm
-    
-    - ```Rrs{...555}``` --> All bands whose nominal wavelengths does not exceed 555 nm.
-    
-    - ```Rrs{412...}``` --> All bands whose nominal wavelengths does not go below 412 nm.
+```Rrs{412}``` --> Specific band: 412 nm
+
+```Rrs{...}``` --> All bands
+
+```Rrs{412...555}``` --> All bands whose nominal wavelengths fall in the range 412 - 555 nm
+
+```Rrs{...555}``` --> All bands whose nominal wavelengths does not exceed 555 nm.
+
+```Rrs{412...}``` --> All bands whose nominal wavelengths does not go below 412 nm.
 
 6) [macropixel-screening] A threshold on the minimum tolerable flag-free fraction of pixels:
 
