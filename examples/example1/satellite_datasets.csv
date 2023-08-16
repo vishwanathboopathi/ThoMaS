@@ -1,5 +1,0 @@
-SetID,Region,Country,Lat,Lon,time_start,time_stop,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_SatData
-Gironde,Gironde,France,45.6,-1.6,2021-09-01T00:00:00,2021-09-05T23:59:59,S3A,OLCI,L2,IPF,OL__L2M.003,FR,EUMETSATdataStore:/home/myName/Gironde/SatData
-Gironde,Gironde,France,45.6,-1.6,2021-09-01T00:00:00,2021-09-05T23:59:59,S3B,OLCI,L2,IPF,OL__L2M.003,FR,EUMETSATdataStore:/home/myName/Gironde/SatData
-Gironde,Gironde,France,45.6,-1.6,2021-09-01T00:00:00,2021-09-05T23:59:59,S3A,OLCI,L1,IPF,OL__L1_.002,FR,EUMETSATdataStore:/home/myName/Gironde/SatData
-Gironde,Gironde,France,45.6,-1.6,2021-09-01T00:00:00,2021-09-05T23:59:59,S3B,OLCI,L1,IPF,OL__L1_.002,FR,EUMETSATdataStore:/home/myName/Gironde/SatData

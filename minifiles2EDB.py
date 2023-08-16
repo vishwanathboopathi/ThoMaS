@@ -7,7 +7,7 @@ import numpy as np
 import argparse
 import xarray as xr
 import workflow_common as wfc
-import EDB_flagExpressionParser as fpe
+import EDB_flagExpressionParser as fep
 
 import operator
 
@@ -318,7 +318,8 @@ def EDB2CSV(pathEDB):
         f.write('GLOBAL INFO\n\n')
         for key,val in EDB.attrs.items():
             f.write('%s,%s\n' % (key,str(val)))
-        f.write('%s,%s\n' % ('flags_macropixel',EDB['flags_macropixel'].flag_meanings))
+        f.write('%s,%s\n' % ('flags_macropixel',EDB['flags_macropixel'].flag_meanings.replace(' ',',')))
+        f.write('%s,%s\n' % ('flags_macropixel_bits',','.join([str(b) for b in EDB['flags_macropixel'].flag_masks])))
         f.write('\n\nDATA\n\n')
     f.close()
 
@@ -698,7 +699,7 @@ def minifiles2EDB_main(options):
                     EDB['%s_flags' % prod].attrs['flag_masks'] = []
 
                     for bit, flag in enumerate(flags_prod):
-                        flagged = fpe.solve_flag_expression(flag, EDB)
+                        flagged = fep.solve_flag_expression(flag, EDB,expected_size=(len(extractions),EDB_winSize,EDB_winSize))
                         EDB['%s_flags' % prod].attrs['flag_meanings'] += ' %s' % flag
                         EDB['%s_flags' % prod].attrs['flag_masks'] += [2 ** bit]
                         EDB['%s_flags' % prod][:] += (2 ** bit) * flagged
@@ -770,8 +771,8 @@ def minifiles2EDB_main(options):
                 EDB['flags_macropixel'].attrs['flag_masks'] = []
 
                 for bit,flag in enumerate(macro_cond):
-                    flagged = fpe.solve_flag_expression(flag,EDB)
-                    EDB['flags_macropixel'].attrs['flag_meanings'] += ' %s' % flag
+                    flagged = fep.solve_flag_expression(flag,EDB,expected_size=(len(extractions),))
+                    EDB['flags_macropixel'].attrs['flag_meanings'] += ' %s' % flag.replace(' ','')
                     EDB['flags_macropixel'].attrs['flag_masks'] += [2 ** bit]
                     EDB['flags_macropixel'][:] += (2 ** bit) * flagged
 

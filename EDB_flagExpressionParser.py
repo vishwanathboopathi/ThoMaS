@@ -1,4 +1,5 @@
 import numpy as np
+import xarray as xr
 import inspect
 import operator
 from collections import OrderedDict
@@ -24,8 +25,8 @@ class operatorsContainer:
 
         # ops_arrays: An array with basic operators that will apply over numpy.arrays.
         # The synthax to include arrays in the non-operational flag definitions is,
-        # e.g.as in Bayley et al. 2006 for SeaWIFS:
-        # median[Rrs:cv:412;Rrs:cv:443;Rrs:cv:490;Rrs:cv:510;Rrs:cv:555]>15
+        # e.g. as in Bayley et al. 2006 for SeaWIFS:
+        # median[Rrs:cv{412};Rrs:cv{443};Rrs:cv{490};Rrs:cv{510};Rrs:cv{555}]>15
         self.ops_arrays = {}
         self.ops_arrays['mean']      = lambda x: np.mean(x, axis=-1)
         self.ops_arrays['max']       = lambda x: np.max(x, axis=-1)
@@ -113,15 +114,15 @@ def add_missing_braces(flagCond,brace_type='()'):
     # e.g. A/B/C --> (A/B)/C
     opFlagIdx = np.where(np.array(flagCond) == opFlag)[0][-1]
 
-    # The main operator in clause should not be neither at the end nor at the beginning.
+    # The main operator in term should not be neither at the end nor at the beginning.
     # OBS: an initial "~" should never be the main operator:
-    #     1. A clause like "~ A" should not be inputted in this function, since it's trivial.
-    #     2. Any other clause where operators from "ops" were detected should always have
-    #        non-null left and a right terms sorrounding the detected main operator:
+    #     1. A term like "~ A" should not be inputted in this function, since it's trivial.
+    #     2. Any other term where operators from "ops" were detected should always have
+    #        non-null left_element and a right_element terms sorrounding the detected main operator:
     #        e.g. "A + B > 9*C + D" makes sense: (A + B) > (9*C + D)
     #             but "A + B >" doesn't.
     if (opFlagIdx == 0) or (opFlagIdx == len(flagCond)):
-        raise ValueError('The inputted clause (%s) is not in a good format for this function. '
+        raise ValueError('The inputted term (%s) is not in a good format for this function. '
                          'Check syntax of the flag condition' % ''.join(flagCond))
 
     flagCond = ['%s%s%s' % (brace_type[0],el,brace_type[1]) if ' ' in el else el for el in flagCond]
@@ -147,7 +148,7 @@ def flagCond_accomodate_spaces(flagCond):
     ops = operatorsContainer().ops
 
     if '@' in flagCond:
-        raise ValueError('The @ sign is fobridden in non-operational flag definitions! Check %s' % flagCond)
+        raise ValueError('The @ sign is forbidden in non-operational flag definitions! Check %s' % flagCond)
 
     # Eliminate all spaces initially
     flagCond = flagCond.replace(' ','')
@@ -160,15 +161,15 @@ def flagCond_accomodate_spaces(flagCond):
             opChar = (op[0],op[1])
             flagCond = flagCond.replace(' %s  %s ' % opChar, '%s%s' % opChar)
 
-    # If clause ends withspace, it means that it ended with an operator: ERROR
+    # If term ends with space, it means that it ended with an operator: ERROR
     if flagCond[-1] == ' ':
-        raise ValueError('Check the validity of the flag condition, clause ending with operator: %s' % flagCond)
+        raise ValueError('Check the validity of the flag condition, term ending with operator: %s' % flagCond)
 
     return flagCond
 
 def parse_braces(flagCond,brace_type='()',parse_char=' ',binary_op_flag=True):
     '''
-    Purpose: parse flag condition string according to main braces of type 'brace_type' '()', '{}', or '[]' and spaces ' '.
+    Purpose: parse flag condition string according to main braces of type 'brace_type' '()', '{}', or '[]' and parse_char ' '.
     Retrieves a list.
         e.g. '(A + B) * (B + C / (D + E))' is parsed as ['A + B', '*', 'B + C / (D + E)']
 
@@ -177,7 +178,7 @@ def parse_braces(flagCond,brace_type='()',parse_char=' ',binary_op_flag=True):
         e.g. if brace_type = '()', then
             'A + (B / C)' --> ['A', '+', 'B / C']
         e.g. if brace_type = '[]', then
-            'median[Rrs:cv:410;Rrs:cv:560]' --> ['median','Rrs:cv:410;Rrs:cv:560']
+            'median[Rrs:cv{410};Rrs:cv{560}]' --> ['median','Rrs:cv{410};Rrs:cv{560}']
     parse_char: a string, used to parse the expression (outside of main braces!). Default is ' '.
     binary_op_flag: a Boolean. Indicates whether this is parsing a unary/binary (True) or an array operation (False).
         Default is True
@@ -242,16 +243,44 @@ def parse_braces(flagCond,brace_type='()',parse_char=' ',binary_op_flag=True):
 
 def evaluate_flag_or_product(flagProdStr,EDB,inputType='EDB'):
     '''
-    TODO
+    Purpose: Evaluate "elementary" i. number, ii. flag, ii. product, or iii. product statistic
+        Examples:
+            0) '60', a number
+            1) 'WATER', an elementary operational flag
+            2) 'sza', an elementary (ancillary) product
+            3) 'Rrs{1020}' an elementary spectral product specified at single band - nominal wavelength 1020 nm.
+            3) 'Rrs{400...700}' an elementary spectral product specified at a wavelength range [400 - 700] nm.
+                NB: Bands whose nominal wavelength fall out of [400 - 700] nm will not be selected.
+            4) 'Rrs{...700}' same as 3, but in this case all bands up to 700 nm.
+            5) 'Rrs{400...}' same as 3, but in this case all bands from 400 nm on.
+            6) 'Rrs{...}' all available bands.
+            7) 'Rrs:cv{400...700}', a product statistic (cv: coefficient of variation) at the range [400 - 700] nm.
+
+    flagProdStr: a string, as in the examples above.
+    EDB: Extraction Data Base file, an xarray Dataset.
+    inputType: a string, the option in which this function operates... Default: 'EDB'
+
+    Returns:
+    values: an array of Booleans, or a single Boolean, the value corresponding to the elementary product expression.
+    singleBand: a flag, either True or False. If array corresponds to a single band, then True. This is the case
+                for examples 0 to 3 above.
     '''
 
+    # By default, 'singleBand' is True
     singleBand = True
 
+    # Only 'EDB' option currently supported.
     if inputType != 'EDB':
         raise ValueError('Input type %s still not implemented' % inputType)
 
+    # Import special operators, e.g. "flag_free_fraction"
     ops_special = operatorsContainer().ops_special
+
+    # Parse to assess whether wavelengths are specified in flagProdStr, in the form prod{wavelength(s)}
     flagProdParsed = parse_braces(flagProdStr,brace_type='{}',binary_op_flag=False)
+
+    # Parse to assess whether it's a product (e.g. 'Rrs'), or
+    # a product statistic/special operation (e.g. "Rrs:cv", "Rrs:flag_free_fraction")
     flagProdParsed[0] = flagProdParsed[0].split(':')
 
     prod_stat = flagProdParsed[0]
@@ -263,7 +292,7 @@ def evaluate_flag_or_product(flagProdStr,EDB,inputType='EDB'):
         except:
             if prod in EDB.variables:
                 values = EDB[prod]
-            else: # a flag or a "special operator" (e.g. flag-free-fraction, Ilori_2019_central)
+            else: # a flag or a "special operator" (e.g. flag_free_fraction, Ilori_2019_central)
                 if prod in EDB['flags'].flag_meanings.split(' '):
                     values, _ = wfc.flag_data(EDB['flags'], [prod])
                 else:
@@ -272,9 +301,9 @@ def evaluate_flag_or_product(flagProdStr,EDB,inputType='EDB'):
                                                    product_flags=EDB['flags'].values)
                     else:
                         raise ValueError('%s should be either an operational flag, a product or a "special flag" '
-                                         '(e.g. "flag-free-fraction", "Ilori_2019_central")! '
+                                         '(e.g. "flag_free_fraction", "Ilori_2019_central")! '
                                          'Check definition of non-operational flag in extraction protocol.' % flagProdStr)
-    elif len(prod_stat) == 2: # Statistic or special operations specified to a produc (e.g. "Rrs:cv", "Rrs:flag-free-fraction")
+    elif len(prod_stat) == 2: # Statistic or special operations over a product
         if prod_stat[-1] not in ops_special:
             try:
                 values = EDB['_'.join(prod_stat)].sel({'stats_stages':'final'})
@@ -288,8 +317,11 @@ def evaluate_flag_or_product(flagProdStr,EDB,inputType='EDB'):
 
     # Wavelength(s) specified
     if len(flagProdParsed) == 2:
+        # Check whether product is actually spectral
         if prod + '_bands' not in EDB[prod].dims:
             raise ValueError('%s is not a spectral product! Check flag expression "%s"' % (prod,flagProdStr))
+
+        # Select queried bands
         prodBands = EDB[prod + '_bands'].values
         prodBandsIdx = np.zeros(np.shape(prodBands),dtype=bool)
         errorStr = 'Check expression {%s}' % flagProdParsed[1]
@@ -311,26 +343,24 @@ def evaluate_flag_or_product(flagProdStr,EDB,inputType='EDB'):
                 except:
                     raise ValueError(errorStr)
                 prodBandsIdx[(prodBands>=bandRange[0]) & (prodBands<=bandRange[1])] = True
-
         prodBands = prodBands[prodBandsIdx]
-
-        # Selected bands
         values = values.sel({prod + '_bands':prodBands})
 
-        # Squeeze if necessary:
+        # multiple bands?
         if len(prodBands) > 1:
             singleBand = False
 
     elif len(flagProdParsed) > 2:
         raise ValueError('Invalid expression %s, check flag definition!' % flagProdStr)
 
-    # Squeeze if single band of spectral product is outputted and tansform to numpy if still an xarray:
+    # Squeeze if single band of spectral product is outputted and transform to numpy if still an xarray:
     try:
         if (prod + '_bands' in values.dims) and (len(values[prod + '_bands']) == 1):
             values = values.squeeze(dim=prod + '_bands')
         values = values.values
     except:
         pass
+
     # Transform to float if 1D array
     try:
         values = float(values)
@@ -339,48 +369,62 @@ def evaluate_flag_or_product(flagProdStr,EDB,inputType='EDB'):
 
     return values,singleBand
 
-def solve_elementary_term(inputClause,EDB):
+def solve_elementary_term(inputTerm,EDB):
     '''
-    Purpose: Solve inputClause.
+    Purpose: Solve (give values) to inputTerm.
 
-    inputClause: a string. inputClause should be either
+    inputTerm: a string. inputTerm should be either
         1) an "element" (flag or product or product statistic),
             a) product, e.g. 'sza'
-            b) product:band, e.g. 'Rrs:560.0'
+            b) product{band}, e.g. 'Rrs{560.0}'
             c) product:stat, e.g. 'Rrs:cv'
-            f) product:stat:band, e.g. 'Rrs:cv:560.0', or
-        2) an operator-array pair with the syntax 'operator[array]'. Each element of the array can be an element or an operator-array pair itself:
-            a) 'median[Rrs:cv:412;Rrs:cv:443;Rrs:cv:490;Rrs:cv:510;Rrs:cv:555]' (as in Bailey and Werdell 2006)
-            b) 'median[Rrs:cv:412;mean[Rrs:cv:443;Rrs:cv:490]]' (just a cumbersome example...)
+            f) product:stat{band}, e.g. 'Rrs:cv{560.0}', or
+        2) an operator-array pair with the syntax 'operator[array]'. Each element of the array can be
+                an element or
+                an operator-array pair itself:
+            e.g.
+            a) 'median[Rrs:cv{412};Rrs:cv{443};Rrs:cv{490};Rrs:cv{510};Rrs:cv{555}]' (as in Bailey and Werdell 2006)
+                --> in this example, the array is composed of "elements"
+            b) 'median[Rrs:cv{412};mean[Rrs:cv{443};Rrs:cv{490}]]' (just a cumbersome example...)
+                --> in this example, the array is composed of an element and an operator-array pair,
+                    whose array is composed by two elements
     EDB: Extraction Data Base file, an xarray Dataset.
 
     Returns:
-        outputValues: A numpy array with the values - extracted from EDB - corresponding to inputClause
+        outputValues: A numpy array with the values - extracted from EDB - corresponding to inputTerm
     '''
 
+    # If True, the band dimension will be added so that numpy does not crash
     singleBand = True
 
+    # Import array operators
     ops_arrays = operatorsContainer().ops_arrays
 
     # Is it elementary or contains array operation?
-    parsedClause = parse_braces(inputClause,brace_type='[]',parse_char=';',binary_op_flag=False)
+    parsedTerm = parse_braces(inputTerm,brace_type='[]',parse_char=';',binary_op_flag=False)
 
-    if len(parsedClause) == 1: # Then flag or product
-        outputValues,singleBand = evaluate_flag_or_product(parsedClause[0],EDB)
-    elif len(parsedClause) == 2: # Then array operation
+    if len(parsedTerm) == 1: # elementary: a flag or a product or a product statistic (e.g. mean)
+        outputValues,singleBand = evaluate_flag_or_product(parsedTerm[0],EDB)
+    elif len(parsedTerm) == 2: # Then array operation
         # arrayOp
         try:
-            arrayOp = ops_arrays[parsedClause[0]]
+            arrayOp = ops_arrays[parsedTerm[0]]
         except:
-            raise ValueError('Check flag condition: %s not a valid array operator.' % arrayOp)
+            raise ValueError(('Check flag condition: "%s" not a valid array operator.'
+                              ' Valid array operators are: %s' % (parsedTerm[0],', '.join(ops_arrays.keys()))))
 
-        arrayParsed0 = parse_braces(parsedClause[1],brace_type='[]',parse_char=';',binary_op_flag=False)
-        # Fix to keep operator-array pairs together
+        arrayParsed0 = parse_braces(parsedTerm[1],brace_type='[]',parse_char=';',binary_op_flag=False)
+
+        # Fix to keep subordinate operator-array pairs together.
+        #   e.g. if array is [A;mean[B;C]] then
+        #       parsedTerm[1] = 'A;mean[B;C]'
+        #       arrayParsed0  = ['A','mean','B;C']
+        #       arrayParsed   = ['A','mean[A;B]']
         arrayParsed = []
         for e0,el in enumerate(arrayParsed0):
             if el in ops_arrays:
                 if e0 == len(arrayParsed0):
-                    raise ValueError('Check flag condition: %s not a valid array operator.' % inputClause)
+                    raise ValueError('Check flag condition: %s not a valid array operator.' % inputTerm)
                 arrayParsed = arrayParsed + ['%s[%s]' % (arrayParsed0[e0],arrayParsed0[e0+1])]
             elif arrayParsed0[e0-1] in ops_arrays:
                 pass
@@ -388,106 +432,128 @@ def solve_elementary_term(inputClause,EDB):
                 arrayParsed = arrayParsed + [el]
 
         if len(arrayParsed) == 0:
-            raise ValueError('Check flag condition: [%s] not a valid array' % parsedClause[1])
+            raise ValueError('Check flag condition: [%s] not a valid array' % parsedTerm[1])
 
+        # Populate array list
         arrayList = []
         for el in arrayParsed:
             arrayElement,singleBand = solve_elementary_term(el,EDB)
+            # If singleBand, then append trivial dimension so that numpy doesn't crash
             if singleBand:
                 arrayElement = arrayElement[...,np.newaxis]
             arrayList += [arrayElement]
+
+        # Transform arrayList to numpy array
         try:
             arrayFlag = np.concatenate(arrayList, axis = -1)
         except:
             raise ValueError('Check array syntax: [%s]. Are all the elements of adequate size?' % ';'.join(arrayParsed))
+
+        # Perform array operation
         outputValues = arrayOp(arrayFlag)
         # Switch singleBand to True everytime operator[array] is solved!
         singleBand = True
     else:
-        raise ValueError('Check expression %s in non-operational flag defintion' % inputClause)
+        raise ValueError('Check expression %s in non-operational flag defintion' % inputTerm)
 
     return outputValues,singleBand
 
-def solve_elementary_op(inputClause,EDB):
+def solve_elementary_op(inputTerm,EDB):
     '''
     Purpose: solve elementary operation recursively.
-    inputClause: a string or a list of strings, holding the basic logic expression to be parsed and solved.
+    inputTerm: a string or a list of strings, holding the basic logic expression to be parsed and solved.
     EDB: Extraction Data Base file, an xarray Dataset.
-    ops: An ordered dictionary with basic logical and math operations (hardcoded in this script).
 
     Returns:
-        flagVal: a numpy array of Booleans, following the inputClause
+        flagVal: a numpy array of Booleans, following the inputTerm
     '''
 
-    errorStr = 'Error solving %s' % ''.join(inputClause)
+    # Define a generic error string in case anything fails...
+    errorStr = 'Error solving %s' % ''.join(inputTerm)
 
+    # Basic accepted logic operations imported
     ops = operatorsContainer().ops
 
-    if type(inputClause) == str:
-        inputClause = parse_braces(inputClause)
+    # If string, already parse according to braces - default brace type: ()
+    if type(inputTerm) == str:
+        inputTerm = parse_braces(inputTerm)
 
     # Fix for negative sign!
-    if (len(inputClause) == 2) and inputClause[0].strip() == '-':
-        inputClause = ['0'] + inputClause
+    if (len(inputTerm) == 2) and inputTerm[0].strip() == '-':
+        inputTerm = ['0'] + inputTerm
 
     # Binary operation: [element,operator,element] (e.g. ['A','+','B']
-    if len(inputClause) == 3:
-        left  = parse_braces(inputClause[0])
-        right = parse_braces(inputClause[2])
-        op    = inputClause[1]
+    if len(inputTerm) == 3:
+        left_element  = parse_braces(inputTerm[0])
+        op    = inputTerm[1]
+        right_element = parse_braces(inputTerm[2])
 
+        # Check both that operator exists and that it is binary
         if op not in ops and (len(inspect.signature(ops[op]).parameters) != 3):
             raise(errorStr)
 
-        if len(left)>1:
-            left = solve_elementary_op(left,EDB)
-        elif len(left)==1:
-            left,_ = solve_elementary_term(left[0],EDB)
+        # Solve left_element term recursively
+        if len(left_element)>1:
+            left_element = solve_elementary_op(left_element,EDB)
+        elif len(left_element)==1:
+            left_element,_ = solve_elementary_term(left_element[0],EDB)
         else:
             raise ValueError(errorStr)
 
-        if len(right)>1:
-            right = solve_elementary_op(right,EDB)
-        elif len(right)==1:
-            right,_ = solve_elementary_term(right[0],EDB)
+        # Solve right_element term recursively
+        if len(right_element)>1:
+            right_element = solve_elementary_op(right_element,EDB)
+        elif len(right_element)==1:
+            right_element,_ = solve_elementary_term(right_element[0],EDB)
         else:
             raise ValueError(errorStr)
 
+        # Evaluate binary operation
         try:
-            flagVal = ops[op](left,right)
+            flagVal = ops[op](left_element,right_element)
         except:
             raise ValueError(errorStr)
-    # Unary operation: [operator,element] (e.g. ['!','A'], i.e. not A)
-    elif len(inputClause) == 2:
-        op    = inputClause[0]
-        right = parse_braces(inputClause[1])
 
+    # Unary operation: [operator,element] (e.g. ['!','A'], i.e. not A)
+    elif len(inputTerm) == 2:
+        op    = inputTerm[0]
+        element = parse_braces(inputTerm[1])
+
+        # Check both that operator exists and it is unary.
         if op not in ops and (len(inspect.signature(ops[op]).parameters) != 1):
             raise ValueError(errorStr)
 
-        if len(right) > 1:
-            right = solve_elementary_op(right, EDB)
-        elif len(right) == 1:
-            right,_ = solve_elementary_term(right[0],EDB)
+        # Solve element recursively
+        if len(element) > 1:
+            element = solve_elementary_op(element, EDB)
+        elif len(element) == 1:
+            element,_ = solve_elementary_term(element[0],EDB)
         else:
             raise ValueError(errorStr)
 
+        # Evaluate unary operation
         try:
-            flagVal = ops[op](right)
+            flagVal = ops[op](element)
         except:
             raise ValueError(errorStr)
-    elif len(inputClause) == 1:
-        flagVal,_ = solve_elementary_term(inputClause[0], EDB)
+
+    # Element
+    elif len(inputTerm) == 1:
+        flagVal,_ = solve_elementary_term(inputTerm[0], EDB)
     else:
         raise ValueError(errorStr)
 
     return flagVal
 
-def solve_flag_expression(flagCond,EDB):
+def solve_flag_expression(flagCond,EDB,expected_size=None):
     '''
     Purpose: Solve expression for non-operational flag
     flagCond: A string indicating a boolean condition mixing operational flags and operational products.
     EDB: Extraction Data Base file, an xarray Dataset.
+    expected_size: A tuple, indicating the expected size of the outputted flag.
+        typically, either (E,W,W) or (E,), where
+            E is the number of extractions composing the EDB file, and
+            W is the EDB window size.
 
     Returns:
         flagVal: A numpy.array of Booleans with True if flag is activated and False otherwise.
@@ -495,16 +561,29 @@ def solve_flag_expression(flagCond,EDB):
 
     # Accomodate syntax: put spaces around math/logical operators and remove other spaces...
     flagCond = flagCond_accomodate_spaces(flagCond)
-    flagVal = solve_elementary_op(flagCond,EDB)
+    flagVal  = solve_elementary_op(flagCond,EDB)
+
+    # Check that output flag is composed of Booleans
+    if (not isinstance(flagVal,bool)) and (flagVal.dtype != bool):
+        raise ValueError('Flag condition "%s" yields non-boolean results! Check flag expression.' % flagCond)
+
+    if expected_size:
+        if np.shape(flagVal) != expected_size:
+            raise ValueError(('Flag condition "%s" yields a flag matrix of size %s, while it should be of size %s. '
+                              'Check flag expression.' % (flagCond,str(np.shape(flagVal)),str(expected_size))))
+
     return flagVal
 
-# TESTS with proper EDB file
+# TESTS with EDB file
 # import xarray as xr
 # EDB = xr.open_dataset('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/OC_IMP/PS113a/EDB/EDB_S3A_OLCI_L2_IPF-IOP_OL__L2M.003-IOP_FR_EUMETSAT_standard_L2_IOP_5x5_OCIMP.nc')
 #
-# testCases = range(14)
+# testCases = range(-1,14)
 # allPassed = True
 # for testCase in testCases:
+#     if testCase == -1:
+#         flagCond = '1<-2'
+#         xarrayExpression = 1<-2
 #     if testCase == 0:
 #         flagCond = 'chl>0.1'
 #         xarrayExpression = EDB['chl'].values > 0.1
@@ -580,12 +659,13 @@ def solve_flag_expression(flagCond,EDB):
 #         xarrayExpression = np.median([a], axis=-1)[..., np.newaxis] > np.max(np.concatenate([b, c, d], axis=-1), axis=-1)[..., np.newaxis] + 15
 #
 #     flagVal = solve_flag_expression(flagCond,EDB)
-#     flagVal[np.isnan(flagVal)] = np.pi
-#     xarrayExpression[np.isnan(xarrayExpression)] = np.pi
+#     if not isinstance(flagVal,bool):
+#         flagVal[np.isnan(flagVal)] = np.pi
+#         xarrayExpression[np.isnan(xarrayExpression)] = np.pi
 #     if np.all(flagVal == xarrayExpression):
-#         print('PASSED test case %s, flag condition: %s' % (testCase,flagCond))
+#         print('PASSED: test case %s, flag condition: %s' % (testCase,flagCond))
 #     else:
-#         print('FAILED test case %s, flag condition: %s' % (testCase,flagCond))
+#         print('FAILED: test case %s, flag condition: %s' % (testCase,flagCond))
 #         allPassed = False
 # if allPassed:
 #     print('All tests PASSED!')
