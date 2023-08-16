@@ -141,7 +141,7 @@ def read_satellite_datasets(path_to_satellite_datasets):
 
     # Check all input fields are correct
     satellite_datasets_mandatory_columns =  ['SetID', 'Platform', 'Sensor', 'Level', 'Processor', 'Collection',
-                                             'Resolution', 'path_to_latLonTimeRanges', 'path_to_SatData']
+                                             'Resolution', 'path_to_SatData']
     errorMessage = 'Mandatory field %s missing from satellite_datasets.csv'
     checkrequiredFields(satellite_datasets.columns,satellite_datasets_mandatory_columns, message=errorMessage)
 
