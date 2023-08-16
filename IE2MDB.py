@@ -198,13 +198,13 @@ def MDBstatistics(MDB,options):
     MDB: with statistics added
     '''
 
-    spectral    = wfc.splitS(MDB.EDB_products_spectral)
-    nonSpectral = wfc.splitS(MDB.EDB_products_nonSpectral)
+    spectral    = wfc.splitS(MDB.satellite_products_spectral)
+    nonSpectral = wfc.splitS(MDB.satellite_products_nonSpectral)
 
     ## Metrics non-spectral data
     commonBands = {}
-    satell_platform = MDB.EDB_Platform
-    satell_sensor = MDB.EDB_Sensor
+    satell_platform = MDB.satellite_Platform
+    satell_sensor = MDB.satellite_Sensor
 
     if 'MDB_stats_plots' not in options:
         # Default is False
@@ -237,7 +237,7 @@ def MDBstatistics(MDB,options):
         matchup_statistics_DFs[statistics_set] = pd.DataFrame(columns=statistics_set_spec['metrics_set'])
 
     for prod in nonSpectral + spectral:
-        central = MDB.attrs['EDB_%s_central' % prod]
+        central = MDB.attrs['satellite_%s_central' % prod]
         if prod in spectral:
             insitu_prod = 'insitu_%s_%s_%s' % (prod,satell_platform,satell_sensor)
         else:
@@ -308,7 +308,8 @@ def MDB2CSV(MDBfile):
         f.write('GLOBAL INFO\n\n')
         for key,val in MDB.attrs.items():
             f.write('%s,%s\n' % (key,str(val)))
-        f.write('%s,%s\n' % ('flags_macropixel', MDB['satellite_flags_macropixel'].flag_meanings))
+        f.write('%s,%s\n' % ('flags_macropixel', MDB['satellite_flags_macropixel'].flag_meanings.replace(' ',',')))
+        f.write('%s,%s\n' % ('flags_macropixel_bits',','.join([str(b) for b in MDB['satellite_flags_macropixel'].flag_masks])))
         f.write('\n\nSTATISTICS: BAND PER BAND\n\n')
     f.close()
 
@@ -362,8 +363,8 @@ def MDB2CSV(MDBfile):
 
     insitu0 = [m for m in MDB.variables if m.startswith('insitu') and m not in MDB.coords and m not in df.columns]
 
-    platform = MDB.attrs['EDB_Platform']
-    sensor = MDB.attrs['EDB_Sensor']
+    platform = MDB.attrs['satellite_Platform']
+    sensor = MDB.attrs['satellite_Sensor']
     platSen = '%s_%s' % (platform, sensor)
 
     insitu = []
@@ -387,11 +388,11 @@ def MDB2CSV(MDBfile):
             pass
 
     # Store only products central, dispersion and percentual-dispersion in its final status (stats_stage='final')
-    satellite = wfc.splitS(MDB.attrs['EDB_products_spectral']) + wfc.splitS(MDB.attrs['EDB_products_nonSpectral'])
+    satellite = wfc.splitS(MDB.attrs['satellite_products_spectral']) + wfc.splitS(MDB.attrs['satellite_products_nonSpectral'])
     for prod in satellite:
         for stat0 in ['central','dispersion','percentual-dispersion']:
             try:
-                stat = MDB.attrs['EDB_%s_%s' % (prod,stat0)]
+                stat = MDB.attrs['satellite_%s_%s' % (prod,stat0)]
             except:
                 stat = stat0
             val0 = MDB['satellite_%s_%s' % (prod,stat)]
@@ -465,7 +466,8 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
 
     IDB = IDB.rename(IDB_rename)
 
-    IDB.attrs = {('IDB_%s' % key): val for key, val in IDB.attrs.items()}
+    except_attrs = ['description','institution','contact','creation_time']
+    IDB.attrs = {('insitu_%s' % key): val for key, val in IDB.attrs.items() if key not in except_attrs}
 
     ## EDB: xarray BUG
     for variable in list(EDB.variables.keys()):
@@ -504,7 +506,10 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
 
     EDB = EDB.rename(EDB_rename)
 
-    EDB.attrs = {('EDB_%s' % key): val for key, val in EDB.attrs.items() if (not key.startswith('EDB'))}
+    winSize = EDB.attrs['EDB_winSize']
+    EDB.attrs = {('satellite_%s' % key): val for key, val in EDB.attrs.items() if (not key.startswith('EDB') and (key not in except_attrs))}
+    EDB.attrs['satellite_winSize'] = winSize
+    EDB.attrs['insitu_satelliteTimeToleranceSeconds'] = options['insitu_satelliteTimeToleranceSeconds']
 
     # Merge IDB and EDB into MDB
     MDB = MDB.merge(IDB.merge(EDB, combine_attrs='no_conflicts'),combine_attrs='no_conflicts')
@@ -524,10 +529,6 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
 
     # Add MDB statistics
     MDB = MDBstatistics(MDB,options)
-
-    # Add config_file.ini parameters as attributes in MDB
-    for key,val in options.items():
-        MDB.attrs['config_%s' % key] = str(val)
 
     # Store into netCDF4
     try:
@@ -583,11 +584,11 @@ def MDB_plot_nonSpectral_main(fileMDB,options):
 
     statsOptions = wfc.config2options(os.path.join(options['path_CODE_HOME'],'MDB_stats_protocols',options['MDB_stats_protocol']))
 
-    spectral    = wfc.splitS(MDB.attrs['EDB_products_spectral'])
-    nonSpectral = wfc.splitS(MDB.attrs['EDB_products_nonSpectral'])
+    spectral    = wfc.splitS(MDB.attrs['satellite_products_spectral'])
+    nonSpectral = wfc.splitS(MDB.attrs['satellite_products_nonSpectral'])
     commonBands = {}
-    satell_platform = MDB.EDB_Platform
-    satell_sensor   = MDB.EDB_Sensor
+    satell_platform = MDB.satellite_Platform
+    satell_sensor   = MDB.satellite_Sensor
 
     for prod in spectral + nonSpectral:
         if prod in nonSpectral:
@@ -599,11 +600,11 @@ def MDB_plot_nonSpectral_main(fileMDB,options):
             insitu_prod = 'insitu_%s_%s_%s' % (prod, satell_platform, satell_sensor)
             insitu_prod_unc = 'insitu_%s_unc_%s_%s' % (prod, satell_platform, satell_sensor)
 
-        if (insitu_prod not in MDB) or ('EDB_%s_central' % prod not in MDB.attrs):
+        if (insitu_prod not in MDB) or ('satellite_%s_central' % prod not in MDB.attrs):
             continue
 
-        satell_prod     = 'satellite_%s_%s' % (prod, MDB.attrs['EDB_%s_central' % prod])
-        satell_prod_unc = 'satellite_%s_%s' % (prod, MDB.attrs['EDB_%s_dispersion' % prod])
+        satell_prod     = 'satellite_%s_%s' % (prod, MDB.attrs['satellite_%s_central' % prod])
+        satell_prod_unc = 'satellite_%s_%s' % (prod, MDB.attrs['satellite_%s_dispersion' % prod])
 
         if prod in nonSpectral:
             commonBands[prod] = ['nonSpectral']
@@ -718,10 +719,10 @@ def MDB_plot_spectral_main(fileMDB,options):
 
     statsOptions = wfc.config2options(os.path.join(options['path_CODE_HOME'],'MDB_stats_protocols',options['MDB_stats_protocol']))
 
-    spectral    = wfc.splitS(MDB.attrs['EDB_products_spectral'])
+    spectral    = wfc.splitS(MDB.attrs['satellite_products_spectral'])
     commonBands = {}
-    satell_platform = MDB.EDB_Platform
-    satell_sensor   = MDB.EDB_Sensor
+    satell_platform = MDB.satellite_Platform
+    satell_sensor   = MDB.satellite_Sensor
 
     satell_insitu_spec = {'satellite': 'Satellite','insitu': 'In Situ', 'difference': 'diff: Satellite - In Situ'}
 
@@ -743,8 +744,8 @@ def MDB_plot_spectral_main(fileMDB,options):
         insitu_prod = 'insitu_%s_%s_%s' % (prod, satell_platform, satell_sensor)
         insitu_prod_unc = 'insitu_%s_unc_%s_%s' % (prod, satell_platform, satell_sensor)
 
-        satell_prod     = 'satellite_%s_%s' % (prod, MDB.attrs['EDB_%s_central' % prod])
-        satell_prod_unc = 'satellite_%s_%s' % (prod, MDB.attrs['EDB_%s_dispersion' % prod])
+        satell_prod     = 'satellite_%s_%s' % (prod, MDB.attrs['satellite_%s_central' % prod])
+        satell_prod_unc = 'satellite_%s_%s' % (prod, MDB.attrs['satellite_%s_dispersion' % prod])
 
         if (insitu_prod not in MDB) or (satell_prod not in MDB):
             continue
