@@ -277,47 +277,47 @@ ThoMaS supports a specific syntax so that you can define non-operational flags t
 then plugged into your extraction protocol (both under ```[pixel-by-pixel-screening]``` and
 under ```[macropixel-screening]```). Examples are:
 
-1) [pixel-by-pixel-screening] A threshold on a product or ancillary product:
+- [pixel-by-pixel-screening] A threshold on a product or ancillary product:
 
-```chl>0.1``` ---> Pixels with chlorophyll above 0.1 mg/m3 will be screened.
+    - ```chl>0.1``` ---> Pixels with chlorophyll above 0.1 mg/m3 will be screened.
 
-```sza>60``` ---> Pixels with solar zenith angle above 60 will be screened.
+    - ```sza>60``` ---> Pixels with solar zenith angle above 60 will be screened.
 
-NB: See table [above](README_EDB.md/#definition-of-some-standard-products-present-in-an-edb-file) 
-for a list of standard names of products in EDB.
+    - NB: See table [above](README_EDB.md/#definition-of-some-standard-products-present-in-an-edb-file) 
+    for a list of standard names of products in EDB.
 
-2) [pixel-by-pixel-screening] A logical operation defined with standard flags:
+- [pixel-by-pixel-screening] A logical operation defined with standard flags:
 
-```! (WATER | INLAND_WATER)``` ---> Pixels that are neither flagged as ```WATER``` nor as ```INLAND_WATER``` will be screened.
+    - ```! (WATER | INLAND_WATER)``` ---> Pixels that are neither flagged as ```WATER``` nor as ```INLAND_WATER``` will be screened.
 
-3) [pixel-by-pixel-screening] A threshold on using a particular band:
+- [pixel-by-pixel-screening] A threshold on using a particular band:
 
-```Rrs{1020}>0.1``` ---> Pixels with Rrs at band 1020 nm above 0.1 will be screened.
+    - ```Rrs{1020}>0.1``` ---> Pixels with Rrs at band 1020 nm above 0.1 will be screened.
 
-NB: Nominal wavelength must be used in this case
+    - NB: Nominal wavelength must be used in this case.
 
-4) [pixel-by-pixel-screening] A threshold on NDVI:
+- [pixel-by-pixel-screening] A threshold on NDVI:
 
-```(Rrs{865.0}-Rrs{620.0})/(Rrs{865.0}+Rrs{620.0})<0``` ---> Pixels with negative NDVI will be screened.
+    - ```(Rrs{865.0}-Rrs{620.0})/(Rrs{865.0}+Rrs{620.0})<0``` ---> Pixels with negative NDVI will be screened.
 
-5) [macropixel-screening] A threshold on the median of CV[Rrs(412nm-555nm)],
+- [macropixel-screening] A threshold on the median of CV[Rrs(412nm-555nm)],
 as in [Bailey and Werdell 2006](https://www.sciencedirect.com/science/article/pii/S0034425706000472):
 
-```median[Rrs:cv{412...555}]>15``` ---> _Macropixels_ whose median coefficient of variation for Rrs 
-in the range 412 nm to 555 nm (after pixel-by-pixel and outlier screening) falls above 15% will be screened.
+    - ```median[Rrs:cv{412...555}]>15``` ---> _Macropixels_ whose median coefficient of variation for Rrs 
+    in the range 412 nm to 555 nm (after pixel-by-pixel and outlier screening) falls above 15% will be screened.
 
-NB: Spectral ranges can be defined in several ways:
+    - NB: Spectral ranges can be defined in several ways:
     
-```Rrs{412}``` --> Specific band: 412 nm
+        - ```Rrs{412}``` --> Specific band: 412 nm
 
-```Rrs{...}``` --> All bands
+        - ```Rrs{...}``` --> All bands
 
-```Rrs{412...555}``` --> All bands whose nominal wavelengths fall in the range 412 - 555 nm
+        - ```Rrs{412...555}``` --> All bands whose nominal wavelengths fall in the range 412 - 555 nm
 
-```Rrs{...555}``` --> All bands whose nominal wavelengths does not exceed 555 nm.
+        - ```Rrs{...555}``` --> All bands whose nominal wavelengths does not exceed 555 nm.
 
-```Rrs{412...}``` --> All bands whose nominal wavelengths does not go below 412 nm.
+        - ```Rrs{412...}``` --> All bands whose nominal wavelengths does not go below 412 nm.
 
-6) [macropixel-screening] A threshold on the minimum tolerable flag-free fraction of pixels:
+- [macropixel-screening] A threshold on the minimum tolerable flag-free fraction of pixels:
 
-```Rrs:flag_free_fraction<0.50``` ---> Screen macropixel if valid pixels don't reach 50%.
+    - ```Rrs:flag_free_fraction<0.50``` ---> Screen macropixel if valid pixels don't reach 50%.
