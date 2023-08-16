@@ -111,21 +111,16 @@ is composed of a directory containing several netCDF files, each containing one/
 **IDB** (In situ Data Base): a netCDF file containng all the information related to the inputted insitu data.
 + (if requested) ancillary information from [ECMWF reanalysis datasets](https://www.ecmwf.int/en/forecasts/datasets) 
 at the insitu geographic location and time stamp. 
-Find an example IDB file in the ```examples/example_files``` directory.
 
 **Minifile**: A single netCDF file containing all the relevant L1/L2 products from a single SatData, but only at the
 required location (and with a predefined window size, see [here](README_minifiles.md)). 
-Find an example minifile in the ```examples/example_files``` directory.
 
 **EDB** (Extraction Data Base): All the statistical information (pixel-by-pixel flagging, outlier removal,
  central and dispersion values before/after outlier/mask removal, etc., details of the extraction protocol) is stored
-  for all the extractions in one single netCDF file per extraction set 
-  (as defined in the ```satellite_datasets.csv``` file, see [Run the code](README.md/#run-the-code)).
-Find an example EDB file in the ```examples/example_files``` directory.
+  for all the extractions in one single netCDF file per extraction set.
 
 **MDB** (Match-up Data Base): All the information from IDB and EDB combined and re-indexed according to matchup pairs + 
 matchup statistics (see [here](README_MDB.md)). 
-Find an example MDB file in the ```examples/example_files``` directory.
 
 ## Running the code
 
@@ -166,7 +161,7 @@ Obtain EUMETSAT's consumer key and secret.
 To do this, you must have an EO Portal user, and find out your API keys (consumer_key,consumer_secret).
 These are fix for each user.
     
-    a. Go to https://data.eumetsat.int/. If you can login, then you already have a EO Portal user :).
+    a. Go to [https://data.eumetsat.int/](https://data.eumetsat.int/). If you can login, then you already have a EO Portal user :).
     
     b. In case you can't, create an EO Portal account by clicking at "NEW USER - CREATE NEW ACCOUNT"
     

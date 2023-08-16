@@ -1,4 +1,4 @@
-dd# Step "EDB"
+# Step "EDB"
 
 EDB (Extraction Data Base) files are netCDF files stacking all the [minifiles](README_minifiles.md) relevant to a 
 particular user request (i.e. a particular row in ```satellite_datasets.csv```, read [here](README_SatData.md)) into a 
@@ -105,69 +105,6 @@ e.g.
 
 ## Additional information
 
-### Create your own extraction protocols
-
-NB: The currently existing protocols can be found under the ```./protocols``` directory.
-These are further organised into subdirectories according to processor, level, sensor and platform.
-
-We will take the "EUMETSAT_standard protocol file" (under ```/protocols/IPF_L2_S3A_OLCI```) 
-as an example, which follows [EUMETSAT matchup protocol](https://www.eumetsat.int/media/44087), section 3.
- Clarifications will be given below a given row - if required - by an arrow "-->"
-
-```
-[products_bands]
-rhow_bands: 400, 412, 443, 490, 510, 560, 620, 665, 674, 681, 709, 754, 779, 865, 885, 1016
-aot_bands: 865
-
-[pixel-by-pixel-screening]
-global_flags-exclude: nonOp_sza_>_70, nonOp_oza_>_60, LAND, CLOUD, CLOUD_AMBIGUOUS, CLOUD_MARGIN, INVALID, COSMETIC, SATURATED, SUSPECT, HISOLZEN, HIGHGLINT, SNOW_ICE
---> These flags will be considered to screen all the products. 
---> Non-operational "nonOp" flags can be defined by setting thresholds of any of the products listed in the product section.
---> e.g. nonOp_tsm_>_10 creates a non-operational flag to screen high-TSM values.
-rhow_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8 --> These are additional flags to use over the rhow product.
---> These flags will only apply over rhow products (all bands).
-chl_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, OC4ME_FAIL
-tsm_flags-exclude: OCNN_FAIL
-par_flags-exclude: PAR_FAIL
-global_outliers: above_mean_1.5_std, below_mean_1.5_std
---> above_mean_1.5_std = Detect outlier if pixel is above mean + 1.5*std
---> below_mean_1.5_std = Detect outlier if pixel is below mean - 1.5*std
---> NB: mean/std can be replaced by any other statistic (see table above), same for the tolerance coefficient 1.5
---> "global" means it applies to all products. If left empty, no outliers are detected.
-
-[stats]
-global_stats: mean, median, std, iqr, cv, qcd, N, N_flagged, N_outliers
---> These stats will be computed over all the products mentioned in the products section
-global_stats_central: median
-global_stats_dispersion: std
-global_stats_percentual-dispersion: cv
-
-[macropixel-screening]
-macropixel-screening: rhow:flag-free-fraction:<_0.5, rhow:cv:560:>_15
---> These are given by: PROD:STAT(or CRITERION):BAND(if spectral):comparisonOperator_Threshold
---> e.g. "rhow:flag-free-fraction:<_0.5" means "discard window if flag-free fraction is less than 0.5" (i.e. flag-free fraction must be MORE or EQUAL than 0.5)
---> e.g. "rhow:cv:560:>_15" means "discard window if CV(rho_w(560)) is more than 15%"
---> e.g. "chl:median:>_0.1" means "discard window if median(chl) is more than 0.1 mg.m-3"
-```
-
-
-### Statistics in EDB file
-
-The statistics in an EDB file are presented at three stages (```stats_stages``` dimension):
-    
-1. Before flag and outlier removal ("BFOR"). This is equivalent to the full window.
-
-2. Before outlier removal ("BOR"), but after flag removal.
-
-3. After flag and outlier removal ("final").
-    
-
- **[IMPORTANT]** The EDB netCDF file will keep all the extractions, regardless if a particular extraction window 
-suprassed or not the "macro-pixel" screening criteria of a given protocol. To see which macro-pixel criteria were 
-surpassed by each extraction see variable ```flags_macropixel``` in the EDB netCDF. A given extraction is valid only if
-this flag equals **0**.
-
-
 ### Definition of some standard products present in an EDB file
 
 Name  | Type                    | Description
@@ -190,19 +127,23 @@ flags | L1/2 ancillary product  | Quality flags
 
 ### Definition of standard statistics over products present in an EDB file
     
-Name       | Type      | Description 
----        | ---       | --- 
-mean       | statistic | Arithmetic mean
-std        | statistic | Standard deviation 
-cv         | statistic | Coefficient of variation (100.std/mean)
-median     | statistic | Median ( = 2nd quartile)
-q1         | statistic | First quartile of sample
-q3         | statistic | Third quartile of sample
-iqr        | statistic | Inter-quartile range (q3-q1)
-qcd        | statistic | Quartile coefficient of dispersion (q3-q1)/(q3+q1)
-N          | statistic | Number of pixels inside window (=EDB_winSize^2)
-N_flagged  | statistic | Number of flagged pixels
-N_outliers | statistic | Number of detected outliers
+Name                | Type      | Description 
+---                 | ---       | --- 
+mean                | statistic | Arithmetic mean
+std                 | statistic | Standard deviation 
+cv                  | statistic | Coefficient of variation (100.std/mean)
+median              | statistic | Median ( = 2nd quartile)
+q1                  | statistic | First quartile of sample
+q3                  | statistic | Third quartile of sample
+iqr                 | statistic | Inter-quartile range (q3-q1)
+qcd                 | statistic | Quartile coefficient of dispersion (q3-q1)/(q3+q1)
+mode                | statistic | Mode
+non_mode_proportion | statistic | Percentage of samples not coincident with the mode.
+std_categorical     | statistic | "Standard deviation" for categorical product (e.g. Optical Water Class)
+qcd                 | statistic | Quartile coefficient of dispersion (q3-q1)/(q3+q1)
+N                   | statistic | Number of pixels inside window (=EDB_winSize^2)
+N_flagged           | statistic | Number of flagged pixels
+N_outliers          | statistic | Number of detected outliers
 
 
 ### Global attributes in the EDB file
@@ -228,7 +169,7 @@ will retrieve...
 :products_spectral = "Rrs, aot, ang" ;
 :products_nonSpectral = "chl, tsm, par" ;
 :products_ancillary = "lat, lon, sza, oza, saa, oaa, wind, sea_level_pressure, atmospheric_temperature_profile, total_columnar_water_vapour, Oz, humidity, reference_pressure_level, detector_index, lambda0, FWHM, solar_flux, flags" ;
-:global_flags-exclude = "nonOp_sza_>_70, nonOp_oza_>_60, LAND, CLOUD, CLOUD_AMBIGUOUS, CLOUD_MARGIN, INVALID, COSMETIC, SATURATED, SUSPECT, HISOLZEN, HIGHGLINT, SNOW_ICE" ;
+:global_flags-exclude = "sza>70, oza>60, !(WATER|INLAND_WATER), CLOUD, CLOUD_AMBIGUOUS, CLOUD_MARGIN, INVALID, COSMETIC, SATURATED, SUSPECT, HISOLZEN, HIGHGLINT, SNOW_ICE" ;
 :Rrs_flags-exclude = "AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8" ;
 :chl_flags-exclude = "AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, OC4ME_FAIL" ;
 :tsm_flags-exclude = "OCNN_FAIL" ;
@@ -238,7 +179,7 @@ will retrieve...
 :global_stats_central = "median" ;
 :global_stats_dispersion = "std" ;
 :global_stats_percentual-dispersion = "cv" ;
-:macropixel-screening = "Rrs:flag-free-fraction:<_0.5, Rrs:cv:560.0:>_20" ;
+:macropixel-screening = "Rrs:flag_free_fraction<0.5, Rrs:cv{560.0}>20" ;
 :Rrs_central = "median" ;
 :Rrs_dispersion = "std" ;
 :Rrs_percentual-dispersion = "cv" ;
@@ -264,9 +205,119 @@ will retrieve...
 :Processor = "IPF" ;
 :Collection = "OL__L2M.003" ;
 :Resolution = "FR" ;
-:path_to_latLonTimeRanges = "/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/TestAERONET/latLonTimeRanges.csv" ;
-:path_to_SatData = "EUMETSATdataStore:/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/TestAERONET/SatData" ;
+:path_to_latLonTimeRanges = "/path/to/latLonTimeRanges.csv" ;
+:path_to_SatData = "EUMETSATdataStore:/path/to/SatData" ;
 :BRDF = "noBRDF" ;
 
 ```
 
+### Statistics in EDB file
+
+The statistics in an EDB file are presented at three stages (```stats_stages``` dimension):
+    
+1. Before flag and outlier removal ("BFOR"). This is equivalent to the full window.
+
+2. Before outlier removal ("BOR"), but after flag removal.
+
+3. After flag and outlier removal ("final").
+    
+
+ **[IMPORTANT]** The EDB netCDF file will keep all the extractions, regardless if a particular extraction window 
+suprassed or not the "macro-pixel" screening criteria of a given protocol. To see which macro-pixel criteria were 
+surpassed by each extraction see variable ```flags_macropixel``` in the EDB netCDF. A given extraction is valid only if
+this flag equals **0**.
+
+### Create your own extraction protocols
+
+NB: The currently existing protocols can be found under the ```./protocols``` directory.
+These are further organised into subdirectories according to processor, level, sensor and platform.
+
+We will take the "EUMETSAT_standard protocol file" (under ```/protocols/IPF_L2_S3A_OLCI```) 
+as an example, which follows [EUMETSAT matchup protocol](https://www.eumetsat.int/media/44087), section 3.
+ Clarifications will be given below a given row - if required - by an arrow "-->"
+
+```
+[products_bands]
+rhow_bands: 400, 412, 443, 490, 510, 560, 620, 665, 674, 681, 709, 754, 779, 865, 885, 1016
+aot_bands: 865
+
+[pixel-by-pixel-screening]
+global_flags-exclude: sza>70, oza>60, !(WATER|INLAND_WATER), CLOUD, CLOUD_AMBIGUOUS, CLOUD_MARGIN, INVALID, COSMETIC, SATURATED, SUSPECT, HISOLZEN, HIGHGLINT, SNOW_ICE
+--> These flags will be considered to screen all the products. 
+--> Non-operational "nonOp" flags can be defined by setting thresholds of any of the products listed in the product section.
+rhow_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8
+--> These are additional flags to use over the rhow product.
+--> These flags will only apply over rhow products (all bands).
+chl_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, OC4ME_FAIL
+tsm_flags-exclude: OCNN_FAIL
+par_flags-exclude: PAR_FAIL
+global_outliers: above_mean_1.5_std, below_mean_1.5_std
+--> above_mean_1.5_std = Detect outlier if pixel is above mean + 1.5*std
+--> below_mean_1.5_std = Detect outlier if pixel is below mean - 1.5*std
+--> NB: mean/std can be replaced by any other statistic (see table above), same for the tolerance coefficient 1.5
+--> "global" means it applies to all products. If left empty, no outliers are detected.
+
+[stats]
+global_stats: mean, median, std, iqr, cv, qcd, N, N_flagged, N_outliers
+--> These stats will be computed over all the products mentioned in the products section
+global_stats_central: median
+global_stats_dispersion: std
+global_stats_percentual-dispersion: cv
+
+[macropixel-screening]
+macropixel-screening: rhow:flag_free_fraction<0.5, rhow:cv{560.0}>15
+--> These are given by: PROD:STAT(or CRITERION):BAND(if spectral):comparisonOperator_Threshold
+--> e.g. "rhow:flag_free_fraction<0.5" means "discard window if flag-free fraction is less than 0.5" (i.e. flag-free fraction must be MORE or EQUAL than 0.5)
+--> e.g. "rhow:cv{560.0}>15" means "discard window if CV(rho_w(560)) is more than 15%"
+--> e.g. "chl:median>0.1" means "discard window if median(chl) is more than 0.1 mg.m-3"
+```
+### Define a non-operational flag in your extraction protocols.
+
+ThoMaS supports a specific syntax so that you can define non-operational flags that can be
+then plugged into your extraction protocol (both under ```[pixel-by-pixel-screening]``` and
+under ```[macropixel-screening]```). Examples are:
+
+1) [pixel-by-pixel-screening] A threshold on a product or ancillary product:
+
+```chl>0.1``` ---> Pixels with chlorophyll above 0.1 mg/m3 will be screened.
+
+```sza>60``` ---> Pixels with solar zenith angle above 60 will be screened.
+
+NB: See table [above](README_EDB.md/#definition-of-some-standard-products-present-in-an-edb-file) 
+for a list of standard names of products in EDB.
+
+2) [pixel-by-pixel-screening] A logical operation defined with standard flags:
+
+```! (WATER | INLAND_WATER)``` ---> Pixels that are neither flagged as ```WATER``` nor as ```INLAND_WATER``` will be screened.
+
+3) [pixel-by-pixel-screening] A threshold on using a particular band:
+
+```Rrs{1020}>0.1``` ---> Pixels with Rrs at band 1020 nm above 0.1 will be screened.
+
+NB: Nominal wavelength must be used in this case
+
+4) [pixel-by-pixel-screening] A threshold on NDVI:
+
+```(Rrs{865.0}-Rrs{620.0})/(Rrs{865.0}+Rrs{620.0})<0``` ---> Pixels with negative NDVI will be screened.
+
+5) [macropixel-screening] A threshold on the median of CV[Rrs(412nm-555nm)],
+as in [Bailey and Werdell 2006](https://www.sciencedirect.com/science/article/pii/S0034425706000472):
+
+```median[Rrs:cv{412...555}]>15``` ---> _Macropixels_ whose median coefficient of variation for Rrs 
+in the range 412 nm to 555 nm (after pixel-by-pixel and outlier screening) falls above 15% will be screened.
+
+NB: Spectral ranges can be defined in several ways:
+    
+    - ```Rrs{412}``` --> Specific band: 412 nm
+    
+    - ```Rrs{...}``` --> All bands
+    
+    - ```Rrs{412...555}``` --> All bands whose nominal wavelengths fall in the range 412 - 555 nm
+    
+    - ```Rrs{...555}``` --> All bands whose nominal wavelengths does not exceed 555 nm.
+    
+    - ```Rrs{412...}``` --> All bands whose nominal wavelengths does not go below 412 nm.
+
+6) [macropixel-screening] A threshold on the minimum tolerable flag-free fraction of pixels:
+
+```Rrs:flag_free_fraction<0.50``` ---> Screen macropixel if valid pixels don't reach 50%.
