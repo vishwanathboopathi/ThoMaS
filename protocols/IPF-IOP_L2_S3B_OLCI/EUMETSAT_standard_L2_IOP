@@ -27,4 +27,4 @@ global_stats_percentual-dispersion: cv
 OWC_stats_percentual-dispersion: non_mode_proportion
 
 [macropixel-screening]
-macropixel-screening: Rrs:flag-free-fraction<0.5, Rrs:cv:560.0>20
+macropixel-screening: Rrs:flag_free_fraction<0.5, Rrs:cv{560.0}>20
