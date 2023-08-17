@@ -53,9 +53,9 @@ We recommend that you install the latest [Anaconda Python distribution](https://
 |xarray|2022.3.0|Apache-2.0|https://anaconda.org/conda-forge/xarray|
 |jupyter|1.0.0|Unspecified|https://anaconda.org/anaconda/jupyter|
 
-## Training tutorial
+## ThoMaS: Training tutorial
 
-[![ThoMaS_tutorial](ThoMaS_EUMETSAT_training_20230329.JPG)](https://www.youtube.com/watch?v=OJ0JdH7ujUI)
+[![ThoMaS_tutorial](ThoMaS_EUMETSAT_training_20230329.JPG)](https://www.youtube.com/watch?v=OJ0JdH7ujUI&t=1s)
 
 NB: Most of this video tutorial is up to date, with the exception of:
 
