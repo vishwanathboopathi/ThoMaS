@@ -300,11 +300,12 @@ under ```[macropixel-screening]```). Examples are:
 
     - ```(Rrs{865.0}-Rrs{620.0})/(Rrs{865.0}+Rrs{620.0})<0``` ---> Pixels with negative NDVI will be screened.
 
-- [macropixel-screening] A threshold on the median of CV[Rrs(412nm-555nm)],
+- [macropixel-screening] A threshold on the median of CV[Rrs(412nm-555nm);AOT(865nm)],
 as in [Bailey and Werdell 2006](https://www.sciencedirect.com/science/article/pii/S0034425706000472):
 
-    - ```median[Rrs:cv{412...555}]>15``` ---> _Macropixels_ whose median coefficient of variation for Rrs 
-    in the range 412 nm to 555 nm (after pixel-by-pixel and outlier screening) falls above 15% will be screened.
+    - ```median[Rrs:cv{412...555};aot{865}]>15``` ---> _Macropixels_ whose median coefficient of variation for Rrs 
+    in the range 412 nm to 555 nm and AOT at 865 nm combined (after pixel-by-pixel and outlier screening) falls 
+    above 15% will be screened.
 
     - NB: Spectral ranges can be defined in several ways:
     

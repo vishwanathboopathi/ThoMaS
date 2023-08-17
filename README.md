@@ -53,6 +53,20 @@ We recommend that you install the latest [Anaconda Python distribution](https://
 |xarray|2022.3.0|Apache-2.0|https://anaconda.org/conda-forge/xarray|
 |jupyter|1.0.0|Unspecified|https://anaconda.org/anaconda/jupyter|
 
+## Training tutorial
+
+<center><img src="ThoMaS_EUMETSAT_training_20230329" alt="Banner"></center>
+
+You will find [here](https://training.eumetsat.int/course/view.php?id=468) a video tutorial on how to use ThoMaS.
+
+NB: Most of this video tutorial is up to date, with the exception of:
+
+- the examples - now updated following some updates in the code - which can be read from [here](README_examples.md) 
+(sample files under ```/examples```).
+
+- [advanced] the syntax of expressions for non-operational flags when interested in following user-defined extraction 
+protocols. More about this can be read [here]().
+
 ## Related online sources
 
 **EUMETSAT Ocean Colour Services**: https://www.eumetsat.int/ocean-colour-services 
