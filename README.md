@@ -55,7 +55,7 @@ We recommend that you install the latest [Anaconda Python distribution](https://
 
 ## Training tutorial
 
-<center><img src="ThoMaS_EUMETSAT_training_20230329" alt="Banner"></center>
+<center><img src="ThoMaS_EUMETSAT_training_20230329.JPG" alt="Banner"></center>
 
 You will find [here](https://training.eumetsat.int/course/view.php?id=468) a video tutorial on how to use ThoMaS.
 
