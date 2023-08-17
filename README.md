@@ -65,7 +65,8 @@ NB: Most of this video tutorial is up to date, with the exception of:
 (sample files under ```/examples```).
 
 - [advanced] the syntax of expressions for non-operational flags when interested in following user-defined extraction 
-protocols. More about this can be read [here]().
+protocols.
+More about this can be read [here](README_EDB.md/#define-a-non-operational-flag-in-your-extraction-protocols).
 
 ## Related online sources
 

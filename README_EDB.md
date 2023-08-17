@@ -271,7 +271,7 @@ macropixel-screening: rhow:flag_free_fraction<0.5, rhow:cv{560.0}>15
 --> e.g. "rhow:cv{560.0}>15" means "discard window if CV(rho_w(560)) is more than 15%"
 --> e.g. "chl:median>0.1" means "discard window if median(chl) is more than 0.1 mg.m-3"
 ```
-### Define a non-operational flag in your extraction protocols.
+### Define a non-operational flag in your extraction protocols
 
 ThoMaS supports a specific syntax so that you can define non-operational flags that can be
 then plugged into your extraction protocol (both under ```[pixel-by-pixel-screening]``` and
