@@ -550,6 +550,11 @@ def minifiles2EDB_main(options):
 
                     EDB[da] = xr.DataArray(da_vals,dims=dims,coords=da_coords)
 
+                # Set flags and outliers as uint64
+                for da in EDB.keys():
+                    if ('flags' in da) or ('outliers' in da) or ('N' in da.split('_')):
+                        EDB[da] = EDB[da].astype('uint64')
+
                 # Set string variables
                 EDB['acquisition_time'] = EDB['acquisition_time'].astype('<U32')
                 EDB['SatData_name'    ] = EDB['SatData_name'    ].astype('<U128')
@@ -580,10 +585,10 @@ def minifiles2EDB_main(options):
                     minifile = minifile0.sel(rows=win,columns=win)
 
                     # Fill EDB with data...
-                    # 0) Ancillary info
-                    # 0.1) Acquisition time
+                    # 1) Ancillary info
+                    # 1.1) Acquisition time
                     EDB['acquisition_time'].loc[{'extractions': extrID}] = wfc.dateUTC(os.path.basename(imgPath), FS, product_stage='minifiles').replace(' ','T')
-                    # 0.2) lat, lon of station, i.e. as reported in the minifile suffix
+                    # 1.2) lat, lon of station, i.e. as reported in the minifile suffix
                     EDB['query_lat'].loc[{'extractions': extrID}] = latIS
                     EDB['query_lon'].loc[{'extractions': extrID}] = lonIS
                     EDB['SatData_name'].loc[{'extractions': extrID}] = SatData_name
@@ -602,7 +607,7 @@ def minifiles2EDB_main(options):
                         flag_prod_attrs = True
 
                     minifile = flagMatrices_combine(minifile, FS)
-                    # 0.3) values of all ancillary products at the centroid of the macropixel
+                    # 1.3) values of all ancillary products at the centroid of the macropixel
                     for prod in ancillary:
                         if prod + '_special-dimensions' not in FS:
                             centroid_value = minifile[FS['%s_name' % (prod)]].values[EDB_winSize//2,EDB_winSize//2]
@@ -610,7 +615,7 @@ def minifiles2EDB_main(options):
                             EDB['centroid_%s' % prod].attrs['units'        ] = FS['%s_units'         % prod]
                             EDB['centroid_%s' % prod].attrs['standard-name'] = FS['%s_standard-name' % prod] + ' (at centroid of extraction window).'
 
-                    # 1) Add products in raw as they are in the minifiles (eventually apply correponding gain, offset and scale transformation).
+                    # 2) Add products in raw as they are in the minifiles (eventually apply correponding gain, offset and scale transformation).
                     for prod in products:
                         if prod in spectral:
                             # bands
@@ -621,7 +626,7 @@ def minifiles2EDB_main(options):
                             EDB[prod].loc[{'extractions': extrID}] = minifile[FS['%s_name' % (prod)]].values
 
 
-                # 2) Apply scale/gain/offset transformation over raw products (NB: SCALE is applied first! Check/change if necessary)
+                # 3) Apply scale/gain/offset transformation over raw products (NB: SCALE is applied first! Check/change if necessary)
                 for prod in products:
                     if '%s_scale' % prod in FS:
                         if FS['%s_scale' % prod] == 'log-10':
@@ -646,7 +651,7 @@ def minifiles2EDB_main(options):
                             raise ValueError('Check offset for %s: %s' % (prod, FS['%s_offset' % prod]))
                         EDB[prod] = EDB[prod] + offset
 
-                # 3) Add definition and units of products as attributes
+                # 4) Add definition and units of products as attributes
                 for prod in products:
                     try:
                         EDB[prod].attrs['units'        ] = FS['%s_units'         % prod]
@@ -655,7 +660,7 @@ def minifiles2EDB_main(options):
                         raise ValueError('Standard name and/or units not defined for %s in config file (in %s/SatData_minifiles_config)!' % (prod,options['path_CODE_HOME']))
 
                 ############## BRDF ##############
-                # 4) If BRDF_option not specified in header of SeaBASS file, assume non-BRDF correction was applied
+                # 5) If BRDF_option not specified in header of SeaBASS file, assume non-BRDF correction was applied
                 if 'SatData_BRDF' not in FS:
                     raise KeyError('SatData_BRDF should be specified in FS for processor %s, platform %s, sensor %s, level %s' %
                                      (processor, platform, sensor, level))
@@ -688,8 +693,7 @@ def minifiles2EDB_main(options):
                     pass
                 ##################### END BRDF #####################
 
-                # 5) FLAGS! PIXEL BY PIXEL
-                EDB['flags'] = EDB['flags'].astype('uint64')
+                # 6) FLAGS! PIXEL BY PIXEL
                 EDB['flags'].attrs['flag_meanings'] = minifile[FS['flags_name']].flag_meanings
                 EDB['flags'].attrs['flag_masks'   ] = minifile[FS['flags_name']].flag_masks
 
@@ -702,11 +706,11 @@ def minifiles2EDB_main(options):
                         flagged = fep.solve_flag_expression(flag, EDB,expected_size=(len(extractions),EDB_winSize,EDB_winSize))
                         EDB['%s_flags' % prod].attrs['flag_meanings'] += ' %s' % flag
                         EDB['%s_flags' % prod].attrs['flag_masks'] += [2 ** bit]
-                        EDB['%s_flags' % prod][:] += (2 ** bit) * flagged
+                        EDB['%s_flags' % prod][:] += ((2 ** bit) * flagged).astype('uint64')
                     # Supress first space from flag meanings
                     EDB['%s_flags' % prod].attrs['flag_meanings'] = EDB['%s_flags' % prod].attrs['flag_meanings'].strip()
 
-                # 6) OUTLIERS AND STATS
+                # 7) OUTLIERS AND STATS
                 flag_prod_attrs = False
                 for extrID, imgPath in extractions.items():
 
@@ -766,7 +770,7 @@ def minifiles2EDB_main(options):
                                 EDB['%s_%s' % (prod, stat)].attrs['units'] = units
                                 EDB['%s_%s' % (prod, stat)].attrs['standard-name'] = '%s of %s' % (stat,EDB[prod].attrs['standard-name'])
 
-                # 7) Macropixel flagging
+                # 8) Macropixel flagging
                 EDB['flags_macropixel'].attrs['flag_meanings'] = ''
                 EDB['flags_macropixel'].attrs['flag_masks'] = []
 
@@ -774,15 +778,10 @@ def minifiles2EDB_main(options):
                     flagged = fep.solve_flag_expression(flag,EDB,expected_size=(len(extractions),))
                     EDB['flags_macropixel'].attrs['flag_meanings'] += ' %s' % flag.replace(' ','')
                     EDB['flags_macropixel'].attrs['flag_masks'] += [2 ** bit]
-                    EDB['flags_macropixel'][:] += (2 ** bit) * flagged
+                    EDB['flags_macropixel'][:] += ((2 ** bit) * flagged).astype('uint64')
 
                 # Supress first space from flag meanings string
                 EDB['flags_macropixel'].attrs['flag_meanings'] = EDB['flags_macropixel'].attrs['flag_meanings'].strip()
-
-                # 8) Set flags and outliers as uint64
-                for da in EDB.keys():
-                    if ('flags' in da) or ('outliers' in da):
-                        EDB[da] = EDB[da].astype('uint64')
 
                 # 9) Store EDB in netcdf4
 
