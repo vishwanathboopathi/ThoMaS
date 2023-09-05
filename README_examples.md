@@ -273,7 +273,7 @@ Run ThoMaS for:
 #### Case 6 description:
 
 1. You have a prepared a set of hyperspectral Rrs insitu measurements from [MOBY](https://mlml.sjsu.edu/moby/)
- in SeaBASS format not corrected for BRDF effects. It is stored under ```/examples/example6/MOBY_OCDB.csv```.
+ in SeaBASS format not corrected for BRDF effects. It is stored under ```/examples/example6/MOBY/MOBY_OCDB.csv```.
  
 2. You wish to get matchups between this MOBY subset and S3A/OLCI standard FR Level 2 SatData, 
 

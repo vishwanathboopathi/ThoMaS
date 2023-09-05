@@ -303,8 +303,8 @@ under ```[macropixel-screening]```). Examples are:
 - [macropixel-screening] A threshold on the median of CV[Rrs(412nm-555nm);AOT(865nm)],
 as in [Bailey and Werdell 2006](https://www.sciencedirect.com/science/article/pii/S0034425706000472):
 
-    - ```median[Rrs:cv{412...555};aot{865}]>15``` ---> _Macropixels_ whose median coefficient of variation for Rrs 
-    in the range 412 nm to 555 nm and AOT at 865 nm combined (after pixel-by-pixel and outlier screening) falls 
+    - ```median[Rrs:cv{412...555};aot:cv{865}]>15``` ---> _Macropixels_ whose median coefficient of variation of Rrs 
+    in the range 412 nm to 555 nm and coefficient of variation of AOT at 865 nm combined (after pixel-by-pixel and outlier screening) falls 
     above 15% will be screened.
 
     - NB: Spectral ranges can be defined in several ways:
