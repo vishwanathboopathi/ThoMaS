@@ -32,7 +32,7 @@ https://cds.climate.copernicus.eu/api-how-to
 For 4:
 https://ads.atmosphere.copernicus.eu/api-how-to
 
-Once you obtained these, you must store them at a plain txt file named ".ecmwf_api_config" under your local HOME directory
+Once you obtained these, you must store them at a plain txt file named ".ecmwf_api_config.txt" under your local HOME directory
 
 This file must contain the following lines:
 
@@ -56,7 +56,7 @@ def write_cdsapirc_file(ecmwf_source):
     For this workflow:
         ERA5 data are obtained from CDS
         EAC4 data are obtained from ADS
-    This function assumes the existence of an ancillary file named ".ecmwf_api_config" located at your HOME dir
+    This function assumes the existence of an ancillary file named ".ecmwf_api_config.txt" located at your HOME dir
     The file must have the following structure:
 
     [cds]
@@ -75,7 +75,7 @@ def write_cdsapirc_file(ecmwf_source):
     '''
     homeDir = os.path.expanduser('~')
 
-    ecmwf_api_config = os.path.join(homeDir, '.ecmwf_api_config')
+    ecmwf_api_config = os.path.join(homeDir, '.ecmwf_api_config.txt')
     if not os.path.exists(ecmwf_api_config):
         raise IOError('file not found: %s!' % ecmwf_api_config)
 

@@ -29,7 +29,7 @@ I have my own scripts to compute the statistics of the extractions and the compa
 5. I already created successfully the thomas conda environment from the provided environment.yml, 
 and activated this environment (```conda activate ThoMaS```).
 
-6. My EUMETSAT Data Store credentials are already stored at ```~/.eumdac/credentials```
+6. My EUMETSAT Data Store credentials are already stored at ```~/.eumdac/credentials.txt```
 
 7. I want everything related to the run to be stored at ```/home/myName/Gironde```
 

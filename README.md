@@ -182,10 +182,10 @@ These are fix for each user.
     clicking at the user icon --> API key
     
     d. Copy your EUMETSAT Data Store's consumer secret and key and store them in a plain text file using the format 
-    consumer_key,consumer_secret under ```~/.eumdac/credentials``` (```~``` stands for your home directory, to know
+    consumer_key,consumer_secret under ```~/.eumdac/credentials.txt``` (```~``` stands for your home directory, to know
      which is your home directory, type ```cd``` in your terminal)
     
-    e.g. of file: ```~/.eumdac/credentials```:
+    e.g. of file: ```~/.eumdac/credentials.txt```:
     
     ```sar6lgwqpcF_ArsoFc_LQan0QxEa,D1g1Lx9aIqKv7HtZzyjeoeWW7s4x``` [fake credentials for the purpose of this example]
 
@@ -196,7 +196,7 @@ Obtain ECMWF url and keys, both for "ads" and "cds" datasets:
 
     b. Obtain your ads url and key at: https://ads.atmosphere.copernicus.eu/api-how-to. [Register and log in first]
 
-    c. Store this information in a file in your HOME directory: ```~/.ecmwf_api_config``` (```~``` stands for your home 
+    c. Store this information in a file in your HOME directory: ```~/.ecmwf_api_config.txt``` (```~``` stands for your home 
     directory, type ```cd``` in your terminal to go to your HOME directory), with the following structure:
     
     ```
