@@ -243,16 +243,12 @@ def eumdacSearchDownload(platform, collection, lat, lon, time_start, time_stop, 
     :param path_EUMETSATdataStore_credentials: a string, the full path to the file containing the EUMETSAT's Data Store credentials
         The file must contain a single line containing your EUMETSAT Data Store consumer_key and consumer_secret
         (get them by login at https://data.eumetsat.int/, under user icon --> API key)
-        e.g. of file: ~/.eumdac/credentials:
+        e.g. of file: ~/.eumdac/credentials.txt:
                                 sar6lgwqpcF_ArsoFc_LQan0QxEa,D1g1Lx9aIqKv7HtZzyjeoeWW7s4x [fake credentials]
     :param path_to_SatData: a string, the full path to the directory where you wish to store the SatData downloaded from EUMETSAT Data Store.
     :return:
     SatDataList: a list, containing the list of SatData that satisfy the search
     '''
-
-    # Windows fix:
-    if os.path.exists(path_EUMETSATdataStore_credentials + '.txt'):
-        path_EUMETSATdataStore_credentials = path_EUMETSATdataStore_credentials + '.txt'
 
     if not os.path.exists(path_EUMETSATdataStore_credentials):
         raise IOError('Credentials file not found at: %s' % path_EUMETSATdataStore_credentials)
@@ -500,7 +496,7 @@ def latLonTime2SatData_batch(options):
 
             homeDir = os.path.expanduser('~')
 
-            path_EUMETSATdataStore_credentials = os.path.join(homeDir, '.eumdac','credentials')
+            path_EUMETSATdataStore_credentials = os.path.join(homeDir, '.eumdac','credentials.txt')
             if not os.path.exists(path_EUMETSATdataStore_credentials):
                 raise IOError('file not found: %s!' % path_EUMETSATdataStore_credentials)
 
@@ -546,6 +542,9 @@ def latLonTime2SatData_batch(options):
                 SatDatas_timeRange = wfc.imgSeries(llt['time_start'], llt['time_stop'], setInfo, FS)
                 SatDataList += SatDatas_timeRange
                 latLonTimeRanges[s0].loc[l0,SatDataSetID] = ';'.join([os.path.basename(SatData) for SatData in SatDatas_timeRange])
+            if len(SatDataList) == 0:
+                setInfoStr = ', '.join(['%s "%s"' % (k,v) for k,v in setInfo.items()])
+                print('No SatData found locally for ' + setInfoStr)
         elif setInfo['path_to_SatData'] == 'query_local_DB':# Option only valid at EUMETSAT's offline infrastructure
 
             path_to_DB, path_to_SatDataVertices = setInfo2verticesDB(setInfo, options)

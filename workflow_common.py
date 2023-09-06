@@ -349,9 +349,6 @@ def imgSeries(time_start, time_stop, setInfo, FS):
         imgPath0 = glob.glob(os.path.join(path, imgTag))
         imgPaths += imgPath0
 
-    if len(imgPaths) == 0:
-        print('No SatData available in %s' % (imgDir))
-
     imgList = []
     for imgPath in imgPaths:
         img = os.path.basename(imgPath)

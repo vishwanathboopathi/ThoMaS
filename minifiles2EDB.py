@@ -20,18 +20,6 @@ Purpose of this script: create EDBs from minifiles (created from SatData - Produ
 author: Juan Ignacio Gossn (EUMETSAT)
 '''
 
-# Dictionary with operators to be used
-ops = {'+' : operator.add,
-       '-' : operator.sub,
-       '*' : operator.mul,
-       '/' : operator.truediv,
-       '>' : operator.gt,
-       '>=': operator.ge,
-       '=' : operator.eq,
-       '<=': operator.le,
-       '<' : operator.lt,
-       '!=': operator.ne}
-
 # List of relevant statistical measures over macropixels.
 stats_main_0 = ['central', 'dispersion', 'percentual-dispersion'] # e.g. mean, standard deviation and CV.
 
@@ -101,61 +89,31 @@ def prod_specs(EPS,prod,attribute,mandatory=False,overtake_global=False):
 
     return values
 
-def EDBlist(setInfo, FS, options, EDB_protocol, EDB_winSize):
+def EDB_extractions_list(minifilesList, extractions_setID, FS):
     '''
-    Return a list of minifiles that will be used to perform the statistics, to be stored in the EDB netCDF.
-    This list matches all the SatData over which extractions (minifiles) were successfully retrieved.
-    The remaining SatData either yielded an error while producing the minifile or were detected as "out of scene"
-    (extraction window out of scene or too close to the edge of the SatData).
-
-    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
+    :param minifilesList: a list of minifiles
+    :param extractions_setID: a string containing the ID of the EDB set
     :param FS: dictionary, containing info on SatData and minifile file structure.
-    :param options: dictionary, containing the info of the config file used to run SatData2minifiles.
-    :param EDB_protocol: a string, the identifier of the extraction protocol used (e.g. SVC_VIS_PP, defined in the dir: /path/to/EDB/code/protocols
-    :param EDB_winSize: an integer, the size of the window that will be used to obtain the statistics (to be stored in the corresponding EDB file)
+
     :return:
-    extractions_setID, a string containing the ID of the EDB
-    extractions, a dictionary, containing the ID of each extraction belonging to the EDB identified with "extractions_setID" and the path to the
-    corresponding minifile.
+
+    extractions, a dictionary, containing the paths to the corresponding minifiles indexed by extraction IDs.
     '''
-    path_to_minifilesLists = os.path.join(options['path_output'], 'minifilesLists')
-
-
-    setID     = setInfo['SetID']
-    platform  = setInfo['Platform']
-    sensor    = setInfo['Sensor']
-    level     = setInfo['Level']
-    processor = setInfo['Processor']
-    coll      = setInfo['Collection']
-    res       = setInfo['Resolution']
-
-    winStr = '%sx%s' % (str(EDB_winSize), str(EDB_winSize))
-
-    extractions_setID = '_'.join(['EDB',platform,sensor,level,processor,coll,res,EDB_protocol,winStr,setID])
-
-    minifilesList0 = os.path.join(path_to_minifilesLists, '_'.join(['minifilesList',platform,sensor,level,processor,coll,res,setID]) + '.txt')
-    try:
-        minifilesList = sorted([minifile.replace('\n','') for minifile in open(minifilesList0, 'r').readlines()])
-        minifilesList.remove('')
-    except:
-        minifilesList = []
-
-    if len(minifilesList) == 0:
-        print('No minifiles available in %s' % minifilesList0)
 
     extractions = {}
 
     for minifile in minifilesList:
         minifile_name = os.path.basename(minifile)
 
-        minifile_time = wfc.dateUTC(minifile_name,FS,product_stage='minifiles').replace(':','_').replace('-','_').replace(' ','_')
+        minifile_time = wfc.dateUTC(minifile_name,FS,product_stage='minifiles')
+        minifile_time = minifile_time.replace(':','_').replace('-','_').replace(' ','_')
 
         minifile_latLonTag = minifile_name.split('_')[-2].split('.')[-1]
 
         extrID     = '_'.join([extractions_setID,minifile_time,minifile_latLonTag])
         extractions[extrID] = minifile
 
-    return extractions_setID,extractions
+    return extractions
 
 def ApplyBRDF2EDB(EDB,satellite_BRDF,platform,sensor,options):
     '''
@@ -388,6 +346,29 @@ def minifiles2EDB_main(options):
     # Loop over the different satellite_datasets (entries or rows of the satellite_datasets file).
     for _,setInfo in satellite_datasets.iterrows():
 
+        platform  = setInfo['Platform']
+        sensor    = setInfo['Sensor']
+        level     = setInfo['Level']
+        processor = setInfo['Processor']
+        coll      = setInfo['Collection']
+        res       = setInfo['Resolution']
+        setID     = setInfo['SetID']
+
+        # Load list of matching minifiles
+        path_to_minifilesLists = os.path.join(options['path_output'], 'minifilesLists')
+        minifilesList0 = os.path.join(path_to_minifilesLists, '_'.join(['minifilesList', platform, sensor, level, processor, coll, res, setID]) + '.txt')
+        try:
+            minifilesList = sorted([minifile.replace('\n', '') for minifile in open(minifilesList0, 'r').readlines()])
+            minifilesList.remove('')
+        except:
+            minifilesList = []
+
+        if len(minifilesList) == 0:
+            print('No minifiles available for set "%s", platform "%s", sensor "%s", level "%s", processor "%s", '
+                  'collection "%s", resolution "%s", skipping...' % (setID, platform, sensor, level, processor, coll, res))
+            continue
+
+        # Load file structure
         FS = wfc.fileStruct(setInfo,options)
 
         spectral    = wfc.splitS(FS['products_spectral'])
@@ -395,11 +376,6 @@ def minifiles2EDB_main(options):
         ancillary   = wfc.splitS(FS['products_ancillary'])
 
         products = spectral + nonSpectral + ancillary
-
-        platform  = setInfo['Platform']
-        sensor    = setInfo['Sensor']
-        level     = setInfo['Level']
-        processor = setInfo['Processor']
 
         wfc.checkrequiredFields(options, requiredFields=['EDB_protocols_%s' % level],
                                 message="if running step 'EDB' for level " + level + " products, then %s should be "
@@ -463,9 +439,15 @@ def minifiles2EDB_main(options):
 
             # Loop over EDB_winSizes specified in config file (an EDB per set, extraction protocol and EDB_winSize will be produced)
             for EDB_winSize in EDB_winSizes:
-                # Find all the minifiles associated to this set
-                extractions_setID, extractions = EDBlist(setInfo, FS, options, EDB_protocol, EDB_winSize)
 
+                # Define extraction set ID:
+                winStr = '%sx%s' % (str(EDB_winSize), str(EDB_winSize))
+                extractions_setID = '_'.join(['EDB',platform,sensor,level,processor,coll,res,EDB_protocol,winStr,setID])
+
+                # Find all the minifiles associated to this set
+                extractions = EDB_extractions_list(minifilesList, extractions_setID, FS)
+
+                # Path to output EDB
                 path_EDB = os.path.join(options['path_output'],'EDB')
                 if not os.path.exists(path_EDB):
                     os.makedirs(path_EDB)
@@ -604,8 +586,6 @@ def minifiles2EDB_main(options):
                         EDB['query_lon'].attrs['standard-name'] = 'Queried longitude (e.g. of insitu measurement).'
                         EDB['SatData_name'].attrs['standard-name'] = 'SatData name.'
 
-                        flag_prod_attrs = True
-
                     minifile = flagMatrices_combine(minifile, FS)
                     # 1.3) values of all ancillary products at the centroid of the macropixel
                     for prod in ancillary:
@@ -624,7 +604,10 @@ def minifiles2EDB_main(options):
                                 EDB[prod].loc[{'extractions': extrID,'%s_bands' % prod: band}] = minifile[FS['%s_%s_name' % (prod,band)]].values
                         else:
                             EDB[prod].loc[{'extractions': extrID}] = minifile[FS['%s_name' % (prod)]].values
-
+                        if prod == 'flags' and not flag_prod_attrs:
+                            EDB['flags'].attrs['flag_meanings'] = minifile[FS['flags_name']].flag_meanings
+                            EDB['flags'].attrs['flag_masks'] = minifile[FS['flags_name']].flag_masks
+                            flag_prod_attrs = True
 
                 # 3) Apply scale/gain/offset transformation over raw products (NB: SCALE is applied first! Check/change if necessary)
                 for prod in products:
@@ -694,9 +677,6 @@ def minifiles2EDB_main(options):
                 ##################### END BRDF #####################
 
                 # 6) FLAGS! PIXEL BY PIXEL
-                EDB['flags'].attrs['flag_meanings'] = minifile[FS['flags_name']].flag_meanings
-                EDB['flags'].attrs['flag_masks'   ] = minifile[FS['flags_name']].flag_masks
-
                 for prod in spectral + nonSpectral:
                     flags_prod = prod_specs(EPS, prod, 'flags-exclude', mandatory=False)
                     EDB['%s_flags' % prod].attrs['flag_meanings'] = ''
@@ -711,7 +691,6 @@ def minifiles2EDB_main(options):
                     EDB['%s_flags' % prod].attrs['flag_meanings'] = EDB['%s_flags' % prod].attrs['flag_meanings'].strip()
 
                 # 7) OUTLIERS AND STATS
-                flag_prod_attrs = False
                 for extrID, imgPath in extractions.items():
 
                     # 3) Stats and outliers
