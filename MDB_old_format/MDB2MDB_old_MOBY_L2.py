@@ -58,6 +58,8 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
 
     MDB_in = xr.open_dataset(inputFile,engine='netcdf4')
 
+    # MDB_sample = xr.open_dataset('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/MDB/MDB_S3A_OLCI_L2_MOBY.nc',engine='netcdf4',decode_times=False)
+
     MDB_out = xr.Dataset()
 
     # Add calibration status HARDCODED!...
@@ -112,59 +114,188 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
 
     MDB_out['satellite_PDU'] = M
 
-    # 3. 'satellite_bands' from 'satellite_ltoa_bands'
+    # 3. 'satellite_bands' from 'satellite_Rrs_bands'
 
-    M = MDB_in['satellite_ltoa_bands']
+    M = MDB_in['satellite_Rrs_bands']
 
-    M = M.rename({'satellite_ltoa_bands':'satellite_bands'})
+    M = M.rename({'satellite_Rrs_bands':'satellite_bands'})
     M.attrs['long_name'] = 'Sensor nominal central bands'
     M.attrs['units'] = 'nm'
 
     MDB_out['satellite_bands'] = M
 
-    # 4. 'satellite_Oa01_radiance' from 'satellite_ltoa',
-    for b in range(21):
+    # 4. 'satellite_Oa01_reflectance' from 'satellite_Rrs',
+    for b0,b in enumerate(list(range(1,13)) + [16,17,18,21]):
 
-        b0 = '%02d' % (b+1)
+        bandName = '%02d' % b
+        band = MDB_in['satellite_Rrs_bands'].values[int(b0)]
 
-        band = MDB_in['satellite_ltoa_bands'].values[int(b0)-1]
-        M = MDB_in['satellite_ltoa'].sel({'matchup_id':mu_ids_sel, 'satellite_ltoa_bands': band}).drop_vars('satellite_ltoa_bands')
+        M = MDB_in['satellite_Rrs'].sel({'matchup_id':mu_ids_sel, 'satellite_Rrs_bands': band}).drop_vars('satellite_Rrs_bands')
 
         M = M.astype(np.float64)
         M = M.rename({'matchup_id':'satellite_id','satellite_rows':'rows','satellite_columns':'columns'})
         M = M.assign_coords({'satellite_id':('satellite_id',sat_ids)})
 
         del M.attrs['standard-name']
-        M.attrs['standard_name'] = 'toa_upwelling_spectral_radiance'
-        M.attrs['long_name'] = 'TOA radiance for OLCI acquisition band Oa'
-        M.attrs['units'] = 'mW.m-2.sr-1.nm-1'
-        M.attrs['valid_min'] = 0.0
-        M.attrs['valid_max'] = 65534.0
-        M.attrs['ancillary_variables'] = 'Oa%s_radiance_err' % b0
+        M.attrs['standard_name'] = ''
+        M.attrs['long_name'] = 'Above water Remote Sensing Reflectance for OLCI acquisition band %s with BRDF correction applied' % str(band)
+        M.attrs['units'] = 'sr-1'
 
-        MDB_out['satellite_Oa%s_radiance' % b0] = M
+        MDB_out['satellite_Oa%s_Rrs' % bandName] = M
 
-    # 5. 'satellite_quality_flags' from 'satellite_flags',
+    # 4.2 'satellite_BRDF from satellite_BRDFfactors
+    M = MDB_in['satellite_BRDFfactors'].sel({'matchup_id':mu_ids_sel})
+    M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns'})
+    # remove spare bands
+    spareBRDF = np.all(M == 1, axis=(0, 1, 2))
+    satellite_BRDF_Bands = M.satellite_Rrs_bands.values[~spareBRDF.values]
+    M = M.sel({'satellite_Rrs_bands':satellite_BRDF_Bands})
+    M = M.rename({'satellite_Rrs_bands': 'satellite_BRDF_Bands'})
+    M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
+    M.attrs['long_name'] = 'BRDF correction coefficients for BRDF bands'
+    M.attrs['units'] = '-'
+    M = M.astype('float64')
+    MDB_out['satellite_BRDF'] = M
+    # Add units to "satellite_BRDF_Bands"
+    MDB_out['satellite_BRDF_Bands'].attrs['long_name'] = "OLCI bands central wavelengths for which BRDF coefficients are provided"
+    MDB_out['satellite_BRDF_Bands'].attrs['units'] = "nm"
+
+    # 4.3. 'satellite_CHL_OC4ME' from 'satellite_chl'
+    M = MDB_in['satellite_chl'].sel({'matchup_id': mu_ids_sel})
+    M = M.astype(np.float64)
+    M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns'})
+    M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
+    del M.attrs['standard-name']
+    M.attrs['long_name'] = 'log10 scaled (OC4ME) Algal pigment concentration'
+    M.attrs['units'] = 'lg(re mg.m-3)'
+    MDB_out['satellite_CHL_OC4ME'] = M
+
+    # 4.4. 'satellite_TSM_NN' from 'satellite_tsm'
+    M = MDB_in['satellite_tsm'].sel({'matchup_id': mu_ids_sel})
+    M = M.astype(np.float64)
+    M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns'})
+    M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
+    del M.attrs['standard-name']
+    M.attrs['long_name'] = 'log10 scaled (Neural Net) Total suspended matter concentration'
+    M.attrs['units'] = 'lg(re g.m-3)'
+    MDB_out['satellite_TSM_NN'] = M
+
+    # 4.5. 'satellite_PAR' from 'satellite_par'
+    M = MDB_in['satellite_par'].sel({'matchup_id': mu_ids_sel})
+    M = M.astype(np.float64)
+    M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns'})
+    M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
+    del M.attrs['standard-name']
+    M.attrs['long_name'] = 'Photosynthetically active radiation'
+    M.attrs['units'] = 'microeinstein.m-2.s'
+    MDB_out['satellite_PAR'] = M
+
+    # 4.6. 'satellite_A865' from 'satellite_ang'
+    M = MDB_in['satellite_ang'].sel({'matchup_id': mu_ids_sel}).drop_vars('satellite_ang_bands')
+    M = M.astype(np.float64)
+    M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns'})
+    M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
+    del M.attrs['standard-name']
+    M.attrs['long_name'] = 'Aerosol Angstrom exponent'
+    M.attrs['units'] = '-'
+    MDB_out['satellite_A865'] = M
+
+    # 4.7. 'satellite_T865' from 'satellite_aot'
+    M = MDB_in['satellite_aot'].sel({'matchup_id': mu_ids_sel}).drop_vars('satellite_aot_bands')
+    M = M.astype(np.float64)
+    M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns'})
+    M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
+    del M.attrs['standard-name']
+    M.attrs['long_name'] = 'Aerosol optical thickness'
+    M.attrs['units'] = '-'
+    MDB_out['satellite_T865'] = M
+
+    # 5. 'satellite_WQSF' from 'satellite_flags',
     M = MDB_in['satellite_flags'].sel({'matchup_id':mu_ids_sel})
     M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns'})
     M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
-
-    M.attrs['long_name'] = 'Classification and quality flags'
+    M.attrs['long_name'] = 'Classification flags, quality and science flags for Marine and Inland Waters pixels'
+    M.attrs['units'] = '-'
     del M.attrs['standard-name']
-    del M.attrs['units']
+    M = M.astype('uint64')
+    MDB_out['satellite_WQSF'] = M
 
-    M = M.astype('uint32')
+    # 6. 'satellite_horizontal_wind' from 'satellite_wind',
 
-    MDB_out['satellite_quality_flags'] = M
+    M = MDB_in['satellite_wind'].sel({'matchup_id': mu_ids_sel})
+    M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns',
+                  'satellite_wind_vectors':'wind_vectors'})
+    M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
+    M = M.astype('float32')
+    del M.attrs['standard-name']
+    M.attrs['long_name'] = 'Horizontal wind vector at 10m altitude'
+    M.attrs['units'] = 'm.s-1'
+    M.attrs['valid_min'] = -100.0
+    M.attrs['valid_max'] = 100.0
+    MDB_out['satellite_horizontal_wind'] = M
 
-    # 6. 'satellite_atmospheric_temperature_profile' from 'satellite_atmospheric_temperature_profile',
+    # 7. 'satellite_humidity' from 'satellite_humidity'
+
+    M = MDB_in['satellite_humidity'].sel({'matchup_id': mu_ids_sel})
+    M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns'})
+    M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
+    M = M.astype('float32')
+    del M.attrs['standard-name']
+    M.attrs['standard_name'] = 'relative_humidity'
+    M.attrs['long_name'] = 'Relative humidity'
+    M.attrs['units'] = '%'
+    M.attrs['valid_min'] = 0.0
+    M.attrs['valid_max'] = 100.0
+    MDB_out['satellite_humidity'] = M
+
+    # 8. 'satellite_sea_level_pressure' from 'satellite_sea_level_pressure'
+
+    M = MDB_in['satellite_sea_level_pressure'].sel({'matchup_id': mu_ids_sel})
+    M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns'})
+    M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
+    M = M.astype('float32')
+    del M.attrs['standard-name']
+    M.attrs['standard_name'] = 'air_pressure_at_sea_level'
+    M.attrs['long_name'] = 'Mean sea level pressure'
+    M.attrs['units'] = 'hPa'
+    M.attrs['valid_min'] =  0.0
+    M.attrs['valid_max'] =  1500.0
+    MDB_out['satellite_sea_level_pressure'] = M
+
+    # 9. 'satellite_total_columnar_water_vapour' from 'satellite_total_columnar_water_vapour'
+
+    M = MDB_in['satellite_total_columnar_water_vapour'].sel({'matchup_id': mu_ids_sel})
+    M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns'})
+    M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
+    M = M.astype('float32')
+    del M.attrs['standard-name']
+    M.attrs['standard_name'] = 'atmosphere_water_vapor_content'
+    M.attrs['long_name'] = 'Total column water vapour'
+    M.attrs['units'] = 'Kg.m-2'
+    M.attrs['valid_min'] = 0.0
+    M.attrs['valid_max'] = 100.0
+    MDB_out['satellite_total_columnar_water_vapour'] = M
+
+    # 10. 'satellite_total_ozone', 'satellite_Oz',
+
+    M = MDB_in['satellite_Oz'].sel({'matchup_id': mu_ids_sel})
+    M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns'})
+    M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
+    M = M.astype('float32')
+    del M.attrs['standard-name']
+    M.attrs['standard_name'] = 'atmosphere_mass_content_of_ozone'
+    M.attrs['long_name'] = 'Total columnar ozone'
+    M.attrs['units'] = 'Kg.m-2'
+    M.attrs['valid_min'] = 0.0
+    M.attrs['valid_max'] = 100.0
+    MDB_out['satellite_total_ozone'] = M
+
+    # 11. 'satellite_atmospheric_temperature_profile' from 'satellite_atmospheric_temperature_profile',
 
     M = MDB_in['satellite_atmospheric_temperature_profile'].sel({'matchup_id': mu_ids_sel})
-
     M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns',
                   'satellite_tie_pressure_levels':'tie_pressure_levels'})
     M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
-
     del M.attrs['standard-name']
     M.attrs['standard_name'] = 'air_temperature'
     M.attrs['long_name'] = 'Air temperature profile'
@@ -172,121 +303,21 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
     M.attrs['valid_min'] = 0.0
     M.attrs['valid_max'] = 400.0
     M.attrs['ancillary_variables'] = 'reference_pressure_level'
-
     MDB_out['satellite_atmospheric_temperature_profile'] = M
 
-    # 7. 'satellite_horizontal_wind' from 'satellite_wind',
-
-    M = MDB_in['satellite_wind'].sel({'matchup_id': mu_ids_sel})
-
-    M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns',
-                  'satellite_wind_vectors':'wind_vectors'})
-    M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
-
-    M = M.astype('float32')
-
-    del M.attrs['standard-name']
-    M.attrs['long_name'] = 'Horizontal wind vector at 10m altitude'
-    M.attrs['units'] = 'm.s-1'
-    M.attrs['valid_min'] = -100.0
-    M.attrs['valid_max'] = 100.0
-
-    MDB_out['satellite_horizontal_wind'] = M
-
-    # 8. 'satellite_humidity' from 'satellite_humidity'
-
-    M = MDB_in['satellite_humidity'].sel({'matchup_id': mu_ids_sel})
-
-    M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns'})
-    M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
-
-    M = M.astype('float32')
-
-    del M.attrs['standard-name']
-
-    M.attrs['standard_name'] = 'relative_humidity'
-    M.attrs['long_name'] = 'Relative humidity'
-    M.attrs['units'] = '%'
-    M.attrs['valid_min'] =  0.0
-    M.attrs['valid_max'] =  100.0
-
-    MDB_out['satellite_humidity'] = M
-
-    # 9. 'satellite_reference_pressure_level' from 'satellite_reference_pressure_level'
+    # 12. 'satellite_reference_pressure_level' from 'satellite_reference_pressure_level'
 
     M = MDB_in['satellite_reference_pressure_level'].sel({'matchup_id': mu_ids_sel})
-
     M = M.rename({'matchup_id': 'satellite_id', 'satellite_tie_pressure_levels': 'tie_pressure_levels'})
     M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
-
     M = M.astype('float32')
-
     del M.attrs['standard-name']
-
     M.attrs['standard_name'] = 'air_pressure'
     M.attrs['long_name'] = 'Reference pressure level'
     M.attrs['units'] = 'hPa'
     M.attrs['valid_min'] =  0.0
     M.attrs['valid_max'] =  1500.0
-
     MDB_out['satellite_reference_pressure_level'] = M
-
-    # 10. 'satellite_sea_level_pressure' from 'satellite_sea_level_pressure'
-
-    M = MDB_in['satellite_sea_level_pressure'].sel({'matchup_id': mu_ids_sel})
-
-    M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns'})
-    M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
-
-    M = M.astype('float32')
-
-    del M.attrs['standard-name']
-
-    M.attrs['standard_name'] = 'air_pressure_at_sea_level'
-    M.attrs['long_name'] = 'Mean sea level pressure'
-    M.attrs['units'] = 'hPa'
-    M.attrs['valid_min'] =  0.0
-    M.attrs['valid_max'] =  1500.0
-
-    MDB_out['satellite_sea_level_pressure'] = M
-
-    # 11. 'satellite_total_columnar_water_vapour' from 'satellite_total_columnar_water_vapour'
-
-    M = MDB_in['satellite_total_columnar_water_vapour'].sel({'matchup_id': mu_ids_sel})
-
-    M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns'})
-    M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
-
-    M = M.astype('float32')
-
-    del M.attrs['standard-name']
-
-    M.attrs['standard_name'] = 'atmosphere_water_vapor_content'
-    M.attrs['long_name'] = 'Total column water vapour'
-    M.attrs['units'] = 'Kg.m-2'
-    M.attrs['valid_min'] =  0.0
-    M.attrs['valid_max'] =  100.0
-
-    MDB_out['satellite_total_columnar_water_vapour'] = M
-
-    # 12. 'satellite_total_ozone', 'satellite_Oz',
-
-    M = MDB_in['satellite_Oz'].sel({'matchup_id': mu_ids_sel})
-
-    M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns'})
-    M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
-
-    M = M.astype('float32')
-
-    del M.attrs['standard-name']
-
-    M.attrs['standard_name'] = 'atmosphere_mass_content_of_ozone'
-    M.attrs['long_name'] = 'Total columnar ozone'
-    M.attrs['units'] = 'Kg.m-2'
-    M.attrs['valid_min'] =  0.0
-    M.attrs['valid_max'] =  100.0
-
-    MDB_out['satellite_total_ozone'] = M
 
     # 13. geometry variables
 
@@ -299,64 +330,34 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
               [-180000000.0,180000000.0],
               [0.0,180000000.0],
               [0.0,180000000.0]]
-
     for g,d,r in zip(geometries,descriptions,ranges):
         M = MDB_in['satellite_%s' % g].sel({'matchup_id': mu_ids_sel})
-
         M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns'})
         M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
-
         M = M.astype('float32')
-
         del M.attrs['standard-name']
-
         M.attrs['long_name'] = d
         M.attrs['units'] = 'degrees'
         M.attrs['valid_min'] = r[0]
         M.attrs['valid_max'] = r[-1]
-
         MDB_out['satellite_%s' % g.upper()] = M
 
-    # 14. 'satellite_frame_offset' from 'satellite_frame_offset'
-
-    M = MDB_in['satellite_frame_offset'].sel({'matchup_id': mu_ids_sel})
-
-    M = M.rename({'matchup_id': 'satellite_id'})
-    M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
-
-    M = M.astype('int16')
-
-    del M.attrs['units']
-    del M.attrs['standard-name']
-
-    M.attrs['long_name'] = 'Re-sampling along-track frame offset'
-    M.attrs['valid_min'] = -15
-    M.attrs['valid_max'] = 15
-    M.attrs['ancillary_variables'] = 'detector_index'
-
-    MDB_out['satellite_frame_offset'] = M
-
-    # 15. 'satellite_detector_index' from 'satellite_detector_index',
+    # 14. 'satellite_detector_index' from 'satellite_detector_index',
 
     M = MDB_in['satellite_detector_index'].sel({'matchup_id': mu_ids_sel})
-
     M = M.rename({'matchup_id': 'satellite_id',
                       'satellite_rows':'rows',
                       'satellite_columns':'columns'})
     M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
-
     M = M.astype('int16')
-
     del M.attrs['units']
     del M.attrs['standard-name']
-
     M.attrs['long_name'] = 'Detector index'
     M.attrs['valid_min'] = 0
     M.attrs['valid_max'] = 3699
-
     MDB_out['satellite_detector_index'] = M
 
-    # 16. 'central_latitude' and 'central_longitude'
+    # 15. 'central_latitude' and 'central_longitude'
     for n,n0 in {'central_latitude':'satellite_lat','central_longitude':'satellite_lon'}.items():
 
         M = MDB_in[n0].sel({'matchup_id': mu_ids_sel})
@@ -378,7 +379,7 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
 
         MDB_out[n] = M
 
-    # 17. latitude, longitude, altitude
+    # 16. latitude, longitude, altitude
 
     lla = {'satellite_lat':{
                 'old_name': 'satellite_latitude',
@@ -411,7 +412,7 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
 
         MDB_out[n['old_name']] = M
 
-    # 18. solar_flux FWHM lambda0
+    # 17. solar_flux FWHM lambda0
 
     detector_vars = ['satellite_solar_flux',
                      'satellite_FWHM',
@@ -427,7 +428,7 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
 
         M0 = MDB_in[v].sel({'matchup_id': mu_ids_sel})
         Mval = np.zeros(M.values.shape)
-        detectors = MDB_out['satellite_detectors'].values
+        # detectors = MDB_out['satellite_detectors'].values
 
         for mu0,mu in enumerate(mu_ids_sel):
             detectors_mu = MDB_out['satellite_detector_index'].values[mu0,0,:]
@@ -460,7 +461,7 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
             insitu_vars[s0,m0] = m
 
 
-    # 19. 'insitu_time', 'insitu_acquisition_time',
+    # 18. 'insitu_time', 'insitu_acquisition_time',
 
     M0 = MDB_in['insitu_acquisition_time'].copy()
     M1 = np.zeros(np.shape(M0))
@@ -480,7 +481,7 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
 
     MDB_out['insitu_time'] = M
 
-    # 20. 'time_difference' from 'time_difference'
+    # 19. 'time_difference' from 'time_difference'
     M0 = -(10**-9)*MDB_in['time_difference'].astype(np.float64)
     M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
 
@@ -488,17 +489,17 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
     M.attrs['units'] = 'seconds'
     MDB_out['time_difference'] = M
 
-    # 21.'insitu_bands',
+    # 20.'insitu_bands',
     MDB_out = MDB_out.assign_coords({"insitu_bands": MDB_in['insitu_Rrs_S3A_OLCI_bands'].values})
     MDB_out['insitu_bands'].attrs['long_name'] = 'Sensor nominal central bands'
     MDB_out['insitu_bands'].attrs['units'] = 'nm'
 
-    # 22. 'insitu_Es_bands' from 'insitu_Ed_S3A_OLCI_bands'
+    # 21. 'insitu_Es_bands' from 'insitu_Ed_S3A_OLCI_bands'
     MDB_out = MDB_out.assign_coords({"insitu_Es_bands": MDB_in['insitu_Ed_S3A_OLCI_bands'].values})
     MDB_out['insitu_Es_bands'].attrs['long_name'] = 'MOBY bands central wavelengths for Es'
     MDB_out['insitu_Es_bands'].attrs['units'] = 'nm'
 
-    # 23. insitu_Rrs
+    # 22. insitu_Rrs
 
     insitu_bands0 = 'insitu_Rrs_%s_OLCI_bands' % platform
 
@@ -518,9 +519,9 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
         M.attrs['units'] = 'sr-1'
         MDB_out['insitu_Oa%s_Rrs' % bStr] = M
 
-    # 24. 'insitu_Lwn'
+    # 23. 'insitu_Lwn'
 
-    # 25. 'insitu_Lw' from 'insitu_Lw',
+    # 24. 'insitu_Lw' from 'insitu_Lw',
     bandsStr = 'insitu_Lw_%s_OLCI_bands' % platform
     bands = MDB_out['satellite_bands'].values
     M0 = MDB_in['insitu_Lw_%s_OLCI' % platform]
@@ -530,7 +531,7 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
 
     MDB_out['insitu_Lw'] = M
 
-    # 26. 'insitu_Es'
+    # 25. 'insitu_Es'
     bandsStr = 'insitu_Ed_%s_OLCI_bands' % platform
     bands = MDB_out['satellite_bands'].values
     M0 = MDB_in['insitu_Ed_%s_OLCI' % platform]
@@ -540,7 +541,7 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
 
     MDB_out['insitu_Es'] = M
 
-    # 27. 'insitu_available_measurements',
+    # 26. 'insitu_available_measurements',
     insitu_num = np.zeros(len(sat_ids),dtype=int)
     for s in range(insitu_vars.shape[0]):
         insitu_num[s] = 0
@@ -554,78 +555,58 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
     MDB_out['insitu_available_measurements'].attrs['long_name'] = 'Number of MOBY available measurements within +/- 24 hours from satellite overpassing time'
     MDB_out['insitu_available_measurements'].attrs['units'] = '-'
 
-    # 28. 'insitu_Year' from 'insitu_acquisition_time'
+    # 27. 'insitu_Year' from 'insitu_acquisition_time'
     M0 = MDB_in['insitu_acquisition_time'].copy()
     M1 = np.zeros(np.shape(M0))
-
     for m0,m in enumerate(M0.values):
         dt = datetime.datetime.fromisoformat(str(m))
         M1[m0] = dt.year
-
     M0[:] = 0
     M0 = M0.astype(int)
     M0[:] = M1
-
     M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
-
     M.attrs['units'] = 'years'
     M.attrs['long_name'] = 'Year of the corresponding MOBY acquisition'
-
     MDB_out['insitu_Year'] = M
 
-    # 29. 'insitu_JDay' from 'insitu_acquisition_time'
+    # 28. 'insitu_JDay' from 'insitu_acquisition_time'
     M0 = MDB_in['insitu_acquisition_time'].copy()
     M1 = np.zeros(np.shape(M0))
-
     for m0,m in enumerate(M0.values):
         M1[m0] = datetime.datetime.fromisoformat(str(m)).toordinal() + 1721424
-
     M0[:] = 0
     M0 = M0.astype(int)
     M0[:] = M1
-
     M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
-
     M.attrs['units'] = 'years'
     M.attrs['long_name'] = 'Year of the corresponding MOBY acquisition'
-
     MDB_out['insitu_Year'] = M
 
-    #  'insitu_Deploy', MDB_in['insitu_stations']
+    # 29. 'insitu_Deploy', MDB_in['insitu_stations']
     M0 = MDB_in['insitu_stations'].copy()
     M1 = np.zeros(np.shape(M0))
-
     for m0,m in enumerate(M0.values):
         M1[m0] = float(m.split('_')[0].split('-')[1][1:])
-
     M0[:] = 0
     M0 = M0.astype(np.float64)
     M0[:] = M1
-
     M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
-
     M.attrs['units'] = '-'
     M.attrs['long_name'] = 'MOBY deployment identification number'
-
     MDB_out['insitu_Deploy'] = M
 
-    #  'insitu_process_status', MDB_in['insitu_process_status']
+    # 30. 'insitu_process_status', MDB_in['insitu_process_status']
     M0 = MDB_in['insitu_process_status'].copy()
-
     M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
-
     M.attrs['long_name'] = "MOBY data reprocessing status: pre (0) or post (1) deployment calibration"
     M.attrs['units'] = "-"
-
     MDB_out['insitu_process_status'] = M
 
-    #  'insitu_latitude','insitu_lat',
+    # 31. 'insitu_latitude','insitu_lat',
     M0 = MDB_in['insitu_lat'].copy()
     M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
-
     M.attrs['units'] = 'degrees_north'
     M.attrs['long_name'] = 'Latitude for MOBY buoy'
-
     MDB_out['insitu_latitude'] = M
 
     #  'insitu_longitude','insitu_lon',
@@ -698,16 +679,15 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
 
     MDB_out = MDB_out.drop('tie_pressure_levels',dim=None)
     MDB_out = MDB_out.drop('wind_vectors',dim=None)
-    MDB_out = MDB_out.drop('satellite_detectors',dim=None)
+    # MDB_out = MDB_out.drop('satellite_detectors',dim=None)
 
-    MDB_out['creation_time']   =  '2020-09-18T06:58:35.926618'
+    MDB_out['creation_time']   =  datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%S.%f')
     MDB_out['MDB_version']     = '4'
     MDB_out['satellite']       = 'A'
     MDB_out['sensor']          = 'olci'
-    MDB_out['description']     =  '%s OLCI EFR L1 - MOBY Matchups Data Base' % platform
+    MDB_out['description']     =  '%s OLCI EFR L2 - MOBY Matchups Data Base' % platform
     MDB_out['moby_processing'] =  'Oct 2016'
     MDB_out['data_policy']     =  'MOBY data have been downloaded from https://www.star.nesdis.noaa.gov/sod/moby/gold/. We acknowledge NOAA CoastWatch/OceanWatch for them. The applicable data policies must be followed. Please check at https://www.mlml.calstate.edu/moby/ about data usage policy.'
-    MDB_out['configuration_time'] =  '2016-04-01 - 2020-09-18'
     MDB_out['site'] = 'MOBY'
 
     return MDB_out
@@ -1002,15 +982,11 @@ def MDB_RH_at_all_pressure_levels(MDB,pathAncillary):
 
     return MDB
 
-if __name__ == "__main__":
-
-    path0 = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB'
-
-    pathAncillary = os.path.join(path0,'RH_ancillary')
+def old2new_and_RH(path0,pathAncillary):
     for platform in ['S3A','S3B']:
         print(platform)
-        inputFile = os.path.join(path0,'MDB','MDB_%s_OLCI_L1_IPF_OL__L1_.002_FR_test_protocol_L1_3x3_MOBY.nc' % platform)
-        outputDir = os.path.join(path0,'MDB','MDB_%s_OLCI_L1_MOBY.nc' % platform)
+        inputFile = os.path.join(path0,'MDB','MDB_%s_OLCI_L2_IPF_OL__L2M.003_FR_EUMETSAT_noOut_noScreen_3x3_MOBY.nc' % platform)
+        outputDir = os.path.join(path0,'MDB','MDB_%s_OLCI_L2_MOBY.nc' % platform)
 
         MDB = MDB2MDB_old_format_main(inputFile,outputDir,platform)
 
@@ -1018,21 +994,8 @@ if __name__ == "__main__":
 
         MDB = MDB.to_netcdf(outputDir,mode='w')
 
+if __name__ == "__main__":
 
-        fig = plt.figure(figsize=(10, 10), dpi=300)
-
-        b = np.mean(MDB['satellite_humidity_surface'], axis=(1, 2))
-
-        for p in [350,500,1000,875]:
-
-            a = np.mean(MDB['satellite_humidity'].sel({'pressure_levels':p}),axis=(1,2))
-
-            plt.hist(b - a, bins=20, edgecolor='black', alpha=0.9,label=str(p) + ' hPa (ERA5)')
-
-        plt.ylabel('Occurences',fontsize=20)
-        plt.xlabel('"IPF" RH minus ERA5 RH (%)',fontsize=20)
-        plt.title('MOBY vs S3A - MDB extractions', fontsize=20)
-        plt.legend()
-
-        plt.savefig(os.path.join(path0,'IPFvsERA5_RH.png'), bbox_inches='tight',dpi=fig.dpi)
-        plt.close('all')
+    # path0 = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB'
+    # pathAncillary = os.path.join(path0,'RH_ancillary')
+    # old2new_and_RH(path0,pathAncillary)
