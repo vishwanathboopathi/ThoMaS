@@ -1,0 +1,655 @@
+import matplotlib.pyplot as plt
+import xarray as xr
+import numpy as np
+import datetime
+import os
+import cdsapi
+import pandas as pd
+import math
+import configparser
+import decimal
+
+import workflow_common as wfc
+'''
+Draft script to transform new L1 MDB to old L1 MDB 
+'''
+
+def insitu_transform(insitu_vars, M0,fill=9.969210e+36):
+    Mshape = np.zeros(np.shape(insitu_vars))
+    Mshape[:] = fill
+
+    dims = ['satellite_id', 'insitu_id']
+
+    M = xr.DataArray(Mshape, dims=dims)
+    for s in range(Mshape.shape[0]):
+        for i in range(Mshape.shape[1]):
+            mu = insitu_vars[s, i]
+            if mu:
+                M.loc[{'satellite_id': s, 'insitu_id': i}] = M0.sel({'matchup_id': mu}).values
+            else:
+                continue
+
+    return M
+
+def insitu_transform_bands(insitu_vars, M0,bandsStr,bands,fill=9.969210e+36):
+    Mshape = np.zeros((np.shape(insitu_vars)[0],len(bands),np.shape(insitu_vars)[1]))
+    Mshape[:] = fill
+
+    dims = ['satellite_id', 'insitu_bands', 'insitu_id']
+
+    M = xr.DataArray(Mshape, dims=dims, coords={'insitu_bands':bands})
+    for s in range(Mshape.shape[0]):
+        for b0,b in enumerate(bands):
+            for i in range(Mshape.shape[1]):
+                mu = insitu_vars[s, i]
+                if mu:
+                    try:
+                        M.loc[{'satellite_id': s, 'insitu_bands': b, 'insitu_id': i}] = M0.sel({'matchup_id': mu, bandsStr:b}).values
+                    except:
+                        M.loc[{'satellite_id': s, 'insitu_bands': b, 'insitu_id': i}] = -9999
+                else:
+                    continue
+
+    return M
+
+def MDB2MDB_old_format_main(inputFile,outputDir,platform):
+
+    MDB_sample = xr.open_dataset('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/SPG_newMDB/MDB_A_L1_SPG.nc',engine='netcdf4')
+
+    MDB_in = xr.open_dataset(inputFile,engine='netcdf4')
+
+    MDB_out = xr.Dataset()
+
+
+    # 1. 'record' from 'acquisition_time'
+
+    record = MDB_in['acquisition_time']
+    record_val = np.zeros(np.shape(record))
+
+    for m0,m in enumerate(record.values):
+        dt = datetime.datetime.fromisoformat(str(m))
+        record_val[m0] = (dt - datetime.datetime(1970, 1, 1)).total_seconds()
+
+    record[:] = record_val
+    record = record.astype(np.uint32)
+
+    MDB_in['extractions'] = record
+    MDB_in = MDB_in.rename({'extractions':'record'})
+
+    MDB_in['record'].attrs['long_name'] = 'Index with acquisition time (central pixel)'
+    MDB_in['record'].attrs['units'] = 'Seconds since 1970-1-1'
+
+
+    # 2. 'satellite_PDU' from 'SatData_name',
+
+    M = MDB_in['SatData_name']
+    M.attrs['long_name'] = 'OLCI source PDU name'
+    M.attrs['units'] = '-'
+    M = M.astype('str')
+    MDB_out['satellite_PDU'] = M
+
+    # 3. 'satellite_bands' from 'ltoa_bands'
+
+    M = MDB_in['ltoa_bands']
+    M = M.rename({'ltoa_bands':'satellite_bands'})
+    M.attrs['long_name'] = 'Sensor nominal central bands'
+    M.attrs['units'] = 'nm'
+    MDB_out['satellite_bands'] = M
+
+    # 4. 'satellite_Oa01_radiance' from 'ltoa',
+    for b in range(21):
+
+        b0 = '%02d' % (b+1)
+        band = MDB_in['ltoa_bands'].values[int(b0)-1]
+        M = MDB_in['ltoa'].sel({'ltoa_bands': band}).drop_vars('ltoa_bands')
+        M = M.astype(np.float64)
+        del M.attrs['standard-name']
+        M.attrs['standard_name'] = 'toa_upwelling_spectral_radiance'
+        M.attrs['long_name'] = 'TOA radiance for OLCI acquisition band Oa'
+        M.attrs['units'] = 'mW.m-2.sr-1.nm-1'
+        M.attrs['valid_min'] = 0.0
+        M.attrs['valid_max'] = 65534.0
+        M.attrs['ancillary_variables'] = 'Oa%s_radiance_err' % b0
+        MDB_out['satellite_Oa%s_radiance' % b0] = M
+
+    # 5. 'satellite_quality_flags' from 'satellite_flags',
+    M = MDB_in['flags']
+    M.attrs['long_name'] = 'Classification and quality flags'
+    del M.attrs['standard-name']
+    del M.attrs['units']
+    M = M.astype('uint32')
+    MDB_out['satellite_quality_flags'] = M
+
+    # 6. 'satellite_atmospheric_temperature_profile' from 'satellite_atmospheric_temperature_profile',
+
+    M = MDB_in['atmospheric_temperature_profile']
+    del M.attrs['standard-name']
+    M.attrs['standard_name'] = 'air_temperature'
+    M.attrs['long_name'] = 'Air temperature profile'
+    M.attrs['units'] = 'K'
+    M.attrs['valid_min'] = 0.0
+    M.attrs['valid_max'] = 400.0
+    M.attrs['ancillary_variables'] = 'reference_pressure_level'
+    MDB_out['satellite_atmospheric_temperature_profile'] = M
+
+    # 7. 'satellite_horizontal_wind' from 'wind',
+
+    M = MDB_in['wind']
+    M = M.astype('float32')
+    del M.attrs['standard-name']
+    M.attrs['long_name'] = 'Horizontal wind vector at 10m altitude'
+    M.attrs['units'] = 'm.s-1'
+    M.attrs['valid_min'] = -100.0
+    M.attrs['valid_max'] = 100.0
+    MDB_out['satellite_horizontal_wind'] = M
+
+    # 8. 'satellite_humidity' from 'humidity'
+
+    M = MDB_in['humidity']
+    M = M.astype('float32')
+    del M.attrs['standard-name']
+    M.attrs['standard_name'] = 'relative_humidity'
+    M.attrs['long_name'] = 'Relative humidity'
+    M.attrs['units'] = '%'
+    M.attrs['valid_min'] =  0.0
+    M.attrs['valid_max'] =  100.0
+    MDB_out['satellite_humidity'] = M
+
+    # 9. 'satellite_reference_pressure_level' from 'reference_pressure_level'
+
+    M = MDB_in['reference_pressure_level']
+    M = M.astype('float32')
+    del M.attrs['standard-name']
+    M.attrs['standard_name'] = 'air_pressure'
+    M.attrs['long_name'] = 'Reference pressure level'
+    M.attrs['units'] = 'hPa'
+    M.attrs['valid_min'] =  0.0
+    M.attrs['valid_max'] =  1500.0
+    MDB_out['satellite_reference_pressure_level'] = M
+
+    # 10. 'satellite_sea_level_pressure' from 'sea_level_pressure'
+
+    M = MDB_in['sea_level_pressure']
+    M = M.astype('float32')
+    del M.attrs['standard-name']
+    M.attrs['standard_name'] = 'air_pressure_at_sea_level'
+    M.attrs['long_name'] = 'Mean sea level pressure'
+    M.attrs['units'] = 'hPa'
+    M.attrs['valid_min'] =  0.0
+    M.attrs['valid_max'] =  1500.0
+    MDB_out['satellite_sea_level_pressure'] = M
+
+    # 11. 'satellite_total_columnar_water_vapour' from 'total_columnar_water_vapour'
+
+    M = MDB_in['total_columnar_water_vapour']
+    M = M.astype('float32')
+    del M.attrs['standard-name']
+    M.attrs['standard_name'] = 'atmosphere_water_vapor_content'
+    M.attrs['long_name'] = 'Total column water vapour'
+    M.attrs['units'] = 'Kg.m-2'
+    M.attrs['valid_min'] =  0.0
+    M.attrs['valid_max'] =  100.0
+
+    MDB_out['satellite_total_columnar_water_vapour'] = M
+
+    # 12. 'satellite_total_ozone', 'Oz',
+
+    M = MDB_in['Oz']
+    M = M.astype('float32')
+    del M.attrs['standard-name']
+    M.attrs['standard_name'] = 'atmosphere_mass_content_of_ozone'
+    M.attrs['long_name'] = 'Total columnar ozone'
+    M.attrs['units'] = 'Kg.m-2'
+    M.attrs['valid_min'] =  0.0
+    M.attrs['valid_max'] =  100.0
+    MDB_out['satellite_total_ozone'] = M
+
+    # 13. geometry variables
+
+    geometries = ['saa','oaa','sza','oza']
+    descriptions = ['Sun Azimuth Angle',
+                    'Observation (Viewing) Azimuth Angle',
+                    'Sun Zenith Angle',
+                    'Observation (Viewing) Zenith Angle']
+    ranges = [[-180000000.0,180000000.0],
+              [-180000000.0,180000000.0],
+              [0.0,180000000.0],
+              [0.0,180000000.0]]
+
+    for g,d,r in zip(geometries,descriptions,ranges):
+        M = MDB_in[g]
+        M = M.astype('float32')
+        del M.attrs['standard-name']
+        M.attrs['long_name'] = d
+        M.attrs['units'] = 'degrees'
+        M.attrs['valid_min'] = r[0]
+        M.attrs['valid_max'] = r[-1]
+        MDB_out['satellite_%s' % g.upper()] = M
+
+    # 14. 'satellite_frame_offset' from 'frame_offset'
+
+    M = MDB_in['frame_offset']
+    M = M.astype('int16')
+    del M.attrs['units']
+    del M.attrs['standard-name']
+    M.attrs['long_name'] = 'Re-sampling along-track frame offset'
+    M.attrs['valid_min'] = -15
+    M.attrs['valid_max'] = 15
+    M.attrs['ancillary_variables'] = 'detector_index'
+    MDB_out['satellite_frame_offset'] = M
+
+    # 15. 'satellite_detector_index' from 'detector_index',
+    M = MDB_in['detector_index']
+    M = M.astype('int16')
+    del M.attrs['units']
+    del M.attrs['standard-name']
+    M.attrs['long_name'] = 'Detector index'
+    M.attrs['valid_min'] = 0
+    M.attrs['valid_max'] = 3699
+    MDB_out['satellite_detector_index'] = M
+
+    # 16. 'central_latitude' and 'central_longitude'
+    for n,n0 in {'central_latitude':'lat','central_longitude':'lon'}.items():
+        M = MDB_in[n0]
+        winSize = len(M.rows.values)
+        M = M.sel({'rows': winSize//2, 'columns': winSize//2})
+        M = M.astype(np.float64)
+        del M.attrs['standard-name']
+        M.attrs['long_name'] = 'Central pixel latitude'
+        M.attrs['units'] = 'degrees_north'
+        MDB_out[n] = M
+
+    # 17. latitude, longitude, altitude
+
+    lla = {'lat':{
+                'old_name': 'latitude',
+                'long_name': 'DEM corrected latitude',
+                'units': 'degrees_north'},
+           'lon':{
+                'old_name':'longitude',
+                'long_name': 'DEM corrected longitude',
+                'units': 'degrees_east'},
+           'alt': {
+                'old_name':'altitude',
+                'long_name': 'DEM corrected altitude',
+                'units': 'm'}}
+
+    for n0,n in lla.items():
+
+        M = MDB_in[n0]
+        M = M.astype(np.float64)
+        del M.attrs['standard-name']
+        M.attrs['long_name'] = n['long_name']
+        M.attrs['units'] = n['units']
+        MDB_out[n['old_name']] = M
+
+    # 18. solar_flux FWHM lambda0
+
+    detector_vars = ['solar_flux',
+                     'FWHM',
+                     'lambda0']
+    detector_vars_long_names = ['In-band solar irradiance, seasonally corrected',
+                                'OLCI bandwidth (Full Widths at Half Maximum)',
+                                'OLCI characterised central wavelength']
+    detector_vars_long_units = ['mW.m-2.nm-1','nm','nm']
+    for v,n,u in zip(detector_vars,detector_vars_long_names,detector_vars_long_units):
+        M = MDB_in[v].sel({'detectors':range(len(MDB_in['rows']))}) # Just to get the shape, not using these values.
+        M0 = MDB_in[v]
+        Mval = np.zeros(M.values.shape)
+
+        for mu0,mu in enumerate(record):
+            detectors_mu = MDB_in['detector_index'].values[mu0,0,:]
+            try:
+                Mval[mu0,:,:] = M0.sel({'record':mu,'detectors':detectors_mu}).values
+            except:
+                Mval[mu0,:,:] = np.nan
+        M[:] = Mval
+        M = M.rename({'detectors':'columns'})
+        M = M.astype('float64')
+        del M.attrs['standard-name']
+        M.attrs['long_name'] = n
+        M.attrs['units'] = u
+        MDB_out[v] = M
+
+    MDB_out = MDB_out.drop('rows',dim=None)
+    MDB_out = MDB_out.drop('columns',dim=None)
+
+    MDB_out = MDB_out.drop('tie_pressure_levels',dim=None)
+    MDB_out = MDB_out.drop('wind_vectors',dim=None)
+    MDB_out = MDB_out.drop('detectors',dim=None)
+
+    MDB_out['creation_time']   =  datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%S.%f')
+    MDB_out['satellite']       = platform
+    MDB_out['sensor']          = 'olci'
+    MDB_out['description']     =  '%s OLCI EFR L1 - SPG Extractions Data Base' % platform
+    MDB_out['site'] = 'SPG'
+
+    return MDB_out
+
+'''Retrieve, from several sources, ancillary information (astronomical, meteorological, biogeophysical) corresponding to
+a given time stamp in UTC and lat-lon pair.
+
+1) Sun position: from pyephem. https://pypi.org/project/pyephem/
+
+2) Sun-Earth distance: from pyephem. https://pypi.org/project/pyephem/
+
+3) Meteorological information: from ECMWF ERA5 reanalysis single level dataset (1959-present)
+See: https://cds.climate.copernicus.eu/cdsapp#!/dataset/reanalysis-era5-single-levels?tab=form
+
+4) Atmospheric composition information (including aerosol optical depth, ozone, NOx): from ECMWF EAC4 reanalysis dataset (2003-present)
+No uncertainty estimation is available for this dataset.
+See: https://ads.atmosphere.copernicus.eu/cdsapp#!/dataset/cams-global-reanalysis-eac4?tab=overview
+
+To be available to retrieve 3. and 4., you must obtain the respective url's and keys (and to do that, must register both to 'CDS' and 'ADS'):
+
+For 3:
+https://cds.climate.copernicus.eu/api-how-to
+
+For 4:
+https://ads.atmosphere.copernicus.eu/api-how-to
+
+Once you obtained these, you must store them at a plain txt file named ".ecmwf_api_config.txt" under your local HOME directory
+
+This file must contain the following lines:
+
+# CDS: obtain url and key at: https://cds.climate.copernicus.eu/api-how-to
+[cds]
+cds_url: CDS_URL
+cds_key: YOUR_CDS_KEY
+
+# ADS: obtain url and key at: https://ads.atmosphere.copernicus.eu/api-how-to
+[ads]
+ads_url: ADS_URL
+ads_key: YOUR_ADS_KEY
+
+
+'''
+
+def write_cdsapirc_file(ecmwf_source):
+    '''
+    Automated definition of the ".cdsapirc file" required to run "cdsapi", according to the "ecmwf source" from where
+    the script is intending to obtain data.
+    For this workflow:
+        ERA5 data are obtained from CDS
+        EAC4 data are obtained from ADS
+    This function assumes the existence of an ancillary file named ".ecmwf_api_config.txt" located at your HOME dir
+    The file must have the following structure:
+
+    [cds]
+    cds_url: CDS_URL
+    cds_key: YOUR_CDS_KEY
+
+    [ads]
+    ads_url: ADS_URL
+    ads_key: YOUR_ADS_KEY
+
+    Obtain the CDS_URL and YOUR_CDS_KEY at: https://cds.climate.copernicus.eu/api-how-to
+    Obtain the ADS_URL and YOUR_ADS_KEY at: https://ads.atmosphere.copernicus.eu/api-how-to
+
+    :param ecmwf_source: a string, either 'ads' (Atmosphere Data Source) or 'cds' (Climate Data Source)
+    :return:
+    '''
+    homeDir = os.path.expanduser('~')
+
+    ecmwf_api_config = os.path.join(homeDir, '.ecmwf_api_config.txt')
+    if not os.path.exists(ecmwf_api_config):
+        raise IOError('file not found: %s!' % ecmwf_api_config)
+
+    config = configparser.ConfigParser()
+    config.read(ecmwf_api_config)
+
+    with open(os.path.join(homeDir, '.cdsapirc'), 'w') as f:
+        f.write('url: ' + config[ecmwf_source][ecmwf_source + '_url'])
+        f.write('\n')
+        f.write('key: ' + config[ecmwf_source][ecmwf_source + '_key'])
+        f.close()
+
+def ECMWF_latLonTimeTags(lat, lon, timeStamp, latRes, lonRes, timeResHours):
+    '''
+    Retrieve strings to compose the name of the ERA5 product that will be downloaded.
+    Retrieve the effective lat and lon (NB: ERA5 "ensembles": products have a spacial resolution of 0.5)
+    :param timeStamp: a string, the time in UTC with format yyyy-mm-ddThh:MM:ss
+    :param lat: a float, the query latitude in degrees North
+    :param lon: a float, the query longitude in degrees East
+    :return:
+    latEff: a float, the effective latitude - i.e. to the closest half degree (ERA5 "ensembles" resolution: 0.5)
+    lonEff: a float, the effective latitude - i.e. to the closest half degree (ERA5 "ensembles" resolution: 0.5)
+    latLonTagERA5: a string, a tag to indicate the effective lat/lon.
+        e.g. for latEff = -19.5, lonEff = 160 --> latLonTagERA5 = E1600S195
+        e.g. for latEff = 7, lonEff = -5 --> latLonTagERA5 = W0050N070
+    dateTagERA5: a string, a tag to indicate time stamp, to the hour
+        e.g. for timeStamp = 2018-02-25T19:00:25 --> 20180225T190000
+    '''
+
+    # TEST
+    # lat = -34.1
+    # lon = -7.3
+    # timeStamp = '2021-10-10T10:13:12'
+    #
+    # latRes = 0.5
+    # lonRes = 0.25
+    # timeResHours = 3
+
+    # Lat-Lon
+    latEff = np.round(lat / latRes) * latRes
+    lonEff = np.round(lon / lonRes) * lonRes
+
+    latSigFigures = np.abs(decimal.Decimal(str(latRes)).as_tuple().exponent)
+    lonSigFigures = np.abs(decimal.Decimal(str(lonRes)).as_tuple().exponent)
+
+    latLonTagFormat = '%s%0' + str(3 + lonSigFigures) + 'd%s%0' + str(2 + latSigFigures) + 'd'
+
+    latLonTag = latLonTagFormat % (str(int(np.sign(lonEff))).replace('-1', 'W').replace('1', 'E'),
+                                   np.abs(lonEff * (10 ** lonSigFigures)),
+                                   str(int(np.sign(latEff))).replace('-1', 'S').replace('1', 'N'),
+                                   np.abs(latEff * (10 ** latSigFigures)))
+
+    # Time
+    year, month, day, hour, minute, second = wfc.timeStamp2yrMnthDayHrMinSec(timeStamp)
+
+    timeSec = datetime.datetime(int(year), int(month), int(day), int(hour), int(minute), int(second)).timestamp()
+    timeEffSec = np.round(timeSec / (3600 * timeResHours)) * (3600 * timeResHours)
+
+    timeStampEff = str(pd.Timestamp(datetime.datetime.fromtimestamp(timeEffSec))).replace(' ','T')
+
+    dateTag = timeStampEff.replace(':','').replace('-','').replace('T','')
+
+    return latEff,lonEff,timeStampEff,latLonTag,dateTag
+
+def ERA5_download_ensembles(lat, lon, timeStamp, ERA5_product_type, ERA5_variables, pathOut):
+    '''
+    Performs CDSAPI command to download the required data from ERA5 (dataset "reanalysis-era5-single-levels") in netCDF
+    format. It will retrieve the variables in a single space-time point corresponding to
+
+    :param timeStamp: a string, the time in UTC with format yyyy-mm-ddThh:MM:ss,
+    :param lat: a float, the query latitude in degrees North
+    :param lon: a float, the query longitude in degrees East
+    :param ERA5_product_type: a string, indicating the type of product to be obtained from ERA5:
+        i.   reanalysis
+        ii.  ensemble_members
+        iii. ensemble_mean
+        iv.  ensemble_spread
+        For more information, please check: https://cds.climate.copernicus.eu/cdsapp#!/dataset/reanalysis-era5-single-levels-monthly-means-preliminary-back-extension?tab=overview
+    :param ERA5_variables: a list, with the variables of interest
+    :param pathOut: full path to output, a netCDF file with the requested variables.
+    :return:
+    '''
+    if os.path.exists(pathOut):
+        pass
+    else:
+        year, month, day, hour, _, _ = wfc.timeStamp2yrMnthDayHrMinSec(timeStamp)
+        if int(year) < 1959:
+            print('ERA5 dataset not available before 1959, skipping')
+        else:
+            try:
+                c = cdsapi.Client(timeout=5)
+                c.retrieve(
+                    'reanalysis-era5-pressure-levels',
+                    {
+                        'product_type': 'reanalysis',
+                        'format': 'netcdf',
+                        'variable': 'relative_humidity',
+                        'pressure_level': [
+                            '1', '2', '3',
+                            '5', '7', '10',
+                            '20', '30', '50',
+                            '70', '100', '125',
+                            '150', '175', '200',
+                            '225', '250', '300',
+                            '350', '400', '450',
+                            '500', '550', '600',
+                            '650', '700', '750',
+                            '775', '800', '825',
+                            '850', '875', '900',
+                            '925', '950', '975',
+                            '1000',
+                        ],
+                        'time': '%s:00' % hour,
+                        'day': day,
+                        'month': month,
+                        'year': year,
+                        'area': [lat, lon, lat, lon],
+                    },
+                    target=pathOut)
+            except:
+                print('ERA5 meteorological data could not be retrieved. Check inputs.')
+
+
+def get_ancillary_main(lat, lon, timeStamp, pathAncillary):
+    '''
+    Retrieves ancillary
+    :param lat: a float, the query latitude in degrees North
+    :param lon: a float, the query longitude in degrees East
+    :param timeStamp: a string, the time in UTC with format yyyy-mm-ddThh:MM:ss
+    :param pathAncillary:a string, /full/path/to/where_you_wish_to_store_the_ECMWF_netcdfs
+    :return:
+    ancillary: a dictionary, organised as:
+        --> variable
+            --> value
+            --> units
+            --> description
+        --> variable absolute uncertainty (k=1), var_unc
+            --> value
+            --> units
+            --> description
+    '''
+
+    ancillary = {}
+
+    #################### ERA5 ####################
+    pathERA5 = os.path.join(pathAncillary, 'ERA5')
+    if not os.path.exists(pathERA5):
+        os.mkdir(pathERA5)
+
+    ERA5_product_types = ['ensemble_mean']
+    ERA5_variables = {'relative_humidity':'r'}
+
+    ERA5nc = {}
+
+    # Check https://cds.climate.copernicus.eu/cdsapp#!/dataset/reanalysis-era5-single-levels?tab=overview for ensemble_members
+    latRes = 0.5
+    lonRes = 0.5
+    timeResHours = 1
+
+    for ERA5_product_type in ERA5_product_types:
+
+        latEff,lonEff,timeStampEff,latLonTag,dateTag = ECMWF_latLonTimeTags(lat, lon, timeStamp, latRes, lonRes, timeResHours)
+
+        pathOut = os.path.join(pathERA5, 'ERA5_%s_%s_%s.nc' % (latLonTag, dateTag, ERA5_product_type))
+
+        # Put the correct url and key in the ~/.cdsapirc file
+        # NB: Both ERA5_download_ensembles and EAC4_download_ensembles request an url and a key from ~/.cdsapirc but
+        # these are different (ERA5 is hosted in cds, EAC4 in ads). Hence this file has to be overwritten every time...
+        write_cdsapirc_file('cds')
+
+        if not os.path.exists(pathOut):
+            ERA5_download_ensembles(latEff, lonEff, timeStampEff, ERA5_product_type, ERA5_variables, pathOut)
+
+        try:
+            ancillary = xr.open_dataset(pathOut,engine='netcdf4')['r']
+        except:
+            ancillary = None
+    return ancillary
+
+def MDB_RH_at_all_pressure_levels(MDB,pathAncillary):
+
+    record = MDB.record
+
+    # Keep old RH at surface
+    MDB = MDB.rename({'satellite_humidity': 'satellite_humidity_surface'})
+
+    createMDB_rh = True
+
+    for r in record:
+        print('Extraction: %s' % int(r))
+        lat = np.nanmean(MDB['latitude'].sel({'record':r}).values.flatten())
+        lon = np.nanmean(MDB['longitude'].sel({'record':r}).values.flatten())
+
+        # Convert seconds since epoch to a datetime object
+        dt_object = datetime.datetime.utcfromtimestamp(float(r))
+        # Format the datetime object as a string in the specified format
+        timeStamp = dt_object.strftime('%Y-%m-%dT%H:%M:%S')
+
+        ancillary = get_ancillary_main(lat, lon, timeStamp, pathAncillary)
+        rh = ancillary.values.flatten()
+
+        if createMDB_rh:
+            rows = MDB.rows
+            columns = MDB.columns
+            pressure_levels = ancillary.level.values
+
+            # New RH at all pressure levels
+            MDB_rh = xr.DataArray(np.zeros((len(record), len(rows), len(columns), len(pressure_levels)), dtype=float),
+                                  dims=('record', 'rows', 'cols', 'pressure_levels'),
+                                  coords={'record': record, 'pressure_levels': pressure_levels})
+
+            createMDB_rh = False
+
+        rh = np.repeat(rh[np.newaxis, np.newaxis, :], 15, axis=0)
+        rh = np.repeat(rh, 15, axis=1)
+
+        MDB_rh.sel({'record':r})[:] = rh
+
+    MDB['satellite_humidity'] = MDB_rh
+
+    return MDB
+
+def old2new_and_RH(path0,pathAncillary):
+    for platform in ['S3A','S3B']:
+        print(platform)
+        inputFile = os.path.join(path0,'EDB','EDB_%s_OLCI_L1_IPF_OL__L1_.002_FR_test_protocol_L1_15x15_SPG.nc' % platform)
+        outputDir = os.path.join(path0,'EDB','MDB_%s_OLCI_L1_SPG.nc' % platform)
+
+        if os.path.exists(outputDir):
+            print('%s already exists, skipping!' % outputDir)
+            continue
+
+        MDB = MDB2MDB_old_format_main(inputFile,outputDir,platform)
+
+        MDB = MDB_RH_at_all_pressure_levels(MDB,pathAncillary)
+
+        MDB.to_netcdf(outputDir,mode='w')
+
+        # fig = plt.figure(figsize=(10, 10), dpi=300)
+
+        # b = np.mean(MDB['satellite_humidity_surface'], axis=(1, 2))
+
+        # for p in [350,500,1000,875]:
+        #
+        #     a = np.mean(MDB['satellite_humidity'].sel({'pressure_levels':p}),axis=(1,2))
+        #
+        #     plt.hist(b - a, bins=20, edgecolor='black', alpha=0.9,label=str(p) + ' hPa (ERA5)')
+        #
+        # plt.ylabel('Occurences',fontsize=20)
+        # plt.xlabel('"IPF" RH minus ERA5 RH (%)',fontsize=20)
+        # plt.title('MOBY vs S3A - MDB extractions', fontsize=20)
+        # plt.legend()
+        #
+        # plt.savefig(os.path.join(path0,'IPFvsERA5_RH.png'), bbox_inches='tight',dpi=fig.dpi)
+        # plt.close('all')
+
+if __name__ == "__main__":
+
+    path0 = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/SPG_newMDB'
+    pathAncillary = os.path.join(path0,'RH_ancillary')
+    old2new_and_RH(path0,pathAncillary)

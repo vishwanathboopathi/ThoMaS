@@ -427,10 +427,9 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
 
         M0 = MDB_in[v].sel({'matchup_id': mu_ids_sel})
         Mval = np.zeros(M.values.shape)
-        detectors = MDB_out['satellite_detectors'].values
 
         for mu0,mu in enumerate(mu_ids_sel):
-            detectors_mu = MDB_out['satellite_detector_index'].values[mu0,0,:]
+            detectors_mu = MDB_in['satellite_detector_index'].values[mu0,0,:]
             Mval[mu0,:,:] = M0.sel({'matchup_id':mu,'satellite_detectors':detectors_mu}).values
 
         M[:] = Mval
