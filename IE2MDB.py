@@ -527,6 +527,12 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     # Perform time interpolation
     MDB = MDBtemporalInterpolation(MDB,options)
 
+    # Before interpolation, matchups screened by macropixel flag are discarded
+    # That's why, check if after interpolation, MDB is empty, in such case, discard...
+    if len(MDB.matchup_id) == 0:
+        print('No matchups found! Skipping...')
+        return
+
     # Add MDB statistics
     MDB = MDBstatistics(MDB,options)
 
