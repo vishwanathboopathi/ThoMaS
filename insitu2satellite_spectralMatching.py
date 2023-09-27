@@ -491,11 +491,10 @@ def insitu2satellite_spectralMatching_main(DB,options,wavelength_option):
         if wavelength_option == 'multispectral':
             if 'Rrs' in fields:
                 Rrs = DB['Rrs'].values
-                RrsBandsNominal = DB['Rrs_bands'].values
                 if 'Exact_Wavelength' in fields:
                     RrsBandsExact = DB['Exact_Wavelength'].values
                 else:
-                    raise ValueError('Still not supported.')
+                    RrsBandsExact = DB['Rrs_bands'].values * np.ones(np.shape(Rrs))
 
                 if 'insitu_bandShifting' not in options:
                     options['insitu_bandShifting'] = 'MelinSclep2015'
