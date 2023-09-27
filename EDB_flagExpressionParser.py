@@ -86,9 +86,35 @@ class operatorsContainer:
             Ilori_flagged[:,(winSize-winSizeIn)//2:(winSize+winSizeIn)//2,(winSize-winSizeIn)//2:(winSize+winSizeIn)//2] = True
             return Ilori_flagged
 
+        def central_pixel(product_flags=None,winSize=None):
+            '''
+            Purpose: Retrieve boolean numpy array of size winSize x winSize, True everywhere except in the central pixel.
+            product: a np.array of size winSize x winSize, unused.
+            product_flags: a np.array of Booleans of size winSize x winSize, unused.
+            winSize: an integer, odd.
+            '''
+
+            if product_flags is None:
+                raise ValueError('central_pixel takes EDB shape as input')
+
+            try:
+                winSize = int(winSize)
+            except:
+                raise ValueError('winSize must be an integer!')
+
+            # Get centroid position.
+            centroid_position = int(winSize//2)
+
+            extractions_number = np.shape(product_flags)[0]
+
+            central_flagged = np.ones((extractions_number,winSize,winSize),dtype=bool)
+            central_flagged[:,centroid_position,centroid_position] = False
+            return central_flagged
+
         self.ops_special = {}
-        self.ops_special['Ilori_2019_central'] = Ilori_2019_central
         self.ops_special['flag_free_fraction'] = flag_free_fraction
+        self.ops_special['Ilori_2019_central'] = Ilori_2019_central
+        self.ops_special['central_pixel'     ] = central_pixel
 
 def add_missing_braces(flagCond,brace_type='()'):
     '''
@@ -568,6 +594,9 @@ def solve_flag_expression(flagCond,EDB,expected_size=None):
         raise ValueError('Flag condition "%s" yields non-boolean results! Check flag expression.' % flagCond)
 
     if expected_size:
+        # If flagVal is Boolean, tranform it to np.array
+        if expected_size == (1,):
+            flagVal = np.array([flagVal])
         if np.shape(flagVal) != expected_size:
             raise ValueError(('Flag condition "%s" yields a flag matrix of size %s, while it should be of size %s. '
                               'Check flag expression.' % (flagCond,str(np.shape(flagVal)),str(expected_size))))
