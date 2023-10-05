@@ -456,7 +456,8 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
         spare = IDB[variable].values
 
     ## Slice IDB according to found matching stations
-    IDB = IDB.sel({'stations':IDB.stations[MU[:,0]]})
+    # Here: isel is used to avoid issues with repeated station names!
+    IDB = IDB.isel({'stations':MU[:,0]})
 
     IDB['insitu_stations'] = IDB.stations
     IDB = IDB.rename({'stations':'matchup_id'})
