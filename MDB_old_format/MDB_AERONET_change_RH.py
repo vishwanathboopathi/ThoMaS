@@ -123,7 +123,7 @@ def ECMWF_latLonTimeTags(lat, lon, timeStamp):
 
     return latEff,lonEff,timeStampEff,latLonTag,dateTag
 
-def get_RH(lat, lon, timeStamp, pressure_level, pathOut):
+def get_RH(lat, lon, timeStamp, pressure_levels, pathOut):
     '''
     Performs CDSAPI command to download the required data from ERA5 (dataset "reanalysis-era5-single-levels") in netCDF
     format. It will retrieve RH (ensemble_mean) in a single space-time point corresponding to
@@ -148,7 +148,7 @@ def get_RH(lat, lon, timeStamp, pressure_level, pathOut):
                             'product_type': 'reanalysis',
                             'format': 'netcdf',
                             'variable': 'relative_humidity',
-                            'pressure_level': [str(pressure_level)],
+                            'pressure_level': [str(p) for p in pressure_levels],
                             'time' : '%s:00' % (hour),
                             'day'  : day,
                             'month': month,
@@ -157,7 +157,7 @@ def get_RH(lat, lon, timeStamp, pressure_level, pathOut):
             except:
                 print('ERA5 meteorological data could not be retrieved. Check inputs.')
 
-def get_ancillary_main(lat, lon, timeStamp, pressure_level, pathAncillary):
+def get_ancillary_main(lat, lon, timeStamp, pressure_levels, pathAncillary):
     '''
     Retrieves ancillary
     :param lat: a float, the query latitude in degrees North
@@ -200,7 +200,7 @@ def get_ancillary_main(lat, lon, timeStamp, pressure_level, pathAncillary):
 
     if not os.path.exists(pathOut):
         # Call to ECMWF with rounded lat lon and time
-        get_RH(latEff, lonEff, timeStampEff, pressure_level, pathOut)
+        get_RH(latEff, lonEff, timeStampEff, pressure_levels, pathOut)
 
     try:
         ancillary = xr.open_dataset(pathOut,engine='netcdf4')['r']
@@ -209,10 +209,10 @@ def get_ancillary_main(lat, lon, timeStamp, pressure_level, pathAncillary):
 
     return ancillary
 
-def MDB_RH(MDB, pressure_level, pathAncillary):
+def MDB_RH(MDB, pressure_levels, pathAncillary, process_Str):
     '''
     MDB =  an xarray dataset, containing the info from the MDB
-    pressure_level = the pressure level in integer
+    pressure_levels = the pressure levels in integers
     pathAncillary = path to ancillary ECMWF/ERA5 ancillary info
     '''
 
@@ -240,11 +240,20 @@ def MDB_RH(MDB, pressure_level, pathAncillary):
                                                            dims=('satellite_id','rows', 'columns'),
                                                            coords={'satellite_id': record})
 
+    RH_vals = np.zeros((len(pressure_levels),Nr,len(MDB.rows),len(MDB.columns)))
+    MDB['satellite_humidity_levels'] = xr.DataArray(RH_vals,
+                                                           dims=('pressure_levels',
+                                                                 'satellite_id',
+                                                                 'rows', 'columns'),
+                                                           coords={'pressure_levels': pressure_levels,
+                                                                   'satellite_id': record})
+
     i=0
     for r,t in zip(record,recordTime):
 
         i=i+1
 
+        print(process_Str)
         print('%f%%' % (100*i/Nr))
 
         # Get the mean lat and lon of the window and retrieve a constant RH through the window...
@@ -253,7 +262,7 @@ def MDB_RH(MDB, pressure_level, pathAncillary):
         lat = np.nanmean(MDB['satellite_latitude' ].sel({recordStr:r}).values.flatten())
         lon = np.nanmean(MDB['satellite_longitude'].sel({recordStr:r}).values.flatten())
 
-        winSize = np.shape(lat)
+        winSize = len(MDB.rows)
 
         # Convert seconds since epoch to a datetime object
         # (seconds since epoch: a nightmare and old fashioned format for storing time....)
@@ -262,49 +271,55 @@ def MDB_RH(MDB, pressure_level, pathAncillary):
         timeStamp = dt_object.strftime('%Y-%m-%dT%H:%M:%S')
 
         # Call to ECMWF/ERA5
-        ancillary = get_ancillary_main(lat, lon, timeStamp, pressure_level, pathAncillary)
+        ancillary = get_ancillary_main(lat, lon, timeStamp, pressure_levels, pathAncillary)
         try:
-            RH = float(ancillary.values.flatten())
+            RH = ancillary.values.flatten()
+
+            RH = RH[:, np.newaxis, np.newaxis]
+
+            RH = np.repeat(RH, winSize, axis=1)
+            RH = np.repeat(RH, winSize, axis=2)
+
         except:
             RH = np.nan
 
-        MDB['satellite_humidity'].loc[{'satellite_id':r}] = RH
+        MDB['satellite_humidity_levels'].loc[{'satellite_id': r}] = RH
 
     return MDB
 
-def changeRHvalues(path0,pathAncillary,pressure_level):
+def changeRHvalues(path0,pathAncillary,pressure_levels):
     '''
     path0 = where your MDBs are stored
     pathAncillary = where the ERA5 runs will be stored
-    pressue level = a float, in hPa
+    pressure levels = a list of pressure levels, in hPa
     '''
 
     # Read MDB list (those belonging to AERONET)
     # --> as you may have noticed the old MDBs have a lack of coherence in format...
     # e.g. MDB for SPG is indexed according to "record" and not satellite_id, etc...
     MDBlist = glob.glob(os.path.join(path0,'MDB_*AERONET*.nc'))
-    MDBlist = [m for m in MDBlist if (('_RH%i.nc' % pressure_level) not in m) and ((m[:-3] + '_RH%i.nc' % pressure_level) not in MDBlist)]
+    MDBlist = [m for m in MDBlist if (('_RH_profile.nc') not in m) and ((m[:-3] + '_RH_profile.nc') not in MDBlist)]
 
     N = len(MDBlist)
 
     for m0,MDBfile in enumerate(MDBlist):
 
-        print('MDB: %s (%s out of %s)' % (os.path.basename(MDBfile), m0+1, N))
+        process_Str = 'MDB: %s (%s out of %s)' % (os.path.basename(MDBfile), m0+1, N)
 
         # Read MDB
         MDB = xr.open_dataset(MDBfile,engine='netcdf4',decode_times=False)
 
         # Replace RH
-        MDB = MDB_RH(MDB,pressure_level,pathAncillary)
+        MDB = MDB_RH(MDB,pressure_levels,pathAncillary,process_Str)
 
         # Store it under a new name with corresponding suffix e.g. RH975
-        MDB.to_netcdf(MDBfile[:-3] + '_RH%i.nc' % pressure_level,mode='w')
+        MDB.to_netcdf(MDBfile[:-3] + '_RH_profile.nc',mode='w')
 
 if __name__ == "__main__":
 
     # TEST
-    # path0 = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/AERONET_newMDB/OLD_MDB_L1_RH975'
-    # pathAncillary = os.path.join(path0,'RH_ancillary')
-    # pressure_level = 975
+    path0 = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/AERONET_newMDB/OLD_MDB_L1_full_RH'
+    pathAncillary = os.path.join(path0,'RH_ancillary')
+    pressure_levels = [700, 750, 775, 800, 825, 850, 875, 900, 925, 950, 975, 1000]
 
-    changeRHvalues(path0,pathAncillary,pressure_level)
+    changeRHvalues(path0,pathAncillary,pressure_levels)
