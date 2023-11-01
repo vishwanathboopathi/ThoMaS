@@ -519,12 +519,14 @@ def latLonTime2SatData_batch(options):
                     print('Search was already done, skipping...')
                     continue
                 else:
-                    eumdacSearches = eumdacSearches.append({'platform': platform,
-                                                            'collection': collection,
-                                                            'Lat': str(Lat),
-                                                            'Lon': str(Lon),
-                                                            'time_start': time_start,
-                                                            'time_stop':time_stop}, ignore_index=True)
+                    new_row = {  'platform': platform,
+                                 'collection': collection,
+                                 'Lat': str(Lat),
+                                 'Lon': str(Lon),
+                                 'time_start': time_start,
+                                 'time_stop': time_stop}
+                    # As proposed by https://stackoverflow.com/questions/75956209/error-dataframe-object-has-no-attribute-append
+                    eumdacSearches = pd.concat([eumdacSearches, pd.DataFrame([new_row])], ignore_index=True)
 
                 try:
                     SatDatas_timeRange = eumdacSearchDownload(platform, collection, Lat, Lon, time_start, time_stop, EUMETSATdataStore_IDs, path_EUMETSATdataStore_credentials, path_to_SatData)
