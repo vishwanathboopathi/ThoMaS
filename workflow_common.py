@@ -398,6 +398,9 @@ def fileStruct(setInfo,options):
     except:
         minifiles_winSize = '?'
 
+    if 'path_CODE_HOME' not in options:
+        options = set_path_CODE_HOME(options)
+
     path_CODE_HOME   = options['path_CODE_HOME']
 
     fileStructConfigFile = os.path.join(path_CODE_HOME,'SatData_minifiles_config','%s_%s_%s_%s' % (processor,level,platform,sensor))
