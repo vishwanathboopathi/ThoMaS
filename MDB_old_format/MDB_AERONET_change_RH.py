@@ -318,8 +318,29 @@ def changeRHvalues(path0,pathAncillary,pressure_levels):
 if __name__ == "__main__":
 
     # TEST
-    path0 = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/AERONET_newMDB/OLD_MDB_L1_full_RH'
-    pathAncillary = os.path.join(path0,'RH_ancillary')
-    pressure_levels = [700, 750, 775, 800, 825, 850, 875, 900, 925, 950, 975, 1000]
+    # path0 = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/AERONET_newMDB/OLD_MDB_L1_full_RH'
+    # pathAncillary = os.path.join(path0,'RH_ancillary')
+    # pressure_levels = [700, 750, 775, 800, 825, 850, 875, 900, 925, 950, 975, 1000]
+
+    # TEST number of failed retrievals
+    # import xarray as xr
+    # import numpy as np
+    # import glob
+    # import os
+    #
+    # path0 = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/AERONET_newMDB/OLD_MDB_L1_full_RH'
+    #
+    # mdbs = sorted(glob.glob(os.path.join(path0, '*RH_profile*')))
+    #
+    # for mdbPath in mdbs:
+    #     sensor = os.path.basename(mdbPath).split('_')[1]
+    #     station = mdbPath.split('_AERONET_')[1].split('_RH_p')[0]
+    #
+    #     mdb = xr.open_dataset(mdbPath, engine='netcdf4', decode_times=False)
+    #
+    #     N = len(mdb.satellite_id)
+    #
+    #     nans = np.sum(np.isnan(mdb['satellite_humidity_levels'].values[0, :, 0, 0]))
+    #     print('%s/%i, %s, %s' % (nans, N, station, sensor))
 
     changeRHvalues(path0,pathAncillary,pressure_levels)
