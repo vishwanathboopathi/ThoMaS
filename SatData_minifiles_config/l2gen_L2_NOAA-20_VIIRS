@@ -1,0 +1,84 @@
+[SatData]
+SatData_name_format: JPSS1_VIIRS.????????T??????.L2.OC.x.nc
+SatData_name_check:
+SatData_name_time: %%Y%%m%%dT%%H%%M%%S, 12:27
+SatData_format: single_netcdf
+SatData_latitude: /navigation_data/latitude
+SatData_longitude: /navigation_data/longitude
+SatData_BRDF: M02
+
+[minfiles]
+minifiles_name_format: JPSS1_VIIRS.????????T??????_?????????????_*x*.nc
+minifiles_name_check: 
+minifiles_name_time: %%Y%%m%%dT%%H%%M%%S, 12:27
+minifiles_except-files: 
+minifiles_except-variables:
+minifiles_apply_tie-point-regridding: False
+minifile_dimension_replace: number_of_lines:rows, pixels_per_line:columns, pixel_control_points:columns
+minifiles_comment: Original Suomi-NPP-VIIRS L2 products imported and subset to a small grid, with tie_point data interpolated to nominal resolution, and compiled into a single file.
+minifiles_institution: Goddard Space Flight Centre
+minifiles_centre: Goddard Space Flight Centre
+minifiles_source-attribute-list: 
+
+[products]
+products_spectral: Rrs, aot, ang
+products_nonSpectral: chl
+products_ancillary: lat, lon, flags
+
+[bands]
+bands: 411.0, 445.0, 489.0, 556.0, 667.0
+Rrs_bands: 411.0, 445.0, 489.0, 556.0, 667.0
+aot_bands: 868.0
+ang_bands: 868.0
+
+[Rrs]
+Rrs_411.0_name: Rrs_411
+Rrs_445.0_name: Rrs_445
+Rrs_489.0_name: Rrs_489
+Rrs_556.0_name: Rrs_556
+Rrs_667.0_name: Rrs_667
+Rrs_units: sr-1
+Rrs_standard-name: Remote sensing reflectance
+
+[chl]
+chl_name: chlor_a
+chl_units: mg.m-3
+chl_standard-name: Chlorophyll-a mass-to-volume concentration
+
+[aot]
+aot_868.0_name: aot_868
+aot_units: unitless
+aot_standard-name: Aerosol Optical Thickness
+
+[ang]
+ang_868.0_name: angstrom
+ang_units: untiless
+ang_standard-name: Angstrom Aerosol exponent
+
+[lat]
+lat_name: latitude
+lat_units: degrees
+lat_standard-name: DEM-corrected latitude
+
+[lon]
+lon_name: longitude
+lon_units: degrees
+lon_standard-name: DEM-corrected longitude
+
+[alt]
+alt_name: altitude
+alt_units: m
+alt_standard-name: DEM-corrected altitude
+
+[flags]
+flags_name: l2_flags
+flag_meanings: standard
+flag_masks: standard
+flags_units: unitless
+flags_standard-name: Standard quality flags
+flags_groups_HI-SZA: HISOLZEN 
+flags_groups_HI-OZA: HISATZEN 
+flags_groups_CLOUD: CLDICE
+flags_groups_GLINT: MODGLINT, HIGLINT
+flags_groups_CHL-FAIL: CHLWARN, CHLFAIL
+flags_groups_ABS-AER: ABSAER

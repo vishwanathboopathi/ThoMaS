@@ -1,0 +1,12 @@
+[pixel-by-pixel-screening]
+global_flags-exclude: ATMFAIL, LAND, HIGLINT, HILT, HISATZEN, STRAYLIGHT, CLDICE, COCCOLITH, HISOLZEN, LOWLW, CHLFAIL, NAVWARN, MAXAERITER, CHLWARN, ATMWARN, SEAICE, NAVFAIL, ABSAER, MODGLINT
+global_outliers: above_median_0.866_iqr, below_median_0.866_iqr
+
+[stats]
+global_stats: mean, median, std, iqr, cv, qcd, N, N_flagged, N_outliers
+global_stats_central: mean
+global_stats_dispersion: std
+global_stats_percentual-dispersion: cv
+
+[macropixel-screening]
+macropixel-screening: Rrs:flag_free_fraction<1, Rrs:cv{411.0}>15, Rrs:cv{445.0}>15, Rrs:cv{489.0}>15, Rrs:cv{556.0}>15, chl:mean>0.2, aot:mean{868.0}>0.15
