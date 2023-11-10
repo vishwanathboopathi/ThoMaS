@@ -34,7 +34,7 @@ Please see the AUTHORS.txt file for more information.
 
 ## Prerequisites
 
-We recommend that you install the latest [Anaconda Python distribution](https://www.anaconda.com/products/distribution/) for your operating system.
+We recommend that you install the latest [Anaconda Python distribution](https://www.anaconda.com/download) for your operating system.
 
 ## Dependencies
 
