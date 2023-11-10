@@ -18,7 +18,7 @@ purposes only.
 
 ## Authors
 
-* [**Juan Ignacio Gossn**](mailto://ops@eumetsat.int) - [EUMETSAT](http://www.eumetsat.int)
+* [**Juan Ignacio Gossn**](mailto://JuanIgnacio.Gossn@eumetsat.int) - [EUMETSAT](http://www.eumetsat.int)
 
 ## Contributory Authors
 
