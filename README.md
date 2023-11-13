@@ -108,8 +108,8 @@ from ECMWF at the lat-lon-times of your insitu measurements.
 the desired (in situ) location.
 
 4. Step **EDB**. Stack minifiles, apply transformations to SatData to make them comparable to in situ (e.g. scale/unit 
-conversion, BRDF correction) and store into standard netCDF4 and CSV EDB (Extraction Data Base) files. 
-This step includes calculating statistics over the extraction window following EUMETSAT’s or any user-defined Matchup Protocol.
+conversion, BRDF correction) and store into standard EDB (Extraction Data Base) netCDF4 and CSV files. 
+This step includes calculating statistics over the extraction window following EUMETSAT’s or any user-defined matchup protocol.
 
 5. Step **MDB**. Combine insitu (IDB) and satellite (EDB) information indexed into insitu-satellite matchup pairs, 
 optionally apply time interpolation, calculate matchup statistics, and store into standard MDB 
@@ -160,8 +160,10 @@ matchup statistics (see [here](README_MDB.md)).
 3. You can create the needed conda environment by using the environment.yml file given in the repository:
 	
 	```
-	conda env create -f environment.yml -n thomas
+	conda env create -f environment.yml
 	```
+
+    NB: If this step gets stuck at 'Solving Environment' try using libmamba!
 
 4. Once this is created, simply activate this environment:
 
@@ -189,7 +191,7 @@ These are fix for each user.
     
     ```sar6lgwqpcF_ArsoFc_LQan0QxEa,D1g1Lx9aIqKv7HtZzyjeoeWW7s4x``` [fake credentials for the purpose of this example]
 
-6. [Only if processing in situ data and ingesting ancillary information, as detailed [here](README_insitu.md)]
+6. [Only if interested in ingesting concurrent ancillary information from ECMWF when processing insitu data, as detailed [here](README_insitu.md)]
 Obtain ECMWF url and keys, both for "ads" and "cds" datasets:
     
     a. Obtain your cds url and key at: https://cds.climate.copernicus.eu/api-how-to. [Register and log in first]
@@ -208,6 +210,9 @@ Obtain ECMWF url and keys, both for "ads" and "cds" datasets:
     ads_url: ADS_URL
     ads_key: YOUR_ADS_KEY
     ```
+
+    NB: This step does not currently affect any of the further processing, it is temporarily kept as a placeholder for when 
+    new functionalities relying on meteorological ancillary information become supported.
 
 7. Define the configuration of your run in a configuration file ```config_file.ini``` and save it somewhere 
 in your local system (read the [examples](README_examples.md)). The file structure must contain 
