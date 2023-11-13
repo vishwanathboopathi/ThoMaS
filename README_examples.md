@@ -406,8 +406,8 @@ Run ThoMaS for:
 
 #### Case 8 description:
 
-1. Run ThoMaS using the same conditions of case 7 but now with a subset of AERONET-OC data belonging to the Venise 
-station (PI Giuseppe Zibordi), but
+1. Run ThoMaS using the same conditions of case 7 but now with a subset of AERONET-OC data belonging to the Soceongcho 
+station (PI Young-Je Park) during March 2021, but
 
 2. you wish to download and convert it to SeaBASS file using ThoMaS' 'AERONET-OC to OCDB converter'.
 
@@ -421,18 +421,19 @@ Please read [this](README_insitu.md/#aeronet-oc-converter) for more details.
 
 ```
 [global]
-path_output: /home/myName/Venise
-SetID: Venise
+path_output: /home/myName/Socheongcho
+SetID: Socheongcho
 
 [AERONETOC]
-AERONETOC_pathRaw: /home/myName/AERONETOC_raw
-AERONETOC_dateStart: 2021-01-01T00:00:00
+AERONETOC_pathRaw: /home/myName/Socheongcho/AERONETOC_raw
+AERONETOC_dateStart: 2021-03-01T00:00:00
+AERONETOC_dateEnd: 2021-04-01T00:00:00
 AERONETOC_dataQuality: 2
-AERONETOC_station: Venise
+AERONETOC_station: Socheongcho
 
 [insitu]
 insitu_data2OCDBfile: AERONETOC
-insitu_input: /home/myName/Venise/Venise_OCDB.csv
+insitu_input: /home/myName/Socheongcho/Socheongcho_OCDB.csv
 insitu_satelliteTimeToleranceSeconds: 3600
 insitu_getAncillary: False
 insitu_BRDF: M02

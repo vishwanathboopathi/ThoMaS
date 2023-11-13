@@ -1,0 +1,2 @@
+SetID,Platform,Sensor,Level,Processor,Collection,Resolution,path_to_latLonTimeRanges,path_to_SatData
+MOBY,S3A,OLCI,L2,IPF,OL__L2M.003,FR,/home/user/Documents/ThoMaS/examples/example6/MOBY/latLonTimeRanges.csv,EUMETSATdataStore:/home/user/Documents/ThoMaS/examples/example6/MOBY/SatData
