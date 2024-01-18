@@ -17,8 +17,9 @@ Run ThoMaS for:
 1. I want to download Sen-3 data from the outer Gironde estuary at location (45.6N, 1.6W), where I deployed an 
 in situ instrument measuring continuously during the first 5 days of September 2021.
 
-2. I want data from both S3A and S3B, and both L1 and L2 of the recent collection. Only full resolution (FR).
+2. I want data from both S3A and S3B, and both L1 and L2 of the current operational collection. Only full resolution (FR).
 NB: The names of the L1 and L2 operational "collections" for Sen3 are ```OL__L2M.003``` and ```OL__L1_.002```, respectively.
+You don't need to know this names, if collection not specified, ThoMaS will assume you are interested in the operational collections.
 See the complete list of currently supported satellite "collections" under ```collections.csv```.
 
 3. I just want to obtain the S3 files (SatData), I am not interested in obtaining minifiles and 
@@ -54,7 +55,8 @@ SetID: Gironde
 [satellite]
 satellite_path-to-SatData: /home/myName/Gironde/SatData
 satellite_source: EUMETSATdataStore
-satellite_collections: OL__L2M.003, OL__L1_.002
+satellite_collections: operational
+satellite_levels: L1, L2
 satellite_platforms: S3A, S3B
 satellite_resolutions: FR
 
@@ -104,7 +106,6 @@ workflow: SatData, minifiles, EDB
 [satellite]
 satellite_path-to-SatData: /home/myName/Gironde/SatData
 satellite_source: EUMETSATdataStore
-satellite_collections: OL__L2M.003
 satellite_platforms: S3A, S3B
 satellite_resolutions: FR
 
@@ -115,6 +116,9 @@ minifiles_winSize: 7
 EDB_protocols_L2: EUMETSAT_standard_L2
 EDB_winSizes: 3, 5, 7
 ```
+
+NB: Since ```satellite_levels``` not specified in this example, ```L2``` will be taken by default.
+Since ```satellite_collections``` not specified, ```operational``` will be taken by default.
 
 3. Run the code in the exact same way as in Case 1:
 
@@ -277,8 +281,6 @@ Run ThoMaS for:
  
 2. You wish to get matchups between this MOBY subset and S3A/OLCI standard FR Level 2 SatData, 
 
-    - from the current collection ```OL__L2M.003```
-
     - using the standard extraction protocol from EUMETSAT, 
     
     - an extraction window of 3x3,
@@ -318,7 +320,6 @@ insitu_BRDF: M02
 [satellite]
 satellite_path-to-SatData: /home/myName/MOBY/SatData
 satellite_source: EUMETSATdataStore
-satellite_collections: OL__L2M.003
 satellite_platforms: S3A
 satellite_resolutions: FR
 satellite_BRDF: M02

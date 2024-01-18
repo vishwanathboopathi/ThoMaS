@@ -35,8 +35,16 @@ def buildSatelliteDatasets(options):
 
     print('Building satellite_datasets file from specified options in config_file...')
 
+    # If satellite_collections not specified, then assume 'operational' (see collections.csv)
+    if 'satellite_collections' not in options:
+        options['satellite_collections'] = 'operational'
+
+    # If satellite_levels not specified, then assume 'L2'
+    if 'satellite_levels' not in options:
+        options['satellite_levels'] = 'L2'
+
     # Check required field
-    wfc.checkrequiredFields(options,requiredFields=['satellite_collections','satellite_resolutions',
+    wfc.checkrequiredFields(options,requiredFields=['satellite_collections','satellite_levels','satellite_resolutions',
                                                     'satellite_platforms','satellite_source','satellite_path-to-SatData'],
                             message='Field %s should be specified in the inputted config_file.ini')
 
@@ -53,33 +61,37 @@ def buildSatelliteDatasets(options):
     setNum = -1
 
     collections = wfc.splitS(options['satellite_collections'])
+    levels = wfc.splitS(options['satellite_levels'])
     resolutions = wfc.splitS(options['satellite_resolutions'])
     platforms   = wfc.splitS(options['satellite_platforms'  ])
 
     # Check for all valid combinations of collection, resolution, and platform according to collections.csv
     for collection in collections:
-        for resolution in resolutions:
-            for platform in platforms:
-                cond = (collectionsCatalogue['Collection'] == collection) & \
-                       (collectionsCatalogue['Resolution'] == resolution) & \
-                       (platformsCatalogue == platform).any(axis=1)
-                if np.sum(cond) > 1:
-                    raise ValueError('The combination (collection = %s, resolution = %s, platform = %s) is multiply defined at %s'
-                                  % (collection, resolution, platform, collectionsPath))
-                elif np.sum(cond) == 0:
-                    continue
-                else:
-                    setNum += 1
+        for level in levels:
+            for resolution in resolutions:
+                for platform in platforms:
+                    # collection can be also an alias. Then take proper collectionID to build satellite_datasets.csv
+                    cond = ((collectionsCatalogue['CollectionAlias'] == collection) | (collectionsCatalogue['Collection'] == collection)) & \
+                           (collectionsCatalogue['Level'] == level) & \
+                           (collectionsCatalogue['Resolution'] == resolution) & \
+                           (platformsCatalogue == platform).any(axis=1)
+                    if np.sum(cond) > 1:
+                        raise ValueError('The combination (collection = %s, resolution = %s, platform = %s) is multiply defined at %s'
+                                      % (collection, resolution, platform, collectionsPath))
+                    elif np.sum(cond) == 0:
+                        continue
+                    else:
+                        setNum += 1
 
-                satellite_datasets.loc[setNum,'SetID'                   ] = SetID
-                satellite_datasets.loc[setNum,'Platform'                ] = platform
-                satellite_datasets.loc[setNum,'Sensor'                  ] = collectionsCatalogue.loc[cond,'Sensor'].values[0]
-                satellite_datasets.loc[setNum,'Level'                   ] = collectionsCatalogue.loc[cond,'Level'].values[0]
-                satellite_datasets.loc[setNum,'Processor'               ] = collectionsCatalogue.loc[cond,'Processor'].values[0]
-                satellite_datasets.loc[setNum,'Collection'              ] = collectionsCatalogue.loc[cond,'Collection' ].values[0]
-                satellite_datasets.loc[setNum,'Resolution'              ] = collectionsCatalogue.loc[cond,'Resolution' ].values[0]
-                satellite_datasets.loc[setNum,'path_to_latLonTimeRanges'] = os.path.join(options['path_output'],'latLonTimeRanges.csv')
-                satellite_datasets.loc[setNum,'path_to_SatData'         ] = '%s:%s'  % (options['satellite_source'],options['satellite_path-to-SatData'])
+                    satellite_datasets.loc[setNum,'SetID'                   ] = SetID
+                    satellite_datasets.loc[setNum,'Platform'                ] = platform
+                    satellite_datasets.loc[setNum,'Sensor'                  ] = collectionsCatalogue.loc[cond,'Sensor'].values[0]
+                    satellite_datasets.loc[setNum,'Level'                   ] = collectionsCatalogue.loc[cond,'Level'].values[0]
+                    satellite_datasets.loc[setNum,'Processor'               ] = collectionsCatalogue.loc[cond,'Processor'].values[0]
+                    satellite_datasets.loc[setNum,'Collection'              ] = collectionsCatalogue.loc[cond,'Collection' ].values[0]
+                    satellite_datasets.loc[setNum,'Resolution'              ] = collectionsCatalogue.loc[cond,'Resolution' ].values[0]
+                    satellite_datasets.loc[setNum,'path_to_latLonTimeRanges'] = os.path.join(options['path_output'],'latLonTimeRanges.csv')
+                    satellite_datasets.loc[setNum,'path_to_SatData'         ] = '%s:%s'  % (options['satellite_source'],options['satellite_path-to-SatData'])
 
     # No valid combinations of collection, resolution, platform were found!
     if setNum == -1:

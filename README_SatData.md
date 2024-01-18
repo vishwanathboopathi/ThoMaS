@@ -36,23 +36,30 @@ satellite_source: EUMETSATdataStore
 
     ```
     [satellite]
-    satellite_collections: OL__L2M.003, OL__L1_.002
+    satellite_collections: operational
+    satellite_levels: L1, L2
     satellite_platforms: S3A, S3B
     satellite_resolutions: FR, RR
     ```
     
     ... where
     
-    - ```satellite_collections```: an identifier of the processing baseline of the products
+    - ```satellite_collections```: an identifier of the processing baseline of the products.
+    
+        - The alias ```operational``` indicates the currently standard products:
 
-        - ```OL__L2M.003``` for currently standard L2 S3/OLCI products.
-        
-        - ```OL__L1_.002``` for currenlty standard L1 S3/OLCI products.
-        
-        - ```OBPG``` for standard L2 products, as available in [NASA's OBPG webpage](https://oceancolor.gsfc.nasa.gov/cgi/browse.pl)
-        (L1 not supported).
+            - ```OL__L2M.003``` for currently standard L2 S3/OLCI products.
+            
+            - ```OL__L1_.002``` for currenlty standard L1 S3/OLCI products.
+            
+            - ```OBPG``` for standard L2 products as available in [NASA's OBPG webpage](https://oceancolor.gsfc.nasa.gov/cgi/browse.pl)
+            (L1 not supported).
 
-        - A list of collections (separated by ', ' (COMMA+SPACE)) can be provided, as in the example.
+        - A list of collections (separated by ', ' (COMMA+SPACE)) can be provided.
+        
+        - If ```satellite_collections``` not specified, it will be set to 'operational' by default.
+    
+    - ```satellite_levels```: L1 or L2. If not specified, it will be set to 'L2' by default.
     
     - ```satellite_platforms```: a tag identifying the satellite platform (e.g. ```S3A```, ```S3B```)
 
@@ -62,7 +69,7 @@ satellite_source: EUMETSATdataStore
 
         - A list of resolutions (separated by ', ' (COMMA+SPACE)) can be provided, as in the example.
 
-    - NB: see ```collections.csv``` for possible supported combinations of collections, platforms and resolutions.
+    - NB: see ```collections.csv``` for possible supported combinations of collections, platforms, levels and resolutions.
 
 
 
@@ -87,7 +94,7 @@ correction over Rrs (remote sensing reflectance, only for L2 products), please p
 
     - NB: If ```satellite_BRDF``` is not specified, ThoMaS will take the Rrs as provided in the SatData as they are
     (e.g. ```M02``` for MODIS standard ```OBPG``` products from NASA,
-     ```noBRDF``` for standard OLCI standard ```OL__L2M.003``` products from EUMETSAT).
+     ```noBRDF``` for OLCI standard ```OL__L2M.003``` products from EUMETSAT).
 
 ## Step SatData: expected inputs
 
@@ -166,8 +173,8 @@ step "SatData" - ```satellite_datasets.csv``` under ```path_output``` specified 
         
         - ```l2gen``` partially supported - for ```MODIS``` and ```VIIRS```.
 
-    - **Collection**: Currently, for  
-    
+    - **Collection**: Currently the operational EUMETSAT collection IDs (see ```collections.csv```) are:
+
         - S3/OLCI, L1: ```OL__L1_.002```
         
         - S3/OLCI, L2: ```OL__L2M.003```
