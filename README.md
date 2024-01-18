@@ -88,8 +88,8 @@ More about this can be read [here](README_EDB.md/#define-a-non-operational-flag-
 
 **MOBY**: https://mlml.sjsu.edu/moby/
 
-**Recommendations for Sentinel-3 OLCI Ocean Colour Product Validations in comparison with in situ measurements -
- Matchup Protocols**: https://www.eumetsat.int/media/44087
+**Recommendations for Sentinel-3 OLCI Ocean Colour Product Validations in comparison with in situ measurements - Matchup Protocols**:
+ https://user.eumetsat.int/s3/eup-strapi-media/Recommendations_for_Sentinel_3_OLCI_Ocean_Colour_product_validations_in_comparison_with_in_situ_measurements_Matchup_Protocols_V8_B_e6c62ce677.pdf
 
 
 ## Usage
