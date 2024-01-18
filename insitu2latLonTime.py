@@ -205,8 +205,12 @@ def readOCDBsubmission(insitu_input):
         raise ValueError('Check header inputs: /fields, /units. Both must exist and have the same length as the number of columns in the file.')
     insitu_data_units = dict(zip(fields, units))
 
-    #
-    insitu_data = pd.read_csv(insitu_input,names=insitu_data_units.keys(),skiprows=line)
+    # Read file with pandas
+    try:
+        insitu_data = pd.read_csv(insitu_input,names=insitu_data_units.keys(),skiprows=line,engine='python')
+    except:
+        raise ValueError('Possible malformed input SeaBASS file, %s. Check for unexpected characters and well-positioned'
+                         ' delimiters (delimiter character specified in SeaBASS header) ' % insitu_input)
 
     #  Replace "missing" values by NaN ("missing" should be defined in header of OCDB/SeaBASS file)
     insitu_data[insitu_data == float(insitu_metadata['missing'])] = np.nan
