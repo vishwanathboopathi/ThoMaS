@@ -544,7 +544,6 @@ def minifiles2EDB_main(options):
                 ### FILL EDB RAW PRODUCTS FROM MINIFILES (before flags, outliers, statistics, macropixel screening)
                 flag_prod_attrs = False
                 for extrID,imgPath in extractions.items():
-
                     latIS, lonIS, _ = wfc.minifileSuffix2latLonWinSize(imgPath)
                     SatData_name = '.'.join(os.path.basename(imgPath).split('.')[:-2])
                     # minifile in its original size
@@ -603,7 +602,13 @@ def minifiles2EDB_main(options):
                             for band in bands:
                                 EDB[prod].loc[{'extractions': extrID,'%s_bands' % prod: band}] = minifile[FS['%s_%s_name' % (prod,band)]].values
                         else:
-                            EDB[prod].loc[{'extractions': extrID}] = minifile[FS['%s_name' % (prod)]].values
+                            try:
+                                EDB[prod].loc[{'extractions': extrID}] = minifile[FS['%s_name' % (prod)]].values
+                            except:
+                                print('Shape Mismatch! Exceptionally skipping... : \n'
+                                      'extraction ID: %s\n'
+                                      'product: %s' % (extrID, prod))
+                                EDB[prod].loc[{'extractions': extrID}] = np.nan
                         if prod == 'flags' and not flag_prod_attrs:
                             EDB['flags'].attrs['flag_meanings'] = minifile[FS['flags_name']].flag_meanings
                             EDB['flags'].attrs['flag_masks'] = minifile[FS['flags_name']].flag_masks
