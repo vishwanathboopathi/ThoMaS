@@ -648,7 +648,7 @@ def minifiles2EDB_main(options):
                         raise ValueError('Standard name and/or units not defined for %s in config file (in %s/SatData_minifiles_config)!' % (prod,options['path_CODE_HOME']))
 
                 ############## BRDF ##############
-                # 5) If BRDF_option not specified in header of SeaBASS file, assume non-BRDF correction was applied
+                # 5) If BRDF_correction not specified in header of SeaBASS file, assume non-BRDF correction was applied
                 if 'SatData_BRDF' not in FS:
                     raise KeyError('SatData_BRDF should be specified in FS for processor %s, platform %s, sensor %s, level %s' %
                                      (processor, platform, sensor, level))

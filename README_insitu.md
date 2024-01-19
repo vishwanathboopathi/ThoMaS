@@ -97,9 +97,9 @@ the user wishes to apply over Rrs (remote sensing reflectance). The supported in
     If ```insitu_BRDF``` not indicated, no "new" BRDF correction will be applied over the insitu data, meaning that:
     
     - data could be already BRDF corrected when inputted, this may be indicated in the 
-    SeaBASS header in your insitu file: e.g. ```/BRDF_option=noBRDF```
+    SeaBASS header in your insitu file: e.g. ```/BRDF_correction=noBRDF```
 
-    - If SeaBASS header in your insitu file does not contain ```/BRDF_option```, ThoMaS will assume that no BRDF correction
+    - If SeaBASS header in your insitu file does not contain ```/BRDF_correction```, ThoMaS will assume that no BRDF correction
     was applied to this data.
 
 ## Step insitu: expected inputs

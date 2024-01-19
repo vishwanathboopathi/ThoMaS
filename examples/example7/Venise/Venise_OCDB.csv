@@ -13,7 +13,7 @@
 /documents=Venise.html
 /data_type=above_water
 /wavelength_option=multispectral
-/BRDF_option=M02
+/BRDF_correction=M02
 /start_date=20160415
 /end_date=20211010
 /north_latitude=45.3139

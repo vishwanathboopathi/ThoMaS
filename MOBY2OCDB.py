@@ -268,7 +268,7 @@ def MOBYrawExtractData(pathRaw,dateStart,dateEnd,wavelengthMin=350,wavelengthMax
 def MOBY2OCDB(pathRaw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=700,wavelengthStep=0.125,armPreferences=[21,22,1,2,27,7]):
     '''
     Purpose: Build the SeaBASS/OCDB-compatible MOBY file.
-        This includes calculating Rrs from Lwn_IOP or Lwn_f/Q (depending on the inputted BRDF_option)
+        This includes calculating Rrs from Lwn_IOP or Lwn_f/Q (depending on the inputted BRDF_correction)
     :param pathRaw: a string, /full/path/to/the/original/MOBY/data
     :param pathOut: a string, /full/path/to/the/output/OCDB-transformed/MOBY/data
     :param dateStart: A string, format yyyy-mm-ddThh:mm:ss
@@ -372,7 +372,7 @@ def MOBY2OCDB(pathRaw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=
                         '/documents=https://mlml.sjsu.edu/moby/',
                         '/data_type=in_water',
                         '/wavelength_option=hyperspectral',
-                        '/BRDF_option=noBRDF',
+                        '/BRDF_correction=noBRDF',
                         '/start_date=' + MOBY_OCDB['date'].min(),
                         '/end_date='   + MOBY_OCDB['date'].max(),
                         '/north_latitude=%s' % MOBY_OCDB['lat'].max(),

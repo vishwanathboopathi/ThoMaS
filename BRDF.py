@@ -176,7 +176,7 @@ def Morel2002singleIteration(I, Rgoth, foq, OC4MEcoeff, chlConvergeFlag):
 
     return I,BRDFfactors1Iter
 
-def ApplyBRDF(I,BRDF_option,pathADF):
+def ApplyBRDF(I,BRDF_correction,pathADF):
     '''
     Purpose: Apply BRDF over directional (non-BRDF-corrected) Rrs. This function takes look up tables for each BRDF scheme
     (by 15.02.2023 only Morel et al. 2002 "M02" supported) from ADF (Auxilliary Data Files) files (only available for
@@ -191,7 +191,7 @@ def ApplyBRDF(I,BRDF_option,pathADF):
         aot (aerosol optical thickness @ 865 nm), any shape N1x...xNm (same as sza) TODO check wavelength!
         wavelength, vector of wavelengths (nm), shape Nlambdax1
         Rrs (Remote Sensing Reflectance), any shape N1x...xNmxNlambda (same as sza but with additional wavelength dimension)
-    :param BRDF_option: a string, indicating the BRDF scheme to be applied:
+    :param BRDF_correction: a string, indicating the BRDF scheme to be applied:
         Currently supported (by 15.02.2023):
             M02, Morel, Antoine and Gentili 2002 TODO, add additional specifications..
     :param pathADF: a string, /full/path/to/ADF file, sensor- and platform- specific.
@@ -215,9 +215,9 @@ def ApplyBRDF(I,BRDF_option,pathADF):
         raise IOError('Issue reading the ADF "%s"' % pathADF)
 
     try:
-        BRDF_LUT = xr.open_dataset(pathADF, group='/BRDF/' + BRDF_option[:3], engine='netcdf4')
+        BRDF_LUT = xr.open_dataset(pathADF, group='/BRDF/' + BRDF_correction[:3], engine='netcdf4')
     except:
-        raise ValueError('ADF lacks BRDF group "/BRDF/%s"' % BRDF_option[:3])
+        raise ValueError('ADF lacks BRDF group "/BRDF/%s"' % BRDF_correction[:3])
 
     # Check if mandatory inputs are contained in I
 
@@ -265,7 +265,7 @@ def ApplyBRDF(I,BRDF_option,pathADF):
                 raise ValueError('Check shape of I["%s"], should be the same shape as I["sza"]' % varName)
 
     # BRDF Schemes
-    if BRDF_option.startswith('M02'):
+    if BRDF_correction.startswith('M02'):
         #  Initialize log_chl with value proposed in ADF (oc4me_chl0)
         I['log_chl'] = np.log10(float(BRDF_LUT['oc4me_chl0'])) * np.ones(shapeInp)
 
@@ -287,17 +287,17 @@ def ApplyBRDF(I,BRDF_option,pathADF):
         foq['LUT'] = BRDF_LUT['f_over_q_LUT']
 
         # OC4ME parameters to re-compute CHL
-        if BRDF_option == 'M02':
+        if BRDF_correction == 'M02':
             OC4MEnIter = int(BRDF_LUT['oc4me_niter'].values) # Number of iterations (15.02.2023: 3)
             OC4MEepsilon = float(BRDF_LUT['oc4me_epsilon'].values)
-        elif BRDF_option.startswith('M02nIter'):
+        elif BRDF_correction.startswith('M02nIter'):
             try:
-                OC4MEnIter = int(BRDF_option[len('M02nIter'):])
+                OC4MEnIter = int(BRDF_correction[len('M02nIter'):])
             except:
                 raise ValueError('BRDF option "M02nIter##" is valid only if ## is an integer!')
             OC4MEepsilon = np.nan
         else:
-            raise ValueError('BRDF option %s not valid' % BRDF_option)
+            raise ValueError('BRDF option %s not valid' % BRDF_correction)
 
         OC4MEcoeff = ADF['log10_coeff_LUT'].values # Coefficients to apply to the 5-degree OC4ME polynomial
 
@@ -315,7 +315,7 @@ def ApplyBRDF(I,BRDF_option,pathADF):
             chlConvergeFlag = chlConvergeFlag | (np.abs(chlPrevIter-chlNewIter) < OC4MEepsilon * chlNewIter)
 
     else:
-        raise ValueError('BRDF method "%s" still not implemented' % BRDF_option)
+        raise ValueError('BRDF method "%s" still not implemented' % BRDF_correction)
 
     return I, BRDFfactors
 
@@ -338,11 +338,11 @@ def ApplyBRDF(I,BRDF_option,pathADF):
 #     I['windx'] = 0*I['aot']
 #     I['windy'] = 0*I['aot']
 #
-#     BRDF_option = 'M02'
+#     BRDF_correction = 'M02'
 #     platform = 'S3A'
 #     sensor = 'OLCI'
 #     path_CODE_HOME = '/tcenas/s3optcal/workdata/ocean_colour/mdb/MDBOCDB_tools/EDB'
 #
 #     pathADF = getPathADF(platform, sensor, path_CODE_HOME)
-#     I, BRDFfactors = ApplyBRDF(I,BRDF_option,pathADF)
+#     I, BRDFfactors = ApplyBRDF(I,BRDF_correction,pathADF)
 #     print('Done')

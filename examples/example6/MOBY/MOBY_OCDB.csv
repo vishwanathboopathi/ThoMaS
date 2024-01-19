@@ -12,7 +12,7 @@
 /documents=https://mlml.sjsu.edu/moby/
 /data_type=in_water
 /wavelength_option=hyperspectral
-/BRDF_option=noBRDF
+/BRDF_correction=noBRDF
 /start_date=20160415
 /end_date=20220527
 /north_latitude=20.828666666666667

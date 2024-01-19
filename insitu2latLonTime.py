@@ -628,12 +628,12 @@ def insitu2latLonTimeRanges_IDB(options):
         IDB = i2s_spectral.insitu2satellite_spectralMatching_main(IDB,options,wavelength_option)
 
     ############## BRDF ##############
-    # If BRDF_option not specified in header of SeaBASS file, assume non-BRDF correction was applied
-    if 'BRDF_option' not in insitu_header:
-        insitu_header['BRDF_option'] = 'noBRDF'
+    # If BRDF_correction not specified in header of SeaBASS file, assume non-BRDF correction was applied
+    if 'BRDF_correction' not in insitu_header:
+        insitu_header['BRDF_correction'] = 'noBRDF'
 
     if 'insitu_BRDF' not in options:
-        insitu_BRDF = insitu_header['BRDF_option']
+        insitu_BRDF = insitu_header['BRDF_correction']
     else:
         insitu_BRDF = options['insitu_BRDF']
 
@@ -641,14 +641,14 @@ def insitu2latLonTimeRanges_IDB(options):
 
     # If a BRDF correction is desired (config_file), check whether it's already applied (SeaBASS header) or not.
     # If already applied, skip. If another BRDF scheme other than the desired one already applied, ERROR!
-    if insitu_BRDF != insitu_header['BRDF_option']:
-        if insitu_header['BRDF_option'] != 'noBRDF':
+    if insitu_BRDF != insitu_header['BRDF_correction']:
+        if insitu_header['BRDF_correction'] != 'noBRDF':
             raise ValueError('Desired BRDF scheme (%s) can only be applied over non-BRDF corrected data, '
-                             '%s correction applied instead (SeaBass header should contain BRDF_option=noBRDF instead of'
-                             ' %s)' % (insitu_BRDF,insitu_header['BRDF_option'],insitu_header['BRDF_option']))
+                             '%s correction applied instead (SeaBass header should contain BRDF_correction=noBRDF instead of'
+                             ' %s)' % (insitu_BRDF,insitu_header['BRDF_correction'],insitu_header['BRDF_correction']))
         else:
             IDB = ApplyBRDF2IDB(IDB,insitu_BRDF,options)
-    elif insitu_BRDF == insitu_header['BRDF_option'] == 'noBRDF':
+    elif insitu_BRDF == insitu_header['BRDF_correction'] == 'noBRDF':
         print('BRDF correction not required.')
     else:
         print('BRDF correction %s already applied to in situ data according to SeaBASS header.' % insitu_BRDF)

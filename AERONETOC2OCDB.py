@@ -141,10 +141,10 @@ def AERONETOC_SRF_Gaussian(x, mu, FWHM=10):
     SRF = SRF/np.sum(SRF,axis=0)
     return SRF
 
-def AERONETOC2OCDB(pathRaw,pathOutput,station,solarSpectrumFile,dateStart=None,dateEnd=None,dataLevel=2,BRDF_option='noBRDF'):
+def AERONETOC2OCDB(pathRaw,pathOutput,station,solarSpectrumFile,dateStart=None,dateEnd=None,dataLevel=2,BRDF_correction='noBRDF'):
     '''
     Purpose: Build the SeaBASS/OCDB-compatible AERONETOC file.
-        This includes calculating Rrs from Lwn_IOP or Lwn_f/Q (depending on the inputted BRDF_option)
+        This includes calculating Rrs from Lwn_IOP or Lwn_f/Q (depending on the inputted BRDF_correction)
     :param pathRaw: a string, /full/path/to/the/original/AERONETOC/data
     :param pathOutput: a string, /full/path/to/the/output/OCDB-transformed/AERONETOC/data
     station
@@ -152,7 +152,7 @@ def AERONETOC2OCDB(pathRaw,pathOutput,station,solarSpectrumFile,dateStart=None,d
     :param dateStart: a string, format yyyy-mm-ddThh:mm:dd, data before this time won't be stored in SeaBASS file that will be used as input to step IDB (default: None)
     :param dateEnd: a string, format yyyy-mm-ddThh:mm:dd, data after this time won't be stored in SeaBASS file that will be used as input to step IDB (default: None)
     :param dataLevel: a float, quality level (default: 2)
-    :param BRDF_option: a string, a tag indicating the BRDF correction (default: 'noBRDF', other options: 'M02', 'L11')
+    :param BRDF_correction: a string, a tag indicating the BRDF correction (default: 'noBRDF', other options: 'M02', 'L11')
     :return:
     Nothing.
     Stores output created SeaBASS/OCDB-like file into 'pathOutput'
@@ -242,14 +242,14 @@ def AERONETOC2OCDB(pathRaw,pathOutput,station,solarSpectrumFile,dateStart=None,d
     AERONETOC_OCDB_units['pressure_atm'] = 'mbar'
 
     AERONETOC_OCDB,AERONETOC_OCDB_units = AERONETOC2OCDBspectral(AERONETOC_original,AERONETOC_OCDB,AERONETOC_OCDB_units,'Lw','Lw','uW/cm^2/nm/sr')
-    if BRDF_option == 'noBRDF':
+    if BRDF_correction == 'noBRDF':
         AERONETOC_OCDB,AERONETOC_OCDB_units = AERONETOC2OCDBspectral(AERONETOC_original,AERONETOC_OCDB,AERONETOC_OCDB_units,'Lwn','Lwn','uW/cm^2/nm/sr')
-    elif BRDF_option == 'M02':
+    elif BRDF_correction == 'M02':
         AERONETOC_OCDB,AERONETOC_OCDB_units = AERONETOC2OCDBspectral(AERONETOC_original,AERONETOC_OCDB,AERONETOC_OCDB_units,'Lwn_f/Q','Lwnex','uW/cm^2/nm/sr')
-    elif BRDF_option == 'L11':
+    elif BRDF_correction == 'L11':
         AERONETOC_OCDB,AERONETOC_OCDB_units = AERONETOC2OCDBspectral(AERONETOC_original,AERONETOC_OCDB,AERONETOC_OCDB_units,'Lwn_IOP','Lwnex','uW/cm^2/nm/sr')
     else:
-        raise ValueError('BRDF option "%s" still not supported!' % BRDF_option)
+        raise ValueError('BRDF option "%s" still not supported!' % BRDF_correction)
 
     # Store exact central wavelengths in nm.
     waveExact = 1000*AERONETOC_original[[col for col in AERONETOC_original.columns if (col.startswith('Exact_Wavelengths') and 'Empty' not in col)]]
@@ -257,7 +257,7 @@ def AERONETOC2OCDB(pathRaw,pathOutput,station,solarSpectrumFile,dateStart=None,d
     AERONETOC_OCDB = pd.concat([AERONETOC_OCDB,waveExact],axis=1) # Missing OCDB fields
     AERONETOC_OCDB_units.update({col:'nm' for col in waveExact.columns})
 
-    # Compute Rrs from Lwn_IOP or Lwn_f/Q (according to BRDF_option) from input extraterrestial solar irradiance (Thuillier et al. 2003)
+    # Compute Rrs from Lwn_IOP or Lwn_f/Q (according to BRDF_correction) from input extraterrestial solar irradiance (Thuillier et al. 2003)
     waveNominal = [col[len('Exact_Wavelength'):] for col in waveExact.columns]
 
     # Read Thuillier
@@ -271,12 +271,12 @@ def AERONETOC2OCDB(pathRaw,pathOutput,station,solarSpectrumFile,dateStart=None,d
     F0_AERONETOC = np.sum(AERONETOC_SRF * F0['F0[mW.cm-2.um]'].values[:, None, None],axis=0)
 
     # Obtain Rrs = Lwnex/F0_AERONETOC
-    if BRDF_option == 'noBRDF':
+    if BRDF_correction == 'noBRDF':
         LwMagnitude = 'Lwn'
-    elif BRDF_option in ['M02','L11']:
+    elif BRDF_correction in ['M02','L11']:
         LwMagnitude = 'Lwnex'
     else:
-        raise ValueError('Script still does not support BRDF_option: %s' % BRDF_option)
+        raise ValueError('Script still does not support BRDF_correction: %s' % BRDF_correction)
 
     Rrs = (AERONETOC_OCDB[[col for col in AERONETOC_OCDB.columns if col.startswith(LwMagnitude)]] / F0_AERONETOC).rename(
             columns={(LwMagnitude + wave): ('Rrs' + wave) for wave in waveNominal})
@@ -314,7 +314,7 @@ def AERONETOC2OCDB(pathRaw,pathOutput,station,solarSpectrumFile,dateStart=None,d
                         '/documents=' + headerLines_Original[1] + '.html',
                         '/data_type=above_water',
                         '/wavelength_option=multispectral',
-                        '/BRDF_option=%s' % BRDF_option,
+                        '/BRDF_correction=%s' % BRDF_correction,
                         '/start_date=' + AERONETOC_OCDB['date'].min(),
                         '/end_date='   + AERONETOC_OCDB['date'].max(),
                         '/north_latitude=%s' % AERONETOC_OCDB['lat'].max(),
@@ -393,7 +393,7 @@ def AERONETOC2OCDB_main(options):
                     dateStart=optionsAll['AERONETOC_dateStart'],
                     dateEnd=optionsAll['AERONETOC_dateEnd'],
                     dataLevel=optionsAll['AERONETOC_dataLevel'],
-                    BRDF_option=optionsAll['insitu_BRDF'])
+                    BRDF_correction=optionsAll['insitu_BRDF'])
 
 if __name__== '__main__':
 
