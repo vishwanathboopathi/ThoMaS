@@ -97,8 +97,20 @@ def field2RootWaveSuffix(field,IDB_config):
         fieldWave = fieldWave[::-1]
         if fieldWave:
             fieldRoot = fieldRoot[:(-len(fieldWave))]
-        if (fieldRoot not in IDB_fields) and (fieldRoot not in IDB_config['fields_exclude']) and (fieldRoot not in IDB_config['fields_ECMWF']) and ('%s_dtype' % fieldRoot not in IDB_config):
-            raise ValueError('%s not valid (fieldRoot detected=%s, not in IDB_config file). Check OCDB submission' % (field, fieldRoot))
+
+    # replace suffix alias:
+    if (fieldSuffix != '') and (fieldSuffix not in suffixes):
+        if fieldSuffix + '_alias' in IDB_config:
+            fieldSuffix = IDB_config[fieldSuffix + '_alias']
+        else:
+            raise ValueError('%s not valid (fieldSuffix detected=%s, not in IDB_config file). Check OCDB submission' % (field, fieldSuffix))
+
+    # replace root alias
+    if (fieldRoot not in IDB_fields) and (fieldRoot + '_alias' in IDB_config):
+        fieldRoot = IDB_config[fieldRoot + '_alias']
+
+    if (fieldRoot not in IDB_fields) and (fieldRoot not in IDB_config['fields_exclude']) and (fieldRoot not in IDB_config['fields_ECMWF']) and ('%s_dtype' % fieldRoot not in IDB_config):
+        raise ValueError('%s not valid (fieldRoot detected=%s, not in IDB_config file). Check OCDB submission' % (field, fieldRoot))
 
     return fieldRoot,fieldWave,fieldSuffix
 
@@ -124,18 +136,8 @@ def replace_alias(dataset, IDB_config):
     for field in fields:
         fieldRoot, fieldWave, fieldSuffix = field2RootWaveSuffix(field,IDB_config)
 
-        replaceFlag = False
-        # replace suffix alias:
-        if fieldSuffix + '_alias' in IDB_config:
-            fieldSuffix = IDB_config[fieldSuffix + '_alias']
-            replaceFlag = True
-        # replace root alias
-        if fieldRoot + '_alias' in IDB_config:
-            fieldRoot = IDB_config[fieldRoot + '_alias']
-            replaceFlag = True
-
-        if replaceFlag:
-            fieldNew = fieldRoot + fieldWave + fieldSuffix
+        fieldNew = fieldRoot + fieldWave + fieldSuffix
+        if fieldNew != field:
             if type(dataset) == dict:
                 dataset[fieldNew] = dataset.pop(field)
             elif type(dataset) == pd.core.frame.DataFrame:
