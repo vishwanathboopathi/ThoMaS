@@ -172,6 +172,7 @@ matchup statistics (see [here](README_MDB.md)).
 	```
 
 5. [Only if downloading products from [EUMETSAT's Data Store](https://data.eumetsat.int/)] 
+
 Obtain EUMETSAT's consumer key and secret.
 To do this, you must have an EO Portal user, and find out your API keys (consumer_key,consumer_secret).
 These are fix for each user.
@@ -183,15 +184,35 @@ These are fix for each user.
     c. Once you created an account, go back to https://data.eumetsat.int/ and login. You will find you credentials by 
     clicking at the user icon --> API key
     
-    d. Copy your EUMETSAT Data Store's consumer secret and key and store them in a plain text file using the format 
-    consumer_key,consumer_secret under ```~/.eumdac/credentials.txt``` (```~``` stands for your home directory, to know
+    d. Copy your EUMETSAT Data Store's consumer secret and key and store them in a JSON file at 
+    ```~/.eumdac/credentials.json``` (```~``` stands for your home directory, to know
      which is your home directory, type ```cd``` in your terminal)
     
-    e.g. of file: ```~/.eumdac/credentials.txt```:
-    
-    ```sar6lgwqpcF_ArsoFc_LQan0QxEa,D1g1Lx9aIqKv7HtZzyjeoeWW7s4x``` [fake credentials for the purpose of this example]
+    e.g. of file: ```~/.eumdac/credentials.json```: [fake credentials for the purpose of this example]
 
-6. [Only if interested in ingesting concurrent ancillary information from ECMWF when processing insitu data, as detailed [here](README_insitu.md)]
+    {
+    "consumer_key": "sar6lgwqpcF_ArsoFc_LQan0QxEa",
+    "consumer_secret": "D1g1Lx9aIqKv7HtZzyjeoeWW7s4x"}
+
+5. [Only if downloading products from [NASA's Ocean Biology Processing Group repository](https://oceancolor.gsfc.nasa.gov/)] 
+
+Obtain Earthdata login credentials. To do this:
+    
+    a. Go to [Earthdata](https://urs.earthdata.nasa.gov/). If you can login, then you already have a Earthdata user :).
+    
+    b. In case you don't have an account, create it clicking on "REGISTER".
+    
+    c. Copy your username and password and store them in a JSON file under 
+    ```~/.obpg/credentials.json``` (```~``` stands for your home directory, to know
+     which is your home directory, type ```cd``` in your terminal)
+    
+    e.g. of file: ```~/.obpg/credentials.json```:
+
+    {
+    "username": "john.doe",
+    "password": "jd_1234"}
+
+7. [Only if interested in ingesting concurrent ancillary information from ECMWF when processing insitu data, as detailed [here](README_insitu.md)]
 Obtain ECMWF url and keys, both for "ads" and "cds" datasets:
     
     a. Obtain your cds url and key at: https://cds.climate.copernicus.eu/api-how-to. [Register and log in first]
@@ -214,7 +235,7 @@ Obtain ECMWF url and keys, both for "ads" and "cds" datasets:
     NB: This step does not currently affect any of the further processing, it is temporarily kept as a placeholder for when 
     new functionalities relying on meteorological ancillary information become supported.
 
-7. Define the configuration of your run in a configuration file ```config_file.ini``` and save it somewhere 
+8. Define the configuration of your run in a configuration file ```config_file.ini``` and save it somewhere 
 in your local system (read the [examples](README_examples.md)). The file structure must contain 
 the mandatory sections ```[global]``` and ```[workflow]```:
 
@@ -233,28 +254,28 @@ the mandatory sections ```[global]``` and ```[workflow]```:
     
     In this example all the possible steps supported in ThoMaS are listed in the ```workflow```.
 
-8. Optional: if ingesting insitu data into your ThoMaS run (alternatively, you may be interested in getting only satellite 
+9. Optional: if ingesting insitu data into your ThoMaS run (alternatively, you may be interested in getting only satellite 
 extractions and statistics at queried lat-lon/time windows), add an ```[insitu]``` section to your ```config_file.ini``` 
 as specified [here](README_insitu.md).
 
-9. Define the ```[satellite]``` section in ```config_file.ini``` to run step ```SatData```
+10. Define the ```[satellite]``` section in ```config_file.ini``` to run step ```SatData```
 as specified [here](README_SatData.md).
 
-10. Optional: If interested in extracting minifiles from the listed/downloaded SatData centred at the queried 
+11. Optional: If interested in extracting minifiles from the listed/downloaded SatData centred at the queried 
 lat/lon pairs, include the ```[minifiles]``` section in ```config_file.ini```
 as specified [here](README_minifiles.md).
 
     - [Outputs from step ```SatData```](README_SatData.md/#step-satdata-expected-outputs) must be available 
     before executing step ```minifiles```.
 
-11. Optional: If interested in generating an Extraction Data Base (EDB) file compiling all extractions and statistics, 
+12. Optional: If interested in generating an Extraction Data Base (EDB) file compiling all extractions and statistics, 
 define the ```[EDB]``` section in ```config_file.ini```
 as specified [here](README_EDB.md).
 
     - [Outputs from step ```minifiles```](README_minifiles.md/#step-minifiles-expected-outputs) must be available 
     before executing step ```EDB```.
     
-12. Optional: If interested in generating a Matchups Data Base (MDB) file compiling all insitu-satellite matchup
+13. Optional: If interested in generating a Matchups Data Base (MDB) file compiling all insitu-satellite matchup
  pairs and statistics, define the ```[MDB]``` section in ```config_file.ini```
  as specified [here](README_MDB.md).
 
@@ -262,7 +283,7 @@ as specified [here](README_EDB.md).
     [from step ```insitu```](README_insitu.md/#step-insitu-expected-outputs) must be available 
     before executing step ```MDB```.
 
-13. To execute the code from the command line (from ```ThoMaS``` directory, with ```thomas``` environment activated):
+14. To execute the code from the command line (from ```ThoMaS``` directory, with ```thomas``` environment activated):
 
 ```
 python main.py -cf /path/to/config_file.ini

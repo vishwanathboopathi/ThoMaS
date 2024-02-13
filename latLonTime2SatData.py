@@ -10,6 +10,11 @@ import eumdac
 import shutil
 from pathlib import Path
 import zipfile
+import json
+import requests
+import sys
+import re
+from time import sleep
 
 '''
 Purpose of this script: Creates a list of SatData from where minifiles (extractions) will be created.
@@ -18,6 +23,24 @@ The option 'query_local_DB' can only be used inside EUMETSAT's offline infrastru
 
 author: Juan Ignacio Gossn (EUMETSAT)
 '''
+
+online_repositories = {}
+online_repositories['EUMETSATdataStore'] = {
+    'searchLog': 'eumdacSearchInventory',
+    'credentials': '.eumdac',
+    'collection_IDs': 'EUMETSATdataStore_IDs'
+}
+online_repositories['NASA_OBPG'] = {
+    'searchLog': 'OBPGsearchInventory',
+    'credentials': '.obpg',
+    'collection_IDs': 'OBPG_IDs',
+    'query_string': 'https://cmr.earthdata.nasa.gov/search/granules.json?provider=OB'
+                    '_DAAC&short_name=%s_%s_OC&bounding_box=%s,%s,%s,%s&temporal='
+                    '%sZ,%sZ&page_size=2000&page_num=1',
+    'search_url': r'https://oceandata.sci.gsfc.nasa.gov/cmr/getfile/(.*?)"},',
+    'get_file_cmr_url' : 'https://oceandata.sci.gsfc.nasa.gov/ob/getfile/',
+    'headers' : {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_13_6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/68.0.3440.106 Safari/537.36',}
+}
 
 def setInfo2verticesDB(setInfo, options):
     '''
@@ -193,148 +216,231 @@ def queryInsideVertices(latq,lonq,vertices):
     # ax.set_zlim(-1.1,1.1)
     return insideVertices
 
-def eumdacCollection(setInfo, options):
+def onlineCollections(setInfo, options, header):
     '''
-    Determine the collection ID that corresponds to a given collection/bucket in EUMETSAT's Data Store, given a subset
-    of fields stored in setInfo (Sensor, Level, Processor, Resolution)
+    Determine the collection ID that corresponds to a given collection/bucket in a given online Data Store,
+     given a subset of fields stored in setInfo (Sensor, Level, Processor, Resolution)
 
-    The correspondence between this set and the collection ID is determined in /path/to/EDBcode/collections.csv
+    The correspondence between this set and the collection ID is determined in path_CODE/collections.csv
 
     :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
     :param options: dictionary, containing the info of the config file.
+    :param header: string, the header of the column in collections.csv with the collections of the given online database.
     :return:
-    EUMETSATdataStore_IDs, a list of strings, each corresponding to the ID of a given collection in EUMETSAT's Data Store.
+    collection_IDs, a list of strings, each corresponding to the ID of a given collection in the online data store
+    e.g. EUMETSAT's Data Store.
     NB: Multiple Data Store collections may be associated with a single processing baseline
         e.g. EUM:DAT:0557, EUM:DAT:0558, EUM:DAT:0407, EUM:DAT:0408 --> Collection 3
     '''
-    pathEUMETSATdataStoreCollections = os.path.join(options['path_CODE_HOME'], 'collections.csv')
-    eumdacSpecs = pd.read_csv(pathEUMETSATdataStoreCollections,header=0, dtype=str)
-    cond = (eumdacSpecs['Sensor'              ] == setInfo['Sensor'              ]) & \
-           (eumdacSpecs['Level'               ] == setInfo['Level'               ]) & \
-           (eumdacSpecs['Processor'           ] == setInfo['Processor'           ]) & \
-           (eumdacSpecs['Resolution'          ] == setInfo['Resolution'          ])
+    pathCollections = os.path.join(options['path_CODE_HOME'], 'collections.csv')
+    collections = pd.read_csv(pathCollections,header=0, dtype=str)
+    cond = (collections['Sensor'              ] == setInfo['Sensor'              ]) & \
+           (collections['Level'               ] == setInfo['Level'               ]) & \
+           (collections['Processor'           ] == setInfo['Processor'           ]) & \
+           (collections['Resolution'          ] == setInfo['Resolution'          ])
 
-    eumdacSpecs = eumdacSpecs.loc[cond,:]
+    collections = collections.loc[cond,:]
 
     errorMessageTuple =  (setInfo['Sensor'],setInfo['Level'],setInfo['Processor'],
-                          setInfo['Resolution'],pathEUMETSATdataStoreCollections)
-    if eumdacSpecs.shape[0] == 0:
+                          setInfo['Resolution'],pathCollections)
+    if collections.shape[0] == 0:
         raise ValueError('No entry for: %s, %s, %s, %s at %s' % errorMessageTuple)
-    if eumdacSpecs.shape[0] > 1:
+    if collections.shape[0] > 1:
         raise ValueError('Multiple entries for: %s, %s, %s, %s at %s (should be unique!)' % errorMessageTuple)
 
-    EUMETSATdataStore_IDs = eumdacSpecs['EUMETSATdataStore_IDs'].values[0].split(';')
+    collections_IDs = collections[header].values[0].split(';')
 
-    return EUMETSATdataStore_IDs
+    return collections_IDs
 
-def eumdacSearchDownload(platform, collection, lat, lon, time_start, time_stop, EUMETSATdataStore_IDs, path_EUMETSATdataStore_credentials, path_to_SatData):
+def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, collection, lat, lon, time_start, time_stop, path_to_SatData):
     '''
-    Retrieves a series of products from EUMETSAT's Data Store that corresponds to the user's specific search:
+    Retrieves a series of products from a given online dataset (e.g. EUMETSAT Data Store or NASA OBPG), that corresponds
+    to the user's specific search:
         a single point lat/lon, a time range, and a product "collection" (i.e. specific sensor, level, processing baseline, resolution)
         The product collection is related to EUMETSATdataStore_IDs (this mapping is specified at eumdacCollection).
 
-    :param platform: a string, indicating the satellite platform. Current possible inputs are: S3A, S3B.
-    :param collection: a string, indicating the collection baseline.
+    :param online_dataset: a string, indicating the online SatData source. Current possible inputs are: 'EUMETSATdataStore' and 'NASA_OBPG'.
+    :param collection_IDs: a list of strings, each indicating a Collection ID in a given online dataset
+        e.g. for EUMETSAT's Data Store, 'EUM:DAT:0407'
+    :param path_credentials: a string, the full path to the file containing the online Data Set credentials
+        The file must be in json format and must contain all the necessary keys,
+        e.g. for EUMETSAT Data Store:
+        consumer_key
+        consumer_secret
+        (get them by login at https://data.eumetsat.int/, under user icon --> API key)
+        e.g. of file: ~/.eumdac/credentials.json [fake credentials]:
+        {
+        "consumer_key": "sar6lgwqpcF_ArsoFc_LQan0QxEa",
+        "consumer_secret": "D1g1Lx9aIqKv7HtZzyjeoeWW7s4x"}
+
+    :param platform: a string, indicating the satellite platform. Check supported inputs at CODE_HOME/collections.csv.
+    :param collection: a string, indicating the collection baseline. Check supported inputs at CODE_HOME/collections.csv.
     :param lat: a string, indicating the latitude of the point of interest (decimal degrees North)
     :param lon: a string, indicating the latitude of the point of interest (decimal degrees East)
     :param time_start: a string, indicating the start time of the period of interest: format yyyy-mm-ddThh:mm:ss
     :param time_stop: a string, indicating the end time of the period of interest: format yyyy-mm-ddThh:mm:ss
-    :param EUMETSATdataStore_IDs: a list of strings, each indicating a Collection ID in EUMETSAT's Data Store (e.g. EUM:DAT:0407)
-    :param path_EUMETSATdataStore_credentials: a string, the full path to the file containing the EUMETSAT's Data Store credentials
-        The file must contain a single line containing your EUMETSAT Data Store consumer_key and consumer_secret
-        (get them by login at https://data.eumetsat.int/, under user icon --> API key)
-        e.g. of file: ~/.eumdac/credentials.txt:
-                                sar6lgwqpcF_ArsoFc_LQan0QxEa,D1g1Lx9aIqKv7HtZzyjeoeWW7s4x [fake credentials]
     :param path_to_SatData: a string, the full path to the directory where you wish to store the SatData downloaded from EUMETSAT Data Store.
     :return:
     SatDataList: a list, containing the list of SatData that satisfy the search
     '''
 
-    if not os.path.exists(path_EUMETSATdataStore_credentials):
-        raise IOError('Credentials file not found at: %s' % path_EUMETSATdataStore_credentials)
+    # Check if credentials exist under ~ directory
+    if not os.path.exists(path_credentials):
+        raise IOError('Credentials file not found at: %s' % path_credentials)
 
+    # Load credentials
     try:
-        credentials = open(path_EUMETSATdataStore_credentials, 'r').read().strip().split(',')
+        with open(path_credentials) as json_file:
+            credentials = json.load(json_file)
     except:
         raise ValueError('Problem reading credentials file. Please check format')
 
-    if len(credentials)<2:
-        raise ValueError('consumer secret and consumer key must be separated by a comma ","')
-
-    consumer_key, consumer_secret = credentials
-
-    token = eumdac.AccessToken((consumer_key, consumer_secret))
-
-    datastore = eumdac.DataStore(token)
-
-    # Collection number
-    collNum = collection.split('.')[-1]
-
-    # Single location bounding box, E=W, N=S
+    # Defining point-wise bounding box, E=W, N=S
     W = lon
     S = lat
     E = lon
     N = lat
 
-    bbox = ', '.join([W,S,E,N])
-
-    sat = platform.replace('S3','Sentinel-3')
-
-    SatDataList = []
-
+    # If non-existent, create SatData output directory (at path_to_SatData)
     if not os.path.exists(path_to_SatData):
         Path(path_to_SatData).mkdir(parents=True)
 
-    for EUMETSATdataStore_ID in EUMETSATdataStore_IDs:
-        selected_collection = datastore.get_collection(EUMETSATdataStore_ID)
+    SatDataList = []
+    if online_dataset == 'EUMETSATdataStore':
+
+        token = eumdac.AccessToken((credentials['consumer_key'], credentials['consumer_secret']))
+
+        datastore = eumdac.DataStore(token)
+
+        # Bounding box
+        bbox = ', '.join([W, S, E, N])
+
+        # Collection number
+        collNum = collection.split('.')[-1]
+
+        # Platform
+        sat = platform.replace('S3','Sentinel-3')
+
+        for EUMETSATdataStore_ID in collection_IDs:
+            selected_collection = datastore.get_collection(EUMETSATdataStore_ID)
+            try:
+                products = selected_collection.search(bbox=bbox, dtstart=time_start.replace(' ','T'), dtend=time_stop.replace(' ','T'), sat=sat)
+            except:
+                print('No SatData found overpassing (lat=%s, lon=%s) between %s (UTC) and %s (UTC). Skipping...' % (lat,lon,time_start,time_stop))
+                products = []
+            # Download full products
+            for product0 in products:
+
+                product = str(product0)
+
+                ## TODO (to improve) remove products whose nominal acquisiton time is not between time_start and time_stop
+                product_time = datetime.strptime(product[16:31], '%Y%m%dT%H%M%S')
+                if (product_time < datetime.strptime(time_start, '%Y-%m-%dT%H:%M:%S')) or (product_time > datetime.strptime(time_stop, '%Y-%m-%dT%H:%M:%S')):
+                    print('Skipping %s because it is out of time_start-time_stop bound' % product)
+                    continue
+
+                # Do not include NR (near real time) products, and products whose collection does not coincide with the requested one...
+                if not '_NT_' + collNum in product:
+                    continue
+
+                # # TODO (to improve): Workaround to circumvent incorrect products in the operational collection
+                # if glob.glob(os.path.join(path_to_SatData,product[:31] + '*')):
+                #     continue
+
+                image_path = os.path.join(path_to_SatData,product)
+
+                if os.path.exists(image_path):
+                    print('%s: Product already exists, skipping...' % product)
+                    continue
+
+                print('%s: Downloading product!' % product)
+
+                # If HTTP error is raised (due to lack of connection), re-try process several (kmax) times
+                flag = True; k = 0; kMax=10
+                while (flag and k<kMax):
+                    try:
+                        with product0.open() as fsrc, open(image_path + '.zip', mode='wb') as fdst:
+                            shutil.copyfileobj(fsrc, fdst)
+                    except:
+                        print('HTTP error, retrying!')
+                        k += 1
+                    else:
+                        flag = False
+
+                with zipfile.ZipFile(image_path + '.zip', 'r') as zip_ref:
+                    zip_ref.extractall(path_to_SatData)
+                os.remove(image_path + '.zip')
+                SatDataList += [image_path]
+    elif online_dataset == 'NASA_OBPG':
+        # Read user and password from obpg credentials file
         try:
-            products = selected_collection.search(bbox=bbox, dtstart=time_start.replace(' ','T'), dtend=time_stop.replace(' ','T'), sat=sat)
+            username, password = (credentials['username'], credentials['password'])
         except:
-            print('No SatData found overpassing (lat=%s, lon=%s) between %s (UTC) and %s (UTC). Skipping...' % (lat,lon,time_start,time_stop))
-            products = []
-        # Download full products
-        for product0 in products:
+            raise ValueError('Credentials stored at ~/.obpg/credentials.json should contain "user" and "password" fields'
+                             'in JSON format. Please check this file!')
 
-            product = str(product0)
+        # In this case, "collection_IDs" is a list length 1 containing a string of the form "shortname:level",
+        # where shortname indicates platform/sensor and level the processing level (e.g. L2)
+        try:
+            assert (len(collection_IDs) == 1)
+            shortname, level = str(collection_IDs[0]).split(':')
+        except:
+            raise ValueError('collection_IDs list should be length 1 and collection_IDs[0] should be a string '
+                             'containing shortname:level (e.g. MODISA:L2).')
 
-            ## TODO (to improve) remove products whose nominal acquisiton time is not between time_start and time_stop
-            product_time = datetime.strptime(product[16:31], '%Y%m%dT%H%M%S')
-            if (product_time < datetime.strptime(time_start, '%Y-%m-%dT%H:%M:%S')) or (product_time > datetime.strptime(time_stop, '%Y-%m-%dT%H:%M:%S')):
-                print('Skipping %s because it is out of time_start-time_stop bound' % product)
+        # % get query string
+        query_string = (online_repositories['NASA_OBPG']['query_string'] % (shortname, level, lon,
+                                                                            lat, lon, lat, time_start, time_stop))
+
+        try:
+            # Perform query and get image list
+            r = requests.get(query_string)
+            image_list = re.findall(online_repositories['NASA_OBPG']['search_url'], r.text)
+        except:
+            raise ConnectionError('Check query string "%s", likely wrong inputs! Also check internet connection...')
+
+        # Download all images
+        for image in image_list:
+
+            # Image file name
+            image_path = os.path.join(path_to_SatData, image)
+
+            if os.path.exists(image_path):
+                print('File already exists, skipping ...')
                 continue
 
-            # Do not include NR (near real time) products, and products whose collection does not coincide with the requested one...
-            if not '_NT_' + collNum in product:
-                continue
+            # Download imagery, same strategy as in getOC...
+            with requests.Session() as s:
+                # modify header to hide requests query and mimic web browser
+                request = s.get(online_repositories['NASA_OBPG']['get_file_cmr_url'] + image,
+                                auth=(username, password),
+                                stream=True,
+                                timeout=900,
+                                headers=online_repositories['NASA_OBPG']['headers'])
 
-            # # TODO (to improve): Workaround to circumvent incorrect products in the operational collection
-            # if glob.glob(os.path.join(path_to_SatData,product[:31] + '*')):
-            #     continue
+                sleep(0.1)
+                request.raise_for_status()
 
-            dst = os.path.join(path_to_SatData,product)
-            SatDataList += [dst]
+                prev_file_sz = 0
+                with open(image_path, "ab") as handle:
+                    for chunk in request.iter_content(chunk_size=128 * 1024):
+                        if chunk:
+                            handle.write(chunk)
+                            if os.path.isfile(image_path):
+                                expected_length = int(request.headers.get('Content-Length'))
+                                file_sz = round(float(os.stat(image_path).st_size) / expected_length * 100, -1)
+                                if file_sz > prev_file_sz:
+                                    if verbose:
+                                        sys.stdout.write('\rDownloading %s   %s%%' % (image_path, str(round(file_sz))))
+                                prev_file_sz = file_sz
+                            else:
+                                print('Warning: File %s not found' % image_path)
+                if handle.closed:
+                    handle = open(image_path, "ab")
+                handle.flush()
+            SatDataList += [image_path]
 
-            if os.path.exists(dst):
-                print('%s: Product already exists, skipping...' % product)
-                continue
-
-            print('%s: Downloading product!' % product)
-
-            # If HTTP error is raised (due to lack of connection), re-try process several (kmax) times
-            flag = True; k = 0; kMax=10
-            while (flag and k<kMax):
-                try:
-                    with product0.open() as fsrc, open(dst + '.zip', mode='wb') as fdst:
-                        shutil.copyfileobj(fsrc, fdst)
-                except:
-                    print('HTTP error, retrying!')
-                    k += 1
-                else:
-                    flag = False
-
-            with zipfile.ZipFile(dst + '.zip', 'r') as zip_ref:
-                zip_ref.extractall(path_to_SatData)
-            os.remove(dst + '.zip')
+            print('Image %s successfully downloaded.' % image)
 
     SatDataList = sorted(SatDataList)
     return SatDataList
@@ -481,26 +587,35 @@ def latLonTime2SatData_batch(options):
 
         platform = setInfo['Platform']
 
-        if setInfo['path_to_SatData'].startswith('EUMETSATdataStore'):
-            pathEumdacSearches = os.path.join(options['path_output'],'eumdacSearchInventory')
-            if os.path.exists(pathEumdacSearches):
-                eumdacSearches = pd.read_csv(pathEumdacSearches,dtype=str)
+        # online_dataset: 'EUMETSATdataStore', 'NASA_OBPG' or None
+        online_dataset = next((r for r in online_repositories.keys() if setInfo['path_to_SatData'].startswith(r)), None)
+
+        if online_dataset:
+
+            online_repository = online_repositories[online_dataset]
+
+            online_search_error = 'If choosing the %s option, then path_to_SatData must be written as ' \
+                                  '%s:/full/path/to/SatData' % (online_dataset,online_dataset)
+
+            pathSearches = os.path.join(options['path_output'],online_repository['searchLog'])
+            if os.path.exists(pathSearches):
+                pastSearches = pd.read_csv(pathSearches,dtype=str)
             else:
-                eumdacSearches = pd.DataFrame(columns=['platform', 'collection', 'Lat','Lon','time_start','time_stop'])
+                pastSearches = pd.DataFrame(columns=['platform', 'collection', 'Lat','Lon','time_start','time_stop'])
 
             try:
                 path_to_SatData = ':'.join(setInfo['path_to_SatData'].split(':')[1:])
                 assert(len(path_to_SatData)>0)
             except:
-                raise ValueError('If choosing the EUMETSATdataStore option, then path_to_SatData must be written as EUMETSATdataStore:/full/path/to/SatData')
+                raise ValueError(online_search_error)
 
             homeDir = os.path.expanduser('~')
 
-            path_EUMETSATdataStore_credentials = os.path.join(homeDir, '.eumdac','credentials.txt')
-            if not os.path.exists(path_EUMETSATdataStore_credentials):
-                raise IOError('file not found: %s!' % path_EUMETSATdataStore_credentials)
+            path_credentials = os.path.join(homeDir, online_repository['credentials'],'credentials.json')
+            if not os.path.exists(path_credentials):
+                raise IOError('file not found: %s!' % path_credentials)
 
-            EUMETSATdataStore_IDs = eumdacCollection(setInfo, options)
+            collection_IDs = onlineCollections(setInfo, options, online_repository['collection_IDs'])
 
             SatDataList = []
             for l0, llt in latLonTimeRanges[s0].iterrows():
@@ -509,13 +624,13 @@ def latLonTime2SatData_batch(options):
                 time_start = llt['time_start']
                 time_stop  = llt['time_stop']
 
-                eumdacSearchFlag = np.any( (eumdacSearches['platform'] == platform) & \
-                                           (eumdacSearches['collection'] == collection) & \
-                                           (eumdacSearches['Lat'] == str(Lat)) & \
-                                           (eumdacSearches['Lon'] == str(Lon)) & \
-                                           (eumdacSearches['time_start'] == time_start) & \
-                                           (eumdacSearches['time_stop'] == time_stop))
-                if eumdacSearchFlag:
+                searchFlag = np.any( (pastSearches['platform'] == platform) & \
+                                           (pastSearches['collection'] == collection) & \
+                                           (pastSearches['Lat'] == str(Lat)) & \
+                                           (pastSearches['Lon'] == str(Lon)) & \
+                                           (pastSearches['time_start'] == time_start) & \
+                                           (pastSearches['time_stop'] == time_stop))
+                if searchFlag:
                     print('Search was already done, skipping...')
                     continue
                 else:
@@ -526,17 +641,18 @@ def latLonTime2SatData_batch(options):
                                  'time_start': time_start,
                                  'time_stop': time_stop}
                     # As proposed by https://stackoverflow.com/questions/75956209/error-dataframe-object-has-no-attribute-append
-                    eumdacSearches = pd.concat([eumdacSearches, pd.DataFrame([new_row])], ignore_index=True)
+                    pastSearches = pd.concat([pastSearches, pd.DataFrame([new_row])], ignore_index=True)
 
-                try:
-                    SatDatas_timeRange = eumdacSearchDownload(platform, collection, Lat, Lon, time_start, time_stop, EUMETSATdataStore_IDs, path_EUMETSATdataStore_credentials, path_to_SatData)
-                except:
-                    print('Problem with EUMDAC, skipping...')
-                    SatDatas_timeRange = []
+                SatDatas_timeRange = SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, collection, Lat, Lon, time_start, time_stop, path_to_SatData)
+                # try:
+                #     SatDatas_timeRange = SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, collection, Lat, Lon, time_start, time_stop, path_to_SatData)
+                # except:
+                #     print('Problem with %s, skipping...' % online_dataset)
+                #     SatDatas_timeRange = []
                 SatDataList += SatDatas_timeRange
                 latLonTimeRanges[s0].loc[l0, SatDataSetID] = ';'.join([os.path.basename(SatData) for SatData in SatDatas_timeRange])
 
-            eumdacSearches.to_csv(pathEumdacSearches,index=False)
+            pastSearches.to_csv(pathSearches,index=False)
 
         elif setInfo['path_to_SatData'].startswith('local'):
             SatDataList = []

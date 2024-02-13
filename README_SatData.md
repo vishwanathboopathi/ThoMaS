@@ -23,7 +23,10 @@ satellite_source: EUMETSATdataStore
 - ```satellite_source``` indicates de source: two options are currently possible:
 
     - ```EUMETSATdataStore```: data will be downloaded from [EUMETSAT Data Store](https://www.eumetsat.int/eumetsat-data-store)
-    according to the specified collections, platforms and resolutions (see below). Only available for S3/OLCI.
+    according to the specified collections, platforms and resolutions (supported missions at ```CODE_HOME/collections.csv```).
+    
+    - ```NASA_OBPG```: data will be downloaded from [NASA's OB.DAAC](https://oceandata.sci.gsfc.nasa.gov/)
+    according to the specified collections, platforms and resolutions (supported missions at ```CODE_HOME/collections.csv```).
     
     - ```local```: data are already available (unzipped) in your local system, under ```satellite_path-to-SatData```.
 
@@ -163,7 +166,7 @@ step "SatData" - ```satellite_datasets.csv``` under ```path_output``` specified 
     - **Platform**: either ```S3A``` or ```S3B``` (other platforms - ```Aqua```, ```SuomiNPP``` - partially supported).
     NB You have to create separate rows in the file for S3A and S3B!
 
-    - **Sensor**: ```OLCI``` (other sensors - ```MODIS```, ```VIIRS``` - partially supported).
+    - **Sensor**: ```OLCI``` (other sensors - ```MODIS```, ```VIIRS```, ```SeaHawk``` - supported).
 
     - **Level**: Either ```L1``` or ```L2```.
 
@@ -185,6 +188,10 @@ step "SatData" - ```satellite_datasets.csv``` under ```path_output``` specified 
 
         - If specifying ```EUMETSATdataStore:/path/to/SatData/directory```, ThoMaS will perform a search according to 
         the queried lat,lon and time ranges in EUMETSAT's Data Store using eumdac functionality and store the SatData
+         at ```/path/to/SatData/directory```.
+
+        - If specifying ```NASA_OBPG:/path/to/SatData/directory```, ThoMaS will perform a search according to 
+        the queried lat,lon and time ranges in OBPG data store and store the SatData
          at ```/path/to/SatData/directory```.
         
         - If specifying ```local:/path/to/SatData/directory``` will assume your files are already stored at local
@@ -234,6 +241,9 @@ the queried lat/lon time windows.
 
 - In case of downloading data from EUMETSAT data store, then a file ```eumdacSearchInventory``` will be created
 listing all the ```eumdac``` searches done to perform this step.
+
+- In case of downloading data from NASA's OBPG, then a file ```OBPGsearchInventory``` will be created
+listing all the searches done to perform this step.
 
 - Examples of these outputs can be found in ```examples/example_files```.
 
