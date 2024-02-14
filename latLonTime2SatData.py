@@ -253,7 +253,7 @@ def onlineCollections(setInfo, options, header):
 
     return collections_IDs
 
-def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, collection, lat, lon, time_start, time_stop, path_to_SatData):
+def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, collection, lat, lon, time_start, time_stop, path_to_SatData, download_flag=True):
     '''
     Retrieves a series of products from a given online dataset (e.g. EUMETSAT Data Store or NASA OBPG), that corresponds
     to the user's specific search:
@@ -350,27 +350,28 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
 
                 image_path = os.path.join(path_to_SatData,product)
 
-                if os.path.exists(image_path):
-                    print('%s: Product already exists, skipping...' % product)
-                    continue
+                if download_flag:
+                    if os.path.exists(image_path):
+                        print('%s: Product already exists, skipping...' % product)
+                        continue
 
-                print('%s: Downloading product!' % product)
+                    print('%s: Downloading product!' % product)
 
-                # If HTTP error is raised (due to lack of connection), re-try process several (kmax) times
-                flag = True; k = 0; kMax=10
-                while (flag and k<kMax):
-                    try:
-                        with product0.open() as fsrc, open(image_path + '.zip', mode='wb') as fdst:
-                            shutil.copyfileobj(fsrc, fdst)
-                    except:
-                        print('HTTP error, retrying!')
-                        k += 1
-                    else:
-                        flag = False
+                    # If HTTP error is raised (due to lack of connection), re-try process several (kmax) times
+                    flag = True; k = 0; kMax=10
+                    while (flag and k<kMax):
+                        try:
+                            with product0.open() as fsrc, open(image_path + '.zip', mode='wb') as fdst:
+                                shutil.copyfileobj(fsrc, fdst)
+                        except:
+                            print('HTTP error, retrying!')
+                            k += 1
+                        else:
+                            flag = False
 
-                with zipfile.ZipFile(image_path + '.zip', 'r') as zip_ref:
-                    zip_ref.extractall(path_to_SatData)
-                os.remove(image_path + '.zip')
+                    with zipfile.ZipFile(image_path + '.zip', 'r') as zip_ref:
+                        zip_ref.extractall(path_to_SatData)
+                    os.remove(image_path + '.zip')
                 SatDataList += [image_path]
     elif online_dataset == 'NASA_OBPG':
         # Read user and password from obpg credentials file
@@ -406,42 +407,44 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
             # Image file name
             image_path = os.path.join(path_to_SatData, image)
 
-            if os.path.exists(image_path):
-                print('File already exists, skipping ...')
-                continue
-
-            # Download imagery, same strategy as in getOC...
-            with requests.Session() as s:
-                # modify header to hide requests query and mimic web browser
-                request = s.get(online_repositories['NASA_OBPG']['get_file_cmr_url'] + image,
-                                auth=(username, password),
-                                stream=True,
-                                timeout=900,
-                                headers=online_repositories['NASA_OBPG']['headers'])
-
-                if request.headers.get('Content-Length') is None:
-                    print('Issue with download of image %s (empty request header), skipping' % image)
+            if download_flag:
+                if os.path.exists(image_path):
+                    print('File already exists, skipping ...')
                     continue
 
-                sleep(0.1)
-                request.raise_for_status()
+                # Download imagery, same strategy as in getOC...
+                with requests.Session() as s:
+                    # modify header to hide requests query and mimic web browser
+                    request = s.get(online_repositories['NASA_OBPG']['get_file_cmr_url'] + image,
+                                    auth=(username, password),
+                                    stream=True,
+                                    timeout=900,
+                                    headers=online_repositories['NASA_OBPG']['headers'])
 
-                prev_file_sz = 0
-                with open(image_path, "ab") as handle:
-                    for chunk in request.iter_content(chunk_size=128 * 1024):
-                        if chunk:
-                            handle.write(chunk)
-                            if os.path.isfile(image_path):
-                                expected_length = int(request.headers.get('Content-Length'))
-                                file_sz = round(float(os.stat(image_path).st_size) / expected_length * 100, -1)
-                                if file_sz > prev_file_sz:
-                                    sys.stdout.write('\rDownloading %s   %s%%' % (image_path, str(round(file_sz))))
-                                prev_file_sz = file_sz
-                            else:
-                                print('Warning: File %s not found' % image_path)
-                if handle.closed:
-                    handle = open(image_path, "ab")
-                handle.flush()
+                    if request.headers.get('Content-Length') is None:
+                        print('Issue with download of image %s (empty request header), skipping' % image)
+                        continue
+
+                    sleep(0.1)
+                    request.raise_for_status()
+
+                    prev_file_sz = 0
+                    with open(image_path, "ab") as handle:
+                        for chunk in request.iter_content(chunk_size=128 * 1024):
+                            if chunk:
+                                handle.write(chunk)
+                                if os.path.isfile(image_path):
+                                    expected_length = int(request.headers.get('Content-Length'))
+                                    file_sz = round(float(os.stat(image_path).st_size) / expected_length * 100, -1)
+                                    if file_sz > prev_file_sz:
+                                        sys.stdout.write('\rDownloading %s   %s%%' % (image_path, str(round(file_sz))))
+                                    prev_file_sz = file_sz
+                                else:
+                                    print('Warning: File %s not found' % image_path)
+                    if handle.closed:
+                        handle = open(image_path, "ab")
+                    handle.flush()
+
             SatDataList += [image_path]
 
             print('Image %s successfully downloaded.' % image)
@@ -596,6 +599,11 @@ def latLonTime2SatData_batch(options):
 
         if online_dataset:
 
+            if 'satellite_source_download' in options:
+                download_flag = options['satellite_source_download']
+            else:
+                download_flag = True
+
             online_repository = online_repositories[online_dataset]
 
             online_search_error = 'If choosing the %s option, then path_to_SatData must be written as ' \
@@ -647,9 +655,9 @@ def latLonTime2SatData_batch(options):
                     # As proposed by https://stackoverflow.com/questions/75956209/error-dataframe-object-has-no-attribute-append
                     pastSearches = pd.concat([pastSearches, pd.DataFrame([new_row])], ignore_index=True)
 
-                SatDatas_timeRange = SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, collection, Lat, Lon, time_start, time_stop, path_to_SatData)
+                SatDatas_timeRange = SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, collection, Lat, Lon, time_start, time_stop, path_to_SatData, download_flag=download_flag)
                 # try:
-                #     SatDatas_timeRange = SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, collection, Lat, Lon, time_start, time_stop, path_to_SatData)
+                #     SatDatas_timeRange = SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, collection, Lat, Lon, time_start, time_stop, path_to_SatData, download_flag=download_flag)
                 # except:
                 #     print('Problem with %s, skipping...' % online_dataset)
                 #     SatDatas_timeRange = []
