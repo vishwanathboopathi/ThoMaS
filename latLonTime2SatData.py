@@ -419,6 +419,10 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
                                 timeout=900,
                                 headers=online_repositories['NASA_OBPG']['headers'])
 
+                if request.headers.get('Content-Length') is None:
+                    print('Issue with download of image %s (empty request header), skipping' % image)
+                    continue
+
                 sleep(0.1)
                 request.raise_for_status()
 
