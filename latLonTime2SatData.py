@@ -269,7 +269,7 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
         consumer_key
         consumer_secret
         (get them by login at https://data.eumetsat.int/, under user icon --> API key)
-        e.g. of file: ~/.eumdac/credentials.json [fake credentials]:
+        e.g. of file: ~/.eumdac_credentials.json [fake credentials]:
         {
         "consumer_key": "sar6lgwqpcF_ArsoFc_LQan0QxEa",
         "consumer_secret": "D1g1Lx9aIqKv7HtZzyjeoeWW7s4x"}
@@ -377,7 +377,7 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
         try:
             username, password = (credentials['username'], credentials['password'])
         except:
-            raise ValueError('Credentials stored at ~/.obpg/credentials.json should contain "user" and "password" fields'
+            raise ValueError('Credentials stored at ~/.obpg_credentials.json should contain "username" and "password" fields'
                              'in JSON format. Please check this file!')
 
         # In this case, "collection_IDs" is a list length 1 containing a string of the form "shortname:level",
@@ -611,7 +611,7 @@ def latLonTime2SatData_batch(options):
 
             homeDir = os.path.expanduser('~')
 
-            path_credentials = os.path.join(homeDir, online_repository['credentials'],'credentials.json')
+            path_credentials = os.path.join(homeDir, '%s_credentials.json' % online_repository['credentials'])
             if not os.path.exists(path_credentials):
                 raise IOError('file not found: %s!' % path_credentials)
 

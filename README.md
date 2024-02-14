@@ -172,7 +172,6 @@ matchup statistics (see [here](README_MDB.md)).
 	```
 
 5. [Only if downloading products from [EUMETSAT's Data Store](https://data.eumetsat.int/)] 
-
 Obtain EUMETSAT's consumer key and secret.
 To do this, you must have an EO Portal user, and find out your API keys (consumer_key,consumer_secret).
 These are fix for each user.
@@ -185,17 +184,16 @@ These are fix for each user.
     clicking at the user icon --> API key
     
     d. Copy your EUMETSAT Data Store's consumer secret and key and store them in a JSON file at 
-    ```~/.eumdac/credentials.json``` (```~``` stands for your home directory, to know
+    ```~/.eumdac_credentials.json``` (```~``` stands for your home directory, to know
      which is your home directory, type ```cd``` in your terminal)
     
-    e.g. of file: ```~/.eumdac/credentials.json```: [fake credentials for the purpose of this example]
+    e.g. of file: ```~/.eumdac_credentials.json```: [fake credentials for the purpose of this example]
 
     {
     "consumer_key": "sar6lgwqpcF_ArsoFc_LQan0QxEa",
     "consumer_secret": "D1g1Lx9aIqKv7HtZzyjeoeWW7s4x"}
 
 5. [Only if downloading products from [NASA's Ocean Biology Processing Group repository](https://oceancolor.gsfc.nasa.gov/)] 
-
 Obtain Earthdata login credentials. To do this:
     
     a. Go to [Earthdata](https://urs.earthdata.nasa.gov/). If you can login, then you already have a Earthdata user :).
@@ -203,10 +201,10 @@ Obtain Earthdata login credentials. To do this:
     b. In case you don't have an account, create it clicking on "REGISTER".
     
     c. Copy your username and password and store them in a JSON file under 
-    ```~/.obpg/credentials.json``` (```~``` stands for your home directory, to know
+    ```~/.obpg_credentials.json``` (```~``` stands for your home directory, to know
      which is your home directory, type ```cd``` in your terminal)
     
-    e.g. of file: ```~/.obpg/credentials.json```:
+    e.g. of file: ```~/.obpg_credentials.json```:
 
     {
     "username": "john.doe",
