@@ -237,7 +237,8 @@ def onlineCollections(setInfo, options, header):
     cond = (collections['Sensor'              ] == setInfo['Sensor'              ]) & \
            (collections['Level'               ] == setInfo['Level'               ]) & \
            (collections['Processor'           ] == setInfo['Processor'           ]) & \
-           (collections['Resolution'          ] == setInfo['Resolution'          ])
+           (collections['Resolution'          ] == setInfo['Resolution'          ]) & \
+           (collections['Platforms'].apply(lambda x: setInfo['Platform'] in x.split(';')))
 
     collections = collections.loc[cond,:]
 
@@ -430,8 +431,7 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
                                 expected_length = int(request.headers.get('Content-Length'))
                                 file_sz = round(float(os.stat(image_path).st_size) / expected_length * 100, -1)
                                 if file_sz > prev_file_sz:
-                                    if verbose:
-                                        sys.stdout.write('\rDownloading %s   %s%%' % (image_path, str(round(file_sz))))
+                                    sys.stdout.write('\rDownloading %s   %s%%' % (image_path, str(round(file_sz))))
                                 prev_file_sz = file_sz
                             else:
                                 print('Warning: File %s not found' % image_path)
