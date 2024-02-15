@@ -70,7 +70,7 @@ if __name__ == "__main__":
                         action='store',
                         dest='config_file',
                         metavar='CONFIG_FILE',
-                        help='full path to config file')
+                        help='full path to configuration file')
 
     # Read options from config_file.ini
     args = parser.parse_args()
