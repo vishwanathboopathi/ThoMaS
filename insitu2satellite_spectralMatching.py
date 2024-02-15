@@ -14,6 +14,15 @@ ThoMaS, step insitu, perform spectral matching steps (band shifting/convolution)
 author: Juan Ignacio Gossn (EUMETSAT)
 '''
 
+def get_spectral_type(DB):
+    '''
+
+    '''
+    print('Wait')
+
+    return spectral_type
+
+
 def weightedAverage(magnitude,weight,OOBtolerance=0.05):
     '''
     Purpose: Compute weighted average
@@ -459,13 +468,12 @@ def bandShifting_main(RrsBandsExact,Rrs,platform,sensor,pathANC,bandShifting):
 
 #######################################################################################################################
 
-def insitu2satellite_spectralMatching_main(DB,options,wavelength_option):
+def insitu2satellite_spectralMatching_main(DB,options):
     '''
     Purpose: Apply corresponding spectral matching procedure to make insitu comparable to satellite (convolution, band shifting)
 
     :param DB: an xarray dataset, containing all the relevant insitu information...
     :param options: dictionary, containing the info of config_file.ini.
-    :param wavelength_option: a string, either multispectral or hyperspectral
     :return:
     DB, an xarray dataset, updated
     '''
@@ -479,6 +487,8 @@ def insitu2satellite_spectralMatching_main(DB,options,wavelength_option):
     # fields from the inputted dataset
     fields = [field for field in list(DB.variables) if field not in list(DB.indexes)]
 
+    spectral_type = get_spectral_type(DB)
+
     # iterate over satellite dataset rows
     for satSet,satVal in satellite_datasets.iterrows():
         platform = satVal['Platform']
@@ -488,7 +498,7 @@ def insitu2satellite_spectralMatching_main(DB,options,wavelength_option):
         RrsSatBands = RrsSat + '_bands'
 
         # if multispectral, go directly to band shifting
-        if wavelength_option == 'multispectral':
+        if spectral_type == 'multispectral':
             if 'Rrs' in fields:
                 Rrs = DB['Rrs'].values
                 if 'Exact_Wavelength' in fields:
@@ -502,16 +512,16 @@ def insitu2satellite_spectralMatching_main(DB,options,wavelength_option):
                 bandShifting = options['insitu_bandShifting']
                 bandsSatNominal, RrsMatched, desc, specMatchFail, specMatchFail_masks, specMatchFail_meanings = bandShifting_main(RrsBandsExact, Rrs, platform,sensor, pathANC, bandShifting)
             else:
-                raise ValueError('Rrs should be reported in the SeaBASS/OCDB file if wavelength_option=multispectral in header.')
+                raise ValueError('Rrs should be reported in the SeaBASS/OCDB file if spectral_type=multispectral in header.')
         # if hyperspectral, convolution, then (TODO) band shifting from mean to nominal SRF
-        elif wavelength_option == 'hyperspectral':
+        elif spectral_type == 'hyperspectral':
             if 'Rrs' not in fields:
                 if 'Lwex' in fields:
                     LwXstr = 'Lwex'
                 elif 'Lw' in fields:
                     LwXstr = 'Lw'
                 else:
-                    raise ValueError('SeaBASS/OCDB file: if wavelength_option=hyperspectral and Rrs is missing, then '
+                    raise ValueError('SeaBASS/OCDB file: if spectral_type=hyperspectral and Rrs is missing, then '
                                      'either Lw or Lwex should be reported.')
                 LwX = DB[LwXstr].values
                 LwXbandsNominal = DB[LwXstr + '_bands'].values
@@ -524,7 +534,7 @@ def insitu2satellite_spectralMatching_main(DB,options,wavelength_option):
                 DB[LwXSat].attrs['long_name'] = 'Upwelling water-leaving radiance (%s to %s/%s bands)' % (desc, platform, sensor)
 
                 if 'Ed' not in fields:
-                    raise ValueError('SeaBASS/OCDB file: if wavelength_option=hyperspectral and Rrs is missing, then '
+                    raise ValueError('SeaBASS/OCDB file: if spectral_type=hyperspectral and Rrs is missing, then '
                                      'Ed should be reported.')
                 Ed   = DB['Ed'].values
                 EdBandsNominal = DB['Ed_bands'].values
@@ -542,7 +552,7 @@ def insitu2satellite_spectralMatching_main(DB,options,wavelength_option):
                 RrsBandsNominal = DB['Rrs_bands'].values
                 bandsSatNominal, RrsMatched, desc, specMatchFail, specMatchFail_masks, specMatchFail_meanings = hyp2satBands(RrsBandsNominal, Rrs, platform, sensor, pathANC)
         else:
-            raise ValueError('wavelength_option should be either multispectral or hyperspectral, %s instead' % wavelength_option)
+            raise ValueError('spectral_type should be either multispectral or hyperspectral, %s instead' % spectral_type)
 
         DB[RrsSat] = xr.DataArray(RrsMatched,dims = ('stations',RrsSatBands),
                                            coords = {'stations':DB.stations.values,RrsSatBands :bandsSatNominal})

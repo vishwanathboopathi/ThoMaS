@@ -623,9 +623,7 @@ def insitu2latLonTimeRanges_IDB(options):
             IDB[da].attrs[attribute] = val
 
     # Perform spectral matching
-    if 'wavelength_option' in insitu_header:
-        wavelength_option = insitu_header['wavelength_option']
-        IDB = i2s_spectral.insitu2satellite_spectralMatching_main(IDB,options,wavelength_option)
+    IDB = i2s_spectral.insitu2satellite_spectralMatching_main(IDB,options)
 
     ############## BRDF ##############
     # If BRDF_correction not specified in header of SeaBASS file, assume non-BRDF correction was applied
