@@ -30,7 +30,10 @@ def get_spectral_type(DB, hyper_thresh=8):
     spectral_quantities_type = {}
 
     # Detect all spectral quantities inside DB
-    quantities_bands = {coord.split('_')[0]:DB[coord].values for coord in DB.coords if coord.endswith('_bands')}
+    quantities_bands = {'_'.join(coord.split('_')[:-1]):DB[coord].values for coord in DB.coords if coord.endswith('_bands')}
+
+    if 'Exact_Wavelength' in quantities_bands:
+        del quantities_bands['Exact_Wavelength']
 
     # Perform multispectral vs. hyperspectral test for these quantities
     for quantity, quantity_bands in quantities_bands.items():
@@ -172,7 +175,10 @@ def hyp2satBands(waveInp,spectraInp,platform,sensor,pathANC,uncFlag=False):
     # satBandMean    = satBandMean[~outOfRange]
     spectraSatBand = spectraSatBand[...,~outOfRange]
 
-    desc = 'Convoluted'
+    if not uncFlag:
+        desc = 'convoluted'
+    else:
+        desc = 'convoluted - accounting for systematic and random effects -'
 
     return satBandNominal,spectraSatBand, desc, convolution_fail, convolution_fail_masks, convolution_fail_meanings
 
@@ -473,7 +479,7 @@ def bandShifting_main(RrsBandsExact,Rrs,platform,sensor,pathANC,bandShifting):
                         RrsOOB[station, satBand] = True
 
 
-        desc = 'Shifted (using Melin & Sclep 2015 approach)'
+        desc = 'band-shifted using Melin & Sclep 2015 approach'
 
         # bandShifting flag
         bandShifting_fail = np.zeros((Nstations),dtype='int64')
@@ -515,114 +521,154 @@ def insitu2satellite_spectralMatching_main(DB,options):
     # Read ancillary
     pathANC = os.path.join(options['path_CODE_HOME'],'ANC')
 
-    # fields from the inputted dataset
-    fields = [field for field in list(DB.variables) if field not in list(DB.indexes)]
-
     # simple test to check whether hyperspectral or multispectral
     # if hyperspectral = standard convolution.
     # if multispectral = band-shifting
     spectral_quantities_type = get_spectral_type(DB)
 
     for quantity, type in spectral_quantities_type.items():
+
+        # Avoid doing convolution of Rrs directly if hyperspectral Ed and Lw (or Lwex) are reported,
+        # following recommendation by Burggraaff 2020. Division Lw/Ed will be done afteward, as well as propagation of
+        # uncertainties.
+        if quantity == 'Rrs' and type == 'hyperspectral' and 'Ed' in DB and ('Lw' in DB or 'Lwex' in DB):
+            continue
+
         bandsNominalUnmatched = DB['%s_bands' % quantity].values
         quantityUnmatched = DB[quantity].values
+        units = DB[quantity].attrs['units']
+        long_name = DB[quantity].attrs['long_name']
         if '%s_unc' % quantity in DB:
             quantityUncUnmatched = DB['%s_unc' % quantity].values
+            long_name_unc = DB['%s_unc' % quantity].attrs['long_name']
+            uncReported = True
+        else:
+            uncReported = False
 
-        # iterate over satellite dataset rows
+        # iterate over platforms/sensors
         for satSet,satVal in satellite_datasets.iterrows():
             platform = satVal['Platform']
             sensor   = satVal['Sensor']
 
-                if type == 'hyperspectral':
+            if type == 'hyperspectral':
 
-                    bandsSatNominal, quantityMatched, desc, specMatchFail, specMatchFail_masks, specMatchFail_meanings = hyp2satBands(bandsNominalUnmatched, quantityUnmatched, platform, sensor, pathANC)
+                bandsSatNominal, quantityMatched, desc, specMatchFail, specMatchFail_masks, specMatchFail_meanings = hyp2satBands(bandsNominalUnmatched, quantityUnmatched, platform, sensor, pathANC)
 
-                    # Propagate uncertainty
+                # Propagate uncertainty
+                if uncReported:
+                    _, quantityUncMatched, descUnc, _, _, _ = hyp2satBands(bandsNominalUnmatched, quantityUncUnmatched, platform, sensor, pathANC, uncFlag=True)
+            elif type == 'multispectral' and quantity == 'Rrs':
+                # --> quantityUnmatched = Rrs
 
-                        _, quantityUncMatched, _, _, _, _ = hyp2satBands(bandsHyperNominal, quantityUncHyper, platform, sensor, pathANC, uncFlag=True)
-                elif type == 'multispectral' and quantity == 'Rrs':
-                    Rrs = DB['Rrs'].values
-                    if 'Exact_Wavelength' in fields:
-                        RrsBandsExact = DB['Exact_Wavelength'].values
-                    else:
-                        RrsBandsExact = DB['Rrs_bands'].values * np.ones(np.shape(Rrs))
+                # Propagation of uncertainty through band-shifting not developed so far...
+                descUnc = None
 
-                    if 'insitu_bandShifting' not in options:
-                        options['insitu_bandShifting'] = 'MelinSclep2015'
+                # Take Melin & Sclep 2015 band-shifting approach by default
+                if 'insitu_bandShifting' not in options:
+                    options['insitu_bandShifting'] = 'MelinSclep2015'
 
-                    bandShifting = options['insitu_bandShifting']
-                    bandsSatNominal, RrsMatched, desc, specMatchFail, specMatchFail_masks, specMatchFail_meanings = bandShifting_main(RrsBandsExact, Rrs, platform,sensor, pathANC, bandShifting)
+                bandShifting = options['insitu_bandShifting']
 
-            RrsSat = 'Rrs_%s_%s' % (platform,sensor)
-            RrsSatBands = RrsSat + '_bands'
-
-            # if multispectral, go directly to band shifting
-            if spectral_type == 'multispectral':
-                if 'Rrs' in fields:
-                    Rrs = DB['Rrs'].values
-                    if 'Exact_Wavelength' in fields:
-                        RrsBandsExact = DB['Exact_Wavelength'].values
-                    else:
-                        RrsBandsExact = DB['Rrs_bands'].values * np.ones(np.shape(Rrs))
-
-                    if 'insitu_bandShifting' not in options:
-                        options['insitu_bandShifting'] = 'MelinSclep2015'
-
-                    bandShifting = options['insitu_bandShifting']
-                    bandsSatNominal, RrsMatched, desc, specMatchFail, specMatchFail_masks, specMatchFail_meanings = bandShifting_main(RrsBandsExact, Rrs, platform,sensor, pathANC, bandShifting)
+                if 'Exact_Wavelength' in DB:
+                    RrsBandsExact = DB['Exact_Wavelength'].values
                 else:
-                    raise ValueError('Rrs should be reported in the SeaBASS/OCDB file if spectral_type=multispectral in header.')
-            # if hyperspectral, convolution, then (TODO) band shifting from mean to nominal SRF
-            elif spectral_type == 'hyperspectral':
-                if 'Rrs' not in fields:
-                    if 'Lwex' in fields:
-                        LwXstr = 'Lwex'
-                    elif 'Lw' in fields:
-                        LwXstr = 'Lw'
-                    else:
-                        raise ValueError('SeaBASS/OCDB file: if spectral_type=hyperspectral and Rrs is missing, then '
-                                         'either Lw or Lwex should be reported.')
-                    LwX = DB[LwXstr].values
-                    LwXbandsNominal = DB[LwXstr + '_bands'].values
-                    bandsSatNominal, LwXmatched, desc, specMatchFail, specMatchFail_masks, specMatchFail_meanings = hyp2satBands(LwXbandsNominal, LwX, platform, sensor, pathANC)
-                    LwXSat = '%s_%s_%s' % (LwXstr,platform, sensor)
-                    LwXSatBands = LwXSat + '_bands'
-                    DB[LwXSat] = xr.DataArray(LwXmatched, dims=('stations', LwXSatBands),
-                                              coords={'stations': DB.stations.values, LwXSatBands: bandsSatNominal})
-                    DB[LwXSat].attrs['units'] = 'uW.cm-2.nm-1.sr-1'
-                    DB[LwXSat].attrs['long_name'] = 'Upwelling water-leaving radiance (%s to %s/%s bands)' % (desc, platform, sensor)
+                    RrsBandsExact = bandsNominalUnmatched * np.ones(np.shape(Rrs))
 
-                    if 'Ed' not in fields:
-                        raise ValueError('SeaBASS/OCDB file: if spectral_type=hyperspectral and Rrs is missing, then '
-                                         'Ed should be reported.')
-                    Ed   = DB['Ed'].values
-                    EdBandsNominal = DB['Ed_bands'].values
-                    bandsSatNominal, EdMatched, desc, specMatchFail, specMatchFail_masks, specMatchFail_meanings = hyp2satBands(EdBandsNominal, Ed, platform, sensor, pathANC)
-                    EdSat = 'Ed_%s_%s' % (platform, sensor)
-                    EdSatBands = EdSat + '_bands'
-                    DB[EdSat] = xr.DataArray(EdMatched, dims=('stations', EdSatBands),
-                                              coords={'stations': DB.stations.values, EdSatBands: bandsSatNominal})
-                    DB[EdSat].attrs['units'] = 'uW.cm-2.nm-1'
-                    DB[EdSat].attrs['long_name'] = 'Downwelling irradiance (%s to %s/%s bands)' % (desc, platform, sensor)
+                bandsSatNominal, quantityMatched, desc, specMatchFail, specMatchFail_masks, specMatchFail_meanings = bandShifting_main(RrsBandsExact, quantityUnmatched, platform,sensor, pathANC, bandShifting)
 
-                    RrsMatched = LwXmatched/EdMatched
-                else:
-                    Rrs   = DB['Rrs'].values
-                    RrsBandsNominal = DB['Rrs_bands'].values
-                    bandsSatNominal, RrsMatched, desc, specMatchFail, specMatchFail_masks, specMatchFail_meanings = hyp2satBands(RrsBandsNominal, Rrs, platform, sensor, pathANC)
             else:
-                raise ValueError('spectral_type should be either multispectral or hyperspectral, %s instead' % spectral_type)
+                print('Spectral matching not supported for %s %s, skipping...' % (type,quantity))
+                desc = None
 
-            DB[RrsSat] = xr.DataArray(RrsMatched,dims = ('stations',RrsSatBands),
-                                               coords = {'stations':DB.stations.values,RrsSatBands :bandsSatNominal})
-            DB[RrsSat].attrs['units']     = 'sr-1'
-            DB[RrsSat].attrs['long_name'] = 'Remote-sensing reflectance (%s to %s/%s bands)' % (desc,platform,sensor)
+            # Writing spectrally-matched 'quantity' to DB
+
+            # If no spectral matching performed, then skip
+            if not desc:
+                continue
+
+            quantitySat = '%s_%s_%s' % (quantity, platform, sensor)
+            quantitySatBands = quantitySat + '_bands'
+
+            DB[quantitySat] = xr.DataArray(quantityMatched,
+                                           dims = ('stations',quantitySatBands),
+                                           coords = {'stations':DB.stations.values,quantitySatBands:bandsSatNominal})
+            DB[quantitySat].attrs['units']     = units
+            DB[quantitySat].attrs['long_name'] = '%s (%s to %s/%s bands)' % (long_name, desc,platform,sensor)
+
+            if uncReported and descUnc:
+                # Writing spectrally-matched uncertainty of 'quantity' to DB
+                # NB: It is assumed that uncertainties are reported in the same spectral bands as the measurand itself
+                #     and that they are absolute - same units as original measurand or "quantity" - concomitant with
+                #     SeaBASS definition of '_unc' suffix.
+                #     Additionally, spectral matching failure flag is assumed identical to the spectral matching failure
+                #     flag of the original measurand or "quantity".
+                quantityUncSat = '%s_unc_%s_%s' % (quantity, platform, sensor)
+
+                DB[quantityUncSat] = xr.DataArray(quantityUncMatched,
+                                               dims=('stations', quantitySatBands),
+                                               coords={'stations': DB.stations.values, quantitySatBands: bandsSatNominal})
+                DB[quantityUncSat].attrs['units'] = units
+                DB[quantityUncSat].attrs['long_name'] = '%s (%s to %s/%s bands)' % (long_name_unc, descUnc, platform, sensor)
 
             # Spectral matching fail flag
-            DB['spectralMatchingFail'] = xr.DataArray(specMatchFail, dims=('stations'),coords={'stations': DB.stations.values}).astype('uint64')
-            DB['spectralMatchingFail'].attrs['flags_masks'] = specMatchFail_masks
-            DB['spectralMatchingFail'].attrs['flags_meanings'] = specMatchFail_meanings
+            DB['%s_spectralMatchingFail' % quantitySat] = xr.DataArray(specMatchFail,
+                                                      dims=('stations'),
+                                                      coords={'stations': DB.stations.values}).astype('uint64')
+            DB['%s_spectralMatchingFail' % quantitySat].attrs['flags_masks'] = specMatchFail_masks
+            DB['%s_spectralMatchingFail' % quantitySat].attrs['flags_meanings'] = specMatchFail_meanings
+
+    # Obtaining Rrs from Ed and Lwex (or Lw) - in case these are explicitly reported. This follows recommendation by
+    # Burggraaff 2020
+    for satSet, satVal in satellite_datasets.iterrows():
+        platform = satVal['Platform']
+        sensor = satVal['Sensor']
+
+        RrsSat  = 'Rrs_%s_%s'  % (platform, sensor)
+        RrsSatBands = RrsSat + '_bands'
+
+        LwexSat = 'Lwex_%s_%s' % (platform, sensor)
+        LwSat   = 'Lw_%s_%s'   % (platform, sensor)
+        EdSat   = 'Ed_%s_%s'   % (platform, sensor)
+
+        if (RrsSat not in DB) and (EdSat in DB) and (LwexSat in DB or LwSat in DB):
+            if LwexSat in DB:
+                LwXSat = LwexSat
+            elif LwSat in DB:
+                LwXSat = LwSat
+            Rrs = DB[LwXSat].values/DB[EdSat].values
+            DB[RrsSat] = xr.DataArray(Rrs,
+                                     dims=('stations', RrsSatBands),
+                                     coords={'stations': DB.stations.values,
+                                             RrsSatBands: DB[EdSat + '_bands'].values})
+            DB[RrsSat].attrs['units'] = 'sr-1'
+            DB[RrsSat].attrs['long_name'] = 'Remote-sensing reflectance (spectrally-matched to %s/%s bands)' % (platform,sensor)
+
+            # Rrs: spectral matching flag: all bits that are ON in LwXSat_spectralMatchingFail OR EdSat_spectralMatchingFail
+            RrsSpecMatchFail = DB[LwXSat + '_spectralMatchingFail'].values | DB[LwXSat + '_spectralMatchingFail'].values
+            DB['Rrs_spectralMatchingFail'] = xr.DataArray(RrsSpecMatchFail,
+                                                          dims=('stations'),
+                                                          coords={'stations': DB.stations.values}).astype('uint64')
+            DB['Rrs_spectralMatchingFail'].attrs['flags_masks'] = specMatchFail_masks
+            DB['Rrs_spectralMatchingFail'].attrs['flags_meanings'] = specMatchFail_meanings
+
+            # Uncertainty (assuming no correlation between Ed and Lw...)
+            RrsUncSat = 'Rrs_unc_%s_%s' % (platform, sensor)
+            LwXUncSat = 'Lwex_unc_%s_%s' % (platform, sensor)
+            EdUncSat = 'Ed_unc_%s_%s' % (platform, sensor)
+
+            # TEST
+            # DB[LwXUncSat] = DB[LwXSat]*0.1
+            # DB[EdUncSat] = DB[EdSat]*0.1
+
+            if EdUncSat in DB and LwXUncSat in DB:
+                RrsUnc = DB[RrsSat].values*np.sqrt((DB[LwXUncSat].values/DB[LwXSat].values)**2 +
+                                                      (DB[EdUncSat].values/DB[EdSat].values)**2)
+                DB[RrsUncSat] = xr.DataArray(RrsUnc,
+                                              dims=('stations'),
+                                              coords={'stations': DB.stations.values}).astype('uint64')
+                DB[RrsUncSat].attrs['units'] = 'sr-1'
+                DB[RrsUncSat].attrs['long_name'] = 'Accumulated estimate of standard uncertainty (k=1) of Rrs'
+
 
     return DB
 
