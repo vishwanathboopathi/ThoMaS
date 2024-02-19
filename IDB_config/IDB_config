@@ -16,8 +16,8 @@ _qa_units: none
 _qa_dtype: float64
 
 [_unc]
-_unc_long_name: Accumulated estimate of standard uncertainty (k=1) associated with the derivation of 
-_unc_description: Accumulated estimate of standard uncertainty (k=1) associated with the derivation of 
+_unc_long_name: Accumulated estimate of standard uncertainty (k=1) of
+_unc_description: Accumulated estimate of standard uncertainty (k=1) of
 _unc_units: keep
 _unc_dtype: keep
 
