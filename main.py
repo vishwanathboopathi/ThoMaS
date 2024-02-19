@@ -77,6 +77,5 @@ if __name__ == "__main__":
 
     # Manually test the workflow:
     # args.config_file = '/full/path/to/config_file.ini'
-    args.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/HyperCP_outputs/config_file.ini'
 
     ThoMaS_main(args.config_file)
