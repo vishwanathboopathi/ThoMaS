@@ -1,5 +1,6 @@
 '''
 Purpose of this script: Create RGB images from SatData (Satellite  L2 Data)
+This is only for the Sentinel 3 Data for the time being
 author: Eleni '''
 
 #import the necessary libraries
