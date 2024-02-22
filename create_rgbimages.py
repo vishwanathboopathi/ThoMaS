@@ -94,7 +94,7 @@ for nc_file in glob.glob(os.path.join(directory_path,"*.nc")):
     elif file_name.startswith('SEAHAWK'):
         red, green, blue = process_SeaHawk(nc_file)
 
-    else
+    else:
         print(f"Uknown satellite data type for file: {file_name}")
 
 
