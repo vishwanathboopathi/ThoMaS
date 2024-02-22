@@ -77,6 +77,22 @@ def process_SeaHawk(file_path):
     return red, green, blue
 
 
+#Read all .nc files and process based on satellite data type
+for nc_file in glob.glob(os.path.join(directory_path,"*.nc")):
+    file_name = os.path.basename(nc_file)
+    if file_name.startswith('Oa'):
+        red, green, blue = process_sentinel3(nc_file)
+    elif file_name.startswith('AQUA_MODIS'):
+        red, green, blue = process_modis_aqua(nc_file)
+    elif file_name.startswith('JPSS1_VIIRS'):
+        red, green, blue = process_NOAA_20()
+    elif file_name.startswith('SNPP_VIIRS'):
+        red, green, blue = process_suomi_npp(nc_file)
+    elif file_name.startswith('SEAHAWK'):
+        red, green, blue = process_SeaHawk(nc_file)
+
+    else
+        print(f"Uknown satellite data type for file: {file_name}")
 
 
 # Create np arrays of the bands
