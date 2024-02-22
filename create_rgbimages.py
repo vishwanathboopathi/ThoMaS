@@ -1,13 +1,14 @@
 '''
 Purpose of this script: Create RGB images from SatData (Satellite  L2 Data)
+
+
 author: Eleni '''
 
 #import the necessary libraries
 import xarray as xr
 import numpy as np
 import glob
-import matplotlib as plt
-import matplotlib.ticker as mticker
+import matplotlib.pyplot as plt
 import os
 import warnings
 warnings.filterwarnings('ignore')
@@ -95,61 +96,54 @@ for nc_file in glob.glob(os.path.join(directory_path,"*.nc")):
         print(f"Uknown satellite data type for file: {file_name}")
 
 
-# Create np arrays of the bands
-
-red_compute = red.compute()
-
-green_compute = green.compute()
-
-blue_compute = blue.compute()
 
 
-# Define a function to replace NaNs and negative values with 0
+
+
+
+
 
 def preprocess_band(band):
-
+    '''
+    Replace NaNs and negative values with 0
+    '''
     band = np.nan_to_num(band, nan= 0) #setting the nan values to 0
-
     band[band < 0 ] = 0 #setting the negative values to 0
-
     return band
 
 
 # Defining the function to calculate the 5th and 95th percentiles of the band's data
 
 def clip_and_normalize_band(band):
-
+    '''
+    Clip to  5th and 95th percentiles,then normalize.
+    '''
     band_min, band_max = np.percentile(band,5),np.percentile(band,95) #setting the min and max of the band
-
-
     #Only keep the data between the min and max - keeping the values within the 5th and 95th percentile range
-
     band_clipped = np.clip(band,band_min,band_max)
-
-
     #Normalize the clipped band, Xnorm = (X - Xmin) / (Xmax - Xmin)
-
     normalized_band = (band_clipped - band_min) / (band_max - band_min)
-
     return normalized_band
 
+# Create np arrays of the bands
 
-#Applying the functions to the bands
+red_compute = red.compute()
+green_compute = green.compute()
+blue_compute = blue.compute()
 
-#Setting the NaNs and negative values to 0
+
+
+
+#Preprocess and normalize each band
 
 red_processed = preprocess_band(red_compute) #For the red band
-
 green_processed =preprocess_band(green_compute) #For the green band
-
 blue_processed = preprocess_band(blue_compute) #For the blue band
 
-#Normalizing the bands
+
 
 red_normalized = clip_and_normalize_band(red_processed)
-
 green_normalized = clip_and_normalize_band(green_processed)
-
 blue_normalized = clip_and_normalize_band(blue_processed)
 
 # Stack the normalized bands together
