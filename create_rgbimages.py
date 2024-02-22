@@ -1,39 +1,83 @@
 '''
 Purpose of this script: Create RGB images from SatData (Satellite  L2 Data)
-This is only for the Sentinel 3 Data for the time being
 author: Eleni '''
 
 #import the necessary libraries
 import xarray as xr
-import pandas as pd
 import numpy as np
-import cartopy.crs as ccrs
 import glob
 import matplotlib as plt
 import matplotlib.ticker as mticker
 import os
-import dask.array as da
 import warnings
 warnings.filterwarnings('ignore')
 
 #Path to the Satellite Data files
 
-directory_path = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/examples/example3/Gironde/SatData/S3B_OL_2_WFR____20210904T100348_20210904T100648_20210905T223750_0179_056_293_2160_MAR_O_NT_003.SEN3'
+directory_path  = '../SatData'
 
-# Read the reflectance files
-# Each file represents a different spectral band of the satellite data
+# Function to process Sentinel 3 Data
+def process_sentinel3(file_path):
+    band_vars = xr.open_mfdataset(file_path)
 
-bands = xr.open_mfdataset(glob.glob(os.path.join(directory_path,'Oa*.nc')))
+    #Natural color single band
+    red = band_vars['Oa8_reflectance']
+    green = band_vars['Oa06_reflectance']
+    blue = band_vars['Oa2_reflectance']
+
+    return red, green, blue
+
+#Function to process MODIS Aqua data
+def process_modis_aqua(file_path):
+    dt = datatree.open_datatree(file_path):
+    dt_fixed = dt.map_over_subtree(fix_dimension_names)
+    all_dsets = [subtree.ds for node, subtree in dt_fixed.items()]
+    ds = xr.merge(all_dsets, combine_attrs = "drop_conflicts")
+    ds = ds.set_coords(['latitude','longitude'])
+    red = ds['Rrs_645']
+    green = ds['Rrs_547']
+    blue = ds['Rrs_443']
+    return red, green, blue
+
+#Function to process Suomi_NPP Data
+
+def process_suomi_npp(file_path):
+    dt = datatree.open_datatree(file_path):
+    dt_fixed = dt.map_over_subtree(fix_dimension_names)
+    all_dsets = [subtree.ds for node, subtree in dt_fixed.items()]
+    ds = xr.merge(all_dsets, combine_attrs="drop_conflicts")
+    ds = ds.set_coords(['latitude', 'longitude'])
+    red = ds['Rrs_671']
+    green = ds['Rrs_551']
+    blue = ds['Rrs_443']
+    return red, green, blue
+
+#Function to process NOAA-20 Data
+def process_NOAA_20(file_path):
+    dt = datatree.open_datatree(file_path):
+    dt_fixed = dt.map_over_subtree(fix_dimension_names)
+    all_dsets = [subtree.ds for node, subtree in dt_fixed.items()]
+    ds = xr.merge(all_dsets, combine_attrs="drop_conflicts")
+    ds = ds.set_coords(['latitude', 'longitude'])
+    red = ds['Rrs_667']
+    green = ds['Rrs_556']
+    blue = ds['Rrs_445']
+    return red, green, blue
+
+#Function to process SeaHawk Data
+def process_SeaHawk(file_path):
+    dt = datatree.open_datatree(file_path):
+    dt_fixed = dt.map_over_subtree(fix_dimension_names)
+    all_dsets = [subtree.ds for node, subtree in dt_fixed.items()]
+    ds = xr.merge(all_dsets, combine_attrs="drop_conflicts")
+    ds = ds.set_coords(['latitude', 'longitude'])
+    red = ds['Rrs_670']
+    green = ds['Rrs_556']
+    blue = ds['Rrs_447']
+    return red, green, blue
 
 
 
-# Define the bands needed for the RGB , red, green and blue bands
-
-red = bands['Oa08_reflectance']
-
-green = bands['Oa06_reflectance']
-
-blue = bands['Oa02_reflectance']
 
 # Create np arrays of the bands
 
