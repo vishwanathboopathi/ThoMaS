@@ -11,6 +11,8 @@ import glob
 import matplotlib.pyplot as plt
 import os
 import warnings
+import datatree
+import pandas as pd
 warnings.filterwarnings('ignore')
 
 #Path to the Satellite Data files
@@ -30,7 +32,7 @@ def process_sentinel3(file_path):
 
 #Function to process MODIS Aqua data
 def process_modis_aqua(file_path):
-    dt = datatree.open_datatree(file_path):
+    dt = datatree.open_datatree(file_path)
     dt_fixed = dt.map_over_subtree(fix_dimension_names)
     all_dsets = [subtree.ds for node, subtree in dt_fixed.items()]
     ds = xr.merge(all_dsets, combine_attrs = "drop_conflicts")
@@ -43,7 +45,7 @@ def process_modis_aqua(file_path):
 #Function to process Suomi_NPP Data
 
 def process_suomi_npp(file_path):
-    dt = datatree.open_datatree(file_path):
+    dt = datatree.open_datatree(file_path)
     dt_fixed = dt.map_over_subtree(fix_dimension_names)
     all_dsets = [subtree.ds for node, subtree in dt_fixed.items()]
     ds = xr.merge(all_dsets, combine_attrs="drop_conflicts")
@@ -55,7 +57,7 @@ def process_suomi_npp(file_path):
 
 #Function to process NOAA-20 Data
 def process_NOAA_20(file_path):
-    dt = datatree.open_datatree(file_path):
+    dt = datatree.open_datatree(file_path)
     dt_fixed = dt.map_over_subtree(fix_dimension_names)
     all_dsets = [subtree.ds for node, subtree in dt_fixed.items()]
     ds = xr.merge(all_dsets, combine_attrs="drop_conflicts")
@@ -67,7 +69,7 @@ def process_NOAA_20(file_path):
 
 #Function to process SeaHawk Data
 def process_SeaHawk(file_path):
-    dt = datatree.open_datatree(file_path):
+    dt = datatree.open_datatree(file_path)
     dt_fixed = dt.map_over_subtree(fix_dimension_names)
     all_dsets = [subtree.ds for node, subtree in dt_fixed.items()]
     ds = xr.merge(all_dsets, combine_attrs="drop_conflicts")
