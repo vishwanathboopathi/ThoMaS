@@ -189,10 +189,10 @@ def sliceTie2minifileWindow(SatData, lat, lon, dimCrop, setInfo, FS):
 
             # Effective winSize (to avoid underestimating dLat or dLon when pixels are "repeated")
             winSize = np.shape(lat)[0]
-            # for geo in [lat,lon]:
-            #     for ax in range(2):
-            #         _, counts0 = np.unique(geo, axis=ax, return_counts=True)
-            #         winSize = np.max([np.min([winSize,len(counts0)]),1])
+            for geo in [lat,lon]:
+                for ax in range(2):
+                    _, counts0 = np.unique(geo, axis=ax, return_counts=True)
+                    winSize = np.max([np.min([winSize,len(counts0)]),1])
 
             # Define "tolerance" dLat and dLon to perform the tie grid slicing
             dLat = (latMax - latMin)*maxFactor/winSize
