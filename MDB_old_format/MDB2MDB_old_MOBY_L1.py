@@ -466,7 +466,7 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
 
     for m0,m in enumerate(M0.values):
         dt = datetime.datetime.fromisoformat(str(m))
-        M1[m0] = (dt - datetime.datetime(1971, 1, 1)).total_seconds()
+        M1[m0] = (dt - datetime.datetime(1970, 1, 1)).total_seconds()
 
     M0[:] = 0
     M0 = M0.astype(np.float64)
@@ -986,7 +986,7 @@ def MDB_RH_at_all_pressure_levels(MDB,pathAncillary):
 
             # New RH at all pressure levels
             MDB_rh = xr.DataArray(np.zeros((len(satellite_id), len(rows), len(columns), len(pressure_levels)), dtype=float),
-                                  dims=('satellite_id', 'rows', 'cols', 'pressure_levels'),
+                                  dims=('satellite_id', 'rows', 'columns', 'pressure_levels'),
                                   coords={'pressure_levels': pressure_levels})
 
             createMDB_rh = False
@@ -1000,17 +1000,15 @@ def MDB_RH_at_all_pressure_levels(MDB,pathAncillary):
 
     return MDB
 
-def old2new_and_RH(path0,pathAncillary):
+def old2new_and_RH(inputFile,outputFile,pathAncillary):
     for platform in ['S3A','S3B']:
         print(platform)
-        inputFile = os.path.join(path0,'MDB','MDB_%s_OLCI_L1_IPF_OL__L1_.002_FR_test_protocol_L1_3x3_MOBY.nc' % platform)
-        outputDir = os.path.join(path0,'MDB','MDB_%s_OLCI_L1_MOBY.nc' % platform)
 
-        MDB = MDB2MDB_old_format_main(inputFile,outputDir,platform)
+        MDB = MDB2MDB_old_format_main(inputFile,outputFile,platform)
 
         MDB = MDB_RH_at_all_pressure_levels(MDB,pathAncillary)
 
-        MDB = MDB.to_netcdf(outputDir,mode='w')
+        MDB = MDB.to_netcdf(outputFile,mode='w')
 
         # fig = plt.figure(figsize=(10, 10), dpi=300)
 
@@ -1032,6 +1030,12 @@ def old2new_and_RH(path0,pathAncillary):
 
 if __name__ == "__main__":
 
-    # path0 = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB'
     # pathAncillary = os.path.join(path0,'RH_ancillary')
     # old2new_and_RH(path0,pathAncillary)
+    path0 = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB'
+
+    pathAncillary = os.path.join(path0, 'RH_ancillary')
+    inputFile = os.path.join('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/OC_SAC_formatted/new_format/MDB_S3A_OLCI_L1_IPF_OL__L1_.002_FR_noOutliers_noScreening_5x5_MOBY.nc')
+    outputFile = os.path.join('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/OC_SAC_formatted/old_format/MDB_S3A_OLCI_L1_MOBY.nc')
+
+    old2new_and_RH(inputFile,outputFile,pathAncillary)

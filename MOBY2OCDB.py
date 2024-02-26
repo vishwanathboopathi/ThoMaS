@@ -77,7 +77,7 @@ def downloadMOBY(pathRaw,dateStart,dateEnd,URL='https://www.star.nesdis.noaa.gov
     if u0==0:
         raise ValueError('No MOBY data for the selected time range and data quality!')
 
-def MOBYrawExtractData(pathRaw,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=700,wavelengthStep=0.125,armPreferences=[21,22,1,2,27,7]):
+def MOBYrawExtractData(pathRaw,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=750,wavelengthStep=0.125,armPreferences=[21,22,1,2,27,7]):
     '''
     This function will take the available MOBY "raw" files downloaded from the official repository of hyperspectral files
     between dand compile them into a master SeaBASS file.
@@ -88,7 +88,7 @@ def MOBYrawExtractData(pathRaw,dateStart,dateEnd,wavelengthMin=350,wavelengthMax
     :param wavelengthMin:  Optional, a float or integer, minimum [nm] of spectral range to be used for re-sampling into SeaBASS
         Default: 350 [nm]
     :param wavelengthMax:  Optional, a float or integer, maximum [nm] of spectral range to be used for re-sampling into SeaBASS
-        Default: 700 [nm]
+        Default: 750 [nm]
     :param wavelengthStep: Optional, a float or integer, step [nm] of spectral range to be used for re-sampling into SeaBASS
         Default: 0.125 [nm]
     :param armPreferences: Optional, a list of Lw names, ordered from most to least prioritary, of MOBY Lw products
@@ -265,7 +265,7 @@ def MOBYrawExtractData(pathRaw,dateStart,dateEnd,wavelengthMin=350,wavelengthMax
 
     return metadata,LwResampled,EdResampled
 
-def MOBY2OCDB(pathRaw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=700,wavelengthStep=0.125,armPreferences=[21,22,1,2,27,7]):
+def MOBY2OCDB(pathRaw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=750,wavelengthStep=0.125,armPreferences=[21,22,1,2,27,7]):
     '''
     Purpose: Build the SeaBASS/OCDB-compatible MOBY file.
         This includes calculating Rrs from Lwn_IOP or Lwn_f/Q (depending on the inputted BRDF_correction)
@@ -276,7 +276,7 @@ def MOBY2OCDB(pathRaw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=
     :param wavelengthMin:  Optional, a float or integer, minimum [nm] of spectral range to be used for re-sampling into SeaBASS
         Default: 350 [nm]
     :param wavelengthMax:  Optional, a float or integer, maximum [nm] of spectral range to be used for re-sampling into SeaBASS
-        Default: 700 [nm]
+        Default: 750 [nm]
     :param wavelengthStep: Optional, a float or integer, step [nm] of spectral range to be used for re-sampling into SeaBASS
         Default: 0.125 [nm]
     :param armPreferences: Optional, a list of Lw names, ordered from most to least prioritary, of MOBY Lw products
@@ -409,7 +409,7 @@ def MOBY2OCDB_main(options):
     fields_mandatory = ['MOBY_pathRaw','insitu_input','MOBY_dateStart','MOBY_dateEnd']
     fields_optional = {}
     fields_optional['MOBY_wavelengthMin'] = 350
-    fields_optional['MOBY_wavelengthMax'] = 700
+    fields_optional['MOBY_wavelengthMax'] = 750
     fields_optional['MOBY_wavelengthStep'] = 0.125
     fields_optional['MOBY_armPreferences'] = [21, 22, 1, 2, 27, 7]
     fields_optional['MOBY_URL'] = 'https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/'
