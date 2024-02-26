@@ -187,8 +187,14 @@ def sliceTie2minifileWindow(SatData, lat, lon, dimCrop, setInfo, FS):
             if np.abs(latMax) > 89.5:
                 raise ValueError('ThoMaS still not implemented for close-to-Pole matchups!')
 
-            # Define "tolerance" dLat and dLon to perform the tie grid slicing
+            # Effective winSize (to avoid underestimating dLat or dLon when pixels are "repeated")
             winSize = np.shape(lat)[0]
+            # for geo in [lat,lon]:
+            #     for ax in range(2):
+            #         _, counts0 = np.unique(geo, axis=ax, return_counts=True)
+            #         winSize = np.max([np.min([winSize,len(counts0)]),1])
+
+            # Define "tolerance" dLat and dLon to perform the tie grid slicing
             dLat = (latMax - latMin)*maxFactor/winSize
             dLon = (lonMax - lonMin)*maxFactor/winSize
 
@@ -271,6 +277,11 @@ def regridTie2Full(SatDataNcfile,variable,varRaster,lat,lon,latTie,lonTie,setInf
                     varRaster_interp = griddata(np.transpose((latTie.ravel(), lonTie.ravel())), varRaster.ravel(),
                                                 np.transpose((lat.ravel()   , lon.ravel()   )), method='linear')
                     varRaster_regridded = np.reshape(varRaster_interp, np.shape(lat))
+
+                    if np.any(np.isnan(varRaster_regridded.flatten())) and not np.any(np.isnan(varRaster.flatten())):
+                        raise ValueError('Problem with tie-point regridding.'
+                                         '\nProduct=%s, Variable=%s\nAbort!' % (os.path.basename(SatDataNcfile),variable))
+
             else:
                 varRaster_regridded = varRaster.copy()
         else:
@@ -676,7 +687,7 @@ def SatData2minifiles_batch(options):
                         print('minifile window falls partially/totally out of satellite product!')
                         wfc.append2listlog(path_to_minifilesLists, 'outOfSceneLog_%s.txt' % SatDataSetID, minifile)
                 except:
-                    print('Problem processing minifile')
+                    print('Problem processing minifile %s' % minifile)
                     wfc.append2listlog(path_to_minifilesLists, 'errorSceneLog_%s.txt' % SatDataSetID, minifile)
                     continue
 

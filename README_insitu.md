@@ -173,7 +173,7 @@ Additionally, in the ```[MOBY]``` section, you can add the following optional pa
 
 ```
 MOBY_wavelengthMin: 350
-MOBY_wavelengthMax: 700
+MOBY_wavelengthMax: 750
 MOBY_wavelengthStep: 0.125
 MOBY_armPreferences: 21, 22, 1, 2, 27, 7
 MOBY_dataQuality: Good, Questionable
