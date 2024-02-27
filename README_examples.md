@@ -19,7 +19,7 @@ in situ instrument measuring continuously during the first 5 days of September 2
 
 2. I want data from both S3A and S3B, and both L1 and L2 of the current operational collection. Only full resolution (FR).
 NB: The names of the L1 and L2 operational "collections" for Sen3 are ```OL__L2M.003``` and ```OL__L1_.002```, respectively.
-You don't need to know this names, if collection not specified, ThoMaS will assume you are interested in the operational collections.
+You don't need to know this names, if collection not specified, ThoMaS will assume I am interested in the operational collections.
 See the complete list of currently supported satellite "collections" under ```collections.csv```.
 
 3. I just want to obtain the S3 files (SatData), I am not interested in obtaining minifiles and 
@@ -36,8 +36,8 @@ and activated this environment (```conda activate ThoMaS```).
 
 **Solution**:
 
-1. Create the file ```latLonTimeRanges.csv``` containing your query lot/lon/times.
-Your file must look like:
+1. Create the file ```latLonTimeRanges.csv``` containing my query lot/lon/times.
+My file must look like:
 
 Lat  | Lon  | time_start          | time_stop           
 ---  | ---  | ---                 | ---                  
@@ -84,16 +84,20 @@ Run ThoMaS for:
 
 #### Case 2 description:
 
-1. I want to repeat the run from case 1 but I am now interested in obtaining 
-the statistics of the extractions with this code. I am no longer interested in L1.
+1. I want to repeat the run from case 1 but I am now interested in running the code for Aqua/MODIS 
+(obtaining the matching data from OB.DAAC - OBPG, read [here](README.md/#running-the-code)).
 
-2. In particular, I want to test EUMETSAT's standard protocol, but I want to test several window sizes: 3x3, 5x5, 7x7.
+2. I want to obtain the statistics of the extractions with this code. I am no longer interested in L1.
+
+3. In particular, I want to test [EUMETSAT's standard](protocols/l2gen_L2_Aqua_MODIS/EUMETSAT_standard_L2) protocol
+ and [Bailey and Werdell 2006](protocols/l2gen_L2_Aqua_MODIS/Bayley_and_Werdell_2006) protocol,
+and I want to test several window sizes: 3x3, 5x5, 7x7.
 
 **Solution**
 
-1. Your ```latLonTimeRanges.csv``` file is the same as before (naturally).
+1. My ```latLonTimeRanges.csv``` file is the same as before (naturally).
 
-2. Your configuration file ```config_file.ini``` must now look have some additional sections:
+2. My configuration file ```config_file.ini``` must now look have some additional sections:
 
 ```
 [global]
@@ -105,15 +109,15 @@ workflow: SatData, minifiles, EDB
 
 [satellite]
 satellite_path-to-SatData: /home/myName/Gironde/SatData
-satellite_source: EUMETSATdataStore
-satellite_platforms: S3A, S3B
+satellite_source: NASA_OBPG
+satellite_platforms: Aqua
 satellite_resolutions: FR
 
 [minifiles]
 minifiles_winSize: 7
 
 [EDB]
-EDB_protocols_L2: EUMETSAT_standard_L2
+EDB_protocols_L2: EUMETSAT_standard_L2, Bailey_Werdell_2006
 EDB_winSizes: 3, 5, 7
 ```
 
@@ -166,7 +170,7 @@ Run ThoMaS for:
     macropixel-screening: Rrs:flag_free_fraction:<1, Rrs:cv{560.0}>15, chl:median>0.1
     ```
 
-2. Your configuration file ```config_file.ini``` must look exactly the same as in case 2,
+2. My configuration file ```config_file.ini``` must look exactly the same as in case 2,
  except that now:
  
 ```
@@ -204,7 +208,7 @@ exactly the same as in case 2. I'm not interested in ingesting my insitu data in
 
 **Solution**
 
-1. Your ```latLonTimeRanges.csv``` file should now look like:
+1. My ```latLonTimeRanges.csv``` file should now look like:
 
     Lat  | Lon  |      time_start    |      time_stop    
     ---  | ---  |         ---        |         ---
@@ -214,7 +218,7 @@ exactly the same as in case 2. I'm not interested in ingesting my insitu data in
     45.6 | -1.6 |2021-09-04T07:30:00 | 2021-09-04T13:30:00
     45.6 | -1.6 |2021-09-05T07:30:00 | 2021-09-05T13:30:00
 
-2. Your configuration file ```config_file.ini``` must look exactly the same as in case 2:
+2. My configuration file ```config_file.ini``` must look exactly the same as in case 2:
  
 3. Run the code in the exact same way as previous cases:
 
@@ -238,7 +242,7 @@ Run ThoMaS for:
 
 #### Case 5 description:
 
-Same as case 4, but now your instrument is on a buoy that is drifting...
+Same as case 4, but now my instrument is on a buoy that is drifting...
 
 **Solution**
 
@@ -252,7 +256,7 @@ Same as case 4, but now your instrument is on a buoy that is drifting...
     Gironde   | 45.9 | -1.9 | 2021-09-04T07:30:00 | 2021-09-04T13:30:00
     Gironde   | 46.0 | -2.0 | 2021-09-05T07:30:00 | 2021-09-05T13:30:00
     
-2. Your configuration file ```config_file.ini``` must look exactly the same as in case 2:
+2. My configuration file ```config_file.ini``` must look exactly the same as in case 2:
 
 3. Run the code in the exact same way as previous cases:
 
@@ -276,10 +280,10 @@ Run ThoMaS for:
 
 #### Case 6 description:
 
-1. You have a prepared a set of hyperspectral Rrs insitu measurements from [MOBY](https://mlml.sjsu.edu/moby/)
+1. I have prepared a set of hyperspectral Rrs insitu measurements from [MOBY](https://mlml.sjsu.edu/moby/)
  in SeaBASS format not corrected for BRDF effects. It is stored under ```/examples/example6/MOBY/MOBY_OCDB.csv```.
  
-2. You wish to get matchups between this MOBY subset and S3A/OLCI standard FR Level 2 SatData, 
+2. I wish to get matchups between this MOBY subset and S3A/OLCI standard FR Level 2 SatData, 
 
     - using the standard extraction protocol from EUMETSAT, 
     
@@ -287,14 +291,14 @@ Run ThoMaS for:
     
     - an insitu-satellite time difference threshold of 1 hour (3600 seconds).
     
-3. You are not interested in getting ancillary data from ECMWF corresponding to the insitu data.
+3. I am not interested in getting ancillary data from ECMWF corresponding to the insitu data.
     
-4. You want to apply the Morel, Antoine and Gentili 2002 BRDF correction to both satellite and insitu. 
+4. I want to apply the Morel, Antoine and Gentili 2002 BRDF correction to both satellite and insitu. 
     
-5. You may have several insitu measurements corresponding to one single SatData within the time window that
-        you selected, but you wish to keep only the closest in time with the satellite overpass.
+5. I may have several insitu measurements corresponding to one single SatData within the time window that
+        I selected, but I wish to keep only the closest in time with the satellite overpass.
 
-6. You wish:
+6. I wish:
 
 - SatData to be stored at ```/home/myName/MOBY/SatData```
 
@@ -304,7 +308,7 @@ Run ThoMaS for:
 
 **Solution**
 
-1. Your ```config_file.ini``` must be as follows:
+1. My ```config_file.ini``` must be as follows:
 
 ```
 [global]
@@ -342,7 +346,7 @@ MDB_stats_protocol: EUMETSAT_standard_L2
 ```
 
 NB: When running the ```insitu``` step, ThoMaS will determine the lat-lon and time ranges
-consistent with your insitu input and create the ```latLonTimeRanges.csv``` file automatically.
+consistent with my insitu input and create the ```latLonTimeRanges.csv``` file automatically.
 
 2. Run the code in the exact same way as previous cases:
 
@@ -367,11 +371,11 @@ Run ThoMaS for:
 #### Case 7 description:
 
 1. Run ThoMaS using the same conditions of case 6 but now with a subset of AERONET-OC data belonging to the Venise 
-station (PI Giuseppe Zibordi), stored in a OCDB/SeaBASS-compatible file in your local system.
+station (PI Giuseppe Zibordi), stored in a OCDB/SeaBASS-compatible file in my local system.
 
 **Solution**
 
-1. Your ```config_file.ini``` must look exactly the same as in case 6, but now you should change the ```SetID``` 
+1. My ```config_file.ini``` must look exactly the same as in case 6, but now I should change the ```SetID``` 
 and the paths to give them a more meaningful name, e.g.
 
 ```
@@ -410,14 +414,14 @@ Run ThoMaS for:
 1. Run ThoMaS using the same conditions of case 7 but now with a subset of AERONET-OC data belonging to the Soceongcho 
 station (PI Young-Je Park) during March 2021, but
 
-2. you wish to download and convert it to SeaBASS file using ThoMaS' 'AERONET-OC to OCDB converter'.
+2. I wish to download and convert it to SeaBASS file using ThoMaS' 'AERONET-OC to OCDB converter'.
 
-3. You are interested only in using AERONET-OC data of quality level 2.0, and belonging to the year 2021 onwards.
+3. I am interested only in using AERONET-OC data of quality level 2.0, and belonging to the year 2021 onwards.
 
 **Solution**
 
-1. Your ```config_file.ini``` shall look the same as in Case 7 but now and ```[AERONETOC]```
-section must be added to specify the required dataset that you wish to download and convert.
+1. My ```config_file.ini``` shall look the same as in Case 7 but now and ```[AERONETOC]```
+section must be added to specify the required dataset that I wish to download and convert.
 Please read [this](README_insitu.md/#aeronet-oc-converter) for more details.
 
 ```
