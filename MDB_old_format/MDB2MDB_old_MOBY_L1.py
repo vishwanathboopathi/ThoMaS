@@ -444,6 +444,7 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
         M.attrs['units'] = u
 
         MDB_out[v] = M
+        MDB_out[v].values = M.values
 
     insitu_vars = np.zeros((len(sat_ids),60))
     insitu_vars = insitu_vars.astype(str)
@@ -488,12 +489,12 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
     MDB_out['time_difference'] = M
 
     # 21.'insitu_bands',
-    MDB_out = MDB_out.assign_coords({"insitu_bands": MDB_in['insitu_Rrs_S3A_OLCI_bands'].values})
+    MDB_out = MDB_out.assign_coords({"insitu_bands": MDB_in['insitu_Rrs_%s_OLCI_bands' % platform].values})
     MDB_out['insitu_bands'].attrs['long_name'] = 'Sensor nominal central bands'
     MDB_out['insitu_bands'].attrs['units'] = 'nm'
 
     # 22. 'insitu_Es_bands' from 'insitu_Ed_S3A_OLCI_bands'
-    MDB_out = MDB_out.assign_coords({"insitu_Es_bands": MDB_in['insitu_Ed_S3A_OLCI_bands'].values})
+    MDB_out = MDB_out.assign_coords({"insitu_Es_bands": MDB_in['insitu_Ed_%s_OLCI_bands' % platform].values})
     MDB_out['insitu_Es_bands'].attrs['long_name'] = 'MOBY bands central wavelengths for Es'
     MDB_out['insitu_Es_bands'].attrs['units'] = 'nm'
 
@@ -706,7 +707,7 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
     MDB_out['description']     =  '%s OLCI EFR L1 - MOBY Matchups Data Base' % platform
     MDB_out['moby_processing'] =  'Oct 2016'
     MDB_out['data_policy']     =  'MOBY data have been downloaded from https://www.star.nesdis.noaa.gov/sod/moby/gold/. We acknowledge NOAA CoastWatch/OceanWatch for them. The applicable data policies must be followed. Please check at https://www.mlml.calstate.edu/moby/ about data usage policy.'
-    MDB_out['site'] = 'MOBY'
+    MDB_out.attrs['site'] = 'MOBY'
 
     return MDB_out
 
@@ -991,8 +992,8 @@ def MDB_RH_at_all_pressure_levels(MDB,pathAncillary):
 
             createMDB_rh = False
 
-        rh = np.repeat(rh[np.newaxis, np.newaxis, :], 3, axis=0)
-        rh = np.repeat(rh, 3, axis=1)
+        rh = np.repeat(rh[np.newaxis, np.newaxis, :], winSize, axis=0)
+        rh = np.repeat(rh, winSize, axis=1)
 
         MDB_rh.sel({'satellite_id':extraction})[:] = rh
 
@@ -1000,15 +1001,14 @@ def MDB_RH_at_all_pressure_levels(MDB,pathAncillary):
 
     return MDB
 
-def old2new_and_RH(inputFile,outputFile,pathAncillary):
-    for platform in ['S3A','S3B']:
-        print(platform)
+def old2new_and_RH(inputFile,outputFile,pathAncillary,platform):
+    print(platform)
 
-        MDB = MDB2MDB_old_format_main(inputFile,outputFile,platform)
+    MDB = MDB2MDB_old_format_main(inputFile,outputFile,platform)
 
-        MDB = MDB_RH_at_all_pressure_levels(MDB,pathAncillary)
+    MDB = MDB_RH_at_all_pressure_levels(MDB,pathAncillary)
 
-        MDB = MDB.to_netcdf(outputFile,mode='w')
+    MDB = MDB.to_netcdf(outputFile,mode='w')
 
         # fig = plt.figure(figsize=(10, 10), dpi=300)
 
@@ -1030,12 +1030,13 @@ def old2new_and_RH(inputFile,outputFile,pathAncillary):
 
 if __name__ == "__main__":
 
-    # pathAncillary = os.path.join(path0,'RH_ancillary')
-    # old2new_and_RH(path0,pathAncillary)
     path0 = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB'
 
     pathAncillary = os.path.join(path0, 'RH_ancillary')
     inputFile = os.path.join('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/OC_SAC_formatted/new_format/MDB_S3A_OLCI_L1_IPF_OL__L1_.002_FR_noOutliers_noScreening_5x5_MOBY.nc')
     outputFile = os.path.join('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/OC_SAC_formatted/old_format/MDB_S3A_OLCI_L1_MOBY.nc')
+    platform = 'S3A'
 
-    old2new_and_RH(inputFile,outputFile,pathAncillary)
+    winSize = 5
+
+    old2new_and_RH(inputFile,outputFile,pathAncillary,platform)
