@@ -11,7 +11,45 @@ import decimal
 
 import workflow_common as wfc
 '''
-Draft script to transform new L1 MDB to old L1 MDB 
+Draft script to transform new L2 MDB to old L2 MDB 
+
+Retrieve, from several sources, ancillary information (astronomical, meteorological, biogeophysical) corresponding to
+a given time stamp in UTC and lat-lon pair.
+
+1) Sun position: from pyephem. https://pypi.org/project/pyephem/
+
+2) Sun-Earth distance: from pyephem. https://pypi.org/project/pyephem/
+
+3) Meteorological information: from ECMWF ERA5 reanalysis single level dataset (1959-present)
+See: https://cds.climate.copernicus.eu/cdsapp#!/dataset/reanalysis-era5-single-levels?tab=form
+
+4) Atmospheric composition information (including aerosol optical depth, ozone, NOx): from ECMWF EAC4 reanalysis dataset (2003-present)
+No uncertainty estimation is available for this dataset.
+See: https://ads.atmosphere.copernicus.eu/cdsapp#!/dataset/cams-global-reanalysis-eac4?tab=overview
+
+To be available to retrieve 3. and 4., you must obtain the respective url's and keys (and to do that, must register both to 'CDS' and 'ADS'):
+
+For 3:
+https://cds.climate.copernicus.eu/api-how-to
+
+For 4:
+https://ads.atmosphere.copernicus.eu/api-how-to
+
+Once you obtained these, you must store them at a plain txt file named ".ecmwf_api_config.txt" under your local HOME directory
+
+This file must contain the following lines:
+
+# CDS: obtain url and key at: https://cds.climate.copernicus.eu/api-how-to
+[cds]
+cds_url: CDS_URL
+cds_key: YOUR_CDS_KEY
+
+# ADS: obtain url and key at: https://ads.atmosphere.copernicus.eu/api-how-to
+[ads]
+ads_url: ADS_URL
+ads_key: YOUR_ADS_KEY
+
+
 '''
 
 def insitu_transform(insitu_vars, M0,fill=9.969210e+36):
@@ -52,7 +90,7 @@ def insitu_transform_bands(insitu_vars, M0,bandsStr,bands,fill=9.969210e+36):
 
     return M
 
-def MDB2MDB_old_format_main(inputFile,outputDir,platform):
+def MDB2MDB_old_format_main(inputFile,platform):
 
 
 
@@ -63,10 +101,11 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
     MDB_out = xr.Dataset()
 
     # Add calibration status HARDCODED!...
-    deployments = [m[6:9] for m in MDB_in['insitu_stations'].values.flatten()]
-    status = np.array([0 if d == '271' else 1 for d in deployments],dtype='uint8')
+    if 'MOBY' in os.path.basename(inputFile):
+        deployments = [m[6:9] for m in MDB_in['insitu_stations'].values.flatten()]
+        status = np.array([0 if d == '271' else 1 for d in deployments],dtype='uint8')
 
-    MDB_in['insitu_process_status'] = xr.DataArray(status,dims=('matchup_id'))
+        MDB_in['insitu_process_status'] = xr.DataArray(status,dims=('matchup_id'))
 
     # 0. Re-shape satellite products: Define satellite_id as before
     mu_ids = MDB_in['matchup_id'].values
@@ -422,11 +461,14 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
                                 'OLCI characterised central wavelength']
     detector_vars_long_units = ['mW.m-2.nm-1','nm','nm']
 
+    bands0 = np.array([1,2,3,4,5,6,7,8,9,10,11,12,16,17,18,21]) -1
+
     for v,n,u in zip(detector_vars,detector_vars_long_names,detector_vars_long_units):
         M = MDB_in[v].sel({'matchup_id': mu_ids_sel,
-                           'satellite_detectors':range(len(MDB_in['satellite_rows']))})
+                           'satellite_detectors':range(len(MDB_in['satellite_rows'])),
+                           'satellite_bands':bands0})
 
-        M0 = MDB_in[v].sel({'matchup_id': mu_ids_sel})
+        M0 = MDB_in[v].sel({'matchup_id': mu_ids_sel,'satellite_bands':bands0})
         Mval = np.zeros(M.values.shape)
 
         for mu0,mu in enumerate(mu_ids_sel):
@@ -445,6 +487,7 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
         M.attrs['units'] = u
 
         MDB_out[v] = M
+        MDB_out[v].values = M.values
 
     insitu_vars = np.zeros((len(sat_ids),60))
     insitu_vars = insitu_vars.astype(str)
@@ -467,7 +510,7 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
 
     for m0,m in enumerate(M0.values):
         dt = datetime.datetime.fromisoformat(str(m))
-        M1[m0] = (dt - datetime.datetime(1971, 1, 1)).total_seconds()
+        M1[m0] = (dt - datetime.datetime(1970, 1, 1)).total_seconds()
 
     M0[:] = 0
     M0 = M0.astype(np.float64)
@@ -494,9 +537,10 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
     MDB_out['insitu_bands'].attrs['units'] = 'nm'
 
     # 21. 'insitu_Es_bands' from 'insitu_Ed_S3A_OLCI_bands'
-    MDB_out = MDB_out.assign_coords({"insitu_Es_bands": MDB_in['insitu_Ed_S3A_OLCI_bands'].values})
-    MDB_out['insitu_Es_bands'].attrs['long_name'] = 'MOBY bands central wavelengths for Es'
-    MDB_out['insitu_Es_bands'].attrs['units'] = 'nm'
+    if 'insitu_Ed_%s_OLCI_bands' % platform in MDB_in:
+        MDB_out = MDB_out.assign_coords({"insitu_Es_bands": MDB_in['insitu_Ed_S3A_OLCI_bands'].values})
+        MDB_out['insitu_Es_bands'].attrs['long_name'] = 'MOBY bands central wavelengths for Es'
+        MDB_out['insitu_Es_bands'].attrs['units'] = 'nm'
 
     # 22. insitu_Rrs
 
@@ -521,24 +565,26 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
     # 23. 'insitu_Lwn'
 
     # 24. 'insitu_Lw' from 'insitu_Lw',
-    bandsStr = 'insitu_Lw_%s_OLCI_bands' % platform
-    bands = MDB_out['satellite_bands'].values
-    M0 = MDB_in['insitu_Lw_%s_OLCI' % platform]
-    M = insitu_transform_bands(insitu_vars, M0,bandsStr,bands)
-    M.attrs['long_name'] = 'Water Leaving Radiance'
-    M.attrs['units'] = 'uW.cm-2.sr-1.nm-1'
+    if 'insitu_Lw_%s_OLCI' % platform in MDB_in:
+        bandsStr = 'insitu_Lw_%s_OLCI_bands' % platform
+        bands = MDB_out['satellite_bands'].values
+        M0 = MDB_in['insitu_Lw_%s_OLCI' % platform]
+        M = insitu_transform_bands(insitu_vars, M0,bandsStr,bands)
+        M.attrs['long_name'] = 'Water Leaving Radiance'
+        M.attrs['units'] = 'uW.cm-2.sr-1.nm-1'
 
-    MDB_out['insitu_Lw'] = M
+        MDB_out['insitu_Lw'] = M
 
     # 25. 'insitu_Es'
-    bandsStr = 'insitu_Ed_%s_OLCI_bands' % platform
-    bands = MDB_out['satellite_bands'].values
-    M0 = MDB_in['insitu_Ed_%s_OLCI' % platform]
-    M = insitu_transform_bands(insitu_vars, M0,bandsStr,bands)
-    M.attrs['long_name'] = 'Surface Irradiance'
-    M.attrs['units'] = 'uW.cm-2.nm-1'
+    if 'insitu_Ed_%s_OLCI_bands' % platform in MDB_in:
+        bandsStr = 'insitu_Ed_%s_OLCI_bands' % platform
+        bands = MDB_out['satellite_bands'].values
+        M0 = MDB_in['insitu_Ed_%s_OLCI' % platform]
+        M = insitu_transform_bands(insitu_vars, M0,bandsStr,bands)
+        M.attrs['long_name'] = 'Surface Irradiance'
+        M.attrs['units'] = 'uW.cm-2.nm-1'
 
-    MDB_out['insitu_Es'] = M
+        MDB_out['insitu_Es'] = M
 
     # 26. 'insitu_available_measurements',
     insitu_num = np.zeros(len(sat_ids),dtype=int)
@@ -585,7 +631,10 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
     M0 = MDB_in['insitu_stations'].copy()
     M1 = np.zeros(np.shape(M0))
     for m0,m in enumerate(M0.values):
-        M1[m0] = float(m.split('_')[0].split('-')[1][1:])
+        try:
+            M1[m0] = float(m.split('_')[0].split('-')[1][1:])
+        except:
+            M1[m0] = m0
     M0[:] = 0
     M0 = M0.astype(np.float64)
     M0[:] = M1
@@ -594,18 +643,19 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
     M.attrs['long_name'] = 'MOBY deployment identification number'
     MDB_out['insitu_Deploy'] = M
 
-    # 30. 'insitu_process_status', MDB_in['insitu_process_status']
-    M0 = MDB_in['insitu_process_status'].copy()
-    M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
-    M.attrs['long_name'] = "MOBY data reprocessing status: pre (0) or post (1) deployment calibration"
-    M.attrs['units'] = "-"
-    MDB_out['insitu_process_status'] = M
+    if 'MOBY' in os.path.basename(inputFile):
+        # 30. 'insitu_process_status', MDB_in['insitu_process_status']
+        M0 = MDB_in['insitu_process_status'].copy()
+        M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
+        M.attrs['long_name'] = "MOBY data reprocessing status: pre (0) or post (1) deployment calibration"
+        M.attrs['units'] = "-"
+        MDB_out['insitu_process_status'] = M
 
     # 31. 'insitu_latitude','insitu_lat',
     M0 = MDB_in['insitu_lat'].copy()
     M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
     M.attrs['units'] = 'degrees_north'
-    M.attrs['long_name'] = 'Latitude for MOBY buoy'
+    M.attrs['long_name'] = 'Latitude'
     MDB_out['insitu_latitude'] = M
 
     #  'insitu_longitude','insitu_lon',
@@ -613,64 +663,65 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
     M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
 
     M.attrs['units'] = 'degrees_east'
-    M.attrs['long_name'] = 'Longitude for MOBY buoy'
+    M.attrs['long_name'] = 'Longitude'
 
     MDB_out['insitu_longitude'] = M
 
     #  'insitu_status', 'insitu_status',
-    M0 = MDB_in['insitu_status'].copy()
-    M1 = np.zeros(np.shape(M0),dtype=np.float64)
-    for m0,m in enumerate(M0.values):
-        if m == 'Good':
-            M1[m0] = 1
-        elif m == 'Questionable':
-            M1[m0] = 2
+    if 'insitu_status' in MDB_in:
+        M0 = MDB_in['insitu_status'].copy()
+        M1 = np.zeros(np.shape(M0),dtype=np.float64)
+        for m0,m in enumerate(M0.values):
+            if m == 'Good':
+                M1[m0] = 1
+            elif m == 'Questionable':
+                M1[m0] = 2
 
-    M0[:] = 0
-    M0 = M0.astype(np.float64)
-    M0[:] = M1
+        M0[:] = 0
+        M0 = M0.astype(np.float64)
+        M0[:] = M1
 
-    M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
+        M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
 
-    M.attrs['units'] = '-'
-    M.attrs['long_name'] = 'MOBY data status (1 = Good and 2 = Questionable)'
+        M.attrs['units'] = '-'
+        M.attrs['long_name'] = 'MOBY data status (1 = Good and 2 = Questionable)'
 
-    MDB_out['insitu_status'] = M
+        MDB_out['insitu_status'] = M
 
+    if 'insitu_comment' in MDB_in:
+        #  'insitu_arm', 'insitu_comment',
+        M0 = MDB_in['insitu_comment'].copy()
+        M1 = np.zeros(np.shape(M0),dtype=np.float64)
+        for m0,m in enumerate(M0.values):
+            M1[m0] = float(m.split(': ')[1])
 
-    #  'insitu_arm', 'insitu_comment',
-    M0 = MDB_in['insitu_comment'].copy()
-    M1 = np.zeros(np.shape(M0),dtype=np.float64)
-    for m0,m in enumerate(M0.values):
-        M1[m0] = float(m.split(': ')[1])
+        M0[:] = 0
+        M0 = M0.astype(np.float64)
+        M0[:] = M1
 
-    M0[:] = 0
-    M0 = M0.astype(np.float64)
-    M0[:] = M1
+        M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
 
-    M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
+        M.attrs['units'] = '-'
+        M.attrs['long_name'] = 'MOBY arms used: 1 = LuTop-LuMid, 2 = LuTop-LuBot, 7 = LuMid-LuBot'
 
-    M.attrs['units'] = '-'
-    M.attrs['long_name'] = 'MOBY arms used: 1 = LuTop-LuMid, 2 = LuTop-LuBot, 7 = LuMid-LuBot'
+        MDB_out['insitu_arm'] = M
 
-    MDB_out['insitu_arm'] = M
+        #  'insitu_process_status',????????????????????????????]
+        M0 = MDB_in['insitu_comment'].copy()
+        M1 = np.zeros(np.shape(M0),dtype=np.float64)
+        for m0,m in enumerate(M0.values):
+            M1[m0] = 1 # Discuss with Constant...
 
-    #  'insitu_process_status',????????????????????????????]
-    M0 = MDB_in['insitu_comment'].copy()
-    M1 = np.zeros(np.shape(M0),dtype=np.float64)
-    for m0,m in enumerate(M0.values):
-        M1[m0] = 1 # Discuss with Constant...
+        M0[:] = 0
+        M0 = M0.astype(np.float64)
+        M0[:] = M1
 
-    M0[:] = 0
-    M0 = M0.astype(np.float64)
-    M0[:] = M1
+        M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
 
-    M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
+        M.attrs['units'] = '-'
+        M.attrs['long_name'] = 'MOBY data reprocessing status: pre (0) or post (1) deployment calibration'
 
-    M.attrs['units'] = '-'
-    M.attrs['long_name'] = 'MOBY data reprocessing status: pre (0) or post (1) deployment calibration'
-
-    MDB_out['insitu_process_status'] = M
+        MDB_out['insitu_process_status'] = M
 
     MDB_out = MDB_out.drop('satellite_id',dim=None)
     MDB_out = MDB_out.drop('rows',dim=None)
@@ -680,55 +731,18 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
     MDB_out = MDB_out.drop('wind_vectors',dim=None)
     # MDB_out = MDB_out.drop('satellite_detectors',dim=None)
 
-    MDB_out['creation_time']   =  datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%S.%f')
-    MDB_out['MDB_version']     = '4'
-    MDB_out['satellite']       = 'A'
-    MDB_out['sensor']          = 'olci'
-    MDB_out['description']     =  '%s OLCI EFR L2 - MOBY Matchups Data Base' % platform
-    MDB_out['moby_processing'] =  'Oct 2016'
-    MDB_out['data_policy']     =  'MOBY data have been downloaded from https://www.star.nesdis.noaa.gov/sod/moby/gold/. We acknowledge NOAA CoastWatch/OceanWatch for them. The applicable data policies must be followed. Please check at https://www.mlml.calstate.edu/moby/ about data usage policy.'
-    MDB_out['site'] = 'MOBY'
+    MDB_out.attrs['creation_time']   =  datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%S.%f')
+    MDB_out.attrs['MDB_version']     = '4'
+    MDB_out.attrs['satellite']       = platform
+    MDB_out.attrs['sensor']          = 'olci'
+    site = os.path.basename(outputFile).split('_')[-1]
+    MDB_out.attrs['description']     =  '%s OLCI WFR L2 - %s Matchups Data Base' % (platform,site)
+    if site == 'MOBY':
+        MDB_out.attrs['moby_processing'] =  'Oct 2016'
+        MDB_out.attrs['data_policy']     =  'MOBY data have been downloaded from https://www.star.nesdis.noaa.gov/sod/moby/gold/. We acknowledge NOAA CoastWatch/OceanWatch for them. The applicable data policies must be followed. Please check at https://www.mlml.calstate.edu/moby/ about data usage policy.'
+    MDB_out.attrs['site'] = site
 
     return MDB_out
-
-'''Retrieve, from several sources, ancillary information (astronomical, meteorological, biogeophysical) corresponding to
-a given time stamp in UTC and lat-lon pair.
-
-1) Sun position: from pyephem. https://pypi.org/project/pyephem/
-
-2) Sun-Earth distance: from pyephem. https://pypi.org/project/pyephem/
-
-3) Meteorological information: from ECMWF ERA5 reanalysis single level dataset (1959-present)
-See: https://cds.climate.copernicus.eu/cdsapp#!/dataset/reanalysis-era5-single-levels?tab=form
-
-4) Atmospheric composition information (including aerosol optical depth, ozone, NOx): from ECMWF EAC4 reanalysis dataset (2003-present)
-No uncertainty estimation is available for this dataset.
-See: https://ads.atmosphere.copernicus.eu/cdsapp#!/dataset/cams-global-reanalysis-eac4?tab=overview
-
-To be available to retrieve 3. and 4., you must obtain the respective url's and keys (and to do that, must register both to 'CDS' and 'ADS'):
-
-For 3:
-https://cds.climate.copernicus.eu/api-how-to
-
-For 4:
-https://ads.atmosphere.copernicus.eu/api-how-to
-
-Once you obtained these, you must store them at a plain txt file named ".ecmwf_api_config.txt" under your local HOME directory
-
-This file must contain the following lines:
-
-# CDS: obtain url and key at: https://cds.climate.copernicus.eu/api-how-to
-[cds]
-cds_url: CDS_URL
-cds_key: YOUR_CDS_KEY
-
-# ADS: obtain url and key at: https://ads.atmosphere.copernicus.eu/api-how-to
-[ads]
-ads_url: ADS_URL
-ads_key: YOUR_ADS_KEY
-
-
-'''
 
 def write_cdsapirc_file(ecmwf_source):
     '''
@@ -879,7 +893,6 @@ def ERA5_download_ensembles(lat, lon, timeStamp, ERA5_product_type, ERA5_variabl
             except:
                 print('ERA5 meteorological data could not be retrieved. Check inputs.')
 
-
 def get_ancillary_main(lat, lon, timeStamp, pathAncillary):
     '''
     Retrieves ancillary
@@ -967,13 +980,13 @@ def MDB_RH_at_all_pressure_levels(MDB,pathAncillary):
 
             # New RH at all pressure levels
             MDB_rh = xr.DataArray(np.zeros((len(satellite_id), len(rows), len(columns), len(pressure_levels)), dtype=float),
-                                  dims=('satellite_id', 'rows', 'cols', 'pressure_levels'),
+                                  dims=('satellite_id', 'rows', 'columns', 'pressure_levels'),
                                   coords={'pressure_levels': pressure_levels})
 
             createMDB_rh = False
 
-        rh = np.repeat(rh[np.newaxis, np.newaxis, :], 3, axis=0)
-        rh = np.repeat(rh, 3, axis=1)
+        rh = np.repeat(rh[np.newaxis, np.newaxis, :], winSize, axis=0)
+        rh = np.repeat(rh, winSize, axis=1)
 
         MDB_rh.sel({'satellite_id':extraction})[:] = rh
 
@@ -981,20 +994,45 @@ def MDB_RH_at_all_pressure_levels(MDB,pathAncillary):
 
     return MDB
 
-def old2new_and_RH(path0,pathAncillary):
-    for platform in ['S3A','S3B']:
-        print(platform)
-        inputFile = os.path.join(path0,'MDB','MDB_%s_OLCI_L2_IPF_OL__L2M.003_FR_EUMETSAT_noOut_noScreen_3x3_MOBY.nc' % platform)
-        outputDir = os.path.join(path0,'MDB','MDB_%s_OLCI_L2_MOBY.nc' % platform)
+def old2new_and_RH(inputFile,outputFile,pathAncillary,platform,RHflag=False):
 
-        MDB = MDB2MDB_old_format_main(inputFile,outputDir,platform)
+    MDB = MDB2MDB_old_format_main(inputFile,platform)
 
+    if RHflag:
         MDB = MDB_RH_at_all_pressure_levels(MDB,pathAncillary)
 
-        MDB = MDB.to_netcdf(outputDir,mode='w')
+    MDB = MDB.to_netcdf(outputFile,unlimited_dims='satellite_id',mode='w')
+
+    # PLOT TEST
+    # fig = plt.figure(figsize=(10, 10), dpi=300)
+
+    # b = np.mean(MDB['satellite_humidity_surface'], axis=(1, 2))
+
+    # for p in [350,500,1000,875]:
+    #
+    #     a = np.mean(MDB['satellite_humidity'].sel({'pressure_levels':p}),axis=(1,2))
+    #
+    #     plt.hist(b - a, bins=20, edgecolor='black', alpha=0.9,label=str(p) + ' hPa (ERA5)')
+    #
+    # plt.ylabel('Occurences',fontsize=20)
+    # plt.xlabel('"IPF" RH minus ERA5 RH (%)',fontsize=20)
+    # plt.title('MOBY vs S3A - MDB extractions', fontsize=20)
+    # plt.legend()
+    #
+    # plt.savefig(os.path.join(path0,'IPFvsERA5_RH.png'), bbox_inches='tight',dpi=fig.dpi)
+    # plt.close('all')
 
 if __name__ == "__main__":
 
-    # path0 = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB'
-    # pathAncillary = os.path.join(path0,'RH_ancillary')
-    # old2new_and_RH(path0,pathAncillary)
+    path0 = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/SPG_newMDB'
+
+    pathAncillary = os.path.join(path0, 'RH_ancillary')
+    inputFile = os.path.join('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/OC_SAC_formatted/new_format/MDB_S3A_OLCI_L2_IPF_OL__L2M.003_FR_noOutliers_noScreening_5x5_SPG.nc')
+    outputFile = os.path.join('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/OC_SAC_formatted/old_format/MDB_S3A_OLCI_L2_SPG.nc')
+    platform = 'S3A'
+
+    winSize = 5
+
+    RHflag = False
+
+    old2new_and_RH(inputFile,outputFile,pathAncillary,platform,RHflag=RHflag)

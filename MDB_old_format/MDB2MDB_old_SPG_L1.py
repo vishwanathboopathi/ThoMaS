@@ -11,7 +11,45 @@ import decimal
 
 import workflow_common as wfc
 '''
-Draft script to transform new L1 MDB to old L1 MDB 
+Draft script to transform new L1 MDB to old L1 MDB (SPG)
+
+Retrieve, from several sources, ancillary information (astronomical, meteorological, biogeophysical) corresponding to
+a given time stamp in UTC and lat-lon pair.
+
+1) Sun position: from pyephem. https://pypi.org/project/pyephem/
+
+2) Sun-Earth distance: from pyephem. https://pypi.org/project/pyephem/
+
+3) Meteorological information: from ECMWF ERA5 reanalysis single level dataset (1959-present)
+See: https://cds.climate.copernicus.eu/cdsapp#!/dataset/reanalysis-era5-single-levels?tab=form
+
+4) Atmospheric composition information (including aerosol optical depth, ozone, NOx): from ECMWF EAC4 reanalysis dataset (2003-present)
+No uncertainty estimation is available for this dataset.
+See: https://ads.atmosphere.copernicus.eu/cdsapp#!/dataset/cams-global-reanalysis-eac4?tab=overview
+
+To be available to retrieve 3. and 4., you must obtain the respective url's and keys (and to do that, must register both to 'CDS' and 'ADS'):
+
+For 3:
+https://cds.climate.copernicus.eu/api-how-to
+
+For 4:
+https://ads.atmosphere.copernicus.eu/api-how-to
+
+Once you obtained these, you must store them at a plain txt file named ".ecmwf_api_config.txt" under your local HOME directory
+
+This file must contain the following lines:
+
+# CDS: obtain url and key at: https://cds.climate.copernicus.eu/api-how-to
+[cds]
+cds_url: CDS_URL
+cds_key: YOUR_CDS_KEY
+
+# ADS: obtain url and key at: https://ads.atmosphere.copernicus.eu/api-how-to
+[ads]
+ads_url: ADS_URL
+ads_key: YOUR_ADS_KEY
+
+
 '''
 
 def insitu_transform(insitu_vars, M0,fill=9.969210e+36):
@@ -52,7 +90,7 @@ def insitu_transform_bands(insitu_vars, M0,bandsStr,bands,fill=9.969210e+36):
 
     return M
 
-def MDB2MDB_old_format_main(inputFile,outputDir,platform):
+def MDB2MDB_old_format_main(inputFile,platform):
 
     MDB_sample = xr.open_dataset('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/SPG_newMDB/MDB_A_L1_SPG.nc',engine='netcdf4')
 
@@ -326,45 +364,6 @@ def MDB2MDB_old_format_main(inputFile,outputDir,platform):
 
     return MDB_out
 
-'''Retrieve, from several sources, ancillary information (astronomical, meteorological, biogeophysical) corresponding to
-a given time stamp in UTC and lat-lon pair.
-
-1) Sun position: from pyephem. https://pypi.org/project/pyephem/
-
-2) Sun-Earth distance: from pyephem. https://pypi.org/project/pyephem/
-
-3) Meteorological information: from ECMWF ERA5 reanalysis single level dataset (1959-present)
-See: https://cds.climate.copernicus.eu/cdsapp#!/dataset/reanalysis-era5-single-levels?tab=form
-
-4) Atmospheric composition information (including aerosol optical depth, ozone, NOx): from ECMWF EAC4 reanalysis dataset (2003-present)
-No uncertainty estimation is available for this dataset.
-See: https://ads.atmosphere.copernicus.eu/cdsapp#!/dataset/cams-global-reanalysis-eac4?tab=overview
-
-To be available to retrieve 3. and 4., you must obtain the respective url's and keys (and to do that, must register both to 'CDS' and 'ADS'):
-
-For 3:
-https://cds.climate.copernicus.eu/api-how-to
-
-For 4:
-https://ads.atmosphere.copernicus.eu/api-how-to
-
-Once you obtained these, you must store them at a plain txt file named ".ecmwf_api_config.txt" under your local HOME directory
-
-This file must contain the following lines:
-
-# CDS: obtain url and key at: https://cds.climate.copernicus.eu/api-how-to
-[cds]
-cds_url: CDS_URL
-cds_key: YOUR_CDS_KEY
-
-# ADS: obtain url and key at: https://ads.atmosphere.copernicus.eu/api-how-to
-[ads]
-ads_url: ADS_URL
-ads_key: YOUR_ADS_KEY
-
-
-'''
-
 def write_cdsapirc_file(ecmwf_source):
     '''
     Automated definition of the ".cdsapirc file" required to run "cdsapi", according to the "ecmwf source" from where
@@ -513,7 +512,6 @@ def ERA5_download_ensembles(lat, lon, timeStamp, ERA5_product_type, ERA5_variabl
                     target=pathOut)
             except:
                 print('ERA5 meteorological data could not be retrieved. Check inputs.')
-
 
 def get_ancillary_main(lat, lon, timeStamp, pathAncillary):
     '''
