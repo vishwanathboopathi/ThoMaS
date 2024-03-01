@@ -34,7 +34,7 @@ def ThoMaS_main(config_file):
     except:
         raise ValueError('%s is not an valid step in the ThoMaS workflow: %s' % (task, ', '.join(workflow_full)))
 
-    # If not existent, create satellite_datasets.csv, containing all the sets of interest.
+    # Create satellite_datasets.csv, containing all the sets of interest.
     buildSatelliteDatasets.buildSatelliteDatasets(options)
 
     # Run through all steps specified in workflow in config_file.ini

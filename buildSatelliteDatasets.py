@@ -25,11 +25,10 @@ def buildSatelliteDatasets(options):
     wfc.checkrequiredFields(options, requiredFields=['path_CODE_HOME','path_output'],
                             message='Field %s should be specified in the inputted config_file.ini')
 
-    # Skip if file already exists
+    # Remove if file already exists
     path_satellite_datasets = os.path.join(options['path_output'],'satellite_datasets.csv')
     if os.path.exists(path_satellite_datasets):
-        print('satellite_datasets file already exists! %s' % path_satellite_datasets)
-        return
+        os.remove(path_satellite_datasets)
 
     wfc.checkrequiredFields(options, requiredFields=['SetID'],message='Field %s should be specified in the inputted config_file.ini')
 
