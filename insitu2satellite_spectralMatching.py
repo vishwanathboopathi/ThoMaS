@@ -39,7 +39,10 @@ def get_spectral_type(DB, hyper_thresh=8):
     for quantity, quantity_bands in quantities_bands.items():
         # Very basic test to check whether hyperspectral, else multispectral:
         # if maximum wavelength difference between consecutive bands < hyper_thresh then hyperspectral...
-        max_delta_lambda = np.max(np.abs(quantity_bands - np.roll(quantity_bands,1))[1:-1])
+        try:
+            max_delta_lambda = np.max(np.abs(quantity_bands - np.roll(quantity_bands,1))[1:-1])
+        except:
+            max_delta_lambda = np.inf
         if max_delta_lambda < hyper_thresh:
             spectral_quantities_type[quantity] = 'hyperspectral'
         else:
@@ -260,6 +263,9 @@ def QAAv6(Rrs_bands_input,Rrs_input,params,pathWaterIOP):
         # If band is "lacking", Rrs at that band is set to NaN
         Rrs.loc[~bandLacking,band] = np.take(Rrs_input,[rW for (bNotL,rW) in zip(~bandLacking,relatedWavelength) if bNotL])
         Rrs.loc[bandLacking,band]  = np.nan
+
+        # If non-positive Rrs, then NaN
+        Rrs[Rrs<=0] = np.nan
 
     # TEST
     # Rrs.loc[3,'red'] = np.nan
@@ -572,7 +578,7 @@ def insitu2satellite_spectralMatching_main(DB,options):
                 if 'Exact_Wavelength' in DB:
                     RrsBandsExact = DB['Exact_Wavelength'].values
                 else:
-                    RrsBandsExact = bandsNominalUnmatched * np.ones(np.shape(Rrs))
+                    RrsBandsExact = bandsNominalUnmatched * np.ones(np.shape(DB[quantity].values))
 
                 bandsSatNominal, quantityMatched, desc, specMatchFail, specMatchFail_masks, specMatchFail_meanings = bandShifting_main(RrsBandsExact, quantityUnmatched, platform,sensor, pathANC, bandShifting)
 
