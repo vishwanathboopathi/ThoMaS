@@ -18,10 +18,7 @@ def ThoMaS_main(config_file):
     ThoMaS main function, execute ThoMaS following what specified in config_file
     '''
     # Read config_file.ini
-    options = wfc.config2options(config_file)
-
-    # If not specified in config_file.ini set path_to_CODE_HOME
-    options = wfc.set_path_CODE_HOME(options)
+    options = wfc.config2options(config_file, import_defaults=True, overwrite_options=True)
 
     # Check workflow options
     workflow_full = ['insitu', 'SatData', 'minifiles', 'EDB', 'MDB']

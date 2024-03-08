@@ -9,8 +9,10 @@ warnings.filterwarnings('ignore')
 import glob
 import datetime
 import os
+import shutil
 import pandas as pd
 import ephem
+import json
 # import pysolar.solar as pysol --> GPL license, not belonging to BSD
 from scipy import stats as scipy_stats
 
@@ -114,6 +116,35 @@ def splitS(string):
         a = []
     return a
 
+def exists_remove_file(file,overwrite_flag):
+    '''
+    Purpose: If overwrite_flag=True, attempt to delete file/directory. Skip if error raised (most likely: permission issue)
+    Then check whether file exists
+    :param file, a string, '/full/path/to/file' or directory.
+    :param overwrite_flag, a Boolean. If True, overwrite.
+    return:
+    exists_flag, a Boolean. If True file exists.
+    '''
+
+    # Remove file if overwrite_flag  = True
+    if overwrite_flag and os.path.exists(file):
+        try:
+            if os.path.isdir(file):
+                shutil.rmtree(file)
+            elif os.path.isfile(file):
+                os.remove(file)
+        except:
+            print('Cannot remove "%s". Check permissions.' % file)
+
+    # If file exists, skip the process
+    if os.path.exists(file):
+        print('Already exists!: %s' % file)
+        exists_flag = True
+    else:
+        exists_flag = False
+
+    return exists_flag
+
 def read_satellite_datasets(path_to_satellite_datasets):
     '''
     Purpose: Read satellite_datasets.csv file
@@ -147,12 +178,18 @@ def read_satellite_datasets(path_to_satellite_datasets):
 
     return satellite_datasets
 
-def config2options(path_to_config, sections=False):
+def config2options(path_to_config, sections=False, import_defaults=False, overwrite_options=False):
     '''
     Purpose of this function: Parse config_file.ini (located in path_to_config) to a dictionary (options)
 
     :param path_to_config: a string, /full/path/to/config_file.ini
-    :param sections: optional, a boolean, if True returns 'sections_list' in addition to 'options'
+    :param sections: optional, a boolean, if True returns 'sections_list' in addition to 'options' (default=False)
+    :param import_defaults: optional, a boolean, if True defaults are imported from config_defaults.json (default=False)
+    :param overwrite_options: optional, a boolean, if True overwrite options interpreted (default=False)
+        overwrite flag can be set to any of these: SatData, minifiles, SeaBASS, searches, lists, IDB, EDB, MDB, PNG
+        special options:
+            'all' --> overwrite all of the above listed.
+            'all_except_SatData_minifiles' (config default) --> overwrite everythin except SatData and minifiles.
     :return:
     options, a dictionary (containing all the options defined in config_file.ini).
     sections_list, a list (containing all the names of the sections in config_file.ini)
@@ -174,16 +211,62 @@ def config2options(path_to_config, sections=False):
         for option in options_section:
             options[option] = Config.get(section, option)
 
-            if options[option] == 'True':
-                options[option] = True
-            if options[option] == 'False':
-                options[option] = False
-
     if not options:
         raise IOError('No (or empty) file found in %s' % path_to_config)
 
     if sections:
         return options, sections_list
+
+    if import_defaults:
+        # If not specified in config_file.ini set path_to_CODE_HOME
+        options = set_path_CODE_HOME(options)
+
+        # Import defaults from config_defaults.json
+        path_defaults = os.path.join(options['path_CODE_HOME'], 'config_defaults.json')
+        with open(path_defaults) as json_file:
+            defaults = json.load(json_file)
+
+        for option in defaults.keys():
+            if option not in options:
+                options[option] = defaults[option]
+
+    # Replace strings "True", "False" and "None"
+    for option in options.keys():
+        if options[option] == 'True':
+            options[option] = True
+        if options[option] == 'False':
+            options[option] = False
+        if options[option] == 'None':
+            options[option] = None
+
+    # Overwrite_options
+    if overwrite_options:
+        overwrite_large = ['searches', 'SatData', 'minifiles']
+        overwrite_small = ['SeaBASS', 'lists', 'IDB', 'EDB', 'MDB', 'PNG']
+        if not options['overwrite']:
+            overwrite_list = []
+        elif (options['overwrite'] == True) or (options['overwrite'] == 'all'):
+            overwrite_list = overwrite_large + overwrite_small
+        elif options['overwrite'] == 'all_except_SatData_minifiles':
+            overwrite_list = overwrite_small
+        else:
+            try:
+                overwrite_list = splitS(options['overwrite'])
+                assert(np.all([True if ov in overwrite_large + overwrite_small else False for ov in overwrite_list]))
+            except:
+                raise ValueError('Invalid option "overwrite: %s" in config_file.ini' % options['overwrite'])
+
+        for ov in overwrite_small + overwrite_large:
+            if ov in overwrite_list:
+                options['overwrite_%s' % ov] = True
+            else:
+                options['overwrite_%s' % ov] = False
+
+    # Get the keys of the dictionary sorted alphabetically
+    sorted_keys = sorted(options.keys(), key=lambda x: x.lower())
+
+    # Create a new dictionary with keys sorted alphabetically
+    options = {key: options[key] for key in sorted_keys}
 
     return options
 
@@ -309,6 +392,30 @@ def dateUTC(img,FS,product_stage='minifiles'):
 
     return dateUTC
 
+def SatData_dir(path_to_SatData):
+    '''
+    Separate path_to_SatData into source and proper path_to_SatData
+    NB: path_to_SatData in setInfo is given as "source:path_to_SatData".
+
+    param: path_to_SatData, a string in the format "source:/path/to/SatData",
+        following options in config_file.ini.
+        Exception: "query_local_DB".
+    output:
+        source: a string
+        path_to_SatData: a string
+    '''
+
+    if path_to_SatData == 'query_local_DB':
+        source = 'query_local_DB'
+    else:
+        path_to_SatData0 = path_to_SatData.split(':')
+        if len(path_to_SatData0.split(':')) == 2:
+            source, path_to_SatData = path_to_SatData0
+        else:
+            raise ValueError('Function not supported for path_to_SatData option: %s' % (path_to_SatData))
+
+    return source, path_to_SatData
+
 def imgSeries(time_start, time_stop, setInfo, FS):
     '''
     Purpose of this function: Obtain which is the SatData/minifile dataset according to the specifications in setInfo
@@ -323,16 +430,13 @@ def imgSeries(time_start, time_stop, setInfo, FS):
 
     # Define "img" tag according to product_stage
     imgTag    = FS['SatData_name_format']
-    imgDir = setInfo['path_to_SatData']
 
-    if imgDir.startswith('EUMETSATdataStore:'):
-        imgDir = imgDir.replace('EUMETSATdataStore:','')
-    elif imgDir.startswith('local:'):
-        imgDir = imgDir.replace('local:','')
-    elif imgDir == 'query_local_DB':
-        raise ValueError('Function not supported for path_to_SatData option: %s' % (imgDir))
+    _, path_to_SatData = SatData_dir(setInfo['path_to_SatData'])
 
-    imgPaths0 = list_files_in_directory(imgDir)
+    if path_to_SatData == 'query_local_DB':
+        raise ValueError('Function does not support option "query_local_DB".')
+
+    imgPaths0 = list_files_in_directory(path_to_SatData)
 
     # mainDir: In which level is the main directory of SatData...
     mainDir = {}

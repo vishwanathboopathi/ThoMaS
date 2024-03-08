@@ -448,15 +448,17 @@ def minifiles2EDB_main(options):
                 extractions = EDB_extractions_list(minifilesList, extractions_setID, FS)
 
                 # Path to output EDB
-                path_EDB = os.path.join(options['path_output'],'EDB')
-                if not os.path.exists(path_EDB):
-                    os.makedirs(path_EDB)
-                pathEDB = os.path.join(path_EDB, extractions_setID + '.nc')
+                pathEDB = os.path.join(options['path_output'],'EDB')
+                if not os.path.exists(pathEDB):
+                    os.makedirs(pathEDB)
+                EDBfile = os.path.join(pathEDB, extractions_setID + '.nc')
                 print('creating EDB: %s' % extractions_setID)
 
+                # if overwrite_EDB = True, then delete EDB
+                EDBfile_exists = wfc.exists_remove_file(EDBfile, options['overwrite_EDB'])
+
                 # If EDB exists, skip the process
-                if os.path.exists(pathEDB):
-                    print('File already exists!')
+                if EDBfile_exists:
                     continue
 
                 # Add global attributes to EDB
@@ -653,7 +655,7 @@ def minifiles2EDB_main(options):
                     raise KeyError('SatData_BRDF should be specified in FS for processor %s, platform %s, sensor %s, level %s' %
                                      (processor, platform, sensor, level))
 
-                if 'satellite_BRDF' not in options:
+                if options['satellite_BRDF'] == 'not_defined':
                     satellite_BRDF = FS['SatData_BRDF']
                 elif level=='L1':
                     satellite_BRDF = 'noBRDF'
@@ -769,9 +771,9 @@ def minifiles2EDB_main(options):
 
                 # 9) Store EDB in netcdf4
 
-                EDB.to_netcdf(path=pathEDB,mode='w',engine='netcdf4')
+                EDB.to_netcdf(path=EDBfile,mode='w',engine='netcdf4')
 
-                EDB2CSV(pathEDB)
+                EDB2CSV(EDBfile)
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Create EDB files, containing information on extractions.")
@@ -787,6 +789,5 @@ if __name__ == '__main__':
     # args.config_file = '/path/to/config_file.ini'
 
     options = wfc.config2options(args.config_file)
-    options = wfc.set_path_CODE_HOME(options)
 
     minifiles2EDB_main(options)

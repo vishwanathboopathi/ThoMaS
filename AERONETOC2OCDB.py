@@ -150,7 +150,9 @@ def AERONETOC2OCDB(pathRaw,pathOutput,station,solarSpectrumFile,dateStart=None,d
     station
     :param solarSpectrumFile: a string, fill path to solar extraterrestrial irradiance file (e.g. Thuillier)
     :param dateStart: a string, format yyyy-mm-ddThh:mm:dd, data before this time won't be stored in SeaBASS file that will be used as input to step IDB (default: None)
+        if None, dateStart = '1978-01-01T00:00:00'
     :param dateEnd: a string, format yyyy-mm-ddThh:mm:dd, data after this time won't be stored in SeaBASS file that will be used as input to step IDB (default: None)
+        if None, dateEnd = utc.now
     :param dataLevel: a float, quality level (default: 2)
     :param BRDF_correction: a string, a tag indicating the BRDF correction (default: 'noBRDF', other options: 'M02', 'L11')
     :return:
@@ -249,7 +251,7 @@ def AERONETOC2OCDB(pathRaw,pathOutput,station,solarSpectrumFile,dateStart=None,d
     elif BRDF_correction == 'L11':
         AERONETOC_OCDB,AERONETOC_OCDB_units = AERONETOC2OCDBspectral(AERONETOC_original,AERONETOC_OCDB,AERONETOC_OCDB_units,'Lwn_IOP','Lwnex','uW/cm^2/nm/sr')
     else:
-        raise ValueError('BRDF option "%s" still not supported!' % BRDF_correction)
+        raise ValueError('BRDF correction "%s" still not supported!' % BRDF_correction)
 
     # Store exact central wavelengths in nm.
     waveExact = 1000*AERONETOC_original[[col for col in AERONETOC_original.columns if (col.startswith('Exact_Wavelengths') and 'Empty' not in col)]]
@@ -260,7 +262,7 @@ def AERONETOC2OCDB(pathRaw,pathOutput,station,solarSpectrumFile,dateStart=None,d
     # Compute Rrs from Lwn_IOP or Lwn_f/Q (according to BRDF_correction) from input extraterrestial solar irradiance (Thuillier et al. 2003)
     waveNominal = [col[len('Exact_Wavelength'):] for col in waveExact.columns]
 
-    # Read Thuillier
+    # Read solarSpectrum
     F0 = pd.read_csv(solarSpectrumFile)
     # Change units
     F0 = F0.rename(columns={'F0[mW.m-2.nm]':'F0[mW.cm-2.um]'})
@@ -346,54 +348,37 @@ def AERONETOC2OCDB_main(options):
     :return:
     '''
 
-    optionsAll = {}
-
-    fields_mandatory = ['AERONETOC_pathRaw','insitu_input','AERONETOC_station']
-
-    fields_optional = {}
-    fields_optional['AERONETOC_URL'] = 'https://aeronet.gsfc.nasa.gov/data_push/V3/LWN/LWN_Level%%s_All_Points_V3.tar.gz'
-    fields_optional['AERONETOC_dateStart'] = None
-    fields_optional['AERONETOC_dateEnd'] = None
-    fields_optional['AERONETOC_dataLevel'] = '2'
-    fields_optional['AERONETOC_F0'] = 'Thuillier'
-    fields_optional['insitu_BRDF'] = 'noBRDF'
-
-    for field in fields_mandatory:
-        if field in options:
-            optionsAll[field] = options[field]
-        else:
-            raise ValueError('field %s should be contained in AERONETOC section of config_file.ini if insitu_data2OCDBfile=AERONETOC!' % field)
-
-    for field,value in fields_optional.items():
-        if field in options:
-            optionsAll[field] = options[field]
-        else:
-            optionsAll[field] = value
+    # Check required fields
+    wfc.checkrequiredFields(options, requiredFields=['AERONETOC_pathRaw','insitu_input','AERONETOC_station'],
+                                     message='Field %s should be specified in the inputted config_file.ini')
 
     # Check date format
     datePattern = '[0-9]{4}[-][0-9]{2}[-][0-9]{2}[T][0-9]{2}[:][0-9]{2}[:][0-9]{2}'
     try:
-        assert(re.match(datePattern, optionsAll['AERONETOC_dateStart']) is not None)
-        assert(re.match(datePattern, optionsAll['AERONETOC_dateEnd']) is not None)
+        assert(re.match(datePattern, options['AERONETOC_dateStart']) is not None)
+        assert(re.match(datePattern, options['AERONETOC_dateEnd']) is not None)
     except:
         ValueError('AERONETOC_dateStart and AERONETOC_dateEnd should have format yyyy-mm-ddThh:mm:ss!')
 
-    downloadAERONETOC(optionsAll['AERONETOC_pathRaw'],
-                 URL=optionsAll['AERONETOC_URL'],
-                 dataLevel=optionsAll['AERONETOC_dataLevel'])
+    downloadAERONETOC(options['AERONETOC_pathRaw'],
+                 URL=options['AERONETOC_URL'],
+                 dataLevel=options['AERONETOC_dataLevel'])
 
-    solarSpectrumFile = os.path.join(options['path_CODE_HOME'],'ANC','Irradiance_%s.csv' % optionsAll['AERONETOC_F0'])
+    solarSpectrumFile = os.path.join(options['path_CODE_HOME'],'ANC','Irradiance_%s.csv' % options['AERONETOC_F0'])
     if not os.path.exists(solarSpectrumFile):
         raise ValueError('Check inputted "AERONETOC_F0" in config_file.ini: File %s does not exist!')
 
-    AERONETOC2OCDB(optionsAll['AERONETOC_pathRaw'],
-                    optionsAll['insitu_input'],
-                    optionsAll['AERONETOC_station'],
+    if options['insitu_BRDF'] == 'not_defined':
+        options['insitu_BRDF'] = 'noBRDF'
+
+    AERONETOC2OCDB(options['AERONETOC_pathRaw'],
+                    options['insitu_input'],
+                    options['AERONETOC_station'],
                     solarSpectrumFile,
-                    dateStart=optionsAll['AERONETOC_dateStart'],
-                    dateEnd=optionsAll['AERONETOC_dateEnd'],
-                    dataLevel=optionsAll['AERONETOC_dataLevel'],
-                    BRDF_correction=optionsAll['insitu_BRDF'])
+                    dateStart=options['AERONETOC_dateStart'],
+                    dateEnd=options['AERONETOC_dateEnd'],
+                    dataLevel=options['AERONETOC_dataLevel'],
+                    BRDF_correction=options['insitu_BRDF'])
 
 if __name__== '__main__':
 
@@ -411,7 +396,6 @@ if __name__== '__main__':
     #
     ####################################################################################################################
 
-    options = wfc.config2options(args.config_file)
-    options = wfc.set_path_CODE_HOME(options)
+    options = wfc.config2options(args.config_file, import_defaults=True, overwrite_options=True)
 
     AERONETOC2OCDB_main(options)

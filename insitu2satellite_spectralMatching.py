@@ -569,10 +569,6 @@ def insitu2satellite_spectralMatching_main(DB,options):
                 # Propagation of uncertainty through band-shifting not developed so far...
                 descUnc = None
 
-                # Take Melin & Sclep 2015 band-shifting approach by default
-                if 'insitu_bandShifting' not in options:
-                    options['insitu_bandShifting'] = 'MelinSclep2015'
-
                 bandShifting = options['insitu_bandShifting']
 
                 if 'Exact_Wavelength' in DB:

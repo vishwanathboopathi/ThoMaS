@@ -395,9 +395,10 @@ def SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, F
     except:
         raise ValueError('minifiles_winSize should be an odd number, not %i' % minifiles_winSize)
 
+    minifile_exists = wfc.exists_remove_file(minifile, options['overwrite_minifiles'])
+
     # Do not execute if minifile already exists
-    if os.path.exists(minifile):
-        print('Minifile %s already exists!' % os.path.basename(minifile))
+    if minifile_exists:
         status = 'AlreadyExists'
         return status
 
@@ -627,7 +628,9 @@ def SatData2minifiles_batch(options):
     path_to_SatDataLists   = os.path.join(options['path_output'],'SatDataLists')
     path_to_minifilesLists = os.path.join(options['path_output'],'minifilesLists')
 
-    if not os.path.exists(path_to_minifilesLists):
+    minifilesLists_exists = wfc.exists_remove_file(path_to_minifilesLists, options['overwrite_lists'] or options['overwrite_minfiles'])
+
+    if not minifilesLists_exists:
         os.mkdir(path_to_minifilesLists)
 
     for _,setInfo in satellite_datasets.iterrows():
@@ -718,6 +721,5 @@ if __name__ == '__main__':
     ####################################################################################################################
 
     options = wfc.config2options(args.config_file)
-    options = wfc.set_path_CODE_HOME(options)
 
     SatData2minifiles_batch(options)

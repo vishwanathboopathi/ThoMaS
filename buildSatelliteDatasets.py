@@ -34,14 +34,6 @@ def buildSatelliteDatasets(options):
 
     print('Building satellite_datasets file from specified options in config_file...')
 
-    # If satellite_collections not specified, then assume 'operational' (see collections.csv)
-    if 'satellite_collections' not in options:
-        options['satellite_collections'] = 'operational'
-
-    # If satellite_levels not specified, then assume 'L2'
-    if 'satellite_levels' not in options:
-        options['satellite_levels'] = 'L2'
-
     # Check required field
     wfc.checkrequiredFields(options,requiredFields=['satellite_collections','satellite_levels','satellite_resolutions',
                                                     'satellite_platforms','satellite_source','satellite_path-to-SatData'],
@@ -63,6 +55,12 @@ def buildSatelliteDatasets(options):
     levels = wfc.splitS(options['satellite_levels'])
     resolutions = wfc.splitS(options['satellite_resolutions'])
     platforms   = wfc.splitS(options['satellite_platforms'  ])
+
+    # Satellite source check
+    satellite_sources = ['EUMETSATdataStore','NASA_OBPG','local']
+    if not options['satellite_source'] in satellite_sources:
+        raise ValueError('satellite_source should be any of: %s. %s instead.' %
+                         (', '.join(satellite_sources),options['satellite_source']))
 
     # Check for all valid combinations of collection, resolution, and platform according to collections.csv
     for collection in collections:

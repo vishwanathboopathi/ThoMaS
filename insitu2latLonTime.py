@@ -25,22 +25,23 @@ def insitu_data2OCDBfile(options):
     :return: (nothing)
     will activate the corresp converter, e.g. MOBY2OCDB
     '''
-    if 'insitu_data2OCDBfile' in options:
-        # If insitu file exists, do not apply raw2OCDB conversion!
-        if os.path.exists(options['insitu_input']):
-            print('insitu_input file already exists - in SeaBASS/OCDB format')
-            return
-
-        if options['insitu_data2OCDBfile'] == 'AERONETOC':
-            print('Downloading AERONET-OC data from URL and converting to OCDB format!')
-            AERONETOC2OCDB.AERONETOC2OCDB_main(options)
-        elif options['insitu_data2OCDBfile'] == 'MOBY':
-            print('Downloading MOBY data from URL and converting to OCDB format!')
-            MOBY2OCDB.MOBY2OCDB_main(options)
-        else:
-            raise ValueError('Insitu file converter option %s not implemented yet!' % options['insitu_data2OCDBfile'])
-    else:
+    if not options['insitu_data2OCDBfile']:
         return
+
+    fileSeaBASS_exists = wfc.exists_remove_file(options['insitu_input'], options['overwrite_SeaBASS'])
+
+    if fileSeaBASS_exists:
+        return
+
+    # AERONET-OC and MOBY converters
+    if options['insitu_data2OCDBfile'] == 'AERONETOC':
+        print('Downloading AERONET-OC data from %s and converting to OCDB/SeaBASS format!' % options['AERONETOC_URL'])
+        AERONETOC2OCDB.AERONETOC2OCDB_main(options)
+    elif options['insitu_data2OCDBfile'] == 'MOBY':
+        print('Downloading MOBY data from %s and converting to OCDB/SeaBASS format!' % options['MOBY_URL'])
+        MOBY2OCDB.MOBY2OCDB_main(options)
+    else:
+        raise ValueError('Insitu file converter option %s not implemented yet!' % options['insitu_data2OCDBfile'])
 
 def field2RootWaveSuffix(field,IDB_config):
     '''
@@ -110,7 +111,7 @@ def field2RootWaveSuffix(field,IDB_config):
         fieldRoot = IDB_config[fieldRoot + '_alias']
 
     if (fieldRoot not in IDB_fields) and (fieldRoot not in IDB_config['fields_exclude']) and (fieldRoot not in IDB_config['fields_ECMWF']) and ('%s_dtype' % fieldRoot not in IDB_config):
-        raise ValueError('%s not valid (fieldRoot detected=%s, not in IDB_config file). Check OCDB submission' % (field, fieldRoot))
+        raise ValueError('%s not valid (fieldRoot detected=%s, not in IDB_config file). Check inputted SeaBASS/OCDB file' % (field, fieldRoot))
 
     return fieldRoot,fieldWave,fieldSuffix
 
@@ -396,11 +397,11 @@ def insitu2latLonTimeRanges_IDB(options):
     SetID = options['SetID']
 
     # Define ouput path: IDB
-    fileIDB = os.path.join(pathIDB, 'IDB_%s.nc' % SetID)
+    IDBfile = os.path.join(pathIDB, 'IDB_%s.nc' % SetID)
 
-    # If IDB exists, skip the process
-    if os.path.exists(fileIDB):
-        print('File already exists!: %s' % (fileIDB))
+    IDBfile_exists = wfc.exists_remove_file(IDBfile, options['overwrite_IDB'])
+
+    if IDBfile_exists:
         return
 
     print('creating IDB: %s' % SetID)
@@ -554,9 +555,6 @@ def insitu2latLonTimeRanges_IDB(options):
             insitu_data.loc[insitu_data[field]>float(IDB_config[fieldRoot + '_threshMax']),field] = np.nan
 
     # # Ancillary data
-    if 'insitu_getAncillary' not in options:
-        options['insitu_getAncillary'] = False
-
     if options['insitu_getAncillary']:
         ancillaryStr = ' + ancillary information (astronomical, meteorological, atmospheric composition) from pyephem and ECMWF ads and cds datasets.'
         ancillary_allStations,ancillary_allStations_metadata = anc.get_ancillary_batch(insitu_data, pathIDB)
@@ -630,7 +628,7 @@ def insitu2latLonTimeRanges_IDB(options):
     if 'BRDF_correction' not in insitu_header:
         insitu_header['BRDF_correction'] = 'noBRDF'
 
-    if 'insitu_BRDF' not in options:
+    if options['insitu_BRDF'] == 'not_defined':
         insitu_BRDF = insitu_header['BRDF_correction']
     else:
         insitu_BRDF = options['insitu_BRDF']
@@ -654,7 +652,7 @@ def insitu2latLonTimeRanges_IDB(options):
 
     # Reshuffle variable order and store in netcdf file
     IDB = wfc.reshuffleDatasetVariables(IDB)
-    IDB.to_netcdf(path=fileIDB,mode='w',engine='netcdf4')
+    IDB.to_netcdf(path=IDBfile,mode='w',engine='netcdf4')
 
 
 if __name__ == '__main__':
@@ -671,7 +669,6 @@ if __name__ == '__main__':
     # args.config_file = '/full/path/to/config_file.ini'
 
     options = wfc.config2options(args.config_file)
-    options = wfc.set_path_CODE_HOME(options)
 
     insitu_data2OCDBfile(options)
     insitu2latLonTimeRanges_IDB(options)

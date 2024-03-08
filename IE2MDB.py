@@ -128,11 +128,8 @@ def MDBtemporalInterpolation(MDB,options):
     MDB: time interpolated according to options (see README documentation)
     '''
 
-    # Set default to noTimeInterp
-    if 'MDB_time-interpolation' not in options:
-        interpOption = 'noTimeInterp'
-    else:
-        interpOption = options['MDB_time-interpolation']
+    # Time interpolation
+    interpOption = options['MDB_time-interpolation']
 
     if interpOption == 'noTimeInterp':
         return MDB
@@ -206,24 +203,21 @@ def MDBstatistics(MDB,options):
     satell_platform = MDB.satellite_Platform
     satell_sensor = MDB.satellite_Sensor
 
-    if 'MDB_stats_plots' not in options:
-        # Default is False
-        MDB_stats_plots = False
-    else:
-        MDB_stats_plots = options['MDB_stats_plots']
+    MDB_stats_plots = options['MDB_stats_plots']
 
     MDB.attrs['MDB_stats_plots'] = str(MDB_stats_plots)
 
     if not MDB_stats_plots:
         return MDB
-    elif 'MDB_stats_protocol' in options:
+    else:
+        if not options['MDB_stats_protocol']:
+            raise ValueError('MDB_stats_protocol must be defined in config_file.ini if MDB_stats_plots = True.'
+                             'Check valid protocols under ThoMaS/MDB_stats_protocols')
         try:
             MDBstatsOptions = wfc.config2options(os.path.join(options['path_CODE_HOME'], 'MDB_stats_protocols', options['MDB_stats_protocol']))
         except:
             raise ValueError('%s defined in config_file.ini is not a valid MDB statistics protocol.'
-                             'Check valid protocols under ThoMaS_dir/MDB_stats_protocols' % options['MDB_stats_protocol'])
-    else:
-        raise KeyError('MDB_stats_protocol must be defined in config_file.ini if MDB_stats_plots: True')
+                             'Check valid protocols under ThoMaS/MDB_stats_protocols' % options['MDB_stats_protocol'])
 
     statistics_sets = {}
     statistics_sets['singleBand'] = {'products':spectral + nonSpectral,'metrics_set':[],'desc':'Statistics of non-spectral products or spectral products at a single-wavelength.'}
@@ -545,7 +539,7 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
         print('Problem creating MDB file. Skipping...')
 
     # Create CSV output
-    if ('MDB_stats_plots' in options) and options['MDB_stats_plots']:
+    if options['MDB_stats_plots']:
         MDB2CSV(MDBfile)
 
 def MDB_batch(options):
@@ -571,23 +565,23 @@ def MDB_batch(options):
     for IDBfile in IDBfiles:
         for EDBfile in EDBfiles:
             MDBfile = os.path.join(pathMDB,os.path.basename(EDBfile).replace('EDB','MDB'))
-            if os.path.exists(MDBfile):
-                print('MDB file already exists!: %s' % MDBfile)
+            MDBfile_exists = wfc.exists_remove_file(pathMDB, options['overwrite_MDB'])
+            if MDBfile_exists:
                 continue
-            else:
-                print('Creating MDB file: %s!' % MDBfile)
-                MDB_build(IDBfile, EDBfile, MDBfile, options)
 
-def MDB_plot_nonSpectral_main(fileMDB,options):
+            print('Creating MDB file: %s!' % MDBfile)
+            MDB_build(IDBfile, EDBfile, MDBfile, options)
+
+def MDB_plot_nonSpectral_main(MDBfile,options):
     '''
     Create scatter plots of non spectral products (e.g. tsm) and single bands of spectral products (e.g. Rrs_560)
-    :param fileMDB: /full/path/to/MDB.nc
+    :param MDBfile: /full/path/to/MDB.nc
     :param options: dictionary, containing the info of the config file.
     :return: (nothing)
     Several plots will be created and stored under path_output/MDB
     '''
 
-    MDB = xr.open_dataset(fileMDB,engine='netcdf4')
+    MDB = xr.open_dataset(MDBfile,engine='netcdf4')
 
     statsOptions = wfc.config2options(os.path.join(options['path_CODE_HOME'],'MDB_stats_protocols',options['MDB_stats_protocol']))
 
@@ -618,7 +612,7 @@ def MDB_plot_nonSpectral_main(fileMDB,options):
         else:
             commonBands[prod] = np.intersect1d(MDB[insitu_bands], MDB[satell_bands])
 
-        plotTitle = '_'.join(os.path.basename(fileMDB).split('_')[1:])[:-3]
+        plotTitle = '_'.join(os.path.basename(MDBfile).split('_')[1:])[:-3]
 
         for band in commonBands[prod]:
             if band == 'nonSpectral':
@@ -632,8 +626,8 @@ def MDB_plot_nonSpectral_main(fileMDB,options):
 
             pathPlot = os.path.join(options['path_output'],'MDB', '%s_%s.png' % (prod_band,plotTitle))
 
-            if os.path.exists(pathPlot):
-                print('MDB plot already exists: %s' % pathPlot)
+            pathPlot_exists = wfc.exists_remove_file(pathPlot,options['overwrite_PNG'])
+            if pathPlot_exists:
                 continue
 
             print('Creating MDB plot: %s' % pathPlot)
@@ -706,10 +700,10 @@ def MDB_plot_nonSpectral_main(fileMDB,options):
             plt.savefig(pathPlot, bbox_inches='tight',dpi=fig.dpi)
             plt.close('all')
 
-def MDB_plot_spectral_main(fileMDB,options):
+def MDB_plot_spectral_main(MDBfile,options):
     '''
     Create plots of spectral products where information of all bands is included, e.g. spectral plots, scatter of all bands..
-    :param fileMDB: /full/path/to/MDB.nc
+    :param MDBfile: /full/path/to/MDB.nc
     :param options: dictionary, containing the info of the config file.
     :return: (nothing)
     Several plots will be created and stored under path_output/MDB
@@ -722,7 +716,7 @@ def MDB_plot_spectral_main(fileMDB,options):
     statsSpectralPlots['Intercept'] = (['intercept'],'prodUnits')
     statsSpectralPlots['R2'] = (['R2'],'unitless')
 
-    MDB = xr.open_dataset(fileMDB,engine='netcdf4')
+    MDB = xr.open_dataset(MDBfile,engine='netcdf4')
 
     statsOptions = wfc.config2options(os.path.join(options['path_CODE_HOME'],'MDB_stats_protocols',options['MDB_stats_protocol']))
 
@@ -735,12 +729,13 @@ def MDB_plot_spectral_main(fileMDB,options):
 
     for prod in spectral:
 
-        plotTitle = '_'.join(os.path.basename(fileMDB).split('_')[1:])[:-3]
+        plotTitle = '_'.join(os.path.basename(MDBfile).split('_')[1:])[:-3]
         pathPlot0 = os.path.join(options['path_output'],'MDB', '%s_AllBands_1_Spectra_%s.png' % (prod,plotTitle))
         pathPlot1 = os.path.join(options['path_output'],'MDB', '%s_AllBands_2_Scatter_%s.png' % (prod,plotTitle))
 
-        if os.path.exists(pathPlot0):
-            print('MDB plot already exists: %s' % pathPlot0)
+        pathPlot0_exists = wfc.exists_remove_file(pathPlot0, options['overwrite_PNG'])
+        _ = wfc.exists_remove_file(pathPlot1, options['overwrite_PNG'])
+        if pathPlot0_exists:
             continue
 
         statsSpectral = wfc.splitS(statsOptions['%s_spectral' % prod])
@@ -943,11 +938,7 @@ def MDB_plot_batch(options):
     Several plots will be created and stored under path_output/MDB
     '''
 
-    if 'MDB_stats_plots' not in options:
-        # Default is True
-        MDB_stats_plots = True
-    else:
-        MDB_stats_plots = options['MDB_stats_plots']
+    MDB_stats_plots = options['MDB_stats_plots']
 
     if not MDB_stats_plots:
         return
@@ -958,9 +949,9 @@ def MDB_plot_batch(options):
 
     filesMDB = glob.glob(os.path.join(pathMDB,'MDB_*.nc'))
 
-    for fileMDB in filesMDB:
-       MDB_plot_nonSpectral_main(fileMDB, options)
-       MDB_plot_spectral_main(fileMDB, options)
+    for MDBfile in filesMDB:
+       MDB_plot_nonSpectral_main(MDBfile, options)
+       MDB_plot_spectral_main(MDBfile, options)
 
 def MDB_main(options):
     '''
@@ -985,7 +976,6 @@ if __name__ == '__main__':
     # Manual test
     # args.config_file = '/full/path/to/config_file.ini'
 
-    options = wfc.config2options(args.config_file)
-    options = wfc.set_path_CODE_HOME(args.config_file)
+    options = wfc.config2options(args.config_file, import_defaults=True, overwrite_options=True)
 
     MDB_main(options)

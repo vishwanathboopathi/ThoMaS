@@ -253,7 +253,8 @@ def onlineCollections(setInfo, options, header):
 
     return collections_IDs
 
-def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, collection, lat, lon, time_start, time_stop, path_to_SatData, download_flag=True):
+def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, collection,
+                    lat, lon, time_start, time_stop, path_to_SatData, download_flag=True):
     '''
     Retrieves a series of products from a given online dataset (e.g. EUMETSAT Data Store or NASA OBPG), that corresponds
     to the user's specific search:
@@ -281,6 +282,7 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
     :param time_start: a string, indicating the start time of the period of interest: format yyyy-mm-ddThh:mm:ss
     :param time_stop: a string, indicating the end time of the period of interest: format yyyy-mm-ddThh:mm:ss
     :param path_to_SatData: a string, the full path to the directory where you wish to store the SatData downloaded from EUMETSAT Data Store.
+    :param download_flag: a Boolean (optional), if True download and list products, if False, just list (default: True)
     :return:
     SatDataList: a list, containing the list of SatData that satisfy the search
     '''
@@ -301,10 +303,6 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
     S = lat
     E = lon
     N = lat
-
-    # If non-existent, create SatData output directory (at path_to_SatData)
-    if not os.path.exists(path_to_SatData):
-        Path(path_to_SatData).mkdir(parents=True)
 
     SatDataList = []
     if online_dataset == 'EUMETSATdataStore':
@@ -351,8 +349,10 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
                 image_path = os.path.join(path_to_SatData,product)
 
                 if download_flag:
-                    if os.path.exists(image_path):
-                        print('%s: Product already exists, skipping...' % product)
+                    # Overwrite set to False (would be even erasing images from the same download batch!)
+                    image_exists = wfc.exists_remove_file(image_path, False)
+
+                    if image_exists:
                         continue
 
                     print('%s: Downloading product!' % product)
@@ -408,8 +408,9 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
             image_path = os.path.join(path_to_SatData, image)
 
             if download_flag:
-                if os.path.exists(image_path):
-                    print('File already exists, skipping ...')
+                image_exists = wfc.exists_remove_file(image_path, False)
+
+                if image_exists:
                     continue
 
                 # Download imagery, same strategy as in getOC...
@@ -567,8 +568,8 @@ def latLonTime2SatData_batch(options):
         FS = wfc.fileStruct(setInfo, options)
 
         path_to_SatDataList = os.path.join(path_to_SatDataLists,'SatDataList_%s.txt' % SatDataSetID)
-        if os.path.exists(path_to_SatDataList):
-            print('List %s already exists at: %s!' % (os.path.basename(path_to_SatDataList),path_to_SatDataLists))
+        SatDataList_exists = wfc.exists_remove_file(path_to_SatDataList, options['overwrite_lists'] or options['overwrite_SatData'])
+        if SatDataList_exists:
             continue
 
         # Time ranges
@@ -599,10 +600,9 @@ def latLonTime2SatData_batch(options):
 
         if online_dataset:
 
-            if 'satellite_source_download' in options:
-                download_flag = options['satellite_source_download']
-            else:
-                download_flag = True
+            # Get download and overwrite flags from options.
+            download_flag = options['satellite_source_download']
+            overwrite_flag = options['overwrite_SatData']
 
             online_repository = online_repositories[online_dataset]
 
@@ -610,7 +610,9 @@ def latLonTime2SatData_batch(options):
                                   '%s:/full/path/to/SatData' % (online_dataset,online_dataset)
 
             pathSearches = os.path.join(options['path_output'],online_repository['searchLog'])
-            if os.path.exists(pathSearches):
+            searches_exist = wfc.exists_remove_file(pathSearches, options['overwrite_searches'] or options['overwrite_SatData'])
+
+            if searches_exist:
                 pastSearches = pd.read_csv(pathSearches,dtype=str)
             else:
                 pastSearches = pd.DataFrame(columns=['platform', 'collection', 'Lat','Lon','time_start','time_stop'])
@@ -620,6 +622,13 @@ def latLonTime2SatData_batch(options):
                 assert(len(path_to_SatData)>0)
             except:
                 raise ValueError(online_search_error)
+
+            # If overwrite_SatData = True, remove the WHOLE SatData directory
+            path_to_SatData_exists = wfc.exists_remove_file(path_to_SatData, overwrite_flag)
+
+            # If non-existent, create SatData output directory (at path_to_SatData)
+            if not path_to_SatData_exists:
+                Path(path_to_SatData).mkdir(parents=True)
 
             homeDir = os.path.expanduser('~')
 
@@ -655,12 +664,9 @@ def latLonTime2SatData_batch(options):
                     # As proposed by https://stackoverflow.com/questions/75956209/error-dataframe-object-has-no-attribute-append
                     pastSearches = pd.concat([pastSearches, pd.DataFrame([new_row])], ignore_index=True)
 
-                SatDatas_timeRange = SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, collection, Lat, Lon, time_start, time_stop, path_to_SatData, download_flag=download_flag)
-                # try:
-                #     SatDatas_timeRange = SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, collection, Lat, Lon, time_start, time_stop, path_to_SatData, download_flag=download_flag)
-                # except:
-                #     print('Problem with %s, skipping...' % online_dataset)
-                #     SatDatas_timeRange = []
+                SatDatas_timeRange = SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, collection,
+                                                     Lat, Lon, time_start, time_stop, path_to_SatData,
+                                                     download_flag=download_flag)
                 SatDataList += SatDatas_timeRange
                 latLonTimeRanges[s0].loc[l0, SatDataSetID] = ';'.join([os.path.basename(SatData) for SatData in SatDatas_timeRange])
 
@@ -698,6 +704,8 @@ def latLonTime2SatData_batch(options):
 
         path_to_SatDataList_llt = os.path.join(path_to_SatDataLists,'SatDataList_%s_latLonTimeRanges.csv' % SatDataSetID)
         latLonTimeRanges[s0].to_csv(path_to_SatDataList_llt,index=False)
+
+
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Obtain a list of SatData according to specifications.")
@@ -749,6 +757,5 @@ if __name__ == '__main__':
     # llt2SatData(lat,lon,time_start,time_stop,path_to_SatDataVertices)
 
     options = wfc.config2options(args.config_file)
-    options = wfc.set_path_CODE_HOME(options)
 
     latLonTime2SatData_batch(options)
