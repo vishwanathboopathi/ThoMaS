@@ -90,7 +90,7 @@ def insitu_transform_bands(insitu_vars, M0,bandsStr,bands,fill=9.969210e+36):
 
     return M
 
-def MDB2MDB_old_format_main(inputFile,platform):
+def MDB2MDB_old_format_main(inputFile,outputFile,platform):
 
 
 
@@ -969,6 +969,7 @@ def get_ancillary_main(lat, lon, timeStamp, pathAncillary):
 def MDB_RH_at_all_pressure_levels(MDB,pathAncillary):
 
     extractions = MDB.satellite_id
+    winSize = len(MDB.rows)
 
     # Keep old RH at surface
     MDB = MDB.rename({'satellite_humidity': 'satellite_humidity_surface'})
@@ -1011,11 +1012,12 @@ def MDB_RH_at_all_pressure_levels(MDB,pathAncillary):
 
     return MDB
 
-def old2new_and_RH(inputFile,outputFile,pathAncillary,platform):
+def old2new_and_RH(inputFile,outputFile,pathAncillary,platform,RHflag=False):
 
-    MDB = MDB2MDB_old_format_main(inputFile,platform)
+    MDB = MDB2MDB_old_format_main(inputFile,outputFile,platform)
 
-    MDB = MDB_RH_at_all_pressure_levels(MDB,pathAncillary)
+    if RHflag:
+        MDB = MDB_RH_at_all_pressure_levels(MDB,pathAncillary)
 
     MDB = MDB.to_netcdf(outputFile,unlimited_dims='satellite_id',mode='w')
 
@@ -1037,16 +1039,3 @@ def old2new_and_RH(inputFile,outputFile,pathAncillary,platform):
     #
     # plt.savefig(os.path.join(path0,'IPFvsERA5_RH.png'), bbox_inches='tight',dpi=fig.dpi)
     # plt.close('all')
-
-if __name__ == "__main__":
-
-    path0 = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/SPG_newMDB'
-
-    pathAncillary = os.path.join(path0, 'RH_ancillary')
-    inputFile = os.path.join('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/OC_SAC_formatted/new_format/MDB_S3A_OLCI_L1_IPF_OL__L1_.002_FR_noOutliers_noScreening_5x5_SPG.nc')
-    outputFile = os.path.join('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/OC_SAC_formatted/old_format/MDB_S3A_OLCI_L1_SPG.nc')
-    platform = 'S3A'
-
-    winSize = 5
-
-    old2new_and_RH(inputFile,outputFile,pathAncillary,platform)

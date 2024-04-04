@@ -534,13 +534,41 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     # Store into netCDF4
     try:
         MDB.to_netcdf(path=MDBfile,mode='w',engine='netcdf4')
-        MDB.close(); del MDB
+        MDB.close()
     except:
         print('Problem creating MDB file. Skipping...')
 
     # Create CSV output
     if options['MDB_stats_plots']:
         MDB2CSV(MDBfile)
+
+    # Create old-formatted MDB
+    if ('MDB_old_format' in options) and options['MDB_old_format']:
+
+        if 'MDB_old_format_RH' in options:
+            RHflag = options['MDB_old_format_RH']
+        else:
+            RHflag = False
+
+        path_output = options['path_output']
+        setID = options['SetID']
+
+        level    = MDB.attrs['satellite_Level']
+        platform = MDB.attrs['satellite_Platform']
+        sensor   = MDB.attrs['satellite_Sensor']
+
+        if level == 'L1':
+            import MDB_old_format.MDB2MDB_old_L1 as MDB_old
+        elif level == 'L2':
+            import MDB_old_format.MDB2MDB_old_L2 as MDB_old
+
+        pathAncillary = os.path.join(path_output, 'RH_ancillary')
+        inputFile = MDBfile
+        outputFile = os.path.join(path_output,'MDB','MDB_%s_%s_%s_%s.nc' % (platform,sensor,level,setID))
+
+        MDB_old.old2new_and_RH(inputFile, outputFile, pathAncillary, platform, RHflag=RHflag)
+
+    del MDB
 
 def MDB_batch(options):
     '''
@@ -565,7 +593,7 @@ def MDB_batch(options):
     for IDBfile in IDBfiles:
         for EDBfile in EDBfiles:
             MDBfile = os.path.join(pathMDB,os.path.basename(EDBfile).replace('EDB','MDB'))
-            MDBfile_exists = wfc.exists_remove_file(pathMDB, options['overwrite_MDB'])
+            MDBfile_exists = wfc.exists_remove_file(MDBfile, options['overwrite_MDB'])
             if MDBfile_exists:
                 continue
 
