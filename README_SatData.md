@@ -247,9 +247,9 @@ listing all the searches done to perform this step.
 
 - Examples of these outputs can be found in ```examples/example_files```.
 
-<!-- Alternative [only supported for internal use at EUMETSAT]: the option ```query_local_DB``` will perform a  search 
+<!-- Alternative [only supported for internal use at EUMETSAT]: the option ```query_local_DB_vertices``` will perform a  search 
 according to the queried lat, lon and time ranges using the "SatData vertices" method. -->
-<!-- [Only for internal use at EUMETSAT] Alternatively, if ```query_local_DB``` is introduced, a search on 
+<!-- [Only for internal use at EUMETSAT] Alternatively, if ```query_local_DB_vertices``` is introduced, a search on 
 the local database (organised into trees of the form /yyyy/mm/dd) will occur to match the queried 
 lat/lon and time range (see below). The file containing the necessary paths according to the set 
 of SatData queried in each row of satellite_datasets is: ```/path/to/EDBcode/collections_DSNNAS.csv```

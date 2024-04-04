@@ -399,17 +399,17 @@ def SatData_dir(path_to_SatData):
 
     param: path_to_SatData, a string in the format "source:/path/to/SatData",
         following options in config_file.ini.
-        Exception: "query_local_DB".
+        Exception: "query_local_DB_vertices".
     output:
         source: a string
         path_to_SatData: a string
     '''
 
-    if path_to_SatData == 'query_local_DB':
-        source = 'query_local_DB'
+    if path_to_SatData == 'query_local_DB_vertices':
+        source = 'query_local_DB_vertices'
     else:
         path_to_SatData0 = path_to_SatData.split(':')
-        if len(path_to_SatData0.split(':')) == 2:
+        if len(path_to_SatData0) == 2:
             source, path_to_SatData = path_to_SatData0
         else:
             raise ValueError('Function not supported for path_to_SatData option: %s' % (path_to_SatData))
@@ -433,8 +433,8 @@ def imgSeries(time_start, time_stop, setInfo, FS):
 
     _, path_to_SatData = SatData_dir(setInfo['path_to_SatData'])
 
-    if path_to_SatData == 'query_local_DB':
-        raise ValueError('Function does not support option "query_local_DB".')
+    if path_to_SatData == 'query_local_DB_vertices':
+        raise ValueError('Function does not support option "query_local_DB_vertices".')
 
     imgPaths0 = list_files_in_directory(path_to_SatData)
 

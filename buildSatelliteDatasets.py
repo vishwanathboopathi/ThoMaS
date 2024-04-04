@@ -57,7 +57,7 @@ def buildSatelliteDatasets(options):
     platforms   = wfc.splitS(options['satellite_platforms'  ])
 
     # Satellite source check
-    satellite_sources = ['EUMETSATdataStore','NASA_OBPG','local']
+    satellite_sources = ['EUMETSATdataStore','NASA_OBPG','local','query_local_DB_vertices']
     if not options['satellite_source'] in satellite_sources:
         raise ValueError('satellite_source should be any of: %s. %s instead.' %
                          (', '.join(satellite_sources),options['satellite_source']))
