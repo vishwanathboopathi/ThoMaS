@@ -628,7 +628,7 @@ def SatData2minifiles_batch(options):
     path_to_SatDataLists   = os.path.join(options['path_output'],'SatDataLists')
     path_to_minifilesLists = os.path.join(options['path_output'],'minifilesLists')
 
-    minifilesLists_exists = wfc.exists_remove_file(path_to_minifilesLists, options['overwrite_lists'] or options['overwrite_minfiles'])
+    minifilesLists_exists = wfc.exists_remove_file(path_to_minifilesLists, options['overwrite_lists'] or options['overwrite_minifiles'])
 
     if not minifilesLists_exists:
         os.mkdir(path_to_minifilesLists)

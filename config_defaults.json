@@ -1,5 +1,5 @@
 {
-  "overwrite": "all_except_SatData_minifiles",
+  "overwrite": "False",
   "AERONETOC_URL": "https://aeronet.gsfc.nasa.gov/data_push/V3/LWN/LWN_Level%%s_All_Points_V3.tar.gz",
   "AERONETOC_dateStart": "None",
   "AERONETOC_dateEnd": "None",
