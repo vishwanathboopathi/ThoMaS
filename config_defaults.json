@@ -23,5 +23,7 @@
   "satellite_BRDF": "not_defined",
   "MDB_time-interpolation": "noTimeInterp",
   "MDB_stats_plots": "False",
-  "MDB_stats_protocol": "None"
+  "MDB_stats_protocol": "None",
+  "MDB_old_format": "False",
+  "MDB_old_format_RH": "False"
 }

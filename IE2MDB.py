@@ -289,7 +289,6 @@ def MDB2CSV(MDBfile):
     try:
         MDB = xr.open_dataset(MDBfile,engine='netcdf4')
     except:
-        print('!!!!!!!!!!!!!!!!!!')
         pass
 
     # Set output
@@ -543,12 +542,11 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
         MDB2CSV(MDBfile)
 
     # Create old-formatted MDB
-    if ('MDB_old_format' in options) and options['MDB_old_format']:
+    if options['MDB_old_format']:
 
-        if 'MDB_old_format_RH' in options:
-            RHflag = options['MDB_old_format_RH']
-        else:
-            RHflag = False
+        import MDB_old_format.MDB2MDB_old as MDB_old
+
+        RHflag = options['MDB_old_format_RH']
 
         path_output = options['path_output']
         setID = options['SetID']
@@ -557,16 +555,11 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
         platform = MDB.attrs['satellite_Platform']
         sensor   = MDB.attrs['satellite_Sensor']
 
-        if level == 'L1':
-            import MDB_old_format.MDB2MDB_old_L1 as MDB_old
-        elif level == 'L2':
-            import MDB_old_format.MDB2MDB_old_L2 as MDB_old
-
         pathAncillary = os.path.join(path_output, 'RH_ancillary')
         inputFile = MDBfile
         outputFile = os.path.join(path_output,'MDB','MDB_%s_%s_%s_%s.nc' % (platform,sensor,level,setID))
 
-        MDB_old.old2new_and_RH(inputFile, outputFile, pathAncillary, platform, RHflag=RHflag)
+        MDB_old.MDBnew2old_and_RH(inputFile, outputFile, pathAncillary, platform, level=level, RHflag=RHflag)
 
     del MDB
 
