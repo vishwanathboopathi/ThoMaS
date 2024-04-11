@@ -980,21 +980,22 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform):
         MDB_out['satellite_Oa%s_Rrs' % bandName] = M
 
     # 4.2 'satellite_BRDF from satellite_BRDFfactors
-    M = MDB_in['satellite_BRDFfactors'].sel({'matchup_id':mu_ids_sel})
-    M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns'})
-    # remove spare bands
-    spareBRDF = np.all(M == 1, axis=(0, 1, 2))
-    satellite_BRDF_Bands = M.satellite_Rrs_bands.values[~spareBRDF.values]
-    M = M.sel({'satellite_Rrs_bands':satellite_BRDF_Bands})
-    M = M.rename({'satellite_Rrs_bands': 'satellite_BRDF_Bands'})
-    M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
-    M.attrs['long_name'] = 'BRDF correction coefficients for BRDF bands'
-    M.attrs['units'] = '-'
-    M = M.astype('float64')
-    MDB_out['satellite_BRDF'] = M
-    # Add units to "satellite_BRDF_Bands"
-    MDB_out['satellite_BRDF_Bands'].attrs['long_name'] = "OLCI bands central wavelengths for which BRDF coefficients are provided"
-    MDB_out['satellite_BRDF_Bands'].attrs['units'] = "nm"
+    if 'satellite_BRDFfactors' in MDB_in:
+        M = MDB_in['satellite_BRDFfactors'].sel({'matchup_id':mu_ids_sel})
+        M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns'})
+        # remove spare bands
+        spareBRDF = np.all(M == 1, axis=(0, 1, 2))
+        satellite_BRDF_Bands = M.satellite_Rrs_bands.values[~spareBRDF.values]
+        M = M.sel({'satellite_Rrs_bands':satellite_BRDF_Bands})
+        M = M.rename({'satellite_Rrs_bands': 'satellite_BRDF_Bands'})
+        M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
+        M.attrs['long_name'] = 'BRDF correction coefficients for BRDF bands'
+        M.attrs['units'] = '-'
+        M = M.astype('float64')
+        MDB_out['satellite_BRDF'] = M
+        # Add units to "satellite_BRDF_Bands"
+        MDB_out['satellite_BRDF_Bands'].attrs['long_name'] = "OLCI bands central wavelengths for which BRDF coefficients are provided"
+        MDB_out['satellite_BRDF_Bands'].attrs['units'] = "nm"
 
     # 4.3. 'satellite_CHL_OC4ME' from 'satellite_chl'
     M = MDB_in['satellite_chl'].sel({'matchup_id': mu_ids_sel})
