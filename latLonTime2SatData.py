@@ -177,26 +177,24 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
                     # Overwrite set to False (would be even erasing images from the same download batch!)
                     image_exists = wfc.exists_remove_file(image_path, False)
 
-                    if image_exists:
-                        continue
+                    if not image_exists:
+                        print('%s: Downloading product!' % product)
 
-                    print('%s: Downloading product!' % product)
+                        # If HTTP error is raised (due to lack of connection), re-try process several (kmax) times
+                        flag = True; k = 0; kMax=10
+                        while (flag and k<kMax):
+                            try:
+                                with product0.open() as fsrc, open(image_path + '.zip', mode='wb') as fdst:
+                                    shutil.copyfileobj(fsrc, fdst)
+                            except:
+                                print('HTTP error, retrying!')
+                                k += 1
+                            else:
+                                flag = False
 
-                    # If HTTP error is raised (due to lack of connection), re-try process several (kmax) times
-                    flag = True; k = 0; kMax=10
-                    while (flag and k<kMax):
-                        try:
-                            with product0.open() as fsrc, open(image_path + '.zip', mode='wb') as fdst:
-                                shutil.copyfileobj(fsrc, fdst)
-                        except:
-                            print('HTTP error, retrying!')
-                            k += 1
-                        else:
-                            flag = False
-
-                    with zipfile.ZipFile(image_path + '.zip', 'r') as zip_ref:
-                        zip_ref.extractall(path_to_SatData)
-                    os.remove(image_path + '.zip')
+                        with zipfile.ZipFile(image_path + '.zip', 'r') as zip_ref:
+                            zip_ref.extractall(path_to_SatData)
+                        os.remove(image_path + '.zip')
                 SatDataList += [image_path]
     elif online_dataset == 'NASA_OBPG':
         # Read user and password from obpg credentials file
