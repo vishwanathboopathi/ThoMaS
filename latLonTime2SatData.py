@@ -40,6 +40,12 @@ online_repositories['NASA_OBPG'] = {
     'get_file_cmr_url' : 'https://oceandata.sci.gsfc.nasa.gov/ob/getfile/',
     'headers' : {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_13_6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/68.0.3440.106 Safari/537.36',}
 }
+# EUMETSAT internal use only! Won't work out of EUMETSAT system
+online_repositories['EUMETSATdataLake'] = {
+    'searchLog': 'eumdacSearchInventory',
+    'credentials': '.edlcli',
+    'collection_IDs': 'EUMETSATdataStore_IDs'
+}
 
 def onlineCollections(setInfo, options, header):
     '''
@@ -61,6 +67,7 @@ def onlineCollections(setInfo, options, header):
     collections = pd.read_csv(pathCollections,header=0, dtype=str)
     cond = (collections['Sensor'              ] == setInfo['Sensor'              ]) & \
            (collections['Level'               ] == setInfo['Level'               ]) & \
+           (collections['Collection'          ] == setInfo['Collection'          ]) & \
            (collections['Processor'           ] == setInfo['Processor'           ]) & \
            (collections['Resolution'          ] == setInfo['Resolution'          ]) & \
            (collections['Platforms'].apply(lambda x: setInfo['Platform'] in x.split(';')))
@@ -74,7 +81,12 @@ def onlineCollections(setInfo, options, header):
     if collections.shape[0] > 1:
         raise ValueError('Multiple entries for: %s, %s, %s, %s at %s (should be unique!)' % errorMessageTuple)
 
-    collections_IDs = collections[header].values[0].split(';')
+    try:
+        collections_IDs = collections[header].values[0].split(';')
+    except:
+        raise ValueError('Non-existent %s for: %s, %s, %s, %s at %s' % ((header,) + errorMessageTuple))
+
+    collections_IDs = collections_IDs
 
     return collections_IDs
 
@@ -130,11 +142,15 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
     N = lat
 
     SatDataList = []
-    if online_dataset == 'EUMETSATdataStore':
+    if online_dataset in ['EUMETSATdataStore', 'EUMETSATdataLake']:
 
-        token = eumdac.AccessToken((credentials['consumer_key'], credentials['consumer_secret']))
-
-        datastore = eumdac.DataStore(token)
+        if online_dataset == 'EUMETSATdataLake': # Only for internal EUMETSAT use!!
+            import edlcli
+            token = edlcli.EDLApiKey(credentials['api-key'])
+            datastore = edlcli.Edl(token)
+        elif online_dataset == 'EUMETSATdataStore':
+            token = eumdac.AccessToken((credentials['consumer_key'], credentials['consumer_secret']))
+            datastore = eumdac.DataStore(token)
 
         # Bounding box
         bbox = ', '.join([W, S, E, N])

@@ -24,6 +24,9 @@ satellite_source: EUMETSATdataStore
 
     - ```EUMETSATdataStore```: data will be downloaded from [EUMETSAT Data Store](https://www.eumetsat.int/eumetsat-data-store)
     according to the specified collections, platforms and resolutions (supported missions at ```CODE_HOME/collections.csv```).
+
+    - ```EUMETSATdataLake```: *only for internal use at EUMETSAT*. Will not work outside EUMETSAT environment, check 
+    documentation [here](https://eumetsat.atlassian.net/wiki/spaces/EDLUS/pages/38830690/Access+EDL+from+your+Python+scripts)
     
     - ```NASA_OBPG```: data will be downloaded from [NASA's OB.DAAC](https://oceandata.sci.gsfc.nasa.gov/)
     according to the specified collections, platforms and resolutions (supported missions at ```CODE_HOME/collections.csv```).
