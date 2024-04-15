@@ -4,10 +4,12 @@
 from netCDF4 import Dataset
 from scipy.interpolate import griddata
 import os
+import shutil
 import math
 import numpy as np
 import pandas as pd
 import argparse
+import latLonTime2SatData as L2S
 
 import workflow_common as wfc
 
@@ -176,6 +178,8 @@ def sliceTie2minifileWindow(SatData, lat, lon, dimCrop, setInfo, FS):
             ac_subsampling_factor = coordTie.ac_subsampling_factor
             al_subsampling_factor = coordTie.al_subsampling_factor
             maxFactor = np.max([al_subsampling_factor,ac_subsampling_factor])
+
+            coordTie.close()
 
             # Get lat and lon ranges within macropixel
             latMin = np.min(lat.ravel())
@@ -414,11 +418,12 @@ def SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, F
 
     ## Find centroid
     if FS['SatData_format'] in ['single_netcdf','multiple_netcdf']:
-        latFile = os.path.sep.join([SatData] + FS['SatData_latitude'].split(':')[:-1])
-        lat = Dataset(latFile, 'r', format='NETCDF4')[FS['SatData_latitude'].split(':')[-1]][:,:]
-
-        lonFile = os.path.sep.join([SatData] + FS['SatData_longitude'].split(':')[:-1])
-        lon = Dataset(lonFile, 'r', format='NETCDF4')[FS['SatData_longitude'].split(':')[-1]][:,:]
+        latFile = Dataset(os.path.sep.join([SatData] + FS['SatData_latitude'].split(':')[:-1]), 'r', format='NETCDF4')
+        lonFile = Dataset(os.path.sep.join([SatData] + FS['SatData_longitude'].split(':')[:-1]), 'r', format='NETCDF4')
+        lat = latFile[FS['SatData_latitude'].split(':')[-1]][:, :]
+        lon = lonFile[FS['SatData_longitude'].split(':')[-1]][:, :]
+        latFile.close()
+        lonFile.close()
     else:
         raise ValueError(SatData_format_error)
 
@@ -584,6 +589,7 @@ def SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, F
                 Extraction_output_columns.Size  = dimCrop['columns'][1] - dimCrop['columns'][0] - 2*margin
 
                 Extraction_flag = False
+            SatData0.close()
     else:
         raise ValueError(SatData_format_error)
 
@@ -616,12 +622,15 @@ def SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, F
     status = 'OK'
     return status
 
-def SatData2minifiles_batch(options):
+def SatData2minifiles_batch(options, prod_catalogue):
     '''
     Purpose of this function:
     Create minifiles according to parameters specified in 'options'
 
     :param options: dictionary, obtained from parsing config.ini file.
+    :prod_catalogue:
+        If satellite_download_option = 'download_extract_delete': a dictionary containing a product_catalogue
+
     :return: (nothing)
     '''
     satellite_datasets = pd.read_csv(os.path.join(options['path_output'],'satellite_datasets.csv'),header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
@@ -684,6 +693,23 @@ def SatData2minifiles_batch(options):
                     print('Problem processing minifile %s' % os.path.basename(minifile))
                     continue
 
+                # Download required SatData following specifications detailed in the prod_catalogue (carried from step "SatData")
+                if options['satellite_download_option'] == 'download_extract_delete':
+
+                    # Check whether SatData in prod_catalogue. Otherwise, something wrong!
+                    SatDataFile = os.path.basename(SatData)
+                    if SatDataFile not in prod_catalogue:
+                        raise ValueError('%s missing from prod_catalogue! Check erasing outputs and re-running...')
+
+                    # Download product if not existent
+                    if not os.path.exists(SatData):
+                        L2S.download_SatData(prod_catalogue[SatDataFile])
+
+                    # Remove extraction (lat,lon) pair from pair list in catalogue.
+                    # NB: Then, if no more remaining (lat,lon) pairs, delete file (see below...)
+                    prod_catalogue[SatDataFile]['lat_lon'] = [ll for ll in prod_catalogue[SatDataFile]['lat_lon'] if ll != (stationLat, stationLon)]
+
+                # Generate extraction
                 try:
                     status = SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
                     if status == 'outOfScene':
@@ -694,6 +720,16 @@ def SatData2minifiles_batch(options):
                     wfc.append2listlog(path_to_minifilesLists, 'errorSceneLog_%s.txt' % SatDataSetID, minifile)
                     continue
 
+                if options['satellite_download_option'] == 'download_extract_delete':
+                    # If all necessary extractions were done for a given SatDaa, delete
+                    # NB: Sometimes deletion is achieved imperfectly, e.g. "device busy"...
+                    if not prod_catalogue[SatDataFile]['lat_lon']:
+                        remaining = wfc.exists_remove_file(SatData, True)
+                        if not remaining:
+                            print('%s: Successfully deleted.' % SatDataFile)
+                        else:
+                            print('%s: Could not delete.' % SatDataFile)
+
                 # if no error found, write to minifile list
                 outOfScene  = wfc.listlog(path_to_minifilesLists, 'outOfSceneLog_%s.txt' % SatDataSetID, minifile)
                 errorScene  = wfc.listlog(path_to_minifilesLists, 'errorSceneLog_%s.txt' % SatDataSetID, minifile)
@@ -702,6 +738,9 @@ def SatData2minifiles_batch(options):
                 if (not outOfScene) and (not errorScene) and (not inListScene):
                     wfc.append2listlog(path_to_minifilesLists, 'minifilesList_%s.txt' % SatDataSetID, minifile)
 
+    # Once all extractions performed, delete product_catalogue (it may contain username and password ...)
+    if options['satellite_download_option'] == 'download_extract_delete':
+        del prod_catalogue
 
 if __name__ == '__main__':
     ############################################# CONFIG FILE #################################################

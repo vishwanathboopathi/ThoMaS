@@ -20,7 +20,7 @@ satellite_source: EUMETSATdataStore
 
 - ```satellite_path-to-SatData``` is the full path to where your SatData are stored (or will be downloaded)
 
-- ```satellite_source``` indicates de source: two options are currently possible:
+- ```satellite_source``` indicates de source: three options are currently possible:
 
     - ```EUMETSATdataStore```: data will be downloaded from [EUMETSAT Data Store](https://www.eumetsat.int/eumetsat-data-store)
     according to the specified collections, platforms and resolutions (supported missions at ```CODE_HOME/collections.csv```).
@@ -42,6 +42,7 @@ satellite_source: EUMETSATdataStore
 
     ```
     [satellite]
+    satellite_download_option: download_extract_delete
     satellite_collections: operational
     satellite_levels: L1, L2
     satellite_platforms: S3A, S3B
@@ -49,6 +50,18 @@ satellite_source: EUMETSATdataStore
     ```
     
     ... where
+    
+    - ```satellite_download_option```: three possibilities:
+        
+        - ```standard``` (default): SatData will be downloaded and stored locally initially based on all queried 
+        lat/lon and times. Once this is concluded, extractions will run. Everything will be stored. This could fill 
+        large space from your local system.
+
+        - ```download_extract_delete```: SatData will be downloaded only before extraction needs to be performed, and 
+        immediately after all necessary extractions are obtained from a given SatData, SatData will be deleted. User will 
+        keep only the extractions (also called ```minifiles```, read [here](README_minifiles.md)).
+        
+        - if ```satellite_source: local```, ```satellite_download_option``` becomes dummy and will be set to ```local```.
     
     - ```satellite_collections```: an identifier of the processing baseline of the products.
     

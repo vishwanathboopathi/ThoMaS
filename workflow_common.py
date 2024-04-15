@@ -13,6 +13,7 @@ import shutil
 import pandas as pd
 import ephem
 import json
+from time import sleep
 # import pysolar.solar as pysol --> GPL license, not belonging to BSD
 from scipy import stats as scipy_stats
 
@@ -128,12 +129,21 @@ def exists_remove_file(file,overwrite_flag):
 
     # Remove file if overwrite_flag  = True
     if overwrite_flag and os.path.exists(file):
-        try:
-            if os.path.isdir(file):
-                shutil.rmtree(file)
-            elif os.path.isfile(file):
-                os.remove(file)
-        except:
+        delete_status = False; k=0
+        while (not delete_status) and k<3:
+            try:
+                if os.path.isdir(file):
+                    shutil.rmtree(file)
+                elif os.path.isfile(file):
+                    os.remove(file)
+            except:
+                k+=1
+                print('Retrying k=%s' % k)
+                sleep(10)
+            else:
+                delete_status = True
+
+        if not delete_status:
             print('Cannot remove "%s". Check permissions.' % file)
 
     # If file exists, skip the process

@@ -47,6 +47,87 @@ online_repositories['EUMETSATdataLake'] = {
     'collection_IDs': 'EUMETSATdataStore_IDs'
 }
 
+def download_SatData(download_specs):
+    '''
+    Purpose: Download SatData from online sources.
+    Currently supported sources:
+        - EUMETSATdataStore
+            - Alternatively, EUMETSATdataLake (only for internal use at EUMETSAT)
+        - NASA_OBPG
+    param: download_specs, a dictionary contaning necessary specifications for download.
+        - global necessary specifications:
+            online_dataset
+            product: nominal name of product
+            image_path: /full/path/to/product (where you wish to store the product)
+    returns:
+        status: a Boolean, (supposedly) True (False) if download was successful (unsuccessful).
+        downloads product when executer
+    '''
+    if download_specs['online_dataset'] in ['EUMETSATdataStore', 'EUMETSATdataLake']:
+        # If HTTP error is raised (due to lack of connection), re-try process several (kmax) times
+        flag = True;
+        k = 0;
+        kMax = 10
+        while (flag and k < kMax):
+            try:
+                with download_specs['product0'].open() as fsrc, open(download_specs['image_path'] + '.zip', mode='wb') as fdst:
+                    shutil.copyfileobj(fsrc, fdst)
+            except:
+                print('HTTP error, retrying!')
+                k += 1
+            else:
+                flag = False
+
+        if k == kMax:
+            print('Could not download %s, skipping...' % download_specs['product'])
+            return False
+
+        # Extract and remove zip file
+        with zipfile.ZipFile(download_specs['image_path'] + '.zip', 'r') as zip_ref:
+            zip_ref.extractall(os.path.dirname(download_specs['image_path']))
+        os.remove(download_specs['image_path'] + '.zip')
+
+    elif download_specs['online_dataset']  == 'NASA_OBPG':
+        # Use standard request: similar to what is done in getOC, but (maybe over-?) simplified
+        with requests.Session() as s:
+            # modify header to hide requests query and mimic web browser
+            request = s.get(online_repositories['NASA_OBPG']['get_file_cmr_url'] + download_specs['product'],
+                            auth=(downloadSpecs['username'], downloadSpecs['password']),
+                            stream=True,
+                            timeout=900,
+                            headers=online_repositories['NASA_OBPG']['headers'])
+            # If empty header then download was unsuccessful
+            if request.headers.get('Content-Length') is None:
+                print('Issue with download of image %s (empty request header), skipping' % download_specs['product'])
+                return False
+
+            # Preventive waiting time
+            sleep(0.1)
+            request.raise_for_status()
+
+            # Download in chunks
+            prev_file_sz = 0
+            with open(download_specs['image_path'], "ab") as handle:
+                for chunk in request.iter_content(chunk_size=128 * 1024):
+                    if chunk:
+                        handle.write(chunk)
+                        if os.path.isfile(download_specs['image_path']):
+                            expected_length = int(request.headers.get('Content-Length'))
+                            file_sz = round(float(os.stat(download_specs['image_path']).st_size) / expected_length * 100, -1)
+                            if file_sz > prev_file_sz:
+                                sys.stdout.write('\rDownloading %s   %s%%' % (download_specs['image_path'], str(round(file_sz))))
+                            prev_file_sz = file_sz
+                        else:
+                            print('Warning: File %s not found' % download_specs['image_path'])
+            if handle.closed:
+                handle = open(download_specs['image_path'], "ab")
+            handle.flush()
+    else:
+        raise ValueError('satellite_source "%s" not supported!')
+
+    print('%s: Successfully downloaded' % download_specs['product'])
+    return True
+
 def onlineCollections(setInfo, options, header):
     '''
     Determine the collection ID that corresponds to a given collection/bucket in a given online Data Store,
@@ -90,15 +171,61 @@ def onlineCollections(setInfo, options, header):
 
     return collections_IDs
 
+
+def download_SatDataList_prod_catalogue(SatDataList,lat,lon,prod_catalogue,download_specs,download_option):
+    '''
+    Purpose: Download/list/produce product catalogue according to download_option.
+    param SatDataList: a list, with /full/path(s)/to/SatData
+    param lat: a float, latitude
+    param lon: a float, longitude
+    param prod_catalogue:
+        If download_option = 'download_extract_delete' --> a dictionary, with the products to be downloaded
+            during step 'minifiles'
+        Else:
+            None
+    param download_specs: a dictionary, with specifications to populate the product_catalogue
+    param download_option: a string
+        - 'standard' --> products are downloaded in batch in step SatData
+        - 'local' --> products are only listed from local repository
+        - 'download_extract_delete' --> products are catalogud in prod_catalogue and only downloaded in step 'minifiles'
+            - once all minifiles associated to a given product (list of lat-lons) are extracted then product is deleted.
+
+    returns:
+    SatDataList --> updated accordingly (only if download does't fail)
+    prod_catalogue --> updated according to online search retrieval
+    '''
+    image_exists = wfc.exists_remove_file(download_specs['image_path'], False)
+    if download_option == 'standard' and not image_exists:
+        status = download_SatData(download_specs)
+    else:
+        status = True
+        if download_option == 'download_extract_delete':
+            if download_specs['product'] not in prod_catalogue:
+                prod_catalogue[download_specs['product']] = download_specs
+            if 'lat_lon' not in prod_catalogue[download_specs['product']]:
+                prod_catalogue[download_specs['product']]['lat_lon'] = []
+            prod_catalogue[download_specs['product']]['lat_lon'] += [(float(lat), float(lon))]
+
+        elif download_option not in ['standard','local']:
+            raise ValueError('satellite_download_option should be "standard", "local" or "download_extract_delete", %s instead' % download_option)
+    if status:
+        SatDataList += [download_specs['image_path']]
+
+    return SatDataList, prod_catalogue
+
 def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, collection,
-                    lat, lon, time_start, time_stop, path_to_SatData, download_flag=True):
+                    lat, lon, time_start, time_stop, path_to_SatData, prod_catalogue, download_option='standard'):
     '''
     Retrieves a series of products from a given online dataset (e.g. EUMETSAT Data Store or NASA OBPG), that corresponds
     to the user's specific search:
         a single point lat/lon, a time range, and a product "collection" (i.e. specific sensor, level, processing baseline, resolution)
         The product collection is related to EUMETSATdataStore_IDs (this mapping is specified at eumdacCollection).
 
-    :param online_dataset: a string, indicating the online SatData source. Current possible inputs are: 'EUMETSATdataStore' and 'NASA_OBPG'.
+    :param online_dataset: a string, indicating the online SatData source.
+        Current possible inputs are:
+            - 'EUMETSATdataStore'
+            - 'EUMETSATdataLake' (only for internal use at EUMETSAT, won't work otherwise)
+            - 'NASA_OBPG'
     :param collection_IDs: a list of strings, each indicating a Collection ID in a given online dataset
         e.g. for EUMETSAT's Data Store, 'EUM:DAT:0407'
     :param path_credentials: a string, the full path to the file containing the online Data Set credentials
@@ -119,9 +246,17 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
     :param time_start: a string, indicating the start time of the period of interest: format yyyy-mm-ddThh:mm:ss
     :param time_stop: a string, indicating the end time of the period of interest: format yyyy-mm-ddThh:mm:ss
     :param path_to_SatData: a string, the full path to the directory where you wish to store the SatData downloaded from EUMETSAT Data Store.
-    :param download_flag: a Boolean (optional), if True download and list products, if False, just list (default: True)
+    :param prod_catalogue:
+        if download_option = 'download_extract_delete' --> a dictionary, with the product catalogue to be downloaded/deleted during step "minifiles"
+        else: None
+    :param download_option: a string (optional, default: 'standard'),
+        if 'standard' download and list products
+        if 'local', just list available SatData according to search.
+        if 'download_extract_delete', list available SatData according to search and generate "prod_catalogue" dictionary
+            necessary to download-extract-delete in the step "minifiles".
     :return:
     SatDataList: a list, containing the list of SatData that satisfy the search
+    prod_catalogue: updated according to the search.
     '''
 
     # Check if credentials exist under ~ directory
@@ -143,8 +278,9 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
 
     SatDataList = []
     if online_dataset in ['EUMETSATdataStore', 'EUMETSATdataLake']:
-
+        # EUMETSATdataStore v. EUMETSATdataLake: Importing credentials and geting token are the only different steps
         if online_dataset == 'EUMETSATdataLake': # Only for internal EUMETSAT use!!
+            # Import will not work for standard users..
             import edlcli
             token = edlcli.EDLApiKey(credentials['api-key'])
             datastore = edlcli.Edl(token)
@@ -161,6 +297,7 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
         # Platform
         sat = platform.replace('S3','Sentinel-3')
 
+        # Iterate through collection IDs.
         for EUMETSATdataStore_ID in collection_IDs:
             selected_collection = datastore.get_collection(EUMETSATdataStore_ID)
             try:
@@ -187,31 +324,18 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
                 # if glob.glob(os.path.join(path_to_SatData,product[:31] + '*')):
                 #     continue
 
-                image_path = os.path.join(path_to_SatData,product)
+                # define download specifications.
+                image_path = os.path.join(path_to_SatData, product)
+                download_specs = {}
+                download_specs['image_path'] = image_path
+                download_specs['product'] = product
+                download_specs['online_dataset'] = online_dataset
+                download_specs['product0'] = product0
 
-                if download_flag:
-                    # Overwrite set to False (would be even erasing images from the same download batch!)
-                    image_exists = wfc.exists_remove_file(image_path, False)
+                # Decide whether to donwload, list, add to product catalogue according to download_option
+                SatDataList, prod_catalogue = download_SatDataList_prod_catalogue(SatDataList, lat, lon, prod_catalogue,
+                                                                                  download_specs, download_option)
 
-                    if not image_exists:
-                        print('%s: Downloading product!' % product)
-
-                        # If HTTP error is raised (due to lack of connection), re-try process several (kmax) times
-                        flag = True; k = 0; kMax=10
-                        while (flag and k<kMax):
-                            try:
-                                with product0.open() as fsrc, open(image_path + '.zip', mode='wb') as fdst:
-                                    shutil.copyfileobj(fsrc, fdst)
-                            except:
-                                print('HTTP error, retrying!')
-                                k += 1
-                            else:
-                                flag = False
-
-                        with zipfile.ZipFile(image_path + '.zip', 'r') as zip_ref:
-                            zip_ref.extractall(path_to_SatData)
-                        os.remove(image_path + '.zip')
-                SatDataList += [image_path]
     elif online_dataset == 'NASA_OBPG':
         # Read user and password from obpg credentials file
         try:
@@ -241,62 +365,32 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
             raise ConnectionError('Check query string "%s", likely wrong inputs! Also check internet connection...')
 
         # Download all images
-        for image in image_list:
-
+        for product in image_list:
             # Image file name
-            image_path = os.path.join(path_to_SatData, image)
+            image_path = os.path.join(path_to_SatData, product)
+            download_specs = {}
+            download_specs['image_path'] = image_path
+            download_specs['product'] = product
+            download_specs['online_dataset'] = online_dataset
+            download_specs['username'] = username
+            download_specs['password'] = password
 
-            if download_flag:
-                image_exists = wfc.exists_remove_file(image_path, False)
+            SatDataList,prod_catalogue = download_SatDataList_prod_catalogue(SatDataList, lat, lon,prod_catalogue,download_specs, download_option)
 
-                if image_exists:
-                    continue
-
-                # Download imagery, same strategy as in getOC...
-                with requests.Session() as s:
-                    # modify header to hide requests query and mimic web browser
-                    request = s.get(online_repositories['NASA_OBPG']['get_file_cmr_url'] + image,
-                                    auth=(username, password),
-                                    stream=True,
-                                    timeout=900,
-                                    headers=online_repositories['NASA_OBPG']['headers'])
-
-                    if request.headers.get('Content-Length') is None:
-                        print('Issue with download of image %s (empty request header), skipping' % image)
-                        continue
-
-                    sleep(0.1)
-                    request.raise_for_status()
-
-                    prev_file_sz = 0
-                    with open(image_path, "ab") as handle:
-                        for chunk in request.iter_content(chunk_size=128 * 1024):
-                            if chunk:
-                                handle.write(chunk)
-                                if os.path.isfile(image_path):
-                                    expected_length = int(request.headers.get('Content-Length'))
-                                    file_sz = round(float(os.stat(image_path).st_size) / expected_length * 100, -1)
-                                    if file_sz > prev_file_sz:
-                                        sys.stdout.write('\rDownloading %s   %s%%' % (image_path, str(round(file_sz))))
-                                    prev_file_sz = file_sz
-                                else:
-                                    print('Warning: File %s not found' % image_path)
-                    if handle.closed:
-                        handle = open(image_path, "ab")
-                    handle.flush()
-
-            SatDataList += [image_path]
-
-            print('Image %s successfully downloaded.' % image)
-
+    # Sort SatData by name
     SatDataList = sorted(SatDataList)
-    return SatDataList
+    return SatDataList, prod_catalogue
 
 def latLonTime2SatData_batch(options):
     '''
     Purpose: Batch process each of the queried sets (each of the rows in )
     :param options: a dictionary (obtained from parsing config_file.ini
-    :return: Nothing
+    :return:
+        prod_catalogue:
+        download_option = 'download_extract_delete' --> a dictionary, with the products to be downloaded
+            during step 'minifiles'
+        Else:
+            None
 
     Creates:
         1) latLonTimeRanges.csv, a CSV containing queried lat/lon and time ranges
@@ -309,6 +403,20 @@ def latLonTime2SatData_batch(options):
     if not os.path.exists(path_to_SatDataLists):
         os.mkdir(path_to_SatDataLists)
 
+    # Check consistency between download_option and satellite_source
+    if options['satellite_source'] == 'local':
+        if options['satellite_download_option'] != 'local':
+            print('satellite_download_option changed to "local", because satellite_source: "local"')
+        options['satellite_download_option'] = 'local'
+
+    # Initialize prod_catalogue
+    download_option = options['satellite_download_option']
+    if download_option == 'download_extract_delete':
+        prod_catalogue = {}
+    else:
+        prod_catalogue = None
+
+    # Initialize latLonTimeRanges, loop according to sets in /path_output/satellite_datasets.csv
     latLonTimeRanges = {}
     for s0,setInfo in satellite_datasets.iterrows():
         collection = setInfo['Collection']
@@ -322,7 +430,7 @@ def latLonTime2SatData_batch(options):
         if SatDataList_exists:
             continue
 
-        # Time ranges
+        # Dealt with Lat/lon/time ranges - according to how they are defined in satellite_datasets.csv
         if 'path_to_latLonTimeRanges' in setInfo:
             latLonTimeRanges[s0] = pd.read_csv(setInfo['path_to_latLonTimeRanges'],header=0, dtype=str)
         elif ('path_to_timeRanges' in setInfo) and ('Lat' in setInfo) and ('Lon' in setInfo):
@@ -345,13 +453,12 @@ def latLonTime2SatData_batch(options):
 
         platform = setInfo['Platform']
 
-        # online_dataset: 'EUMETSATdataStore', 'NASA_OBPG' or None
+        # online_dataset: 'EUMETSATdataStore', 'EUMETSATdataLake', 'NASA_OBPG' or None
         online_dataset = next((r for r in online_repositories.keys() if setInfo['path_to_SatData'].startswith(r)), None)
 
         if online_dataset:
 
             # Get download and overwrite flags from options.
-            download_flag = options['satellite_source_download']
             overwrite_flag = options['overwrite_SatData']
 
             online_repository = online_repositories[online_dataset]
@@ -359,14 +466,15 @@ def latLonTime2SatData_batch(options):
             online_search_error = 'If choosing the %s option, then path_to_SatData must be written as ' \
                                   '%s:/full/path/to/SatData' % (online_dataset,online_dataset)
 
+            # Read catalogue of already-performed searches (not to repeat them!)
             pathSearches = os.path.join(options['path_output'],online_repository['searchLog'])
             searches_exist = wfc.exists_remove_file(pathSearches, options['overwrite_searches'] or options['overwrite_SatData'])
-
             if searches_exist:
-                pastSearches = pd.read_csv(pathSearches,dtype=str)
+                searches = pd.read_csv(pathSearches,dtype=str)
             else:
-                pastSearches = pd.DataFrame(columns=['platform', 'collection', 'Lat','Lon','time_start','time_stop'])
+                searches = pd.DataFrame(columns=['platform', 'collection', 'Lat','Lon','time_start','time_stop'])
 
+            # Extract path_to_SatData from setInfo
             try:
                 path_to_SatData = ':'.join(setInfo['path_to_SatData'].split(':')[1:])
                 assert(len(path_to_SatData)>0)
@@ -380,14 +488,16 @@ def latLonTime2SatData_batch(options):
             if not path_to_SatData_exists:
                 Path(path_to_SatData).mkdir(parents=True)
 
+            # Identify credentials file
             homeDir = os.path.expanduser('~')
-
             path_credentials = os.path.join(homeDir, '%s_credentials.json' % online_repository['credentials'])
             if not os.path.exists(path_credentials):
                 raise IOError('file not found: %s!' % path_credentials)
 
+            # Read collection IDs
             collection_IDs = onlineCollections(setInfo, options, online_repository['collection_IDs'])
 
+            # Iterate over lat-lon-time query points
             SatDataList = []
             for l0, llt in latLonTimeRanges[s0].iterrows():
                 Lat        = llt['Lat']
@@ -395,12 +505,13 @@ def latLonTime2SatData_batch(options):
                 time_start = llt['time_start']
                 time_stop  = llt['time_stop']
 
-                searchFlag = np.any( (pastSearches['platform'] == platform) & \
-                                           (pastSearches['collection'] == collection) & \
-                                           (pastSearches['Lat'] == str(Lat)) & \
-                                           (pastSearches['Lon'] == str(Lon)) & \
-                                           (pastSearches['time_start'] == time_start) & \
-                                           (pastSearches['time_stop'] == time_stop))
+                # Determine whether search was already performed, and skip in case True
+                searchFlag = np.any( (searches['platform'] == platform) & \
+                                           (searches['collection'] == collection) & \
+                                           (searches['Lat'] == str(Lat)) & \
+                                           (searches['Lon'] == str(Lon)) & \
+                                           (searches['time_start'] == time_start) & \
+                                           (searches['time_stop'] == time_stop))
                 if searchFlag:
                     print('Search was already done, skipping...')
                     continue
@@ -412,15 +523,16 @@ def latLonTime2SatData_batch(options):
                                  'time_start': time_start,
                                  'time_stop': time_stop}
                     # As proposed by https://stackoverflow.com/questions/75956209/error-dataframe-object-has-no-attribute-append
-                    pastSearches = pd.concat([pastSearches, pd.DataFrame([new_row])], ignore_index=True)
+                    searches = pd.concat([searches, pd.DataFrame([new_row])], ignore_index=True)
 
-                SatDatas_timeRange = SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, collection,
-                                                     Lat, Lon, time_start, time_stop, path_to_SatData,
-                                                     download_flag=download_flag)
+                # Donwload SatData, append to SatDataList, and to prod_catalogue accrdong to options.
+                SatDatas_timeRange, prod_catalogue = SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, collection,
+                                                                 Lat, Lon, time_start, time_stop, path_to_SatData,
+                                                                 prod_catalogue, download_option=download_option)
                 SatDataList += SatDatas_timeRange
                 latLonTimeRanges[s0].loc[l0, SatDataSetID] = ';'.join([os.path.basename(SatData) for SatData in SatDatas_timeRange])
 
-            pastSearches.to_csv(pathSearches,index=False)
+            searches.to_csv(pathSearches,index=False)
 
         elif setInfo['path_to_SatData'].startswith('local'):
             SatDataList = []
@@ -446,6 +558,8 @@ def latLonTime2SatData_batch(options):
 
         path_to_SatDataList_llt = os.path.join(path_to_SatDataLists,'SatDataList_%s_latLonTimeRanges.csv' % SatDataSetID)
         latLonTimeRanges[s0].to_csv(path_to_SatDataList_llt,index=False)
+
+    return prod_catalogue
 
 
 # PDUfile = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/SatData/S3A_OL_1_EFR____20201221T201729_20201221T202029_20201223T004228_0180_066_242_2520_MAR_O_NT_002.SEN3/'

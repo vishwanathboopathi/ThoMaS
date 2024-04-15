@@ -17,7 +17,7 @@
   "insitu_getAncillary": "False",
   "insitu_bandShifting": "MelinSclep2015",
   "insitu_BRDF": "not_defined",
-  "satellite_source_download": "True",
+  "satellite_download_option": "standard",
   "satellite_collections": "operational",
   "satellite_levels": "L2",
   "satellite_BRDF": "not_defined",
