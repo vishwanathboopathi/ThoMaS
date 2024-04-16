@@ -456,7 +456,7 @@ def get_ancillary_main(lat, lon, timeStamp, pathAncillary):
 
 def get_ancillary_batch(insitu_data, pathAncillary):
     '''
-    Get ancillary data in batch mode (for many statiions)
+    Get ancillary data in batch mode (for many stations)
 
     :param insitu_data: a pd.DataFrame, must contain columns 'lat', 'lon', 'acquisition_time' (this one in format 'yyyy-mm-ddThh:mm:ss')
     :param pathAncillary:a string, /full/path/to/where_you_wish_to_store_the_ECMWF_netcdfs

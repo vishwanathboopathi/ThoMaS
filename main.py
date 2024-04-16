@@ -37,11 +37,9 @@ def ThoMaS_main(config_file):
     # Run through all steps specified in workflow in config_file.ini
     if 'insitu' in workflow:
         import insitu2latLonTime as I2L
-        I2L.insitu_data2OCDBfile(options)
-        print(
-            '\nStep insitu\nCreating IDB (in situ database) netcdf file and calculating timeRanges and satellite datasets '
-            'from input SeaBASS/OCDB file (in situ)')
-        I2L.insitu2latLonTimeRanges_IDB(options)
+        print('\nStep insitu\nCreating IDB (in situ database) netcdf file and calculating timeRanges and satellite '
+              'datasets from input SeaBASS/OCDB file (in situ)')
+        I2L.insitu2latLonTimeRanges_batch(options)
     if 'SatData' in workflow:
         import latLonTime2SatData as L2S
         print('\nStep SatData\nDownloading and/or creating lists of satellite data')

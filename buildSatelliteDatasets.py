@@ -21,6 +21,14 @@ def buildSatelliteDatasets(options):
     It will store satellite_datasets.csv under path_output (config_file.ini)
     '''
 
+    # If insitu_spectralMatch is 'False':
+    # - satellite_datasets.csv not required.
+    # - workflow should contain only step insitu
+    if not options['insitu_spectralMatch']:
+        if options['workflow'] != 'insitu':
+            raise ValueError('If insitu_spectralMatch is set to "False" then workflow should only contain step insitu.')
+        return
+
     # Check required fields
     wfc.checkrequiredFields(options, requiredFields=['path_CODE_HOME','path_output'],
                             message='Field %s should be specified in the inputted config_file.ini')
@@ -96,3 +104,4 @@ def buildSatelliteDatasets(options):
                          'Check inputs satellite_collections, satellite_resolutions and satellite_platforms in config_file.ini')
 
     satellite_datasets.to_csv(path_satellite_datasets,index=False)
+    return

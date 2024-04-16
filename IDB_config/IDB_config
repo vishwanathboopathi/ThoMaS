@@ -50,6 +50,14 @@ AOT_convert_name: aot
 aot_dtype: float64
 aot_threshMin: 0
 
+[aph]
+aph_long_name: Absorption of phytaplaknton
+aph_units: 1/m
+aph_description:
+aph_convert_units: m-1
+aph_convert_units_factor: 1
+aph_dtype: float64
+
 [calibration_date]
 calibration_date_long_name: Date of calibration file.
 calibration_date_units: yyyymmdd
