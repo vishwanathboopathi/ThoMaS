@@ -45,11 +45,11 @@ def ThoMaS_main(config_file):
     if 'SatData' in workflow:
         import latLonTime2SatData as L2S
         print('\nStep SatData\nDownloading and/or creating lists of satellite data')
-        L2S.latLonTime2SatData_batch(options)
+        prod_catalogue = L2S.latLonTime2SatData_batch(options)
     if 'minifiles' in workflow:
         import SatData2minifiles as S2M
         print('\nStep minifiles\nExtracting minifiles from satellite data')
-        S2M.SatData2minifiles_batch(options)
+        S2M.SatData2minifiles_batch(options, prod_catalogue)
     if 'EDB' in workflow:
         import minifiles2EDB as M2E
         print('\nStep EDB\nCreating EDB (extraction data base)')

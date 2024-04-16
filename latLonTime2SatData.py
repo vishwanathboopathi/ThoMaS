@@ -92,7 +92,7 @@ def download_SatData(download_specs):
         with requests.Session() as s:
             # modify header to hide requests query and mimic web browser
             request = s.get(online_repositories['NASA_OBPG']['get_file_cmr_url'] + download_specs['product'],
-                            auth=(downloadSpecs['username'], downloadSpecs['password']),
+                            auth=(download_specs['username'], download_specs['password']),
                             stream=True,
                             timeout=900,
                             headers=online_repositories['NASA_OBPG']['headers'])
