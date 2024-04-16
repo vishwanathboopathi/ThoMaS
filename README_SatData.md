@@ -57,9 +57,9 @@ satellite_source: EUMETSATdataStore
         lat/lon and times. Once this is concluded, extractions will run. Everything will be stored. This could fill 
         large space from your local system.
 
-        - ```download_extract_delete```: SatData will be downloaded only before extraction needs to be performed, and 
-        immediately after all necessary extractions are obtained from a given SatData, SatData will be deleted. User will 
-        keep only the extractions (also called ```minifiles```, read [here](README_minifiles.md)).
+        - ```download_extract_delete```: SatData will be downloaded only immediately before extraction needs to be 
+        performed, and  immediately after all necessary extractions are obtained from a given SatData, SatData will be
+         deleted. User will keep only the extractions (also called ```minifiles```, read [here](README_minifiles.md)).
         
         - if ```satellite_source: local```, ```satellite_download_option``` becomes dummy and will be set to ```local```.
     

@@ -82,14 +82,21 @@ Run ThoMaS for:
 
 - Satellite extractions + minifiles + extraction statistics
 
+- OBPG Aqua L2 products
+
+- Run in mode "download_extract_delete" to save disk space
+
 #### Case 2 description:
 
 1. I want to repeat the run from case 1 but I am now interested in running the code for Aqua/MODIS 
 (obtaining the matching data from OB.DAAC - OBPG, read [here](README.md/#running-the-code)).
 
-2. I want to obtain the statistics of the extractions with this code. I am no longer interested in L1.
+2. I am short in disck space, so I want to run ThoMaS in download mode "download_extract_delete", as described 
+[here](README_SatData.md)
 
-3. In particular, I want to test [EUMETSAT's standard](protocols/l2gen_L2_Aqua_MODIS/EUMETSAT_standard_L2) protocol
+3. I want to obtain the statistics of the extractions with this code. I am no longer interested in L1.
+
+4. In particular, I want to test [EUMETSAT's standard](protocols/l2gen_L2_Aqua_MODIS/EUMETSAT_standard_L2) protocol
  and [Bailey and Werdell 2006](protocols/l2gen_L2_Aqua_MODIS/Bayley_and_Werdell_2006) protocol,
 and I want to test several window sizes: 3x3, 5x5, 7x7.
 
@@ -110,6 +117,7 @@ workflow: SatData, minifiles, EDB
 [satellite]
 satellite_path-to-SatData: /home/myName/Gironde/SatData
 satellite_source: NASA_OBPG
+satellite_download_option: download_extract_delete
 satellite_platforms: Aqua
 satellite_resolutions: FR
 
@@ -167,7 +175,7 @@ Run ThoMaS for:
     
     ```
     [macropixel-screening]
-    macropixel-screening: Rrs:flag_free_fraction:<1, Rrs:cv{560.0}>15, chl:median>0.1
+    macropixel-screening: Rrs:flag_free_fraction<1, Rrs:cv{560.0}>15, chl:median>0.1
     ```
 
 2. My configuration file ```config_file.ini``` must look exactly the same as in case 2,
