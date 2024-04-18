@@ -15,6 +15,7 @@
   "MOBY_dataQuality": "Good, Questionable",
   "insitu_data2OCDBfile": "None",
   "insitu_getAncillary": "False",
+  "insitu_satelliteTimeToleranceSeconds": "3600",
   "insitu_spectralMatch": "True",
   "insitu_bandShifting": "MelinSclep2015",
   "insitu_BRDF": "not_defined",
