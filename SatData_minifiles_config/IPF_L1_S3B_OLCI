@@ -25,6 +25,11 @@ minifiles_source-attribute-list: absolute_orbit_number, ac_subsampling_factor, a
 bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0, 673.75, 681.25, 708.75, 753.75, 761.25, 764.375, 767.5, 778.75, 865.0, 885.0, 900.0, 940.0, 1020.0
 ltoa_bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0, 673.75, 681.25, 708.75, 753.75, 761.25, 764.375, 767.5, 778.75, 865.0, 885.0, 900.0, 940.0, 1020.0
 
+[Bands for RGB plots]
+red: Oa08_radiance
+green: Oa06_radiance
+blue: Oa02_radiance
+
 [products]
 products_spectral: ltoa
 products_nonSpectral:

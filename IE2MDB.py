@@ -8,6 +8,7 @@ import glob
 import os
 import matplotlib
 import matplotlib.pyplot as plt
+# from datetime import datetime
 
 matplotlib.rc('xtick', labelsize=20)
 matplotlib.rc('ytick', labelsize=20)
@@ -15,7 +16,7 @@ matplotlib.rc('ytick', labelsize=20)
 '''
 Create MDB files and MDB plots
 
-Author: Juan Ignacio Gossn (EUMETSAT)
+Authors: Juan Ignacio Gossn (EUMETSAT), Eleni Kalogeraki (EUMETSAT)
 '''
 
 
@@ -951,6 +952,276 @@ def MDB_plot_spectral_main(MDBfile,options):
             plt.savefig(pathPlot2, bbox_inches='tight',dpi=fig.dpi)
             plt.close('all')
 
+def preprocess_band(band):
+    '''
+    Preprocess a band: Replace NaNs with 0 and set negative values to 0.
+    Clip and Normalize a band: Clip to 5th and 95th percentiles, then normalize.
+
+    param band: a np.array containing the Rrs (or other radiometrical quantities) to be assigned
+
+    output
+    band: preprocessed and clipped.
+    '''
+
+    #Convert xarray DataArray to numpy array for processing
+    band = np.nan_to_num(band,nan=0)
+    band[band<0] = 0
+
+    band_min, band_max =  np.percentile(band,5), np.percentile(band,95)
+    band_clipped = np.clip(band, band_min, band_max)
+    normalized_band = (band_clipped - band_min) / (band_max - band_min)
+
+    return normalized_band
+
+def MDB_plot_RGB_main(MDBfile, options):
+    '''
+    Create plots for RGB where information of three bands is included, e.g. red, green, blue and Rrs for insitu
+    and satellite with information of all bands.
+    :param MDBfile: /full/path/to/MDB.nc
+    :param options: dictionary, containing the info of the config file.
+    :return: (nothing)
+    RGB and Rrs plot for insitu and satellite bands will be created and stored under path_output/MDB for each match up.
+    '''
+
+    # Open MDB file and extract necessary specs
+    MDB = xr.open_dataset(MDBfile, engine='netcdf4')
+    setID     = MDB.attrs['satellite_SetID']
+    platform  = MDB.attrs['satellite_Platform']
+    sensor    = MDB.attrs['satellite_Sensor']
+    level     = MDB.attrs['satellite_Level']
+    processor = MDB.attrs['satellite_Processor']
+
+
+    # Extract attributes
+    setInfo = {'Platform': platform,'Sensor': sensor,'Processor': processor,'Level': level}
+
+    # Call fileStruct with the attrs_dict and options
+    FS = wfc.fileStruct(setInfo, options)
+
+    # Extract red, green, and blue band names from FS
+    red_band_name   = FS['red']
+    green_band_name = FS['green']
+    blue_band_name  = FS['blue']
+
+    # Where original imagery is (or "may be") stored.
+    satellite_data_path = options['satellite_path-to-SatData']
+
+    # Iterate along matchups
+    for mu in MDB.matchup_id:
+
+        # Get name of original PDU from MDB
+        PDU = str(MDB['satellite_SatData_name'].sel({'matchup_id':mu}).values)
+        PDUfile = os.path.join(satellite_data_path,PDU)
+
+        # Rrs in the small window
+        Rrs_satellite_window = MDB['satellite_Rrs'].sel({'matchup_id':mu})
+        Rrs_satellite_central_value = MDB['satellite_Rrs_median'].sel({'matchup_id':mu})  #SATELLITE Rrs central on attrbs median
+        Rrs_insitu_central_value = MDB['insitu_Rrs_%s_%s' % (platform,sensor)].sel({'matchup_id': mu})
+        bands = MDB['satellite_Rrs_bands'].values.tolist()
+        bands_insitu = MDB['insitu_Rrs_%s_%s_bands' % (platform,sensor)].values.tolist()
+
+        date_str =MDB['satellite_acquisition_time'].sel({'matchup_id': mu}).values.item()
+        date_obj = datetime.datetime.strptime(date_str, "%Y-%m-%dT%H:%M:%S")
+        formatted_date = date_obj.strftime("%Y-%m-%d %H:%M:%S")
+
+        flagged_mpx = MDB['satellite_flags_macropixel'].sel({'matchup_id':mu}).values
+
+        #To keep only one label for the satellite individual window pixels
+        label_added = False
+
+        # Iterate inside macropixel
+        for row in range(Rrs_satellite_window.satellite_rows.size):
+            for col in range(Rrs_satellite_window.satellite_columns.size):
+
+                # Extract the data for this pixel across all bands
+                pixel_values = Rrs_satellite_window.isel(satellite_rows=row, satellite_columns=col).values
+
+                if not label_added:
+                    plt.plot(bands, pixel_values, marker='o', color='lightblue', label='Satellite Rrs individual pxs')
+                    label_added = True  # Ensure the label is not added again
+                else:
+                    plt.plot(bands, pixel_values, marker='o', color='lightblue')
+
+        plt.plot(bands, Rrs_satellite_central_value, marker='o', color='blue', label='Satellite Rrs median')
+        plt.plot(bands_insitu, Rrs_insitu_central_value, marker='o', color='red', label='Insitu Rrs')
+
+        # Labeling axes
+        plt.xlabel('Wavelength (nm)', fontsize =12)
+        plt.ylabel('Rrs (sr-1)', fontsize =12)
+        plt.title('Rrs for satellite and in-situ (Station: {}, matchup_id: {})'.format(setID, mu.values), fontsize = 14)
+        plt.tick_params(axis ='both', labelsize = 10)
+
+        #If the variable flagged_mpx diff than 0 indicate invalid match-up
+        if flagged_mpx != 0:
+            plt.figtext(0.70, 0.40, f"Satellite: {platform}"
+            f"\nSensor: {sensor}"
+            f"\nStation: {setID}"
+            f"\nSat Acquisition Date: {formatted_date}"
+            f"\nInvalid matchup (failed screening)",
+                        ha="left", fontsize=8, color='black',
+                        bbox=dict(facecolor='white', alpha=0.7, edgecolor='black'))
+        else:
+            plt.figtext(0.70, 0.40, f"Satellite: {platform}"
+            f"\nSensor: {sensor}"
+            f"\nStation: {setID}"
+            f"\nSat Acquisition Date: {formatted_date}",
+                        ha="left", fontsize=8, color='black',
+                        bbox=dict(facecolor='white', alpha=0.7, edgecolor='black'))
+        # Adding legend
+        plt.legend()
+
+        #Save the plot
+        pathPlot = os.path.join(options['path_output'], 'MDB', 'Rrs_insitu_%s_satellite_%s_%s_%s_%s_matchupID_%s.png' % (
+                                    setID,platform, sensor,level,processor,mu.values))
+        print('Creating MDB plot: %s' % pathPlot)
+
+        if os.path.exists(pathPlot):
+            print('MDB plot already exists: %s' % pathPlot)
+            continue
+        plt.savefig(pathPlot, bbox_inches='tight')
+        plt.close('all')
+
+
+        #2. Steps for plotting the RGB and Zoom plots
+        try:
+            geo_path = os.path.join(PDUfile, 'geo_coordinates.nc')
+            geo_ds = xr.open_dataset(geo_path)
+
+            #Setting the longitude and latitude for the plot
+            lat = geo_ds['latitude'].values
+            lon = geo_ds['longitude'].values
+        except:
+            print('%s: Issue reading latitude and longitude rasters, skipping' % PDUfile)
+            continue
+
+        #Select the centroind pixel of the satellite for the lon and lat
+        lat_centroid = MDB['satellite_centroid_lat'].sel({'matchup_id':mu}).values
+        lon_centroid = MDB['satellite_centroid_lon'].sel({'matchup_id':mu}).values
+
+        row_centroid, col_centroid = np.where((lat == lat_centroid) & (lon == lon_centroid))
+        if row_centroid.size > 0 and col_centroid.size > 0:
+            row_centroid = int(row_centroid[0])
+            col_centroid = int(col_centroid[0])
+        else:
+            print('Issue locating lat/lon, skipping')
+            continue
+
+        #Setting the insitu lon and lat
+        insitu_lon = MDB['insitu_lon'].values
+        insitu_lat = MDB['insitu_lat'].values
+
+        #insitu_col = insitu_lon[np.isin(insitu_lon, lon)]
+        #insitu_row = insitu_lat[np.isin(insitu_lat, lat)]
+
+        try:
+            #Read the bands
+            with    xr.open_dataset(os.path.join(PDUfile, red_band_name + '.nc')) as red_ds, \
+                    xr.open_dataset(os.path.join(PDUfile, green_band_name + '.nc')) as green_ds, \
+                    xr.open_dataset(os.path.join(PDUfile, blue_band_name + '.nc')) as blue_ds:
+
+                    # Extract and preprocess band data
+                    red_processed = preprocess_band(red_ds[red_band_name].values)
+                    green_processed = preprocess_band(green_ds[green_band_name].values)
+                    blue_processed = preprocess_band(blue_ds[blue_band_name].values)
+
+                    # Stack the normalized bands
+                    rgb_normalized = np.stack((red_processed, green_processed, blue_processed), axis=-1)
+        except:
+            print('%s: Issue reading RGB rasters, skipping' % PDUfile)
+            return
+
+        plt.figure(figsize=(12, 5))
+        plt.subplot(1, 2, 1)
+
+
+        # Plotting
+        plt.imshow(rgb_normalized)
+        plt.scatter(col_centroid, row_centroid, color='red', marker='.', edgecolors='black', s=50)
+        plt.xlabel('Columns (px)',fontsize=12)
+        plt.ylabel('Rows (px)',fontsize=12)
+        plt.title("RGB Image in sensor geometry\n%s" % os.path.basename(PDUfile),fontsize =14)
+        plt.tick_params(axis='both', labelsize=10)
+
+        plt.figtext(0.30, 0.20, f"Satellite: {platform}"
+        f"\nSensor: {sensor}"
+        f"\nStation: {setID}", ha="left", fontsize=10,color='black',
+                    bbox=dict(facecolor='white', alpha=0.7, edgecolor='black'))
+
+
+        # Calculate boundaries for zooming in
+        window_size = int(MDB.satellite_winSize)
+
+        offset = (window_size - 1) // 2
+
+        zoom_margin = window_size + 5 # 5 pixels in each direction
+        # Ensure the boundaries do not go beyond the image dimensions
+        start_row = max(row_centroid - zoom_margin, 0)
+        end_row = min(row_centroid + zoom_margin + 1, rgb_normalized.shape[0])
+        start_col = max(col_centroid - zoom_margin, 0)
+        end_col = min(col_centroid + zoom_margin + 1, rgb_normalized.shape[1])
+        zoomed_rgb_normalized = rgb_normalized[start_row:end_row, start_col:end_col]
+
+
+        plt.subplot(1, 2, 2)
+        plt.imshow(zoomed_rgb_normalized)
+        if start_row <= row_centroid < end_row and start_col <= col_centroid < end_col:
+            adjusted_row_centroid = row_centroid - start_row
+            adjusted_col_centroid = col_centroid - start_col
+            plt.scatter(adjusted_col_centroid, adjusted_row_centroid, color='red', marker='.', edgecolors='black',
+                        s=10)
+        window_start_row = max(int(adjusted_row_centroid) - offset -0.5, 0)
+        window_end_row = min(int(adjusted_row_centroid) + offset + 1.5, zoomed_rgb_normalized.shape[0])
+
+        window_start_col = max(int(adjusted_col_centroid) - offset - 0.5 , 0)
+        window_end_col = min(int(adjusted_col_centroid) + offset + 1.5, zoomed_rgb_normalized.shape[1])
+        plt.hlines([window_start_row, window_end_row - 1], window_start_col, window_end_col - 1, color='red', lw=2)
+        plt.vlines([window_start_col, window_end_col - 1], window_start_row, window_end_row - 1, color='red', lw=2)
+
+        text_position_x = window_start_col
+        text_position_y = window_start_row - 0.5 # Slightly above the window
+
+        # Ensure the text position is within the zoomed-in image
+        text_position_y = max(text_position_y, 0)
+
+        # Window size text format
+        window_size_text = f"window = {window_size} x {window_size}"
+        time_difference_nanoseconds = float(MDB['time_difference'].sel({'matchup_id': mu}).values)
+        # Convert nanoseconds to minutes
+        time_difference_minutes = (time_difference_nanoseconds / 1e9) / 60
+
+        # Add text annotation for the window size
+        plt.text(text_position_x, text_position_y, window_size_text, color='black', fontsize=9)
+        plt.xlabel('Columns (px)', fontsize=12)
+        plt.ylabel('Rows (px)', fontsize =12)
+        plt.title('ZOOM', fontsize =14)
+        plt.tick_params(axis='both', labelsize=10)
+        plt.figtext(0.65, 0.75, f"Satellite: {platform}"
+        f"\nSensor: {sensor}"
+        f"\nStation: {setID}"
+        f"\nInsitu location: {insitu_lon[0]}, {insitu_lat[0]}"
+        f"\nTime difference: {time_difference_minutes:.2f} minutes"
+        f"\nSat Acquisition Time: {formatted_date}"
+        f"\nmatchup_id: {mu.values}",
+        ha="left", fontsize=8,color='black',
+        bbox=dict(facecolor='white', alpha=0.7, edgecolor='black'))
+
+        plt.tight_layout()
+
+        #Path to save the plots
+        pathPlot2 = os.path.join(options['path_output'], 'MDB',
+                                'RGB_and zoom_over_insitu_station_%s_satellite_%s_%s_%s_%s_matchupID_%s.png' % (
+                                setID, platform, sensor, level, processor, mu.values))
+        print('Creating MDB plot: %s' % pathPlot2)
+
+        if os.path.exists(pathPlot2):
+            print('MDB plot already exists: %s' % pathPlot2)
+            continue
+        plt.savefig(pathPlot2, bbox_inches='tight')
+        plt.close('all')
+
+    return
+
+
 def MDB_plot_batch(options):
     '''
     Plots batch function
@@ -968,11 +1239,12 @@ def MDB_plot_batch(options):
 
     pathMDB = os.path.join(options['path_output'],'MDB')
 
-    filesMDB = glob.glob(os.path.join(pathMDB,'MDB_*.nc'))
+    MDBfiles = glob.glob(os.path.join(pathMDB,'MDB_*.nc'))
 
-    for MDBfile in filesMDB:
+    for MDBfile in MDBfiles:
        MDB_plot_nonSpectral_main(MDBfile, options)
        MDB_plot_spectral_main(MDBfile, options)
+       MDB_plot_RGB_main(MDBfile,options)
 
 def MDB_main(options):
     '''
