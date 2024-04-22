@@ -973,7 +973,7 @@ def preprocess_band(band):
 
     return normalized_band
 
-def MDB_plot_RGB_main(MDBfile, options):
+def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
     '''
     Create plots for RGB where information of three bands is included, e.g. red, green, blue and Rrs for insitu
     and satellite with information of all bands.
@@ -985,11 +985,12 @@ def MDB_plot_RGB_main(MDBfile, options):
 
     # Open MDB file and extract necessary specs
     MDB = xr.open_dataset(MDBfile, engine='netcdf4')
-    setID     = MDB.attrs['satellite_SetID']
-    platform  = MDB.attrs['satellite_Platform']
-    sensor    = MDB.attrs['satellite_Sensor']
-    level     = MDB.attrs['satellite_Level']
-    processor = MDB.attrs['satellite_Processor']
+    setID      = MDB.attrs['satellite_SetID']
+    platform   = MDB.attrs['satellite_Platform']
+    sensor     = MDB.attrs['satellite_Sensor']
+    level      = MDB.attrs['satellite_Level']
+    processor  = MDB.attrs['satellite_Processor']
+    collection = MDB.attrs['satellite_Collection']    
 
 
     # Extract attributes
@@ -999,15 +1000,43 @@ def MDB_plot_RGB_main(MDBfile, options):
     FS = wfc.fileStruct(setInfo, options)
 
     # Extract red, green, and blue band names from FS
-    red_band_name   = FS['red']
-    green_band_name = FS['green']
-    blue_band_name  = FS['blue']
+    try:
+        red_band_name   = FS['RGB_red']
+        green_band_name = FS['RGB_green']
+        blue_band_name  = FS['RGB_blue']
+    except:
+        print('RGB plots not supported for %s' % ', '.join(setInfo.values()))
+        RGBplot = False
+    
+    # RGB not available for option download_extract_delete´
+    if options['satellite_download_option'] == 'download_extract_delete':
+        RGBplot = False
+ 
+    # Create output directory 'matchup-by-matchup'
+    pathMbyM = os.path.join(options['path_output'],'MDB','matchup-by-matchup')
+    if not os.path.exists(pathMbyM):
+        os.makedirs(pathMbyM)
 
     # Where original imagery is (or "may be") stored.
     satellite_data_path = options['satellite_path-to-SatData']
 
     # Iterate along matchups
     for mu in MDB.matchup_id:
+
+        insitu_station = MDB['insitu_stations'].sel({'matchup_id':mu}).values
+
+        pathPlot = os.path.join(pathMbyM,'matchupID_%s_station_%s_%s_%s_%s_%s_%s_Rrs.png' % (
+                                    mu.values,insitu_station,platform,
+                                    sensor,level,processor,collection))
+
+
+        pathPlot2 = os.path.join(pathMbyM,'matchupID_%s_station_%s_%s_%s_%s_%s_%s_RGB.png' % (
+                                    mu.values,insitu_station,platform,
+                                    sensor,level,processor,collection))
+
+        if os.path.exists(pathPlot) and os.path.exists(pathPlot2):
+            print('MDB plots already exist: %s and %s' % (os.path.basename(pathPlot),os.path.basename(pathPlot2)))
+            continue
 
         # Get name of original PDU from MDB
         PDU = str(MDB['satellite_SatData_name'].sel({'matchup_id':mu}).values)
@@ -1029,6 +1058,8 @@ def MDB_plot_RGB_main(MDBfile, options):
         #To keep only one label for the satellite individual window pixels
         label_added = False
 
+        print('Creating MDB plot: %s' % pathPlot)
+
         # Iterate inside macropixel
         for row in range(Rrs_satellite_window.satellite_rows.size):
             for col in range(Rrs_satellite_window.satellite_columns.size):
@@ -1048,14 +1079,14 @@ def MDB_plot_RGB_main(MDBfile, options):
         # Labeling axes
         plt.xlabel('Wavelength (nm)', fontsize =12)
         plt.ylabel('Rrs (sr-1)', fontsize =12)
-        plt.title('Rrs for satellite and in-situ (Station: {}, matchup_id: {})'.format(setID, mu.values), fontsize = 14)
+        plt.title('Rrs for satellite and in-situ (Station: {}, matchup_id: {})'.format(insitu_station, mu.values), fontsize = 14)
         plt.tick_params(axis ='both', labelsize = 10)
 
         #If the variable flagged_mpx diff than 0 indicate invalid match-up
         if flagged_mpx != 0:
             plt.figtext(0.70, 0.40, f"Satellite: {platform}"
             f"\nSensor: {sensor}"
-            f"\nStation: {setID}"
+            f"\nStation: {insitu_station}"
             f"\nSat Acquisition Date: {formatted_date}"
             f"\nInvalid matchup (failed screening)",
                         ha="left", fontsize=8, color='black',
@@ -1063,33 +1094,36 @@ def MDB_plot_RGB_main(MDBfile, options):
         else:
             plt.figtext(0.70, 0.40, f"Satellite: {platform}"
             f"\nSensor: {sensor}"
-            f"\nStation: {setID}"
+            f"\nStation: {insitu_station}"
             f"\nSat Acquisition Date: {formatted_date}",
                         ha="left", fontsize=8, color='black',
                         bbox=dict(facecolor='white', alpha=0.7, edgecolor='black'))
         # Adding legend
         plt.legend()
 
-        #Save the plot
-        pathPlot = os.path.join(options['path_output'], 'MDB', 'Rrs_insitu_%s_satellite_%s_%s_%s_%s_matchupID_%s.png' % (
-                                    setID,platform, sensor,level,processor,mu.values))
-        print('Creating MDB plot: %s' % pathPlot)
-
-        if os.path.exists(pathPlot):
-            print('MDB plot already exists: %s' % pathPlot)
-            continue
         plt.savefig(pathPlot, bbox_inches='tight')
         plt.close('all')
 
+        # If RGB plot not supported, continue
+        if not RGBplot:
+            continue
+
+        print('Creating MDB plot: %s' % pathPlot2)
 
         #2. Steps for plotting the RGB and Zoom plots
         try:
-            geo_path = os.path.join(PDUfile, 'geo_coordinates.nc')
-            geo_ds = xr.open_dataset(geo_path)
-
-            #Setting the longitude and latitude for the plot
-            lat = geo_ds['latitude'].values
-            lon = geo_ds['longitude'].values
+            if FS['SatData_format'] == 'single_netcdf':
+                latGroup = '/'.join(FS['SatData_latitude'].split('/')[1:-1])
+                lonGroup = '/'.join(FS['SatData_longitude'].split('/')[1:-1])
+                latVar = FS['SatData_latitude'].split('/')[-1]
+                lonVar = FS['SatData_longitude'].split('/')[-1]
+                lat = xr.open_dataset(PDUfile, group=latGroup, engine='netcdf4')[latVar].values
+                lon = xr.open_dataset(PDUfile, group=lonGroup, engine='netcdf4')[lonVar].values
+            elif FS['SatData_format'] == 'multiple_netcdf':
+                latFile, latVar = FS['SatData_latitude'].split(':/')
+                lonFile, lonVar = FS['SatData_longitude'].split(':/')
+                lat = xr.open_dataset(os.path.join(PDUfile,latFile), engine='netcdf4')[latVar].values
+                lon = xr.open_dataset(os.path.join(PDUfile,lonFile), engine='netcdf4')[lonVar].values
         except:
             print('%s: Issue reading latitude and longitude rasters, skipping' % PDUfile)
             continue
@@ -1110,25 +1144,36 @@ def MDB_plot_RGB_main(MDBfile, options):
         insitu_lon = MDB['insitu_lon'].values
         insitu_lat = MDB['insitu_lat'].values
 
-        #insitu_col = insitu_lon[np.isin(insitu_lon, lon)]
-        #insitu_row = insitu_lat[np.isin(insitu_lat, lat)]
-
+        #Read the bands
         try:
-            #Read the bands
-            with    xr.open_dataset(os.path.join(PDUfile, red_band_name + '.nc')) as red_ds, \
-                    xr.open_dataset(os.path.join(PDUfile, green_band_name + '.nc')) as green_ds, \
-                    xr.open_dataset(os.path.join(PDUfile, blue_band_name + '.nc')) as blue_ds:
-
-                    # Extract and preprocess band data
-                    red_processed = preprocess_band(red_ds[red_band_name].values)
-                    green_processed = preprocess_band(green_ds[green_band_name].values)
-                    blue_processed = preprocess_band(blue_ds[blue_band_name].values)
-
-                    # Stack the normalized bands
-                    rgb_normalized = np.stack((red_processed, green_processed, blue_processed), axis=-1)
+            if FS['SatData_format'] == 'single_netcdf':
+                redGroup = '/'.join(FS['RGB_red'].split('/')[1:-1])
+                greenGroup = '/'.join(FS['RGB_green'].split('/')[1:-1])
+                blueGroup = '/'.join(FS['RGB_blue'].split('/')[1:-1])
+                redVar = FS['RGB_red'].split('/')[-1]
+                greenVar = FS['RGB_green'].split('/')[-1]
+                blueVar = FS['RGB_blue'].split('/')[-1]
+                red_ds = xr.open_dataset(PDUfile, group=redGroup, engine='netcdf4')[redVar].values
+                green_ds = xr.open_dataset(PDUfile, group=greenGroup, engine='netcdf4')[greenVar].values
+                blue_ds = xr.open_dataset(PDUfile, group=blueGroup, engine='netcdf4')[blueVar].values
+            elif FS['SatData_format'] == 'multiple_netcdf':
+                redFile  , redVar   = FS['RGB_red'  ].split(':/')
+                greenFile, greenVar = FS['RGB_green'].split(':/')
+                blueFile , blueVar  = FS['RGB_blue' ].split(':/')
+                red_ds   = xr.open_dataset(os.path.join(PDUfile, redFile  ), engine='netcdf4')[redVar  ].values
+                green_ds = xr.open_dataset(os.path.join(PDUfile, greenFile), engine='netcdf4')[greenVar].values
+                blue_ds  = xr.open_dataset(os.path.join(PDUfile, blueFile ), engine='netcdf4')[blueVar ].values
         except:
-            print('%s: Issue reading RGB rasters, skipping' % PDUfile)
-            return
+            print('%s: Issue reading RGB rasters, skipping' % os.path.basename(PDUfile))
+            continue
+
+        # Extract and preprocess band data
+        red_processed = preprocess_band(red_ds)
+        green_processed = preprocess_band(green_ds)
+        blue_processed = preprocess_band(blue_ds)
+
+        # Stack the normalized bands
+        rgb_normalized = np.stack((red_processed, green_processed, blue_processed), axis=-1)
 
         plt.figure(figsize=(12, 5))
         plt.subplot(1, 2, 1)
@@ -1144,7 +1189,7 @@ def MDB_plot_RGB_main(MDBfile, options):
 
         plt.figtext(0.30, 0.20, f"Satellite: {platform}"
         f"\nSensor: {sensor}"
-        f"\nStation: {setID}", ha="left", fontsize=10,color='black',
+        f"\nStation: {insitu_station}", ha="left", fontsize=10,color='black',
                     bbox=dict(facecolor='white', alpha=0.7, edgecolor='black'))
 
 
@@ -1197,7 +1242,7 @@ def MDB_plot_RGB_main(MDBfile, options):
         plt.tick_params(axis='both', labelsize=10)
         plt.figtext(0.65, 0.75, f"Satellite: {platform}"
         f"\nSensor: {sensor}"
-        f"\nStation: {setID}"
+        f"\nStation: {insitu_station}"
         f"\nInsitu location: {insitu_lon[0]}, {insitu_lat[0]}"
         f"\nTime difference: {time_difference_minutes:.2f} minutes"
         f"\nSat Acquisition Time: {formatted_date}"
@@ -1207,15 +1252,6 @@ def MDB_plot_RGB_main(MDBfile, options):
 
         plt.tight_layout()
 
-        #Path to save the plots
-        pathPlot2 = os.path.join(options['path_output'], 'MDB',
-                                'RGB_and zoom_over_insitu_station_%s_satellite_%s_%s_%s_%s_matchupID_%s.png' % (
-                                setID, platform, sensor, level, processor, mu.values))
-        print('Creating MDB plot: %s' % pathPlot2)
-
-        if os.path.exists(pathPlot2):
-            print('MDB plot already exists: %s' % pathPlot2)
-            continue
         plt.savefig(pathPlot2, bbox_inches='tight')
         plt.close('all')
 

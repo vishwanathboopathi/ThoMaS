@@ -31,6 +31,11 @@ Rrs_bands: 411.0, 445.0, 489.0, 556.0, 667.0
 aot_bands: 868.0
 ang_bands: 868.0
 
+[RGB]
+RGB_red: /geophysical_data/Rrs_667
+RGB_green: /geophysical_data/Rrs_556
+RGB_blue: /geophysical_data/Rrs_445
+
 [Rrs]
 Rrs_411.0_name: Rrs_411
 Rrs_445.0_name: Rrs_445

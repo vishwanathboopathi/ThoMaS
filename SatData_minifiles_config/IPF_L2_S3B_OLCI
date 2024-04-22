@@ -32,10 +32,10 @@ Rrs_bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0, 673.75, 681.2
 aot_bands: 865.0
 ang_bands: 865.0
 
-[Bands for RGB plots]
-red: Oa08_reflectance
-green: Oa06_reflectance
-blue: Oa02_reflectance
+[RGB]
+RGB_red: Oa08_reflectance.nc:/Oa08_reflectance
+RGB_green: Oa06_reflectance.nc:/Oa06_reflectance
+RGB_blue: Oa02_reflectance.nc:/Oa02_reflectance
 
 [special-dimensions]
 special-dimensions_tie_pressure_levels: 25
