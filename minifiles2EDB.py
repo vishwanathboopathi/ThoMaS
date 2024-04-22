@@ -555,10 +555,13 @@ def minifiles2EDB_main(options):
 
                     # Slice minifile0 according to EDB_winSize
                     # some checks
-                    if len(minifile0.rows) != len(minifile0.columns):
-                        ValueError('Minifile rows and columns should be the same size!')
-                    elif len(minifile0.rows)<EDB_winSize:
-                        ValueError('Minifile window size is smaller than %i!' % EDB_winSize)
+                    minifiles_winSize = int(options['minifiles_winSize'])
+                    if len(minifile0.rows) != len(minifile0.columns) != minifiles_winSize:
+                        raise ValueError('Minifile rows and columns should be the same size!')
+                    elif minifiles_winSize<EDB_winSize:
+                        raise ValueError('Minifile window size (minifiles_winSize=%i) is smaller than one of the '
+                                         'requested extraction sizes (EDB_winSize=%i). '
+                                         'Please check inputted config_file.ini!' % (minifiles_winSize,EDB_winSize))
 
                     winSizeMF = len(minifile0.rows)
 
