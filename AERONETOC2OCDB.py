@@ -171,7 +171,7 @@ def AERONETOC2OCDB(pathRaw,pathOutput,station,solarSpectrumFile,dateStart=None,d
         newestFile = np.argmax(inputFilesDateEnd)
         inputFile = inputFiles[newestFile]
 
-    AERONETOC_original = pd.read_csv(inputFile,skiprows=6)
+    AERONETOC_original = pd.read_csv(inputFile,skiprows=6,encoding_errors='ignore')
     AERONETOC_original = AERONETOC_original.replace(-999,np.nan)
 
     # Initialize 'AERONETOC_OCDB' Dataframe...
@@ -291,10 +291,9 @@ def AERONETOC2OCDB(pathRaw,pathOutput,station,solarSpectrumFile,dateStart=None,d
     # AERONETOC HEADER: Hard-coded following the expected format of the AERONETOC input file.
 
     headerLines_Original = []
-    a_file = open(inputFile)
+    a_file = open(inputFile, errors='ignore')
     for i in range(6):
         headerLines_Original.append(a_file.readline().strip())
-
     headerLines_OCDB = ['/begin_header',
                         '/investigators=%s' % headerLines_Original[4].split(';')[0].split('=')[1].strip(),
                         '/affiliations=NA',
