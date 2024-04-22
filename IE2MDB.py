@@ -501,9 +501,11 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
 
     EDB = EDB.rename(EDB_rename)
 
-    winSize = EDB.attrs['EDB_winSize']
+    winSize  = EDB.attrs['EDB_winSize']
+    protocol = EDB.attrs['EDB_protocol']
     EDB.attrs = {('satellite_%s' % key): val for key, val in EDB.attrs.items() if (not key.startswith('EDB') and (key not in except_attrs))}
     EDB.attrs['satellite_winSize'] = winSize
+    EDB.attrs['satellite_protocol'] = protocol
     EDB.attrs['insitu_satelliteTimeToleranceSeconds'] = options['insitu_satelliteTimeToleranceSeconds']
 
     # Merge IDB and EDB into MDB
@@ -990,8 +992,8 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
     sensor     = MDB.attrs['satellite_Sensor']
     level      = MDB.attrs['satellite_Level']
     processor  = MDB.attrs['satellite_Processor']
-    collection = MDB.attrs['satellite_Collection']    
-
+    collection = MDB.attrs['satellite_Collection']
+    protocol   = MDB.attrs['satellite_protocol']
 
     # Extract attributes
     setInfo = {'Platform': platform,'Sensor': sensor,'Processor': processor,'Level': level}
@@ -1025,14 +1027,13 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
 
         insitu_station = MDB['insitu_stations'].sel({'matchup_id':mu}).values
 
-        pathPlot = os.path.join(pathMbyM,'matchupID_%s_station_%s_%s_%s_%s_%s_%s_Rrs.png' % (
+        pathPlot = os.path.join(pathMbyM,'matchupID_%s_station_%s_%s_%s_%s_%s_%s_%s_Rrs.png' % (
                                     mu.values,insitu_station,platform,
-                                    sensor,level,processor,collection))
+                                    sensor,level,processor,collection,protocol))
 
-
-        pathPlot2 = os.path.join(pathMbyM,'matchupID_%s_station_%s_%s_%s_%s_%s_%s_RGB.png' % (
+        pathPlot2 = os.path.join(pathMbyM,'matchupID_%s_station_%s_%s_%s_%s_%s_%s_%s_RGB.png' % (
                                     mu.values,insitu_station,platform,
-                                    sensor,level,processor,collection))
+                                    sensor,level,processor,collection,protocol))
 
         if os.path.exists(pathPlot) and os.path.exists(pathPlot2):
             print('MDB plots already exist: %s and %s' % (os.path.basename(pathPlot),os.path.basename(pathPlot2)))
@@ -1147,15 +1148,15 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
         #Read the bands
         try:
             if FS['SatData_format'] == 'single_netcdf':
-                redGroup = '/'.join(FS['RGB_red'].split('/')[1:-1])
-                greenGroup = '/'.join(FS['RGB_green'].split('/')[1:-1])
-                blueGroup = '/'.join(FS['RGB_blue'].split('/')[1:-1])
-                redVar = FS['RGB_red'].split('/')[-1]
-                greenVar = FS['RGB_green'].split('/')[-1]
-                blueVar = FS['RGB_blue'].split('/')[-1]
-                red_ds = xr.open_dataset(PDUfile, group=redGroup, engine='netcdf4')[redVar].values
+                redGroup   = '/'.join(red_band_name.split('/')[1:-1])
+                greenGroup = '/'.join(green_band_name.split('/')[1:-1])
+                blueGroup  = '/'.join(blue_band_name.split('/')[1:-1])
+                redVar   = red_band_name.split('/')[-1]
+                greenVar = green_band_name.split('/')[-1]
+                blueVar  = blue_band_name.split('/')[-1]
+                red_ds   = xr.open_dataset(PDUfile, group=redGroup, engine='netcdf4')[redVar].values
                 green_ds = xr.open_dataset(PDUfile, group=greenGroup, engine='netcdf4')[greenVar].values
-                blue_ds = xr.open_dataset(PDUfile, group=blueGroup, engine='netcdf4')[blueVar].values
+                blue_ds  = xr.open_dataset(PDUfile, group=blueGroup, engine='netcdf4')[blueVar].values
             elif FS['SatData_format'] == 'multiple_netcdf':
                 redFile  , redVar   = FS['RGB_red'  ].split(':/')
                 greenFile, greenVar = FS['RGB_green'].split(':/')
