@@ -97,7 +97,7 @@ Run ThoMaS for:
 3. I want to obtain the statistics of the extractions with this code. I am no longer interested in L1.
 
 4. In particular, I want to test [EUMETSAT's standard](protocols/l2gen_L2_Aqua_MODIS/EUMETSAT_standard_L2) protocol
- and [Bailey and Werdell 2006](protocols/l2gen_L2_Aqua_MODIS/Bayley_and_Werdell_2006) protocol,
+ and [Bailey and Werdell 2006](protocols/l2gen_L2_Aqua_MODIS/Bailey_and_Werdell_2006) protocol,
 and I want to test several window sizes: 3x3, 5x5, 7x7.
 
 **Solution**

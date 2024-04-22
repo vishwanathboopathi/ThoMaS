@@ -25,7 +25,7 @@ class operatorsContainer:
 
         # ops_arrays: An array with basic operators that will apply over numpy.arrays.
         # The synthax to include arrays in the non-operational flag definitions is,
-        # e.g. as in Bayley et al. 2006 for SeaWIFS:
+        # e.g. as in Bailey et al. 2006 for SeaWIFS:
         # median[Rrs:cv{412};Rrs:cv{443};Rrs:cv{490};Rrs:cv{510};Rrs:cv{555}]>15
         self.ops_arrays = {}
         self.ops_arrays['mean']      = lambda x: np.mean(x, axis=-1)
