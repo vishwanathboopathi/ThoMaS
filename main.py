@@ -47,6 +47,8 @@ def ThoMaS_main(config_file):
     if 'minifiles' in workflow:
         import SatData2minifiles as S2M
         print('\nStep minifiles\nExtracting minifiles from satellite data')
+        if not 'SatData' in workflow:
+            prod_catalogue = None
         S2M.SatData2minifiles_batch(options, prod_catalogue)
     if 'EDB' in workflow:
         import minifiles2EDB as M2E
