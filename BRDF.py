@@ -63,7 +63,7 @@ def removeRedundantDimensions(inputParameterGrid,LUT):
 
     return inputParameterGrid,LUT,nonRedundantDims
 
-def Morel2002singleIteration(I, Rgoth, foq, OC4MEcoeff, chlConvergeFlag):
+def Morel2002singleIteration(I, Rgoth, foq, OC4MEcoeff):
     '''
     Purpose: 1) Compute one iteration to get Morel (M02) BRDF factors by linear interpolation over gothic R and f/Q LUTs (obtained from ADF file).
     2) Update log10-chlorophyll using corrected remote-sensing reflectance and OC4ME.
@@ -86,7 +86,7 @@ def Morel2002singleIteration(I, Rgoth, foq, OC4MEcoeff, chlConvergeFlag):
     :param OC4MEcoeff:
         Coefficients for OC4ME inversion log_10(CHL) = sum_k=1..5 OC4MEcoeff[k]*log_10(R)^k, R = max(Rrs[blue,cyan,green])/Rrs[yellow]
     :return:
-    I: Modified inputs (Rrs --> Rrs*BRDF(1 iteration), log_chl = OC4ME(Rrs))
+    I: Modified inputs (log_chl = OC4ME(Rrs*BRDF))
     BRDFfactors1Iter: M02 BRDF factors (same shape as I['Rrs'] = N1x...xNnxNlambda) for a single iteration
     TODO epsilon
     '''
@@ -142,10 +142,8 @@ def Morel2002singleIteration(I, Rgoth, foq, OC4MEcoeff, chlConvergeFlag):
         if wavelength in foq['bands']:
             BRDFfactors1Iter[..., w0] = BRDFfactors1Iter[..., w0] * Rgoth['coeff0'] * foq['coeff0'][wavelength] / (Rgoth['coeff'] * foq['coeff'][wavelength])
 
-    BRDFfactors1Iter[chlConvergeFlag, ...] = 1
-
     #  Update Rrs and compute new chlorophyll with OC4ME:
-    I['Rrs'] = I['Rrs']*BRDFfactors1Iter
+    Rrs_chlor = I['Rrs'] * BRDFfactors1Iter
 
     # Compute log10(CHL) using OC4ME:
     OC4MEwaveNominal = {'blue': 442.5,'cyan': 490,'green': 510,'yellow': 560}
@@ -165,7 +163,7 @@ def Morel2002singleIteration(I, Rgoth, foq, OC4MEcoeff, chlConvergeFlag):
     # I['Rrs'][I['Rrs']<0] = np.nan
 
     #  Cache necessary bands with generic tags (colours, given that nominal wavelengths may change between sensors)
-    OC4ME_Rrs = {color:I['Rrs'][..., np.where(I['wavelengths'] == OC4MEwaveNominalSensor[color])[0][0]] for color in OC4MEwaveNominalSensor}
+    OC4ME_Rrs = {color:Rrs_chlor[..., np.where(I['wavelengths'] == OC4MEwaveNominalSensor[color])[0][0]] for color in OC4MEwaveNominalSensor}
 
     OC4MElog10R = np.log10(np.max([OC4ME_Rrs['blue'],OC4ME_Rrs['cyan'],OC4ME_Rrs['green']],axis=0)/OC4ME_Rrs['yellow'])
 
@@ -306,14 +304,20 @@ def ApplyBRDF(I,BRDF_correction,pathADF):
         chlConvergeFlag = np.zeros(shapeInp).astype(bool) # Initially is not converged (obviously)
         for nIter in range(OC4MEnIter):
             chlPrevIter = 10**I['log_chl']
-            I,BRDFfactors1Iter = Morel2002singleIteration(I, Rgoth, foq, OC4MEcoeff,chlConvergeFlag)
-            # Only update BRDF factor if convergence has been reached in the previous iteration!
-            BRDFfactors *= BRDFfactors1Iter
+            I,BRDFfactors1Iter = Morel2002singleIteration(I, Rgoth, foq, OC4MEcoeff)
 
-            #  Update chlConvergenceFlag according to |chl_old-chl_new| < epsilon * chl_new
+            #  Check if convergence is reached |chl_old-chl_new| < epsilon * chl_new
             chlNewIter = 10**I['log_chl']
             chlConvergeFlag = chlConvergeFlag | (np.abs(chlPrevIter-chlNewIter) < OC4MEepsilon * chlNewIter)
 
+            if nIter == 1:
+                BRDFfactors = BRDFfactors1Iter
+            else:
+                # Update only if convergence was not reached.
+                BRDFfactors[~chlConvergeFlag,:] = BRDFfactors1Iter[~chlConvergeFlag,:]
+
+        # Update Rrs with BRDF factors
+        I['Rrs'] = I['Rrs']*BRDFfactors
     else:
         raise ValueError('BRDF method "%s" still not implemented' % BRDF_correction)
 
