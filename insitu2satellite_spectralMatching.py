@@ -148,13 +148,13 @@ def hyp2satBands(waveInp,spectraInp,platform,sensor,pathANC,uncFlag=False):
     for bandNum, band in enumerate(SRF.columns, start=0):
         satBandMean[bandNum] = weightedAverage(waveSRF,SRF[band].values)
         # Standard convolution.
-        # NB: if dealing with uncertainties, this is equivalent to the systematic component (discussed w/ NPL)
+        # NB: if dealing with uncertainties, this is equivalent to the pure systematic case (discussed w/ NPL)
         spectraSatBand[..., bandNum] = weightedAverage(spectraSRF, SRF[band].values)
-        if uncFlag:
-            # add random component to systematic (above) in quadrature
-            unc_random = np.sqrt(weightedAverage( spectraSRF**2,SRF[band].values**2))
-            # Addition in quadrature
-            spectraSatBand[..., bandNum] = np.sqrt(spectraSatBand[..., bandNum]**2 + unc_random**2)
+        # if uncFlag:
+        #     # add random component to systematic (above) in quadrature
+        #     unc_random = np.sqrt(weightedAverage( spectraSRF**2,SRF[band].values**2))
+        #     # Addition in quadrature
+        #     spectraSatBand[..., bandNum] = np.sqrt(spectraSatBand[..., bandNum]**2 + unc_random**2)
 
     satBandNominal = satBandNominal.flatten()
     # satBandMean = satBandMean.flatten()
@@ -181,7 +181,7 @@ def hyp2satBands(waveInp,spectraInp,platform,sensor,pathANC,uncFlag=False):
     if not uncFlag:
         desc = 'convoluted'
     else:
-        desc = 'convoluted - accounting for systematic and random effects -'
+        desc = 'convoluted - assuming systematic effects -'
 
     return satBandNominal,spectraSatBand, desc, convolution_fail, convolution_fail_masks, convolution_fail_meanings
 
@@ -599,7 +599,7 @@ def insitu2satellite_spectralMatching_main(DB,options):
 
             if uncReported and descUnc:
                 # Writing spectrally-matched uncertainty of 'quantity' to DB
-                # NB: It is assumed that uncertainties are reported in the same spectral bands as the measurand itself
+                # NB: It is assumed that uncertainties are reported in the same spectral bands as the measurand
                 #     and that they are absolute - same units as original measurand or "quantity" - concomitant with
                 #     SeaBASS definition of '_unc' suffix.
                 #     Additionally, spectral matching failure flag is assumed identical to the spectral matching failure
