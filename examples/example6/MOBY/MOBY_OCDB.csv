@@ -11,7 +11,6 @@
 /station=MOBY
 /documents=https://mlml.sjsu.edu/moby/
 /data_type=in_water
-/wavelength_option=hyperspectral
 /BRDF_correction=noBRDF
 /start_date=20160415
 /end_date=20220527

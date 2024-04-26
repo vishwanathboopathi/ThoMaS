@@ -12,7 +12,6 @@
 /station=Venise
 /documents=Venise.html
 /data_type=above_water
-/wavelength_option=multispectral
 /BRDF_correction=M02
 /start_date=20160415
 /end_date=20211010
