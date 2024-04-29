@@ -7,7 +7,7 @@ par_flags-exclude: PAR_FAIL
 global_outliers:
 
 [stats]
-global_stats: mean, median, std, iqr, cv, qcd, N, N_flagged, N_outliers
+global_stats: mean, median, std, cv, N, N_flagged, N_outliers
 global_stats_central: median
 global_stats_dispersion: std
 global_stats_percentual-dispersion: cv
