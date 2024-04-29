@@ -701,63 +701,64 @@ def minifiles2EDB_main(options):
                     EDB['%s_flags' % prod].attrs['flag_meanings'] = EDB['%s_flags' % prod].attrs['flag_meanings'].strip()
 
                 # 7) OUTLIERS AND STATS
-                for extrID, imgPath in extractions.items():
-
-                    # 3) Stats and outliers
-                    # extraction_slices: Slice by particular extraction and, if product is spectral, by band.
-                    extraction_slices = {}
-
-                    for prod in spectral:
-                        bands = [float(band) for band in prod_specs(FS, prod, 'bands', mandatory=False)]
-                        for band in bands:
-                            extraction_slices['%s_%s' % (prod, band)] = {'extractions': extrID, '%s_bands' % prod: band}
-                    for prod in nonSpectral:
-                        extraction_slices[prod] = {'extractions': extrID}
-
-                    for prod_band,extraction_slice in extraction_slices.items():
-
-                        prod = prod_band.split('_')[0]
-
-                        data = EDB[prod].sel(extraction_slice).values
-                        mask = EDB['%s_flags' % prod].sel({'extractions': extrID}).values > 0
+                for stage in stats_stages:
+                    for prod in spectral + nonSpectral:
+                        unitsFlag = True
                         stats_set   = prod_specs(EPS, prod, 'stats'   , mandatory=False, overtake_global=True)
                         outlierCond = prod_specs(EPS, prod, 'outliers', mandatory=False, overtake_global=True)
 
-                        try:
-                            band = prod_band.split('_')[1]
-                        except:
-                            band = None
+                        mask = EDB['%s_flags' % prod].values > 0
 
-                        for stage in stats_stages:
-                            if stage == 'BFOR':
-                                maskInp     = False
-                                outlierInp  = None
-                            if stage == 'BOR':
-                                maskInp     = mask
-                                outlierInp  = None
-                            if stage == 'final':
-                                maskInp     = mask
-                                outlierInp  = outlierCond
+                        if stage == 'final':
+                            maskInp = mask
+                            outlierInp = outlierCond
+                        if stage == 'BOR':
+                            maskInp = mask
+                            outlierInp = None
+                        if stage == 'BFOR':
+                            maskInp = False
+                            outlierInp = None
 
-                            stats_data,_ = wfc.statsArray(data,
-                                                       mask=maskInp,
-                                                       stats_set=stats_set,
-                                                       outliercond=outlierInp,
-                                                       ignore_nan=True)
+                        if prod in spectral:
+                            bands = EDB[prod]['%s_bands' % prod].values
+                        elif prod in nonSpectral:
+                            bands = [None]
+
+                        for band in bands:
+                            if not band:
+                                extraction_slice = {}
+                            else:
+                                extraction_slice = {'%s_bands' % prod: band}
+
+                            data = EDB[prod].sel(extraction_slice).values
+
+                            if len(extractions) == 1:
+                                data = data[np.newaxis,...]
+
+                            stats_data,_ = wfc.thomstat.statsArray(data,
+                                                                   mask=maskInp,
+                                                                   axis=(1, 2),
+                                                                   stats_set=stats_set,
+                                                                   outliercond=outlierInp,
+                                                                   ignore_nan=True)
+
                             if stage == 'final':
                                 EDB['%s_outliers' % prod].loc[extraction_slice] = _
+
                             for stat in stats_set:
-                                statSlice = {}
-                                statSlice.update(extraction_slice)
-                                statSlice.update({'stats_stages': stage})
-                                if prod in spectral:
-                                    statSlice.update({'%s_bands' % prod: band})
+                                if band:
+                                    statSlice = {'stats_stages': stage, '%s_bands' % prod: band}
+                                else:
+                                    statSlice = {'stats_stages': stage}
+
                                 EDB['%s_%s' % (prod,stat)].loc[statSlice] = stats_data[stat]
-                                units = wfc.statsUnits(stat)
-                                if units == 'keep':
-                                    units = EDB[prod].attrs['units']
-                                EDB['%s_%s' % (prod, stat)].attrs['units'] = units
-                                EDB['%s_%s' % (prod, stat)].attrs['standard-name'] = '%s of %s' % (stat,EDB[prod].attrs['standard-name'])
+                                if unitsFlag:
+                                    units = wfc.thomstat.units[stat]
+                                    if units == 'keep':
+                                        units = EDB[prod].attrs['units']
+                                    EDB['%s_%s' % (prod, stat)].attrs['units'] = units
+                                    EDB['%s_%s' % (prod, stat)].attrs['standard-name'] = '%s of %s' % (stat,EDB[prod].attrs['standard-name'])
+                                    unitsFlag = False
 
                 # 8) Macropixel flagging
                 EDB['flags_macropixel'].attrs['flag_meanings'] = ''

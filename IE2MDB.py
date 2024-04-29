@@ -248,7 +248,7 @@ def MDBstatistics(MDB,options):
                 commonBands[prod] = np.intersect1d(MDB[insitu_bands], MDB[satell_bands])
                 stats_prod_spectral = wfc.splitS(MDBstatsOptions['%s_spectral' % prod])
                 prod_chi2_band = float(MDBstatsOptions['%s_bandChi2' % prod])
-                metrics2D = wfc.statsMetrics2D(MDB[insitu_prod].sel({insitu_bands: commonBands[prod]}).values,
+                metrics2D = wfc.thomstat.statsMetrics2D(MDB[insitu_prod].sel({insitu_bands: commonBands[prod]}).values,
                                                MDB[satell_prod].sel({satell_bands: commonBands[prod]}).values,
                                                commonBands[prod],prod_chi2_band,stats_prod_spectral,prod)
                 matchup_statistics_DFs['spectral'] = pd.concat([matchup_statistics_DFs['spectral'], metrics2D], axis=0)
@@ -263,7 +263,7 @@ def MDBstatistics(MDB,options):
                     satell_sel = {satell_bands: band}
                     prod_band  = '%s_%s' % (prod,str(band))
                     prod_spectral = True
-                metrics1D = wfc.statsMetrics1D(MDB[insitu_prod].sel(insitu_sel).values,
+                metrics1D = wfc.thomstat.statsMetrics1D(MDB[insitu_prod].sel(insitu_sel).values,
                                                MDB[satell_prod].sel(satell_sel).values, prod_band, stats_prod_singleBand)
                 metrics1D['spectral'] = prod_spectral
                 matchup_statistics_DFs['singleBand'] = pd.concat([matchup_statistics_DFs['singleBand'],metrics1D],axis=0)
