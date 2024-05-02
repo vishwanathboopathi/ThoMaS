@@ -194,7 +194,7 @@ def statsArray(data,mask=False,axis=(1,2),stats_set=['mean', 'std', 'cv'],outlie
 
     return stats, outlierFlag
 
-def differenceStat(insitu,satell,central,log10scale,absolute,percentual):
+def differenceStat(insitu,satell,central='mean',log10scale=False,absolute=False,percentual=False):
     '''
     Purpose: Calculate the following comparison metrics:
         (Log) Mean/Median (Absolute) (Percentual) Difference
@@ -262,20 +262,24 @@ def differenceStat(insitu,satell,central,log10scale,absolute,percentual):
 
     return stat,acronym
 
-def statsMetrics1D(insitu,satell,prod,stats_prod_singleBand):
+def statsMetrics1D(insitu,satell,insitu_unc,satell_unc,prod,stats_prod_singleBand,MC=1):
     '''
     Purpose: Compute several comparison metrics, see function: differenceStat
     :param insitu: np.array, 1D array with the insitu data.
     :param satell: np.array, 1D array with the satellite data.
+    :param insitu_unc: np.array, 1D array with the insitu uncertainty data (set to 0 if undefined in MDB).
+    :param satell_unc: np.array, 1D array with the satellite uncertainty data (set to 0 if undefined in MDB).
     :param prod: a string, representing the name of the comparison product.
     :param stats_prod_singleBand: a list, specifying the subset of statistic parameters of interest
+    :param stats_prod_spectral: a list, the requested performance metrics
+    :param MC: a positive integer (default 1). Number of MonteCarlo samplings (if 1, no sampling)
     :return:
     statistics, a pandas dataframe, with the requested statistics
     '''
     # Initial check, dimensions of inputted insitu and satell arrays
     try:
-        assert(np.shape(insitu) == np.shape(satell))
-        assert(np.squeeze(insitu).ndim  == np.squeeze(satell).ndim <= 1)
+        assert(np.shape(insitu) == np.shape(satell) == np.shape(insitu_unc) == np.shape(satell_unc))
+        assert(np.squeeze(insitu).ndim == np.squeeze(satell).ndim == np.squeeze(insitu_unc).ndim == np.squeeze(satell_unc).ndim <= 1)
     except:
         raise ValueError('both "insitu" and "satell" shoud be arrays of the same shape and with dimensions <=1.')
 
@@ -284,51 +288,154 @@ def statsMetrics1D(insitu,satell,prod,stats_prod_singleBand):
     insitu = insitu[notNans,...]
     satell = satell[notNans,...]
 
+    insitu_unc = insitu_unc[notNans,...]
+    satell_unc = satell_unc[notNans,...]
+
+    # Replace NaN or negative uncertainties with 0...
+    insitu_unc[(np.isnan(insitu_unc)) | (insitu_unc<0)] = 0
+    satell_unc[(np.isnan(satell_unc)) | (satell_unc<0)] = 0
+
     # Initialise output dataframe
     statistics = pd.DataFrame()
     statistics.index.name = 'product_singleband'
     statistics.loc[prod,'N'] = len(insitu)
     statistics['N'] = statistics['N'].astype(int)
 
-    # Perform linear regression
-    try:
-        assert(statistics.loc[prod,'N'] >= 3)
-        gradient, intercept, r_value, p_value, std_err = scipy_stats.linregress(insitu, satell)
-    except:
-        print('%s: cannot perform linear regression with less than 3 points' % prod)
-        gradient, intercept, r_value, p_value, std_err = (np.nan,np.nan,np.nan,np.nan,np.nan)
-    statistics.loc[prod,'slope'] = gradient
-    statistics.loc[prod,'intercept'] = intercept
-    statistics.loc[prod,'R2'] = r_value
+    # Initialize MonteCarlo
+    slope_sampled = np.zeros((MC,))
+    intercept_sampled = np.zeros((MC,))
+    slope_TS_sampled = np.zeros((MC,))
+    intercept_TS_sampled = np.zeros((MC,))
+    R2_sampled = np.zeros((MC,))
+    LogMD_sampled = np.zeros((MC,))
+    LogMAD_sampled = np.zeros((MC,))
+    MD_sampled = np.zeros((MC,))
+    MAD_sampled = np.zeros((MC,))
+    MPD_sampled = np.zeros((MC,))
+    MAPD_sampled = np.zeros((MC,))
+    LogMdD_sampled = np.zeros((MC,))
+    LogMdAD_sampled = np.zeros((MC,))
+    MdD_sampled = np.zeros((MC,))
+    MdAD_sampled = np.zeros((MC,))
+    MdPD_sampled = np.zeros((MC,))
+    MdAPD_sampled = np.zeros((MC,))
 
-    # Compute deviation metrics (e.g MAD = Mean Absolute Deviation)
-    for central in ['mean', 'median']:
-        for log10scale in [False,True]:
-            for absolute in [False,True]:
-                for percentual in [False, True]:
-                    # NB: Log percentual deviation statistics are avoided
-                    if not (percentual and log10scale):
-                        value,acronym = differenceStat(insitu,satell,central,log10scale,absolute,percentual)
-                        statistics.loc[prod,acronym] = value
+    if statistics.loc[prod, 'N'] < 3:
+        LinRegressFlag = False
+        slope_sampled[:] = np.nan
+        intercept_sampled[:] = np.nan
+        R2_sampled[:] = np.nan
+        slope_TS_sampled[:] = np.nan
+        intercept_TS_sampled[:] = np.nan
+        print('%s: cannot perform linear regression with less than 3 points' % prod)
+    else:
+        LinRegressFlag = True
+
+    # Monte-Carlo samplings
+    for i in range(MC):
+        # if MC is 1, then don't consider uncertainties...
+        if MC == 1:
+            insitu_sampled = insitu
+            satell_sampled = satell
+        else:
+            # Sample insitu and satell values with uncertainty
+            insitu_sampled = np.random.normal(insitu, insitu_unc)
+            satell_sampled = np.random.normal(satell, satell_unc)
+
+        if LinRegressFlag:
+            # Perform linear regression (least squares)
+            try:
+                slope_sampled[i], intercept_sampled[i], R2_sampled[i], _, _ = scipy_stats.linregress(insitu_sampled, satell_sampled)
+            except:
+                slope_sampled[i], intercept_sampled[i], R2_sampled[i] = (np.nan,np.nan,np.nan)
+            # Perform linear regression (Theil Sen)
+            try:
+                slope_TS_sampled[i], intercept_TS_sampled[i], _, _ = scipy_stats.theilslopes(satell_sampled, insitu_sampled)
+            except:
+                slope_TS_sampled[i], intercept_TS_sampled[i] = (np.nan,np.nan)
+
+        # Compute deviation metrics (e.g MAD = Mean Absolute Deviation)
+        LogMD_sampled[i],_   = differenceStat(insitu_sampled,satell_sampled,central='mean'  ,log10scale=True ,absolute=False,percentual=False)
+        LogMAD_sampled[i],_  = differenceStat(insitu_sampled,satell_sampled,central='mean'  ,log10scale=True ,absolute=True ,percentual=False)
+        MD_sampled[i],_      = differenceStat(insitu_sampled,satell_sampled,central='mean'  ,log10scale=False,absolute=False,percentual=False)
+        MAD_sampled[i],_     = differenceStat(insitu_sampled,satell_sampled,central='mean'  ,log10scale=False,absolute=True ,percentual=False)
+        MPD_sampled[i],_     = differenceStat(insitu_sampled,satell_sampled,central='mean'  ,log10scale=False,absolute=False,percentual=True )
+        MAPD_sampled[i],_    = differenceStat(insitu_sampled,satell_sampled,central='mean'  ,log10scale=False,absolute=True ,percentual=True )
+        LogMdD_sampled[i],_  = differenceStat(insitu_sampled,satell_sampled,central='median',log10scale=True ,absolute=False,percentual=False)
+        LogMdAD_sampled[i],_ = differenceStat(insitu_sampled,satell_sampled,central='median',log10scale=True ,absolute=True ,percentual=False)
+        MdD_sampled[i],_     = differenceStat(insitu_sampled,satell_sampled,central='median',log10scale=False,absolute=False,percentual=False)
+        MdAD_sampled[i],_    = differenceStat(insitu_sampled,satell_sampled,central='median',log10scale=False,absolute=True ,percentual=False)
+        MdPD_sampled[i],_    = differenceStat(insitu_sampled,satell_sampled,central='median',log10scale=False,absolute=False,percentual=True )
+        MdAPD_sampled[i],_   = differenceStat(insitu_sampled,satell_sampled,central='median',log10scale=False,absolute=True ,percentual=True )
+
+
+    statistics.loc[prod,'slope'] = np.nanmean(slope_sampled)
+    statistics.loc[prod,'intercept'] = np.nanmean(intercept_sampled)
+    statistics.loc[prod,'slope_TS'] = np.nanmean(slope_TS_sampled)
+    statistics.loc[prod,'intercept_TS'] = np.nanmean(intercept_TS_sampled)
+    statistics.loc[prod,'R2'] = np.nanmean(R2_sampled)
+    statistics.loc[prod,'LogMD'] = np.nanmean(LogMD_sampled)
+    statistics.loc[prod,'LogMAD'] = np.nanmean(LogMAD_sampled)
+    statistics.loc[prod,'MD'] = np.nanmean(MD_sampled)
+    statistics.loc[prod,'MAD'] = np.nanmean(MAD_sampled)
+    statistics.loc[prod,'MPD'] = np.nanmean(MPD_sampled)
+    statistics.loc[prod,'MAPD'] = np.nanmean(MAPD_sampled)
+    statistics.loc[prod,'LogMdD'] = np.nanmean(LogMdD_sampled)
+    statistics.loc[prod,'LogMdAD'] = np.nanmean(LogMdAD_sampled)
+    statistics.loc[prod,'MdD'] = np.nanmean(MdD_sampled)
+    statistics.loc[prod,'MdAD'] = np.nanmean(MdAD_sampled)
+    statistics.loc[prod,'MdPD'] = np.nanmean(MdPD_sampled)
+    statistics.loc[prod,'MdAPD'] = np.nanmean(MdAPD_sampled)
+
+    if MC>1:
+        statistics.loc[prod, 'slope_std'] = np.nanstd(slope_sampled)
+        statistics.loc[prod, 'intercept_std'] = np.nanstd(intercept_sampled)
+        statistics.loc[prod, 'slope_TS_std'] = np.nanstd(slope_TS_sampled)
+        statistics.loc[prod, 'intercept_TS_std'] = np.nanstd(intercept_TS_sampled)
+        statistics.loc[prod, 'R2_std'] = np.nanstd(R2_sampled)
+        statistics.loc[prod, 'LogMD_std'] = np.nanstd(LogMD_sampled)
+        statistics.loc[prod, 'LogMAD_std'] = np.nanstd(LogMAD_sampled)
+        statistics.loc[prod, 'MD_std'] = np.nanstd(MD_sampled)
+        statistics.loc[prod, 'MAD_std'] = np.nanstd(MAD_sampled)
+        statistics.loc[prod, 'MPD_std'] = np.nanstd(MPD_sampled)
+        statistics.loc[prod, 'MAPD_std'] = np.nanstd(MAPD_sampled)
+        statistics.loc[prod, 'LogMdD_std'] = np.nanstd(LogMdD_sampled)
+        statistics.loc[prod, 'LogMdAD_std'] = np.nanstd(LogMdAD_sampled)
+        statistics.loc[prod, 'MdD_std'] = np.nanstd(MdD_sampled)
+        statistics.loc[prod, 'MdAD_std'] = np.nanstd(MdAD_sampled)
+        statistics.loc[prod, 'MdPD_std'] = np.nanstd(MdPD_sampled)
+        statistics.loc[prod, 'MdAPD_std'] = np.nanstd(MdAPD_sampled)
+
+    # Compute MCF
+    for k in range(3):
+        if statistics.loc[prod,'N']>0:
+            statistics.loc[prod, 'MCFk%i' % (k+1)] = np.nansum(np.abs(insitu - satell) < (k+1)*(insitu_unc + satell_unc))/statistics.loc[prod,'N']
+        else:
+            statistics.loc[prod, 'MCFk%i' % (k + 1)] = np.nan
 
     # Set to NaN all columns not specified in stats_prod_singleBand
     statistics[statistics.columns.difference(stats_prod_singleBand)] = np.nan
     return statistics
 
-def statsMetrics2D(insitu,satell,prod_bands,prod_chi2_band,stats_prod_spectral,prod):
+def statsMetrics2D(insitu,satell,insitu_unc,satell_unc,prod_bands,prod_chi2_band,prod,stats_prod_spectral,MC=1):
     '''
     Purpose: Compute several comparison metrics, see function: differenceStat
     :param insitu: np.array, (N,Nbands) with the insitu data.
     :param satell: np.array, (N,Nbands) with the satellite data, all bands.
+    :param insitu_unc: np.array, 1D array with the insitu uncertainty data (set to 0 if undefined in MDB).
+    :param satell_unc: np.array, 1D array with the satellite uncertainty data (set to 0 if undefined in MDB).
     :param prod_bands: np.array (Nbands) bands where prod is reported, in nm.
+    :param prod_chi2_band: the band that will be used for the chi2 ratio.
     :param prod: a string, representing the name of the comparison product.
+    :param stats_prod_spectral: a list, the requested performance metrics
+    :param MC: a positive integer (default 1). Number of MonteCarlo samplings (if 1, no sampling)
     :return:
     statistics: a pandas dataframe, containing the requested statistical parameters.
     '''
 
     # Initial check: shape of insitu and satell
     try:
-        assert(np.shape(insitu) == np.shape(satell))
+        assert(np.shape(insitu) == np.shape(satell) == np.shape(insitu_unc) == np.shape(satell_unc))
     except:
         raise ValueError('Input arrays "insitu" and "satell" should be of the same shape.')
 
@@ -336,11 +443,15 @@ def statsMetrics2D(insitu,satell,prod_bands,prod_chi2_band,stats_prod_spectral,p
     notNansScans = ~(np.all(np.isnan(insitu),axis=1) | np.all(np.isnan(satell),axis=1))
     insitu = insitu[notNansScans,:]
     satell = satell[notNansScans,:]
+    insitu_unc = insitu_unc[notNansScans,:]
+    satell_unc = satell_unc[notNansScans,:]
 
     # Eliminate bands with all NaNs.
     notNansBands = ~(np.any(np.isnan(insitu),axis=0) | np.any(np.isnan(satell),axis=0))
     insitu = insitu[:,notNansBands]
     satell = satell[:,notNansBands]
+    insitu_unc = insitu_unc[:,notNansBands]
+    satell_unc = satell_unc[:,notNansBands]
     prod_bands = prod_bands[notNansBands]
 
     # Initialise output
@@ -351,21 +462,48 @@ def statsMetrics2D(insitu,satell,prod_bands,prod_chi2_band,stats_prod_spectral,p
     statistics.loc[prod,'Nbands'] = insitu.shape[1]
     statistics['Nbands'] = statistics['Nbands'].astype(int)
 
-    # Compute SAM: Spectral Angle Mapper
-    scalarProd = np.sum(insitu * satell, axis=1)
-    insitu_norm = np.linalg.norm(insitu, axis=1)
-    satell_norm = np.linalg.norm(satell, axis=1)
-    statistics.loc[prod,'SAM'] = np.mean(180/np.pi*np.arccos(scalarProd/(insitu_norm * satell_norm)))
+    # Initialize MonteCarlo
+    SAM_sampled = np.zeros((MC,))
+    chi2_sampled = np.zeros((MC,))
 
-    # Compute chi2
     try:
         prod_chi2_band_index = np.where(prod_bands == prod_chi2_band)[0][0]
     except:
         print('%s not valid to estimate chi_2' % prod_chi2_band)
+        chi2_flag = False
+        chi2_sampled[:] = np.nan
     else:
-        insitu_Y = (insitu.T/insitu[:,prod_chi2_band_index]).T
-        satell_Y = (satell.T/satell[:,prod_chi2_band_index]).T
-        statistics.loc[prod,'chi2'] = np.mean(np.sum((insitu_Y-satell_Y)**2/insitu_Y,axis=1))
+        chi2_flag = True
+
+    # Monte Carlo samplings
+    for i in range(MC):
+        # if MC is 1, then don't consider uncertainties...
+        if MC == 1:
+            insitu_sampled = insitu
+            satell_sampled = satell
+        else:
+            # Sample insitu and satell values with uncertainty
+            insitu_sampled = np.random.normal(insitu, insitu_unc)
+            satell_sampled = np.random.normal(satell, satell_unc)
+
+        # Compute SAM: Spectral Angle Mapper
+        scalarProd = np.sum(insitu_sampled * satell_sampled, axis=1)
+        insitu_norm = np.linalg.norm(insitu_sampled, axis=1)
+        satell_norm = np.linalg.norm(satell_sampled, axis=1)
+        SAM_sampled[i] = np.mean(180/np.pi*np.arccos(scalarProd/(insitu_norm * satell_norm)))
+
+        if chi2_flag:
+            # Compute chi2
+            insitu_Y = (insitu_sampled.T/insitu_sampled[:,prod_chi2_band_index]).T
+            satell_Y = (satell_sampled.T/satell_sampled[:,prod_chi2_band_index]).T
+            chi2_sampled[i] = np.mean(np.sum((insitu_Y-satell_Y)**2/insitu_Y,axis=1))
+
+    statistics.loc[prod,'SAM'] = np.nanmean(SAM_sampled)
+    statistics.loc[prod,'chi2'] = np.nanmean(chi2_sampled)
+
+    if MC>1:
+        statistics.loc[prod,'SAM_std'] = np.nanstd(SAM_sampled)
+        statistics.loc[prod,'chi2_std'] = np.nanstd(chi2_sampled)
 
     # Set to NaN all columns not specified in stats_prod_spectral
     statistics[statistics.columns.difference(stats_prod_spectral)] = np.nan
