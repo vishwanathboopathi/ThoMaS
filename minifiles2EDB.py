@@ -758,7 +758,7 @@ def minifiles2EDB_main(options):
                                         units = EDB[prod].attrs['units']
                                     EDB['%s_%s' % (prod, stat)].attrs['units'] = units
                                     EDB['%s_%s' % (prod, stat)].attrs['standard-name'] = '%s of %s' % (stat,EDB[prod].attrs['standard-name'])
-                                    unitsFlag = False
+                            unitsFlag = False
 
                 # 8) Macropixel flagging
                 EDB['flags_macropixel'].attrs['flag_meanings'] = ''
