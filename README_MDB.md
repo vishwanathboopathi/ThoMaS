@@ -35,6 +35,7 @@ there are no mandatory inputs for this section.
 [MDB]
 MDB_time-interpolation: insitu2satellite_NN
 MDB_stats_plots: False
+MDB_stats_MonteCarlo: 100
 MDB_stats_protocol: EUMETSAT_standard_L2
 MDB_plots_Rrs_range: 0, 0.001
 ```
@@ -58,6 +59,12 @@ MDB_plots_Rrs_range: 0, 0.001
 - ```MDB_stats_plots``` = ```True``` means that stats will be stored in the generated MDB files and plots will be created.
     
     - Default is ```True```. If ```False```, the remaining options become dummy.
+
+- ```MDB_stats_MonteCarlo``` = ```100``` means that performance metrics will be calculated based on 100 random resamplings
+of the respective insitu and satellite data using the assigned uncertainties. Then mean and standard deviation of the yielded
+distribution will be taken as value and uncertainty of the given performance metric. 
+
+    - Default is ```1```, i.e. uncertainties are not propagated to the performance metrics.
     
 - ```MDB_stats_protocol``` is the matchup statistics protocol, defining which statistics will be computed for each 
 specified product, read [here](README_MDB.md/#mdb-statistics-protocols).
@@ -202,27 +209,32 @@ You can create your own MDB statistics protocol following this same format.
 
 Some definitions:
 
-Name      | Description
----       | ---
-N         | Number of valid insitu/satellite pairs
-Nbands    | Number of insitu-satellite matched bands
-slope     | Slope of linear regression
-intercept | of linear regression
-R2        | of linear regression
-MdD       | Median Deviation
-MdAD      | Median Absolute Deviation
-MdPD      | Median Percentual Deviation
-MdAPD     | Median Absolute Percentual Deviation
-LogMdD    | Log Median Deviation
-LogMdAD   | Log Median Deviation
-MD        | Mean Deviation
-MAD       | Mean Absolute Deviation
-MPD       | Mean Percentual Deviation
-MAPD      | Mean Absolute Percentual Deviation
-LogMD     | Log Mean Deviation
-LogMAD    | Log Mean Deviation
-SAM       | Spectral Angle Mapper
-chi2      | Chi-squared
-bandChi2  | Band where chi-squared is normalised
+Name         | Description
+---          | ---
+N            | Number of valid insitu/satellite pairs
+Nbands       | Number of insitu-satellite matched bands
+slope        | Slope of linear regression (Scipy Least-Squares)
+intercept    | Intercept of linear regression (Scipy Least-Squares)
+R2           | R2 of linear regression (Scipy Least-Squares)
+slope_TS     | Slope of linear regression (Theil-Sen)
+intercept_TS | Intercept of linear regression (Theil-Sen)
+MdD          | Median Deviation
+MdAD         | Median Absolute Deviation
+MdPD         | Median Percentual Deviation
+MdAPD        | Median Absolute Percentual Deviation
+LogMdD       | Log Median Deviation
+LogMdAD      | Log Median Deviation
+MCFk1        | Metrologically-Compatible fraction (k=1)
+MCFk2        | Metrologically-Compatible fraction (k=2)
+MCFk3        | Metrologically-Compatible fraction (k=3)
+MD           | Mean Deviation
+MAD          | Mean Absolute Deviation
+MPD          | Mean Percentual Deviation
+MAPD         | Mean Absolute Percentual Deviation
+LogMD        | Log Mean Deviation
+LogMAD       | Log Mean Deviation
+SAM          | Spectral Angle Mapper
+chi2         | Chi-squared
+bandChi2     | Band where chi-squared is normalised
 
 See [EUMETSAT matchup protocol](https://www.eumetsat.int/media/44087), section 5, for more information.

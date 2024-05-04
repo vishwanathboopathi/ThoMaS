@@ -1,6 +1,7 @@
 # **T**h**oMaS** - a **To**ol to generate **Ma**tchups of OC products with **S**entinel-3/OLCI
 
-This toolkit is developed to create matchups of bio-geophysical insitu data (in SeaBASS/OCDB-like format) with satellite ocean colour products from Sentinel-3 OLCI (S3/OLCI) from the EUMETSAT Data Store. The enclosed scripts will;
+This toolkit is developed to create matchups of bio-geophysical insitu data (in SeaBASS/OCDB-like format) with satellite
+ ocean colour products from Sentinel-3 OLCI (S3/OLCI) from the EUMETSAT Data Store. The enclosed scripts will;
 
 i. Access EUMETSAT S3/OLCI products from the EUMETSAT Data Store (via eumdac) and perform extractions at queried lat/lon/times, and
 
@@ -22,6 +23,8 @@ purposes only.
 
 ## Contributory Authors
 
+* [**Eleni Kalogeraki**](mailto://ops@eumetsat.int) - [EUMETSAT](http://www.eumetsat.int)
+
 * [**Ewa Kwiatkowska**](mailto://ops@eumetsat.int) - [EUMETSAT](http://www.eumetsat.int)
 
 * [**David Dessailly**](mailto://ops@eumetsat.int) - [EUMETSAT](http://www.eumetsat.int)
@@ -40,14 +43,14 @@ We recommend that you install the latest [Anaconda Python distribution](https://
 
 |item|version|licence|package info|
 |---|---|---|---|
-|BeautifulSoup|4.6.0|MIT|https://anaconda.org/conda-forge/beautifulsoup4|
+|BeautifulSoup|4.12.0|MIT|https://anaconda.org/conda-forge/beautifulsoup4|
 |cdsapi|0.1.6|Apache-2.0|https://anaconda.org/conda-forge/cdsapi|
 |ephem|4.1.3|MIT|https://pypi.org/project/ephem/|
-|eumdac|2.0.1|MIT|https://anaconda.org/eumetsat/eumdac|
-|matplotlib|3.5.2|PSF-based|https://anaconda.org/conda-forge/matplotlib|
+|eumdac|2.2.2|MIT|https://anaconda.org/eumetsat/eumdac|
+|matplotlib|3.7.2|PSF-based|https://anaconda.org/conda-forge/matplotlib|
 |netcdf4|1.5.8|MIT|https://anaconda.org/conda-forge/netcdf4|
 |numpy|1.23.0|BSD-3-Clause|https://anaconda.org/conda-forge/numpy|
-|pandas|1.4.3|BSD-3-Clause|https://anaconda.org/conda-forge/pandas|
+|pandas|2.1.1|BSD-3-Clause|https://anaconda.org/conda-forge/pandas|
 |python|3.9|PSF|https://docs.python.org/3/license.html|
 |scipy|1.8.1|BSD-3-Clause|https://anaconda.org/conda-forge/scipy|
 |xarray|2022.3.0|Apache-2.0|https://anaconda.org/conda-forge/xarray|
@@ -57,7 +60,8 @@ We recommend that you install the latest [Anaconda Python distribution](https://
 
 [![ThoMaS_tutorial](ThoMaS_EUMETSAT_training_20230329.JPG)](https://www.youtube.com/watch?v=OJ0JdH7ujUI&t=1s)
 
-NB: Most of this video tutorial is up to date, with the exception of:
+NB: Most of this video tutorial is mostly up to date, however several slight changes may have been introduced since.
+Some changes:
 
 - the examples - now updated following some updates in the code - which can be read from [here](README_examples.md) 
 (sample files under ```/examples```).
@@ -70,15 +74,13 @@ More about this can be read [here](README_EDB.md/#define-a-non-operational-flag-
 
 **EUMETSAT Ocean Colour Services**: https://www.eumetsat.int/ocean-colour-services 
 
-**Sentinel-3 OLCI Collection-3 Report**: https://www.eumetsat.int/media/47794
+**Sentinel-3 OLCI Collection-3 Report**: https://user.eumetsat.int/s3/eup-strapi-media/Sentinel_3_OLCI_L2_report_for_baseline_collection_OL_L2_M_003_2_B_c8bbc6d986.pdf
 
-**Sentinel-3 OLCI reprocessed datasets**: https://www.eumetsat.int/new-release-olci-l2-reprocessed-datasets
-
-**Data Store Knowledge Base**: https://eumetsatspace.atlassian.net/wiki/spaces/DSDS/overview
+**Data Store Knowledge Base**: https://user.eumetsat.int/data-access/data-store
 
 **Learn OLCI Module**: https://gitlab.eumetsat.int/eumetlab/oceans/ocean-training/sensors/learn-olci
 
-**EUMDAC**: https://eumetsatspace.atlassian.net/wiki/spaces/EUMDAC/overview
+**EUMDAC**: https://user.eumetsat.int/resources/user-guides/eumetsat-data-access-client-eumdac-guide
 
 **Ocean Colour Data Base**: https://www.ocdb.eumetsat.int
 
@@ -115,15 +117,15 @@ This step includes calculating statistics over the extraction window following E
 optionally apply time interpolation, calculate matchup statistics, and store into standard MDB 
 (Matchup Data Base) netCDF4 and CSV files.
 
-### Some definitions
+### Some file definitions
 
-**SatData**: We will use "SatData" to refer to an image file/directory. In the case of standard L1/L2 OLCI products, it 
-is composed of a directory containing several netCDF files, each containing one/several products + a manifest.xml file 
+**SatData**: We will use "SatData" to refer to an image file/directory. In the case of standard L1/L2 S3/OLCI products, 
+it is composed of a directory containing several netCDF files, each containing one/several products + a manifest.xml file 
 (see [OLCI User Manual](https://earth.esa.int/eogateway/documents/20142/1564943/Sentinel-3-OLCI-Marine-User-Handbook.pdf)).
 
 **IDB** (In situ Data Base): a netCDF file containng all the information related to the inputted insitu data.
-+ (if requested) ancillary information from [ECMWF reanalysis datasets](https://www.ecmwf.int/en/forecasts/datasets) 
-at the insitu geographic location and time stamp. 
++ (if requested) ancillary information can be retrieved from 
+[ECMWF reanalysis datasets](https://www.ecmwf.int/en/forecasts/datasets) at the insitu geographic location and time stamp.
 
 **Minifile**: A single netCDF file containing all the relevant L1/L2 products from a single SatData, but only at the
 required location (and with a predefined window size, see [here](README_minifiles.md)). 

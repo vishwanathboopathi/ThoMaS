@@ -30,7 +30,7 @@ I have my own scripts to compute the statistics of the extractions and the compa
 5. I already created successfully the thomas conda environment from the provided environment.yml, 
 and activated this environment (```conda activate ThoMaS```).
 
-6. My EUMETSAT Data Store credentials are already stored at ```~/.eumdac/credentials.txt```
+6. My EUMETSAT Data Store credentials are already stored at ```~/.eumdac_credentials.json```
 
 7. I want everything related to the run to be stored at ```/home/myName/Gironde```
 
@@ -299,6 +299,12 @@ Run ThoMaS for:
     
     - an insitu-satellite time difference threshold of 1 hour (3600 seconds).
     
+    - to propagate - if existent - "uncertainties" in insitu and/or satellite data to the performance metrics by
+    running Monte-Carlo simulations.
+    
+        - NB: For the moment, the "uncertainty" in the satellite data is usually taken as the standard deviation of the 
+        set of valid macropixels.
+    
 3. I am not interested in getting ancillary data from ECMWF corresponding to the insitu data.
     
 4. I want to apply the Morel, Antoine and Gentili 2002 BRDF correction to both satellite and insitu. 
@@ -311,8 +317,6 @@ Run ThoMaS for:
 - SatData to be stored at ```/home/myName/MOBY/SatData```
 
 - all the other outputs (IDB, minifiles, EDB, MDB, etc.) to be stored at ```/home/myName/MOBY```
-
-
 
 **Solution**
 
@@ -349,6 +353,7 @@ EDB_winSizes: 5
 [MDB]
 MDB_time-interpolation: insitu2satellite_NN
 MDB_stats_plots: True
+MDB_stats_MonteCarlo: 100
 MDB_stats_protocol: EUMETSAT_standard_L2
 
 ```
