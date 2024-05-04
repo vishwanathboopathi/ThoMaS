@@ -34,7 +34,7 @@ def get_unitsString(prod):
         pass
     return unitsString
 
-def MDBplotRange(prod,insitu_prod_values, satell_prod_values, options, prod_logscale=None):
+def MDBplotRange(prod,insitu_prod_values, satell_prod_values, options, prod_logscale=''):
     '''
     Determine axis range.
     If specified in options (e.g. MDB_plots_Rrs_range: 0, 0.1) then axis will span [0; 0.1]
@@ -59,11 +59,20 @@ def MDBplotRange(prod,insitu_prod_values, satell_prod_values, options, prod_logs
         xMin = np.nanmin([np.nanmin(insitu_prod_values), np.nanmin(satell_prod_values)])
         xMax = np.nanmax([np.nanmax(insitu_prod_values), np.nanmax(satell_prod_values)])
 
+    if np.isnan(xMin) or np.isnan(xMax):
+        pass
+    elif prod not in prod_logscale:
+        # Stretch the range linearly by +/- 10%
         xMin = xMin - 0.1 * (xMax - xMin)
         xMax = xMax + 0.1 * (xMax - xMin)
-    if prod_logscale and (prod in prod_logscale):
+    else:
+        # Avoid negatives when plotting log-scale
         xMin = np.max([xMin,10**-4])
-        xMax = np.max([10*xMax,10*xMin])
+        xMax = np.max([xMax,10**-3]) # Give it a minimum range...
+        # Stretch the range logarithmically
+        xMin = xMin / (10 ** (0.1 * np.log10(xMax / xMin)))
+        xMax = xMax * (10 ** (0.1 * np.log10(xMax / xMin)))
+
     return xMin,xMax
 
 def wave2rgb(wave):
@@ -668,6 +677,8 @@ def MDB_plot_nonSpectral_main(MDBfile,options):
 
     if 'MDB_logscale' in statsOptions:
         prod_logscale = wfc.splitS(statsOptions['MDB_logscale'])
+    else:
+        prod_logscale = ''
 
     spectral    = wfc.splitS(MDB.attrs['satellite_products_spectral'])
     nonSpectral = wfc.splitS(MDB.attrs['satellite_products_nonSpectral'])
