@@ -305,6 +305,11 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
             except:
                 print('No SatData found overpassing (lat=%s, lon=%s) between %s (UTC) and %s (UTC). Skipping...' % (lat,lon,time_start,time_stop))
                 products = []
+
+            # List NRT and NTC products
+            productsNRT = [str(p)[:31] for p in products if ('_NR_' + collNum in str(p))]
+            productsNTC = [str(p)[:31] for p in products if ('_NT_' + collNum in str(p))]
+
             # Download full products
             for product0 in products:
 
@@ -316,13 +321,9 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
                     print('Skipping %s because it is out of time_start-time_stop bound' % product)
                     continue
 
-                # Do not include NR (near real time) products, and products whose collection does not coincide with the requested one...
-                if not '_NT_' + collNum in product:
+                # If NRT product is retrieved together with the NTC equivalent, then skip...
+                if ('_NR_' + collNum in product) and (product[:31] in productsNRT) and (product[:31] in productsNTC):
                     continue
-
-                # # TODO (to improve): Workaround to circumvent incorrect products in the operational collection
-                # if glob.glob(os.path.join(path_to_SatData,product[:31] + '*')):
-                #     continue
 
                 # define download specifications.
                 image_path = os.path.join(path_to_SatData, product)
