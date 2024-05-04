@@ -8,6 +8,7 @@ import xarray as xr
 import workflow_common as wfc
 import get_ancillary as anc
 import insitu2satellite_spectralMatching as i2s_spectral
+from SeaBASS_revert_Excel_changes import SeaBASS_revert_Excel_changes
 import AERONETOC2OCDB
 import MOBY2OCDB
 import BRDF
@@ -163,6 +164,7 @@ def readOCDBsubmission(insitu_input):
     with open(insitu_input) as file:
         insitu_lines = file.readlines()
         insitu_lines = [line.replace('\n','') for line in insitu_lines]
+
     header  = True
     line    = 0
     comment = ''
@@ -680,6 +682,10 @@ def insitu2latLonTimeRanges_batch(options):
 
         # Convert to OCDB if input comes in another format.
         insitu_data2OCDBfile(insitu_input,options)
+
+        # Apply SeaBASS sanitiser (Excel sometimes adds unnecessary commas and empty lines)
+        _, insitu_input = SeaBASS_revert_Excel_changes(insitu_input)
+
         latLonTime0, IDB0 = insitu2latLonTimeRanges_IDB(insitu_input,options)
 
         # Initialize IDB and latLonTime
