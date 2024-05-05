@@ -2,19 +2,20 @@
 # license: LICENSE.txt
 name: thomas
 channels:
+  - astropy
   - eumetsat
   - conda-forge
 dependencies:
-  - conda-forge::beautifulsoup4=4.12.0
-  - conda-forge::python=3.9
-  - conda-forge::cdsapi=0.1.6
-  - conda-forge::matplotlib=3.7.2
-  - conda-forge::netcdf4=1.5.8
-  - conda-forge::numpy=1.23.0
-  - conda-forge::pandas=2.1.1
-  - conda-forge::scipy=1.8.1
-  - conda-forge::xarray=2022.3.0
-  - conda-forge::ephem=4.1.3
-  - conda-forge::jupyter=1.0.0
-  - eumetsat::eumdac=2.2.2
-  - conda-forge::urllib3>=1.26
+  - conda-forge::beautifulsoup4
+  - conda-forge::python
+  - conda-forge::cdsapi
+  - conda-forge::matplotlib
+  - conda-forge::netcdf4
+  - conda-forge::numpy
+  - conda-forge::pandas
+  - conda-forge::scipy
+  - conda-forge::xarray
+  - conda-forge::ephem
+  - conda-forge::jupyter
+  - eumetsat::eumdac
+  - conda-forge::urllib3
