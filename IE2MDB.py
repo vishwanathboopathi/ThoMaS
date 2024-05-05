@@ -495,8 +495,12 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     MU_cond_lat  = np.abs(np.subtract.outer(IDB.lat.values,EDB.query_lat.values)) < 0.00001
     MU_cond_lon  = np.abs(np.subtract.outer(IDB.lon.values,EDB.query_lon.values)) < 0.00001
 
-    time_IDB = np.array([pd.Timestamp(t) for t in IDB.acquisition_time.values.flatten()])
-    time_EDB = np.array([pd.Timestamp(t) for t in EDB.acquisition_time.values.flatten()])
+    try:
+        time_IDB = np.array([pd.Timestamp(t) for t in IDB.acquisition_time.values.flatten()])
+        time_EDB = np.array([pd.Timestamp(t) for t in EDB.acquisition_time.values.flatten()])
+    except:
+        time_IDB = np.array([pd.Timestamp(t.item()) for t in IDB.acquisition_time.values.flatten()])
+        time_EDB = np.array([pd.Timestamp(t.item()) for t in EDB.acquisition_time.values.flatten()])
 
     MU_cond_time = np.abs(np.subtract.outer(time_IDB,time_EDB)) < datetime.timedelta(seconds=int(options['insitu_satelliteTimeToleranceSeconds']))
 
@@ -578,7 +582,10 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     MDB = MDB.merge(IDB.merge(EDB, combine_attrs='no_conflicts'),combine_attrs='no_conflicts')
 
     # Compute time difference
-    time_difference = np.array([pd.Timestamp(t) for t in MDB.insitu_acquisition_time.values.flatten()]) - np.array([pd.Timestamp(t) for t in MDB.satellite_acquisition_time.values.flatten()])
+    try:
+        time_difference = np.array([pd.Timestamp(t) for t in MDB.insitu_acquisition_time.values.flatten()]) - np.array([pd.Timestamp(t) for t in MDB.satellite_acquisition_time.values.flatten()])
+    except:
+        time_difference = np.array([pd.Timestamp(t.item()) for t in MDB.insitu_acquisition_time.values.flatten()]) - np.array([pd.Timestamp(t.item()) for t in MDB.satellite_acquisition_time.values.flatten()])
     time_difference = np.array([t.total_seconds() for t in time_difference])
 
     MDB['time_difference'] = xr.DataArray(time_difference, dims='matchup_id', coords={'matchup_id':MDB.matchup_id})
