@@ -44,7 +44,8 @@ def SeaBASS_revert_Excel_changes(inputFile, outputFile=None):
             header = True
             output_lines = []
 
-            for line in input_lines:
+            for line0 in input_lines:
+                line = line0.replace('"','')
                 # Skip empty lines
                 if not line:
                     continue
