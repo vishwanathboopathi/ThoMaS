@@ -215,21 +215,21 @@ Obtain Earthdata login credentials. To do this:
 7. [Only if interested in ingesting concurrent ancillary information from ECMWF when processing insitu data, as detailed [here](README_insitu.md)]
 Obtain ECMWF url and keys, both for "ads" and "cds" datasets:
     
-    a. Obtain your cds url and key at: https://cds.climate.copernicus.eu/api-how-to. [Register and log in first]
+    a. Obtain your cds url, UID, and key at: https://cds.climate.copernicus.eu/api-how-to. [Register and log in first]
 
-    b. Obtain your ads url and key at: https://ads.atmosphere.copernicus.eu/api-how-to. [Register and log in first]
+    b. Obtain your ads url, UID, and key at: https://ads.atmosphere.copernicus.eu/api-how-to. [Register and log in first]
 
     c. Store this information in a file in your HOME directory: ```~/.ecmwf_api_config.txt``` (```~``` stands for your home 
     directory, type ```cd``` in your terminal to go to your HOME directory), with the following structure:
     
     ```
     [cds]
-    cds_url: CDS_UR
-    cds_key: YOUR_CDS_KEY
+    cds_url: CDS_URL
+    cds_key: YOUR_UID:YOUR_CDS_KEY
 
     [ads]
     ads_url: ADS_URL
-    ads_key: YOUR_ADS_KEY
+    ads_key: YOUR_UID:YOUR_ADS_KEY
     ```
 
     NB: This step does not currently affect any of the further processing, it is temporarily kept as a placeholder for when 
