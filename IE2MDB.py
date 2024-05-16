@@ -1391,7 +1391,6 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
         plt.text(text_position_x, text_position_y, window_size_text, color='black', fontsize=9)
         plt.xlabel('Columns (px)', fontsize=12)
         plt.ylabel('Rows (px)', fontsize =12)
-        plt.title('ZOOM', fontsize =14)
         plt.tick_params(axis='both', labelsize=10)
         plt.figtext(0.65, 0.75, f"Satellite: {platform}"
         f"\nSensor: {sensor}"
