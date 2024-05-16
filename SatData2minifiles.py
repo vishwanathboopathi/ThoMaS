@@ -199,8 +199,8 @@ def sliceTie2minifileWindow(SatData, lat, lon, dimCrop, setInfo, FS):
                     winSize = np.max([np.min([winSize,len(counts0)]),1])
 
             # Define "tolerance" dLat and dLon to perform the tie grid slicing
-            dLat = (latMax - latMin)*maxFactor/winSize
-            dLon = (lonMax - lonMin)*maxFactor/winSize
+            dLat = 1.5*(latMax - latMin)*maxFactor/winSize
+            dLon = 1.5*(lonMax - lonMin)*maxFactor/winSize
 
             selectTie = (latTie <= latMax + dLat) & (latTie >= latMin - dLat) & (lonTie <= lonMax + dLon) & (lonTie >= lonMin - dLon)
             dimCrop['tie_rows'   ] = [np.min(np.where(np.any(selectTie,axis=1))),np.max(np.where(np.any(selectTie,axis=1))) + 1]
@@ -210,7 +210,7 @@ def sliceTie2minifileWindow(SatData, lat, lon, dimCrop, setInfo, FS):
             # import matplotlib
             # import matplotlib.pyplot as plt
             #
-            # matplotlib.use('TkAgg')
+            # # matplotlib.use('TkAgg')
             # latTieSliced = latTie[dimCrop['tie_rows'][0]:dimCrop['tie_rows'][1],dimCrop['tie_columns'][0]:dimCrop['tie_columns'][1]]
             # lonTieSliced = lonTie[dimCrop['tie_rows'][0]:dimCrop['tie_rows'][1],dimCrop['tie_columns'][0]:dimCrop['tie_columns'][1]]
             #
