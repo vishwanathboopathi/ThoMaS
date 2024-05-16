@@ -732,8 +732,12 @@ def minifiles2EDB_main(options):
 
                             data = EDB[prod].sel(extraction_slice).values
 
+                            # Patch for the case of 1 extraction
                             if len(extractions) == 1:
-                                data = data[np.newaxis,...]
+                                if np.shape(data) != (1,EDB_winSize,EDB_winSize):
+                                    data = data[np.newaxis,...]
+                                if (maskInp is not False) and (np.shape(maskInp) != (1, EDB_winSize, EDB_winSize)):
+                                    maskInp = maskInp[np.newaxis, ...]
 
                             stats_data,_ = wfc.thomstat.statsArray(data,
                                                                    mask=maskInp,
@@ -741,6 +745,9 @@ def minifiles2EDB_main(options):
                                                                    stats_set=stats_set,
                                                                    outliercond=outlierInp,
                                                                    ignore_nan=True)
+
+                            if len(extractions) == 1:
+                                _ = _[0,...]
 
                             if stage == 'final':
                                 EDB['%s_outliers' % prod].loc[extraction_slice] = _
