@@ -131,8 +131,11 @@ def longitudeAntiGreenwichRedefine(lon,lonTie):
         # Transform longitude to Anti-Greenwich convention to make the slicing of tie grid points more efficient.
         # NB: May not be more efficient if the North/South pole is included in SatData,
         # because in that case lonMax - lonMin = 360
-        lonTie = ((lonTie - 360) % 360) - 180
-        lon    = ((lon    - 360) % 360) - 180
+        lonTie = lonTie + 180
+        lon    = lon    + 180
+
+        lonTie[lonTie>180] = lonTie[lonTie>180] - 360
+        lon[lon>180] = lon[lon>180] - 360
 
     return lon, lonTie
 
@@ -234,7 +237,7 @@ def sliceTie2minifileWindow(SatData, lat, lon, dimCrop, setInfo, FS):
         latTie = None
         lonTie = None
 
-    return latTie, lonTie, dimCrop
+    return latTie, lonTie, lon, dimCrop
 
 def regridTie2Full(SatDataNcfile,variable,varRaster,lat,lon,latTie,lonTie,setInfo,FS,options,margin):
     '''
@@ -463,7 +466,7 @@ def SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, F
     #################### Tie ##############################
     ###### Slice tie grid to the region spanned by the window to reduce time for bilinear interpolation of the
     # SAA, SZA, RAA to the full grid
-    latTie, lonTie, dimCrop = sliceTie2minifileWindow(SatData, lat, lon, dimCrop, setInfo, FS)
+    latTie, lonTie, lon, dimCrop = sliceTie2minifileWindow(SatData, lat, lon, dimCrop, setInfo, FS)
     #################### END Tie ##############################
 
     # Specifications on SatData structure given in FS (taken from file structure config. file)
@@ -545,6 +548,16 @@ def SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, F
                         slices += [slice(dimCrop[dimensions_old_new[dimname]][0], dimCrop[dimensions_old_new[dimname]][1])]
                     else:
                         slices += [slice(None,None,None)]
+
+                # TEST
+                # import matplotlib
+                # import matplotlib.pyplot as plt
+                #
+                # # matplotlib.use('TkAgg')
+                # plt.figure()
+                # plt.scatter(lonTie.ravel(), latTie.ravel(), s=2, c='m')
+                # plt.scatter(lon.ravel(), lat.ravel(), s=3, c='k')
+                # plt.show()
 
                 varRaster = varRaster[tuple(slices)] # if slices not modified during above for loop, varRaster_regridded remains the same
                 varRaster_regridded = regridTie2Full(SatDataNcfile,variable,varRaster,lat,lon,latTie,lonTie,setInfo, FS, options, margin)
@@ -709,7 +722,15 @@ def SatData2minifiles_batch(options, prod_catalogue):
                     # NB: Then, if no more remaining (lat,lon) pairs, delete file (see below...)
                     prod_catalogue[SatDataFile]['lat_lon'] = [ll for ll in prod_catalogue[SatDataFile]['lat_lon'] if ll != (stationLat, stationLon)]
 
-                # Generate extraction
+                # Create minifile
+
+                # # Test why minifile creation is failing (i.e. run out of try-except block).
+                # # NB: If uncommented, do comment the try-except block
+                # status = SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
+                # if status == 'outOfScene':
+                #     print('minifile window falls partially/totally out of satellite product!')
+                #     wfc.append2listlog(path_to_minifilesLists, 'outOfSceneLog_%s.txt' % SatDataSetID, minifile)
+
                 try:
                     status = SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
                     if status == 'outOfScene':
