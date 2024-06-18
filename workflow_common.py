@@ -217,9 +217,15 @@ def config2options(path_to_config, sections=False, import_defaults=False, overwr
     sections_list = list(Config.sections())
 
     for section in sections_list:
+        if section.startswith('SetID:'):
+            SetID = section.split(':')[-1] + ':'
+        else:
+            SetID = ''
         options_section = Config.options(section)
         for option in options_section:
-            options[option] = Config.get(section, option)
+            if SetID and option.startswith('overwrite'):
+                raise ValueError('overwrite option "%s" must be defined in the global section and not in a specific set section!')
+            options[SetID + option] = Config.get(section, option)
 
     if not options:
         raise IOError('No (or empty) file found in %s' % path_to_config)

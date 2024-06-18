@@ -20,6 +20,9 @@ def ThoMaS_main(config_file):
     # Read config_file.ini
     options = wfc.config2options(config_file, import_defaults=True, overwrite_options=True)
 
+    # Check if config is a batch config file
+
+
     # Check workflow options
     workflow_full = ['insitu', 'SatData', 'minifiles', 'EDB', 'MDB']
     wfc.checkrequiredFields(options, requiredFields=['path_CODE_HOME', 'path_output', 'workflow'],
