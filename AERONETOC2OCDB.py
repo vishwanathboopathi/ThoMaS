@@ -191,6 +191,9 @@ def AERONETOC2OCDB(pathRaw,pathOutput,station,solarSpectrumFile,dateStart=None,d
 
     timeStampFilter = ((timeStamp >= pd.Timestamp(dateStart)) & (timeStamp <= pd.Timestamp(dateEnd)))
 
+    if np.all(~ timeStampFilter):
+        raise ValueError('No data available for AERONET-OC station "%s" between dates %s and %s' % (station,dateStart,dateEnd))
+
     timeStamp = timeStamp[timeStampFilter]
     AERONETOC_original = AERONETOC_original[timeStampFilter]
 
