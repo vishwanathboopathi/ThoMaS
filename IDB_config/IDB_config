@@ -50,8 +50,16 @@ AOT_convert_name: aot
 aot_dtype: float64
 aot_threshMin: 0
 
+[ag]
+ag_long_name: Absorption coefficient of Gelbstoff (CDOM).
+ag_units: 1/m
+ag_description:
+ag_convert_units: m-1
+ag_convert_units_factor: 1
+ag_dtype: float64
+
 [aph]
-aph_long_name: Absorption of phytaplaknton
+aph_long_name: Absorption coefficient of phytaplaknton.
 aph_units: 1/m
 aph_description:
 aph_convert_units: m-1
