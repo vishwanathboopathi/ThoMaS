@@ -286,6 +286,30 @@ def config2options(path_to_config, sections=False, import_defaults=False, overwr
 
     return options
 
+def options2batch(options):
+    SetIDs = list(set([opt.split(':')[0] for opt in options.keys() if ':' in opt]))
+    if not SetIDs:
+        if 'SetID' in options:
+            SetIDs = [options['SetID']]
+        else:
+            raise ValueError('SetID option must be defined in config. file!')
+
+    options_generic = {op:val for op,val in options.items() if ':' not in op}
+    options_batch = {}
+    for SetID in SetIDs:
+        options_batch[SetID] = {}
+        options_batch[SetID]['SetID'] = SetID
+        options_set = {op.split(':')[-1]:val for op,val in options.items() if op.startswith(SetID + ':')}
+        for op, val in options_generic.items():
+            options_batch[SetID][op] = val
+        for op, val in options_set.items():
+            options_batch[SetID][op] = val
+
+        sorted_keys = sorted(options_batch[SetID].keys(), key=lambda x: x.lower())
+        options_batch[SetID] = {key: options_batch[SetID][key] for key in sorted_keys}
+
+    return options_batch
+
 def setInfo2setID(setInfo):
     '''
     Purpose: Return set ID from setInfo
