@@ -33,8 +33,13 @@ def buildSatelliteDatasets(options):
     wfc.checkrequiredFields(options, requiredFields=['path_CODE_HOME','path_output'],
                             message='Field %s should be specified in the inputted config_file.ini')
 
+    # Create path_output if inexistent
+    path_output = options['path_output']
+    if not os.path.exists(path_output):
+        os.makedirs(path_output)
+
     # Remove if file already exists
-    path_satellite_datasets = os.path.join(options['path_output'],'satellite_datasets.csv')
+    path_satellite_datasets = os.path.join(path_output,'satellite_datasets.csv')
     if os.path.exists(path_satellite_datasets):
         os.remove(path_satellite_datasets)
 
@@ -95,7 +100,7 @@ def buildSatelliteDatasets(options):
                     satellite_datasets.loc[setNum,'Processor'               ] = collectionsCatalogue.loc[cond,'Processor'].values[0]
                     satellite_datasets.loc[setNum,'Collection'              ] = collectionsCatalogue.loc[cond,'Collection' ].values[0]
                     satellite_datasets.loc[setNum,'Resolution'              ] = collectionsCatalogue.loc[cond,'Resolution' ].values[0]
-                    satellite_datasets.loc[setNum,'path_to_latLonTimeRanges'] = os.path.join(options['path_output'],'latLonTimeRanges.csv')
+                    satellite_datasets.loc[setNum,'path_to_latLonTimeRanges'] = os.path.join(path_output,'latLonTimeRanges.csv')
                     satellite_datasets.loc[setNum,'path_to_SatData'         ] = '%s:%s'  % (options['satellite_source'],options['satellite_path-to-SatData'])
 
     # No valid combinations of collection, resolution, platform were found!
