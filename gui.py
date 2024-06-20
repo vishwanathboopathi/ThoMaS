@@ -98,7 +98,7 @@ class ConfigEditor:
             self.populate_tab(section, options, tab)
 
         # Save Button
-        ttk.Button(master, text="Run ThoMaS", command=self.save).pack(side=tk.BOTTOM, fill=tk.X)
+        ttk.Button(master, text="Save Settings", command=self.save).pack(side=tk.BOTTOM, fill=tk.X)
 
     def populate_tab(self, section, options, tab):
         row_idx = 0 #Keep track of the current row in the grid layout where the next widget will be placed
@@ -160,8 +160,8 @@ class ConfigEditor:
                 unit_combobox.grid(column=4, row=0, sticky="w", padx=5)
                 unit_combobox.set('minutes')
 
-                self.entries[(section, f"{key}_custom_value")] = custom_entry
-                self.entries[(section, f"{key}_custom_unit")] = unit_combobox
+                # self.entries[(section, f"{key}_custom_value")] = custom_entry
+                # self.entries[(section, f"{key}_custom_unit")] = unit_combobox
 
                 def on_combobox_select(event):
                     if combobox.get() == 'Custom':
@@ -222,6 +222,18 @@ class ConfigEditor:
                 ttk.Radiobutton(tab, text="Delete after Extraction", variable=var, value="download_extract_delete").grid(column=2, row=row_idx, padx=10, pady=5)
                 ttk.Radiobutton(tab, text="Local", variable=var, value="local").grid(column=3, row=row_idx, padx=10, pady=5, sticky='w')
                 self.entries[(section, key)] = var
+            elif key == "minifiles_winSize":
+                var = tk.StringVar(value=value)
+                ttk.Radiobutton(tab, text="1x1", variable=var, value="1").grid(column=1, row=row_idx,
+                                                                                  padx=10, pady=5, sticky='w')
+                ttk.Radiobutton(tab, text="3x3", variable=var,
+                                value="3").grid(column=2, row=row_idx, padx=10, pady=5)
+                ttk.Radiobutton(tab, text="5x5", variable=var, value="5").grid(column=3, row=row_idx, padx=10,
+                                                                                     pady=5, sticky='w')
+                ttk.Radiobutton(tab, text="7x7", variable=var, value="7").grid(column=4, row=row_idx, padx=10,
+                                                                                     pady=5, sticky='w')
+                self.entries[(section, key)] = var
+
             else:
                 entry = ttk.Entry(tab, width=40)
                 entry.insert(0, value)
@@ -252,6 +264,9 @@ class ConfigEditor:
         elif 'minute' in value:
             number = float(value.split()[0])
             return number * 60
+        elif 'days' in value:
+            number =float(value.split()[0])
+            return number * 86400
         else:
             raise ValueError("Unsupported time unit")
 
@@ -264,9 +279,15 @@ class ConfigEditor:
     def update_config_data_from_entries(self):
         for (section, key), entry in self.entries.items():
             if key == "insitu_satelliteTimeToleranceSeconds":
-                time_value = entry.get()
-                time_in_seconds = self.time_conversion(time_value)
-                self.config_data[section][key] = f"{time_in_seconds}"
+                if entry.get() == "Custom":
+                    custom_value = custom_value_entry.get()
+                    custom_unit = custom_unit_combobox.get()
+                    time_in_seconds = self.time_conversion(f"{custom_value} {custom_unit}")
+                    self.config_data[section][key] = time_in_seconds
+                else:
+                    time_value = entry.get()
+                    time_in_seconds = self.time_conversion(time_value)
+                    self.config_data[section][key] = time_in_seconds
             elif isinstance(entry, ttk.Entry):
                 self.config_data[section][key] = entry.get()
             elif isinstance(entry, ttk.Combobox):
@@ -283,7 +304,7 @@ def save_config(filepath, config_data):
                 for key, value in options.items():
                     file.write(f'{key}: {value}\n')
                 file.write('\n')
-        messagebox.showinfo("Success", f"Configuration saved successfully to {filepath}!")
+        messagebox.showinfo("Setting Saved Successfully", f"Configuration saved successfully to {filepath}!")
     except Exception as e:
         messagebox.showerror("Error", f"Failed to save the file: {str(e)}")
 
