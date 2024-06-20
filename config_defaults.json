@@ -5,6 +5,7 @@
   "AERONETOC_dateEnd": "None",
   "AERONETOC_dataLevel": "2",
   "AERONETOC_F0": "Thuillier",
+  "AERONETOC_updateRaw": "False",
   "MOBY_URL": "https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/",
   "MOBY_dateStart": "None",
   "MOBY_dateEnd": "None",

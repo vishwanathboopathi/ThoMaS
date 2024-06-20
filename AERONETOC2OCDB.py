@@ -362,9 +362,12 @@ def AERONETOC2OCDB_main(options):
     except:
         ValueError('AERONETOC_dateStart and AERONETOC_dateEnd should have format yyyy-mm-ddThh:mm:ss!')
 
-    downloadAERONETOC(options['AERONETOC_pathRaw'],
-                 URL=options['AERONETOC_URL'],
-                 dataLevel=options['AERONETOC_dataLevel'])
+    if not options['AERONETOC_updateRaw'] and os.path.exists(options['AERONETOC_pathRaw']):
+        print('Not updating AERONET-OC download.')
+    else:
+        downloadAERONETOC(options['AERONETOC_pathRaw'],
+                     URL=options['AERONETOC_URL'],
+                     dataLevel=options['AERONETOC_dataLevel'])
 
     solarSpectrumFile = os.path.join(options['path_CODE_HOME'],'ANC','Irradiance_%s.csv' % options['AERONETOC_F0'])
     if not os.path.exists(solarSpectrumFile):
