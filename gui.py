@@ -117,8 +117,6 @@ class ConfigEditor:
 
         self.satellite_sensor_options = ['OLCI', 'MODIS', 'VIIRS', 'SeaHawk']
 
-
-
         self.satellite_source = ['EUMETSAT dataStore','EUMETSAT dataLake','NASA_OBPG','Local']
 
         ttk.Label(tab, text=explanation, wraplength=400, font ='Helvetica 10 ').grid(column=0, row=row_idx, columnspan=3, sticky=tk.W, padx=10, pady=10)
@@ -148,19 +146,19 @@ class ConfigEditor:
 
                 # Custom time input
                 custom_frame = ttk.Frame(tab)
-                custom_frame.grid(column=0, row=row_idx + 1, columnspan=3, sticky="ew", padx=10, pady=5)
+                custom_frame.grid(column=2, row=row_idx, columnspan=3, sticky="ew", padx=10, pady=5)
                 custom_frame.columnconfigure(1, weight=1)
 
                 custom_label = ttk.Label(custom_frame, text="Custom Time:")
-                custom_label.grid(column=0, row=0, sticky=tk.W, padx=5)
+                custom_label.grid(column=2, row=0, sticky=tk.W, padx=5)
 
                 custom_entry = ttk.Entry(custom_frame, width=10)
-                custom_entry.grid(column=1, row=0, sticky="ew", padx=5)
+                custom_entry.grid(column=3, row=0, sticky="ew", padx=5)
 
-                unit_values = ['seconds', 'minutes', 'hours', 'days']
+                unit_values = ['minutes', 'hours', 'days']
                 unit_combobox = ttk.Combobox(custom_frame, values=unit_values, width=10)
-                unit_combobox.grid(column=2, row=0, sticky="w", padx=5)
-                unit_combobox.set('seconds')
+                unit_combobox.grid(column=4, row=0, sticky="w", padx=5)
+                unit_combobox.set('minutes')
 
                 self.entries[(section, f"{key}_custom_value")] = custom_entry
                 self.entries[(section, f"{key}_custom_unit")] = unit_combobox
@@ -220,8 +218,10 @@ class ConfigEditor:
             #     self.entries[(section, key)] = var
             elif key == "satellite_download_option":
                 var = tk.StringVar(value=value)
-                ttk.Radiobutton(tab, text="M02 (following Morel,Antoine and Gentili 2002)", variable=var, value="M02").grid(column=1, row=row_idx, padx=10, pady=5)
-                ttk.Radiobutton(tab, text="No BRDF", variable=var, value="noBRDF").grid(column=2, row=row_idx, padx=10, pady=5)
+                ttk.Radiobutton(tab, text="Standard", variable=var, value="standard").grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
+                ttk.Radiobutton(tab, text="Delete after Extraction", variable=var, value="download_extract_delete").grid(column=2, row=row_idx, padx=10, pady=5)
+                ttk.Radiobutton(tab, text="Local", variable=var, value="local").grid(column=3, row=row_idx, padx=10, pady=5, sticky='w')
+                self.entries[(section, key)] = var
             else:
                 entry = ttk.Entry(tab, width=40)
                 entry.insert(0, value)
@@ -252,9 +252,6 @@ class ConfigEditor:
         elif 'minute' in value:
             number = float(value.split()[0])
             return number * 60
-        elif 'second' in value:
-            number = float(value.split()[0])
-            return number
         else:
             raise ValueError("Unsupported time unit")
 
