@@ -1,5 +1,7 @@
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
+from PIL import Image, ImageTk
+
 import configparser
 import os
 
@@ -307,6 +309,8 @@ class ConfigEditor:
         else:
             raise ValueError("Unsupported time unit")
 
+
+
     def save(self):
         self.update_config_data_from_entries()
         home_directory = os.path.expanduser("~")
@@ -349,5 +353,9 @@ def save_config(filepath, config_data):
 if __name__ == "__main__":
     root = tk.Tk()
     app = ConfigEditor(root)
+    icon_path = "EUMETSAT_Logo_GlobeBrandMark_WhiteonBlue.jpg"
+    load_icon = Image.open(icon_path)
+    render = ImageTk.PhotoImage(load_icon)
+    root.iconphoto(False, render)
     root.mainloop()
 
