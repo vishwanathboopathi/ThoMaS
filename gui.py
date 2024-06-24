@@ -1,7 +1,7 @@
 import tkinter as tk
+import subprocess
 from tkinter import ttk, messagebox, filedialog
 from PIL import Image, ImageTk
-
 import configparser
 import os
 
@@ -30,7 +30,7 @@ class ConfigEditor:
             "satellite": {"satellite_path-to-SatData": "", "satellite_source": "", "satellite_platforms": "", "satellite_resolutions": "", "satellite_BRDF": "", "satellite_download_option": ""},
             "minifiles": {"minifiles_winSize": ""},
             "EDB": {"EDB_protocols_L1": "","EDB_protocols_L2": "", "EDB_winSizes": ""},
-            "MDB": {"MDB_time-interpolation": "", "MDB_stats_plots": "", "MDB_stats_protocol": ""}
+            "MDB": {"MDB_time-interpolation": "","MDB_stats_MonteCarlo": "", "MDB_stats_plots": "", "MDB_stats_protocol": ""}
         }
 
         self.entries = {}  # Initialize entries attribute
@@ -55,6 +55,7 @@ class ConfigEditor:
             "EDB_protocols_L2": "EDB Protocols L2",
             "EDB_winSizes": "EDB Window Sizes",
             "MDB_time-interpolation": "MDB Time Interpolation",
+            "MDB_stats_MonteCarlo": "MDB Monte Carlo",
             "MDB_stats_plots": "MDB Statistics Plots",
             "MDB_stats_protocol": "MDB Statistics Protocol"
         }
@@ -65,6 +66,9 @@ class ConfigEditor:
 
         main_frame = ttk.Frame(master) #Create main frame inside the master window
         main_frame.pack(expand=1, fill="both", padx=10, pady=10)
+
+        # Load and display the header image
+        # self.load_header_image(main_frame)
 
         # Create a notebook (tabs)
         self.notebook = ttk.Notebook(main_frame)
@@ -91,8 +95,24 @@ class ConfigEditor:
             self.tabs[section] = tab
             self.populate_tab(section, options, tab)
 
+        #Run ThoMaS Button
+
+        ttk.Button(master, text="Run ThoMaS", command=self.run_main_script).pack(side=tk.BOTTOM, fill=tk.X)
+
         # Save Button
-        ttk.Button(master, text="Save Settings", command=self.save).pack(side=tk.BOTTOM, fill=tk.X)
+        ttk.Button(master, text="Save Settings", command=self.save).pack(side=tk.LEFT, fill=tk.X)
+
+
+
+    # def load_header_image(self, parent_frame):
+    #     try:
+    #         header_image = Image.open("ThoMaS.png")
+    #         header_image = header_image.resize((300, 300), Image.ANTIALIAS)
+    #         self.header_photo = ImageTk.PhotoImage(header_image)
+    #         header_label = ttk.Label(parent_frame, image=self.header_photo)
+    #         header_label.pack(side=tk.TOP, fill=tk.X, padx=10, pady=10)
+    #     except Exception as e:
+    #         messagebox.showerror("Error", f"Failed to load header image: {str(e)}")
 
     def populate_tab(self, section, options, tab):
         row_idx = 0 #Keep track of the current row in the grid layout where the next widget will be placed
@@ -120,6 +140,8 @@ class ConfigEditor:
         self.edb_protocols_L1_options = ['IPF_L1_S3B_OLCI','IPF-GEO_L1_MSG4_SEVIRI','IPF_L1_S3A_OLCI']
 
         self.mdb_time_interpolation_options = ['noInterp','insitu2satellite_interpMethod', 'satellite2insitu_interpMethod']
+
+        self.mdb_protocol_options = ['EUMETSAT_IOP_L2','EUMETSAT_standard_L2']
 
         ttk.Label(tab, text=explanation, wraplength=400, font ='Helvetica 10 ').grid(column=0, row=row_idx, columnspan=3, sticky=tk.W, padx=10, pady=10)
         row_idx += 1
@@ -267,12 +289,18 @@ class ConfigEditor:
                 combobox.set(value)  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
                 self.entries[(section, key)] = combobox
+            elif key == "MDB_stats_protocol":
+                combobox = ttk.Combobox(tab, values=self.mdb_protocol_options)
+                combobox.set(value)  # Set the default value
+                combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
+                self.entries[(section, key)] = combobox
             elif key == "MDB_stats_plots":
                 var = tk.StringVar(value=value)
                 ttk.Radiobutton(tab, text="Yes", variable=var, value="True").grid(column=1, row=row_idx,
                                                                                padx=10, pady=5, sticky='w')
                 ttk.Radiobutton(tab, text="No", variable=var,
                                 value="False").grid(column=2, row=row_idx, padx=10, pady=5)
+                self.entries[(section, key)] = var
             else:
                 entry = ttk.Entry(tab, width=40)
                 entry.insert(0, value)
@@ -336,6 +364,12 @@ class ConfigEditor:
             elif isinstance(entry, tk.StringVar):
                 self.config_data[section][key] = entry.get()
 
+    def run_main_script(self):
+        try:
+            subprocess.run(["python", "main.py"], check=True)
+        except subprocess.CalledProcessError as e:
+            messagebox.showerror("Error", f"Failed to run main.py: {e}")
+
 
 def save_config(filepath, config_data):
     try:
@@ -357,5 +391,7 @@ if __name__ == "__main__":
     load_icon = Image.open(icon_path)
     render = ImageTk.PhotoImage(load_icon)
     root.iconphoto(False, render)
+
+
     root.mainloop()
 
