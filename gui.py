@@ -25,9 +25,9 @@ class ConfigEditor:
         self.config_data = {
             "global": {"path_output": "", "setID": ""},
             "insitu": {"insitu_input": "", "insitu_satelliteTimeToleranceSeconds": "", "insitu_getAncillary": "", "insitu_BRDF": "no"},
-            "satellite": {"satellite_path-to-SatData": "", "satellite_source": "", "satellite_platforms": "", "satellite_resolution": "", "satellite_BRDF": "", "satellite_download_option": ""},
+            "satellite": {"satellite_path-to-SatData": "", "satellite_source": "", "satellite_platforms": "", "satellite_resolutions": "", "satellite_BRDF": "", "satellite_download_option": ""},
             "minifiles": {"minifiles_winSize": ""},
-            "EDB": {"EDB_protocols_L2": "", "EDB_winSizes": ""},
+            "EDB": {"EDB_protocols_L1": "","EDB_protocols_L2": "", "EDB_winSizes": ""},
             "MDB": {"MDB_time-interpolation": "", "MDB_stats_plots": "", "MDB_stats_protocol": ""}
         }
 
@@ -44,11 +44,12 @@ class ConfigEditor:
             "satellite_path-to-SatData": "Folder to Store Satellite Data/ Where the Satellite Data is located",
             "satellite_source": "Satellite Source",
             "satellite_platforms": "Satellite Platforms",
-         #   "satellite_resolutions": "Satellite Resolution",
+            "satellite_resolutions": "Satellite Resolution",
             "satellite_BRDF": "BRDF Correction",
             "satellite_download_option": "Download Option",
             "workflow": "Workflow",
             "minifiles_winSize": "Minifiles Window Size",
+            "EDB_protocols_L1": "EDB Protocols L1",
             "EDB_protocols_L2": "EDB Protocols L2",
             "EDB_winSizes": "EDB Window Sizes",
             "MDB_time-interpolation": "MDB Time Interpolation",
@@ -72,16 +73,7 @@ class ConfigEditor:
             "global": "This toolkit is developed to create matchups of bio-geophysical insitu data (in SeaBASS/OCDB-like format) with satellite ocean colour products from Sentinel-3 OLCI (S3/OLCI) from the EUMETSAT Data Store."
             ""
             ""
-            "The enclosed scripts will;"
-                "i. Access EUMETSAT S3/OLCI products from the EUMETSAT Data Store (via eumdac) and perform extractions at queried lat/lon/times, and"
-                "ii. Create matchups of bio-geophysical in situ data (in SeaBASS/OCDB-like format, see examples directory) with satellite S3/OLCI products."
-            "Choose the path you want the output files to be",
-            "insitu": "Settings for in situ data, including input files and processing options.",
-            "satellite": "Settings for satellite data, including data paths and processing options.",
-            "workflow": "Workflow settings to control the processing steps.",
-            "minifiles": "Settings for mini files, including window size.",
-            "EDB": "Settings for the EDB, including protocols and window sizes.",
-            "MDB": "Settings for the MDB, including time interpolation and statistics."
+            ""
         }
 
         # Create tabs for each section
@@ -118,6 +110,14 @@ class ConfigEditor:
         self.satellite_sensor_options = ['OLCI', 'MODIS', 'VIIRS', 'SeaHawk']
 
         self.satellite_source = ['EUMETSAT dataStore','EUMETSAT dataLake','NASA_OBPG','Local']
+
+        self.edb_protocols_L2_options = ['IPF-Chlor_a_L2_S3A_OLCI','IPF-IOP_L2_S3A_OLCI','l2gen_L2_Aqua_MODIS','l2gen_L2_Suomi-NPP_VIIRS',
+                                         'IPF-Chlor_a_L2_S3B_OLCI','IPF-IOP_L2_S3B_OLCI','IPF_L2_S3A_OLCI','l2gen_L2_NOAA-20_VIIRS',
+                                         'IPF_L2_S3B_OLCI','l2gen_L2_SeaHawk1_HawkEye']
+
+        self.edb_protocols_L1_options = ['IPF_L1_S3B_OLCI','IPF-GEO_L1_MSG4_SEVIRI','IPF_L1_S3A_OLCI']
+
+        self.mdb_time_interpolation_options = ['noInterp','insitu2satellite_interpMethod', 'satellite2insitu_interpMethod']
 
         ttk.Label(tab, text=explanation, wraplength=400, font ='Helvetica 10 ').grid(column=0, row=row_idx, columnspan=3, sticky=tk.W, padx=10, pady=10)
         row_idx += 1
@@ -194,7 +194,7 @@ class ConfigEditor:
                 entry.insert(0, value)
                 entry.grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
                 self.entries[(section, key)] = entry
-                ttk.Button(tab, text="Browse", command=lambda: self.browse_folder(entry)).grid(column=2, row=row_idx,
+                ttk.Button(tab, text="Browse", command=lambda e=entry: self.browse_folder(e)).grid(column=2, row=row_idx,
                                                                                                padx=5, pady=5, sticky='w')
             elif key == "satellite_source":
                 combobox = ttk.Combobox(tab, values=self.satellite_source)
@@ -206,10 +206,16 @@ class ConfigEditor:
                 combobox.set(value)  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
                 self.entries[(section, key)] = combobox
+            elif key == "satellite_resolutions":
+                var = tk.StringVar(value=value)
+                ttk.Radiobutton(tab, text="Full Resolution", variable=var, value="FR").grid(column=1, row=row_idx, padx=10, pady=5, sticky ='w')
+                ttk.Radiobutton(tab, text="Reduced Resolution", variable=var, value="RR").grid(column=2, row=row_idx, padx=10, pady=5, sticky ='w')
+                self.entries[(section, key)] = var
             elif key == "satellite_BRDF":
                 var = tk.StringVar(value=value)
-                ttk.Radiobutton(tab, text="M02 (following Morel,Antoine and Gentili 2002)", variable=var, value="M02").grid(column=1, row=row_idx, padx=10, pady=5)
-                ttk.Radiobutton(tab, text="No BRDF", variable=var, value="noBRDF").grid(column=2, row=row_idx, padx=10, pady=5)
+                ttk.Radiobutton(tab, text="M02 (following Morel,Antoine and Gentili 2002)",
+                                variable=var, value="M02").grid(column=1, row=row_idx, padx=10, pady=5, sticky ='w')
+                ttk.Radiobutton(tab, text="No BRDF", variable=var, value="noBRDF").grid(column=2, row=row_idx, padx=10, pady=5, sticky ='w')
                 self.entries[(section, key)] = var
             # elif key == "satellite_resolutions":
             #     var = tk.StringVar(value=value)
@@ -219,7 +225,7 @@ class ConfigEditor:
             elif key == "satellite_download_option":
                 var = tk.StringVar(value=value)
                 ttk.Radiobutton(tab, text="Standard", variable=var, value="standard").grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
-                ttk.Radiobutton(tab, text="Delete after Extraction", variable=var, value="download_extract_delete").grid(column=2, row=row_idx, padx=10, pady=5)
+                ttk.Radiobutton(tab, text="Delete after Extraction", variable=var, value="download_extract_delete").grid(column=2, row=row_idx, padx=10, pady=5, sticky='w')
                 ttk.Radiobutton(tab, text="Local", variable=var, value="local").grid(column=3, row=row_idx, padx=10, pady=5, sticky='w')
                 self.entries[(section, key)] = var
             elif key == "minifiles_winSize":
@@ -233,7 +239,38 @@ class ConfigEditor:
                 ttk.Radiobutton(tab, text="7x7", variable=var, value="7").grid(column=4, row=row_idx, padx=10,
                                                                                      pady=5, sticky='w')
                 self.entries[(section, key)] = var
-
+            elif key == "EDB_winSizes":
+                var = tk.StringVar(value=value)
+                ttk.Radiobutton(tab, text="1x1", variable=var, value="1").grid(column=1, row=row_idx,
+                                                                                  padx=10, pady=5, sticky='w')
+                ttk.Radiobutton(tab, text="3x3", variable=var,
+                                value="3").grid(column=2, row=row_idx, padx=10, pady=5)
+                ttk.Radiobutton(tab, text="5x5", variable=var, value="5").grid(column=3, row=row_idx, padx=10,
+                                                                                     pady=5, sticky='w')
+                ttk.Radiobutton(tab, text="7x7", variable=var, value="7").grid(column=4, row=row_idx, padx=10,
+                                                                                     pady=5, sticky='w')
+                self.entries[(section, key)] = var
+            elif key == "EDB_protocols_L2":
+                combobox = ttk.Combobox(tab, values=self.edb_protocols_L2_options)
+                combobox.set(value)  # Set the default value
+                combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
+                self.entries[(section, key)] = combobox
+            elif key == "EDB_protocols_L1":
+                combobox = ttk.Combobox(tab, values=self.edb_protocols_L1_options)
+                combobox.set(value)  # Set the default value
+                combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
+                self.entries[(section, key)] = combobox
+            elif key == "MDB_time-interpolation":
+                combobox = ttk.Combobox(tab, values=self.mdb_time_interpolation_options)
+                combobox.set(value)  # Set the default value
+                combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
+                self.entries[(section, key)] = combobox
+            elif key == "MDB_stats_plots":
+                var = tk.StringVar(value=value)
+                ttk.Radiobutton(tab, text="Yes", variable=var, value="True").grid(column=1, row=row_idx,
+                                                                               padx=10, pady=5, sticky='w')
+                ttk.Radiobutton(tab, text="No", variable=var,
+                                value="False").grid(column=2, row=row_idx, padx=10, pady=5)
             else:
                 entry = ttk.Entry(tab, width=40)
                 entry.insert(0, value)
