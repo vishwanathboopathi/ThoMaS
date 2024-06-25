@@ -49,7 +49,7 @@ def ThoMaS_main(config_file):
                 I2L.insitu2latLonTimeRanges_batch(options)
             except:
                 print('Error processing step insitu for station %s, skipping.' % SetID)
-                continue
+		continue
         if 'SatData' in workflow:
             import latLonTime2SatData as L2S
             print('\nStep SatData\nDownloading and/or creating lists of satellite data')
@@ -87,7 +87,5 @@ if __name__ == "__main__":
 
     # Manually test the workflow:
     # args.config_file = '/full/path/to/config_file.ini'
-    # args.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/examples/Chl/Chl_new_algorithm/config_file.ini'
-    # args.config_file = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/Coll4Val/config_ThoMaS_batch_test.ini'
 
     ThoMaS_main(args.config_file)
