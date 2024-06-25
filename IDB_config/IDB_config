@@ -1,5 +1,5 @@
 [fields]
-fields_exclude: BRDF_correction, data_file_name, delimiter, east_longitude, end_date, end_time, identifier_product_doi, missing, NIR_residual_correction, north_latitude, ogc_fid, original_file_name, profile, rho_correction, row_size, south_latitude, station, station_index, start_date, start_time, system, west_longitude
+fields_exclude: BRDF_correction, data_file_name, delimiter, east_longitude, end_date, end_time, identifier_product_doi, missing, NIR_residual_correction, north_latitude, ogc_fid, original_file_name, profile, rho_correction, row_size, south_latitude, Station, station, station_index, start_date, start_time, system, west_longitude
 fields_ECMWF: 10m_u_component_of_wind, 10m_u_component_of_wind_unc, 10m_v_component_of_wind, 10m_v_component_of_wind_unc, 10m_windDir, 10m_windDir_unc, 10m_windSpeed, 10m_windSpeed_unc, 2m_temperature, 2m_temperature_unc, D_SunEarth, D_SunEarth_unc, saa_pyephem, saa_pyephem_unc, sza_pyephem, sza_pyephem_unc, black_carbon_aerosol_optical_depth_550nm, dust_aerosol_optical_depth_550nm, mean_sea_level_pressure, mean_sea_level_pressure_unc, mean_wave_direction, mean_wave_direction_unc, mean_wave_period, mean_wave_period_unc, organic_matter_aerosol_optical_depth_550nm, particulate_matter_10um, particulate_matter_1um, particulate_matter_2.5um, sea_salt_aerosol_optical_depth_550nm, sea_surface_temperature, sea_surface_temperature_unc, significant_height_of_combined_wind_waves_and_swell, significant_height_of_combined_wind_waves_and_swell_unc, sulphate_aerosol_optical_depth_550nm, surface_pressure, surface_pressure_unc, total_aerosol_optical_depth_1240nm, total_aerosol_optical_depth_469nm, total_aerosol_optical_depth_550nm, total_aerosol_optical_depth_670nm, total_aerosol_optical_depth_865nm, total_cloud_cover, total_cloud_cover_unc, total_column_carbon_monoxide, total_column_ethane, total_column_formaldehyde, total_column_hydrogen_peroxide, total_column_hydroxyl_radical, total_column_isoprene, total_column_methane, total_column_nitric_acid, total_column_nitrogen_dioxide, total_column_nitrogen_monoxide, total_column_ozone, total_column_peroxyacetyl_nitrate, total_column_propane, total_column_sulphur_dioxide, total_column_water_vapour, total_precipitation, total_precipitation_unc
 fields_body_mandatory: date, lat, lon, time
 fields_header_mandatory: investigators, affiliations, contact, experiment, cruise
@@ -23,6 +23,14 @@ _unc_dtype: keep
 
 [fields_specifications]
 
+[a]
+a_long_name: Total absorption coefficient (aw + ap + ag).
+a_units: 1/m
+a_description:
+a_convert_units: m-1
+a_convert_units_factor: 1
+a_dtype: float64
+
 [affiliations]
 affiliations_long_name: Name of PI's affiliation.
 affiliations_units: none
@@ -35,20 +43,13 @@ acquisition_time_units: yyyy-mm-ddThh:MM:ss
 acquisition_time_description: NB: Provide this time in UTC so matchups are done correctly.
 acquisition_time_dtype: str
 
-[altitude]
-altitude_long_name: Altitude of measurement wrt sea surface.
-altitude_units: m
-altitude_description:
-altitude_convert_name: alt
-alt_dtype: float64
-
-[AOT]
-AOT_long_name: Aerosol Optical Thickness.
-AOT_units: unitless
-AOT_description: If given at single wavelength, then assume AOT @ 550 nm.
-AOT_convert_name: aot
-aot_dtype: float64
-aot_threshMin: 0
+[adg]
+adg_long_name: Absorption coefficient of non-algal detritus + Gelbstoff (ad + ag).
+adg_units: 1/m
+adg_description:
+adg_convert_units: m-1
+adg_convert_units_factor: 1
+adg_dtype: float64
 
 [ag]
 ag_long_name: Absorption coefficient of Gelbstoff (CDOM).
@@ -58,6 +59,50 @@ ag_convert_units: m-1
 ag_convert_units_factor: 1
 ag_dtype: float64
 
+[Allo]
+Allo_long_name: HPLC Alloxanthin.
+allo_alias: Allo
+Allo_units: mg/m^3
+Allo_description:
+Allo_convert_units: mg.m-3
+Allo_convert_units_factor: 1
+Allo_dtype: float64
+
+[Alpha-car]
+Alpha-car_long_name: HPLC Alpha-Carotene.
+beta-epi-Car_alias: Alpha-car
+a-car_alias: Alpha-car
+alpha-car_alias: Alpha-car
+Alpha-car_units: mg/m^3
+Alpha-car_description:
+Alpha-car_convert_units: mg.m-3
+Alpha-car_convert_units_factor: 1
+Alpha-car_dtype: float64
+
+[altitude]
+altitude_long_name: Altitude of measurement wrt sea surface.
+altitude_units: m
+altitude_description:
+altitude_convert_name: alt
+alt_dtype: float64
+
+[Anth]
+Anth_long_name: HPLC Antheraxanthin.
+anth_alias: Anth
+Anth_units: mg/m^3
+Anth_description:
+Anth_convert_units: mg.m-3
+Anth_convert_units_factor: 1
+Anth_dtype: float64
+
+[AOT]
+AOT_long_name: Aerosol Optical Thickness.
+AOT_units: unitless
+AOT_description: If given at single wavelength, then assume AOT @ 550 nm.
+AOT_convert_name: aot
+aot_dtype: float64
+aot_threshMin: 0
+
 [aph]
 aph_long_name: Absorption coefficient of phytaplaknton.
 aph_units: 1/m
@@ -65,6 +110,50 @@ aph_description:
 aph_convert_units: m-1
 aph_convert_units_factor: 1
 aph_dtype: float64
+
+[Asta]
+Asta_long_name: HPLC Astaxanthin.
+asta_alias: Asta
+Asta_units: mg/m^3
+Asta_description:
+Asta_convert_units: mg.m-3
+Asta_convert_units_factor: 1
+Asta_dtype: float64
+
+[bb]
+bb_long_name: Total backscattering coefficient (bbw + bbp).
+bb_units: 1/m
+bb_description:
+bb_convert_units: m-1
+bb_convert_units_factor: 1
+bb_dtype: float64
+
+[bbp]
+bbp_long_name: Backscattering coefficient of particles.
+bbp_units: 1/m
+bbp_description:
+bbp_convert_units: m-1
+bbp_convert_units_factor: 1
+bbp_dtype: float64
+
+[Beta-car]
+Beta-car_long_name: HPLC Beta-Carotene.
+b-car_alias: Beta-car
+beta-car_alias: Beta-car
+Beta-car_units: mg/m^3
+Beta-car_description:
+Beta-car_convert_units: mg.m-3
+Beta-car_convert_units_factor: 1
+Beta-car_dtype: float64
+
+[But-fuco]
+But-fuco_long_name: HPLC 19'-Butanoyloxyfucoxanthin.
+but-fuco_alias: But-fuco
+But-fuco_units: mg/m^3
+But-fuco_description:
+But-fuco_convert_units: mg.m-3
+But-fuco_convert_units_factor: 1
+But-fuco_dtype: float64
 
 [calibration_date]
 calibration_date_long_name: Date of calibration file.
@@ -81,6 +170,7 @@ calibration_files_dtype: str
 [Chl-a]
 Chl_alias: Chl-a
 chl_a_alias: Chl-a
+Chl_a_alias: Chl-a
 Chl-a_long_name: HPLC Chlorophyll a (MV_Chl_a plus allomers and epimers).
 Chl-a_units: mg/m^3
 Chl-a_description:
@@ -89,6 +179,155 @@ Chl-a_convert_units: mg.m-3
 Chl-a_convert_units_factor: 1
 chl_dtype: float64
 chl_threshMin: 0
+
+[Chl_b]
+Chl_b_long_name: HPLC Chlorophyll b.
+chl_b_alias: Chl_b
+Chl_b_units: mg/m^3
+Chl_b_description:
+Chl_b_convert_units: mg.m-3
+Chl_b_convert_units_factor: 1
+Chl_b_dtype: float64
+
+[Chl_c]
+Chl_c_long_name: HPLC Chlorophyll c.
+chl_c_alias: Chl_c
+Chl_c_units: mg/m^3
+Chl_c_description:
+Chl_c_convert_units: mg.m-3
+Chl_c_convert_units_factor: 1
+Chl_c_dtype: float64
+
+[Chl_c1]
+Chl_c1_long_name: HPLC Chlorophyll c1.
+chl_c1_alias: Chl_c1
+Chl_c1_units: mg/m^3
+Chl_c1_description:
+Chl_c1_convert_units: mg.m-3
+Chl_c1_convert_units_factor: 1
+Chl_c1_dtype: float64
+
+[Chl_c2]
+Chl_c2_long_name: HPLC Chlorophyll c2.
+chl_c2_alias: Chl_c2
+Chl_c2_units: mg/m^3
+Chl_c2_description:
+Chl_c2_convert_units: mg.m-3
+Chl_c2_convert_units_factor: 1
+Chl_c2_dtype: float64
+
+[Chl_c3]
+Chl_c3_long_name: HPLC Chlorophyll c3.
+chl_c3_alias: Chl_c3
+Chl_c3_units: mg/m^3
+Chl_c3_description:
+Chl_c3_convert_units: mg.m-3
+Chl_c3_convert_units_factor: 1
+Chl_c3_dtype: float64
+
+[Chl_c1c2]
+Chl_c1c2_long_name: HPLC Chlorophyll c1 + c2 + Mg_DVP.
+chl_c1c2_alias: Chl_c1c2
+Chl_c1c2_units: mg/m^3
+Chl_c1c2_description:
+Chl_c1c2_convert_units: mg.m-3
+Chl_c1c2_convert_units_factor: 1
+Chl_c1c2_dtype: float64
+
+[Chl_a_Haptophyta]
+Chl_a_Haptophyta_long_name: Chl_a_Haptophyta.
+chl_a_haptophyta_alias: Chl_a_Haptophyta
+chl_a_Haptophyta_alias: Chl_a_Haptophyta
+Chl_a_haptophyta_alias: Chl_a_Haptophyta
+Chl_a_Haptophyta_units: mg/m^3
+Chl_a_Haptophyta_description:
+Chl_a_Haptophyta_convert_units: mg.m-3
+Chl_a_Haptophyta_convert_units_factor: 1
+Chl_a_Haptophyta_dtype: float64
+
+[Chl_a_Diatoms]
+Chl_a_Diatoms_long_name: Chl_a_Diatoms.
+chl_a_diatoms_alias: Chl_a_Diatoms
+chl_a_Diatoms_alias: Chl_a_Diatoms
+Chl_a_diatoms_alias: Chl_a_Diatoms
+Chl_a_Diatoms_units: mg/m^3
+Chl_a_Diatoms_description:
+Chl_a_Diatoms_convert_units: mg.m-3
+Chl_a_Diatoms_convert_units_factor: 1
+Chl_a_Diatoms_dtype: float64
+
+[Chl_a_Dinofl]
+Chl_a_Dinofl_long_name: Chl_a_Dinofl.
+chl_a_dinofl_alias: Chl_a_Dinofl
+chl_a_Dinofl_alias: Chl_a_Dinofl
+Chl_a_dinofl_alias: Chl_a_Dinofl
+Chl_a_Dinofl_units: mg/m^3
+Chl_a_Dinofl_description:
+Chl_a_Dinofl_convert_units: mg.m-3
+Chl_a_Dinofl_convert_units_factor: 1
+Chl_a_Dinofl_dtype: float64
+
+[Chl_a_Cyanob]
+Chl_a_Cyanob_long_name: Chl_a_Cyanob.
+chl_a_cyanob_alias: Chl_a_Cyanob
+chl_a_Cyanob_alias: Chl_a_Cyanob
+Chl_a_cyanob_alias: Chl_a_Cyanob
+Chl_a_Cyanob_units: mg/m^3
+Chl_a_Cyanob_description:
+Chl_a_Cyanob_convert_units: mg.m-3
+Chl_a_Cyanob_convert_units_factor: 1
+Chl_a_Cyanob_dtype: float64
+
+[Chl_a_Chloro]
+Chl_a_Chloro_long_name: Chl_a_Chloro.
+chl_a_chloro_alias: Chl_a_Chloro
+chl_a_Chloro_alias: Chl_a_Chloro
+Chl_a_chloro_alias: Chl_a_Chloro
+Chl_a_Chloro_units: mg/m^3
+Chl_a_Chloro_description:
+Chl_a_Chloro_convert_units: mg.m-3
+Chl_a_Chloro_convert_units_factor: 1
+Chl_a_Chloro_dtype: float64
+
+[Chl_a_Chryso]
+Chl_a_Chryso_long_name: Chl_a_Chryso.
+chl_a_chryso_alias: Chl_a_Chryso
+chl_a_Chryso_alias: Chl_a_Chryso
+Chl_a_chryso_alias: Chl_a_Chryso
+Chl_a_Chryso_units: mg/m^3
+Chl_a_Chryso_description:
+Chl_a_Chryso_convert_units: mg.m-3
+Chl_a_Chryso_convert_units_factor: 1
+Chl_a_Chryso_dtype: float64
+
+[Chl_a_Crypto]
+Chl_a_Crypto_long_name: Chl_a_Crypto.
+chl_a_crypto_alias: Chl_a_Crypto
+chl_a_Crypto_alias: Chl_a_Crypto
+Chl_a_crypto_alias: Chl_a_Crypto
+Chl_a_Crypto_units: mg/m^3
+Chl_a_Crypto_description:
+Chl_a_Crypto_convert_units: mg.m-3
+Chl_a_Crypto_convert_units_factor: 1
+Chl_a_Crypto_dtype: float64
+
+[Chlide_a]
+Chlide_a_long_name: HPLC Chlorophyllide a.
+chlide_a_alias: Chlide_a
+Chlide_a_units: mg/m^3
+Chlide_a_description:
+Chlide_a_convert_units: mg.m-3
+Chlide_a_convert_units_factor: 1
+Chlide_a_dtype: float64
+
+[Chlide_b]
+Chlide_b_long_name: HPLC Chlorophyllide b.
+chlide_b_alias: Chlide_b
+Chlide_b_units: mg/m^3
+Chlide_b_description:
+Chlide_b_convert_units: mg.m-3
+Chlide_b_convert_units_factor: 1
+Chlide_b_dtype: float64
 
 [cloud]
 cloud_percent_alias: cloud
@@ -146,11 +385,65 @@ depth_dtype: float64
 depth_threshMin: 0
 depth_threshMax: 11500
 
+[Diadino]
+Diadino_long_name: HPLC Diadinoxanthin.
+diadino_alias: Diadino
+Diadino_units: mg/m^3
+Diadino_description:
+Diadino_convert_units: mg.m-3
+Diadino_convert_units_factor: 1
+Diadino_dtype: float64
+
+[Diato]
+Diato_long_name: HPLC Diatoxanthin.
+diato_alias: Diato
+Diato_units: mg/m^3
+Diato_description:
+Diato_convert_units: mg.m-3
+Diato_convert_units_factor: 1
+Diato_dtype: float64
+
+[Dino]
+Dino_long_name: HPLC Dinoxanthin.
+dino_alias: Dino
+Dino_units: mg/m^3
+Dino_description:
+Dino_convert_units: mg.m-3
+Dino_convert_units_factor: 1
+Dino_dtype: float64
+
 [documents]
 documents_long_name: Name of documents presented with SeaBASS/OCDB submission.
 documents_units: none
 documents_description: Comma separated list of documents provided during the submission process, related to the measurements included in the file.
 documents_dtype: str
+
+[DV_chl_a]
+DV_chl_a_long_name: HPLC DV Chl-a.
+dv_chl_a_alias: DV_chl_a
+DV_chl_a_units: mg/m^3
+DV_chl_a_description:
+DV_chl_a_convert_units: mg.m-3
+DV_chl_a_convert_units_factor: 1
+DV_chl_a_dtype: float64
+
+[DV_chl_b]
+DV_chl_b_long_name: HPLC DV Chl-b.
+dv_chl_b_alias: DV_chl_b
+DV_chl_b_units: mg/m^3
+DV_chl_b_description:
+DV_chl_b_convert_units: mg.m-3
+DV_chl_b_convert_units_factor: 1
+DV_chl_b_dtype: float64
+
+[Echin]
+Echin_long_name: HPLC Echinenone.
+echin_alias: Echin
+Echin_units: mg/m^3
+Echin_description:
+Echin_convert_units: mg.m-3
+Echin_convert_units_factor: 1
+Echin_dtype: float64
 
 [Ed]
 Ed_long_name: Downwelling irradiance (planar measurements only)
@@ -160,6 +453,13 @@ Ed_convert_units: uW.cm-2.nm-1
 Ed_convert_units_factor: 1
 Ed_dtype: float64
 Ed_threshMin: 0
+
+[Event]
+Event_long_name: Name of event.
+event_alias: Event
+Event_units: none
+Event_description: Name of event.
+Event_dtype: str
 
 [experiment]
 experiment_long_name: Name of field experiment.
@@ -174,6 +474,49 @@ Exact_Wavelength_description: See AERONET-OC standard data files: https://aerone
 Exact_Wavelength_dtype: float64
 Exact_Wavelength_threshMin: 200
 Exact_Wavelength_threshMax: 2500
+
+[Fuco]
+Fuco_long_name: HPLC Fucoxanthin.
+fuco_alias: Fuco
+Fuco_units: mg/m^3
+Fuco_description:
+Fuco_convert_units: mg.m-3
+Fuco_convert_units_factor: 1
+Fuco_dtype: float64
+
+[Gear]
+Gear_long_name: Gear.
+gear_alias: Gear
+Gear_units: none
+Gear_description: .
+Gear_dtype: str
+
+[Gyro]
+Gyro_long_name: HPLC Gyroxanthin-Diester
+gyro_alias: Gyro
+Gyro_units: mg/m^3
+Gyro_description:
+Gyro_convert_units: mg.m-3
+Gyro_convert_units_factor: 1
+Gyro_dtype: float64
+
+[Hex-fuco]
+Hex-fuco_long_name: HPLC 19'-Hexanoyloxyfucoxanthin.
+hex-fuco_alias: Hex-fuco
+Hex-fuco_units: mg/m^3
+Hex-fuco_description:
+Hex-fuco_convert_units: mg.m-3
+Hex-fuco_convert_units_factor: 1
+Hex-fuco_dtype: float64
+
+[Hex-kfuco]
+Hex-kfuco_long_name: HPLC 19'-Hexanoyloxy-4-ketofucoxanthin.
+hex-kfuco_alias: Hex-kfuco
+Hex-kfuco_units: mg/m^3
+Hex-kfuco_description:
+Hex-kfuco_convert_units: mg.m-3
+Hex-kfuco_convert_units_factor: 1
+Hex-kfuco_dtype: float64
 
 [instrument_manufacturer]
 instrument_manufacturer_long_name: Name of instrument manufacturer.
@@ -194,6 +537,7 @@ investigators_dtype: str
 
 [lat]
 lat_long_name: Latitude of in situ measurement.
+Lat_alias: lat
 lat_units: degrees
 lat_dtype: float64
 lat_threshMin: -90
@@ -201,6 +545,7 @@ lat_threshMax: 90
 
 [lon]
 lon_long_name: Longitude of in situ measurement.
+Lon_alias: lon
 lon_units: degrees
 lon_dtype: float64
 lon_threshMin: -180
@@ -223,6 +568,15 @@ Lt_convert_units: uW.cm-2.nm-1.sr-1
 Lt_convert_units_factor: 1
 Lt_dtype: float64
 Lt_threshMin: 0
+
+[Lut]
+Lut_long_name: HPLC Lutein.
+lut_alias: Lut
+Lut_units: mg/m^3
+Lut_description:
+Lut_convert_units: mg.m-3
+Lut_convert_units_factor: 1
+Lut_dtype: float64
 
 [Lw]
 Lw_long_name: Water-leaving radiance
@@ -268,6 +622,24 @@ measurement_depth_description: Depth of measurement.
 measurement_depth_dtype: float64
 measurement_detph_threshMin: 0
 
+[Mg_DVP]
+Mg_DVP_long_name: Mg_DVP.
+mg_dvp_alias: Mg_DVP
+Mg_DVP_units: mg/m^3
+Mg_DVP_description:
+Mg_DVP_convert_units: mg.m-3
+Mg_DVP_convert_units_factor: 1
+Mg_DVP_dtype: float64
+
+[Neo]
+Neo_long_name: HPLC Neoxanthin.
+neo_alias: Neo
+Neo_units: mg/m^3
+Neo_description:
+Neo_convert_units: mg.m-3
+Neo_convert_units_factor: 1
+Neo_dtype: float64
+
 [no2ot]
 no2ot_long_name: NO2 Optical Thickness.
 no2ot_units: unitless
@@ -295,6 +667,78 @@ o3ot_description:
 o3ot_dtype: float64
 o3ot_threshMin: 0
 
+[Perid]
+Perid_long_name: HPLC Peridinin.
+perid_alias: Perid
+Perid_units: mg/m^3
+Perid_description:
+Perid_convert_units: mg.m-3
+Perid_convert_units_factor: 1
+Perid_dtype: float64
+
+[Phide_a]
+Phide_a_long_name: HPLC Pheophide a.
+phide_a_alias: Phide_a
+Phide_a_units: mg/m^3
+Phide_a_description:
+Phide_a_convert_units: mg.m-3
+Phide_a_convert_units_factor: 1
+Phide_a_dtype: float64
+
+[Phide_b]
+Phide_b_long_name: HPLC Pheophide b.
+phide_b_alias: Phide_b
+Phide_b_units: mg/m^3
+Phide_b_description:
+Phide_b_convert_units: mg.m-3
+Phide_b_convert_units_factor: 1
+Phide_b_dtype: float64
+
+[Phide_c]
+Phide_c_long_name: HPLC Pheophide c.
+phide_c_alias: Phide_c
+Phide_c_units: mg/m^3
+Phide_c_description:
+Phide_c_convert_units: mg.m-3
+Phide_c_convert_units_factor: 1
+Phide_c_dtype: float64
+
+[Phytin_a]
+Phytin_a_long_name: HPLC Pheophytin a.
+phytin_a_alias: Phytin_a
+Phytin_a_units: mg/m^3
+Phytin_a_description:
+Phytin_a_convert_units: mg.m-3
+Phytin_a_convert_units_factor: 1
+Phytin_a_dtype: float64
+
+[Phytin_b]
+Phytin_b_long_name: HPLC Pheophytin b.
+phytin_b_alias: Phytin_b
+Phytin_b_units: mg/m^3
+Phytin_b_description:
+Phytin_b_convert_units: mg.m-3
+Phytin_b_convert_units_factor: 1
+Phytin_b_dtype: float64
+
+[Phytin_c]
+Phytin_c_long_name: HPLC Pheophytin c.
+phytin_c_alias: Phytin_c
+Phytin_c_units: mg/m^3
+Phytin_c_description:
+Phytin_c_convert_units: mg.m-3
+Phytin_c_convert_units_factor: 1
+Phytin_c_dtype: float64
+
+[Pras]
+Pras_long_name: HPLC Prasinoxanthin.
+pras_alias: Pras
+Pras_units: mg/m^3
+Pras_description:
+Pras_convert_units: mg.m-3
+Pras_convert_units_factor: 1
+Pras_dtype: float64
+
 [pressure_atm]
 pressure_atm_long_name:
 pressure_atm_units: mbar
@@ -308,6 +752,60 @@ processed_long_name: Date [UTC] when submission was processed.
 processed_units: yyyymmdd
 processed_description: 
 processed_dtype: str
+
+[Pyrophide_a]
+Pyrophide_a_long_name: HPLC Pheopyrophide a.
+pyrophide_a_alias: Pyrophide_a
+Pyrophide_a_units: mg/m^3
+Pyrophide_a_description:
+Pyrophide_a_convert_units: mg.m-3
+Pyrophide_a_convert_units_factor: 1
+Pyrophide_a_dtype: float64
+
+[Pyrophide_b]
+Pyrophide_b_long_name: HPLC Pheopyrophide b.
+pyrophide_b_alias: Pyrophide_b
+Pyrophide_b_units: mg/m^3
+Pyrophide_b_description:
+Pyrophide_b_convert_units: mg.m-3
+Pyrophide_b_convert_units_factor: 1
+Pyrophide_b_dtype: float64
+
+[Pyrophide_c]
+Pyrophide_c_long_name: HPLC Pheopyrophide c.
+pyrophide_c_alias: Pyrophide_c
+Pyrophide_c_units: mg/m^3
+Pyrophide_c_description:
+Pyrophide_c_convert_units: mg.m-3
+Pyrophide_c_convert_units_factor: 1
+Pyrophide_c_dtype: float64
+
+[Pyrophytin_a]
+Pyrophytin_a_long_name: HPLC Pheopyrophytin a.
+pyrophytin_a_alias: Pyrophytin_a
+Pyrophytin_a_units: mg/m^3
+Pyrophytin_a_description:
+Pyrophytin_a_convert_units: mg.m-3
+Pyrophytin_a_convert_units_factor: 1
+Pyrophytin_a_dtype: float64
+
+[Pyrophytin_b]
+Pyrophytin_b_long_name: HPLC Pheopyrophytin b.
+pyrophytin_b_alias: Pyrophytin_b
+Pyrophytin_b_units: mg/m^3
+Pyrophytin_b_description:
+Pyrophytin_b_convert_units: mg.m-3
+Pyrophytin_b_convert_units_factor: 1
+Pyrophytin_b_dtype: float64
+
+[Pyrophytin_c]
+Pyrophytin_c_long_name: HPLC Pheopyrophytin c.
+pyrophytin_c_alias: Pyrophytin_c
+Pyrophytin_c_units: mg/m^3
+Pyrophytin_c_description:
+Pyrophytin_c_convert_units: mg.m-3
+Pyrophytin_c_convert_units_factor: 1
+Pyrophytin_c_dtype: float64
 
 [received]
 received_long_name: Date [UTC] when submission was received.
@@ -340,12 +838,19 @@ raa_threshMax: 180
 
 [Rrs]
 Rrs_long_name: Remote-sensing reflectance
+rrs_alias: Rrs
 Rrs_units: 1/sr
 Rrs_description: Ratio of directional water-leaving radiance to downwelling plane irradiance at surface. In pple. shall be corrected for BRDF effects.
 Rrs_convert_units: sr-1
 Rrs_convert_units_factor: 1
 Rrs_dtype: float64
 Rrs_threshMin: 0
+
+[sample]
+sample_long_name: sample.
+sample_units: none
+sample_description: sample ID.
+sample_dtype: str
 
 [SAZ]
 SAZ_long_name: Solar Azimuth Angle.
@@ -389,11 +894,11 @@ status_units: none
 status_description: Unspecific tag to identify status of measurement.
 status_dtype: str
 
-[SZA]
-SZA_long_name: Solar Zenith Angle.
-SZA_description:
-SZA_units: degrees
-SZA_convert_name: sza
+[sza]
+sza_long_name: Solar Zenith Angle.
+SZA_alias: sza
+sza_description:
+sza_units: degrees
 sza_dtype: float64
 sza_threshMin: 0
 sza_threshMax: 180
@@ -405,6 +910,36 @@ tilt_description:
 tilt_dtype: float64
 tilt_threshMin: 0
 tilt_threshMax: 90
+
+[Tot_Chl_a]
+Tot_Chl_a_long_name: HPLC DV_Chl_a + MV_Chl_a + Chlide_a + Chl_a_allom + Chl_a_prime.
+tot_Chl_a_alias: Tot_Chl_a
+tot_chl_a_alias: Tot_Chl_a
+Tot_Chl_a_units: mg/m^3
+Tot_Chl_a_description:
+Tot_Chl_a_convert_units: mg.m-3
+Tot_Chl_a_convert_units_factor: 1
+Tot_Chl_a_dtype: float64
+
+[Tot_Chl_b]
+Tot_Chl_b_long_name: HPLC DV_Chl_b + MV_Chl_b.
+tot_Chl_b_alias: Tot_Chl_b
+tot_chl_b_alias: Tot_Chl_b
+Tot_Chl_b_units: mg/m^3
+Tot_Chl_b_description:
+Tot_Chl_b_convert_units: mg.m-3
+Tot_Chl_b_convert_units_factor: 1
+Tot_Chl_b_dtype: float64
+
+[Tot_Chl_c]
+Tot_Chl_c_long_name: HPLC chl_c1 + chl_c2 (i.e., chl_c1c2) + chl_c3.
+tot_Chl_c_alias: Tot_Chl_c
+tot_chl_c_alias: Tot_Chl_c
+Tot_Chl_c_units: mg/m^3
+Tot_Chl_c_description:
+Tot_Chl_c_convert_units: mg.m-3
+Tot_Chl_c_convert_units_factor: 1
+Tot_Chl_c_dtype: float64
 
 [total_no2]
 total_no2_long_name: Total column Nitorgen Dioxide
@@ -434,6 +969,15 @@ time_start_dtype: str
 time_stop_long_name: Final time (in UTC) to look for matchup satellite data according to acquisiton time and tolerance.
 time_stop_units: yyyy-mm-dd hh:mm:ss
 time_stop_dtype: str
+
+[Viola]
+Viola_long_name: HPLC Violaxanthin.
+viola_alias: Viola
+Viola_units: mg/m^3
+Viola_description:
+Viola_convert_units: mg.m-3
+Viola_convert_units_factor: 1
+Viola_dtype: float64
 
 [water_depth]
 water_depth_long_name: Water depth.
@@ -471,3 +1015,12 @@ wvot_units: unitless
 wvot_description:
 wvot_dtype: float64
 wvot_threshMin: 0
+
+[Zea]
+Zea_long_name: HPLC Zeaxanthin.
+zea_alias: Zea
+Zea_units: mg/m^3
+Zea_description:
+Zea_convert_units: mg.m-3
+Zea_convert_units_factor: 1
+Zea_dtype: float64
