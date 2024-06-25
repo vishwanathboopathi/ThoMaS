@@ -4,7 +4,9 @@ from tkinter import ttk, messagebox, filedialog
 from PIL import Image, ImageTk
 import configparser
 import os
-#this is a change
+
+# Test change (JIG)
+# this is a change (EK)
 
 # def save_config(filepath, config_data):
 #     try:
