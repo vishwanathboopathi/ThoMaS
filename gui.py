@@ -25,7 +25,8 @@ class ConfigEditor:
         self.master.title("ThoMaS: the Tool to generate Matchups of OC products") #Setting window title
 
         self.config_data = {
-            "global": {"path_output": "", "setID": ""},
+            "global": {"path_output": "", "SetID": ""},
+          #  "workflow":{"","","","",""}
             "insitu": {"insitu_input": "", "insitu_satelliteTimeToleranceSeconds": "", "insitu_getAncillary": "", "insitu_BRDF": "no"},
             "satellite": {"satellite_path-to-SatData": "", "satellite_source": "", "satellite_platforms": "", "satellite_resolutions": "", "satellite_BRDF": "", "satellite_download_option": ""},
             "minifiles": {"minifiles_winSize": ""},
@@ -38,7 +39,7 @@ class ConfigEditor:
         # User-friendly labels
         self.labels = {
             "path_output": "Select folder where the results will be stored",
-            "setID": "Name of the Set (Set ID)",
+            "SetID": "Name of the Set (Set ID)",
             "insitu_input": "Input in situ dataset file",
             "insitu_satelliteTimeToleranceSeconds": "Satellite Time Tolerance",
             "insitu_getAncillary": "Get Ancillary",
@@ -68,7 +69,7 @@ class ConfigEditor:
         main_frame.pack(expand=1, fill="both", padx=10, pady=10)
 
         # Load and display the header image
-        # self.load_header_image(main_frame)
+        self.load_header_image(main_frame)
 
         # Create a notebook (tabs)
         self.notebook = ttk.Notebook(main_frame)
@@ -89,6 +90,7 @@ class ConfigEditor:
             tab_label = (
                 "General Settings" if section == "global" else
                 "Extraction Data Base (EDB)" if section == "EDB" else
+                "Matchup Data Base (MDB)" if section == "MDB" else
                 section.capitalize()
                 )
             self.notebook.add(tab, text=tab_label)
@@ -103,16 +105,19 @@ class ConfigEditor:
         ttk.Button(master, text="Save Settings", command=self.save).pack(side=tk.LEFT, fill=tk.X)
 
 
+        #Return Defaults Settings Button
+       # ttk.Button(master, text="Set Default Settings", command=self.set_default_settings).pack(side=tk.RIGHT, fill=tk.X)
 
-    # def load_header_image(self, parent_frame):
-    #     try:
-    #         header_image = Image.open("ThoMaS.png")
-    #         header_image = header_image.resize((300, 300), Image.ANTIALIAS)
-    #         self.header_photo = ImageTk.PhotoImage(header_image)
-    #         header_label = ttk.Label(parent_frame, image=self.header_photo)
-    #         header_label.pack(side=tk.TOP, fill=tk.X, padx=10, pady=10)
-    #     except Exception as e:
-    #         messagebox.showerror("Error", f"Failed to load header image: {str(e)}")
+
+    def load_header_image(self, parent_frame):
+        try:
+            header_image = Image.open("Thomas_header.png")
+            header_image = header_image.resize((500, 250), Image.ANTIALIAS)
+            self.header_photo = ImageTk.PhotoImage(header_image)
+            header_label = ttk.Label(parent_frame, image=self.header_photo)
+            header_label.pack(side=tk.TOP, fill=tk.X, padx=10, pady=10)
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to load header image: {str(e)}")
 
     def populate_tab(self, section, options, tab):
         row_idx = 0 #Keep track of the current row in the grid layout where the next widget will be placed
@@ -241,11 +246,6 @@ class ConfigEditor:
                                 variable=var, value="M02").grid(column=1, row=row_idx, padx=10, pady=5, sticky ='w')
                 ttk.Radiobutton(tab, text="No BRDF", variable=var, value="noBRDF").grid(column=2, row=row_idx, padx=10, pady=5, sticky ='w')
                 self.entries[(section, key)] = var
-            # elif key == "satellite_resolutions":
-            #     var = tk.StringVar(value=value)
-            #     ttk.Radiobutton(tab, text="Full Resolution", variable=var, value="FR").grid(column=1, row=row_idx, padx=10, pady=5)
-            #     ttk.Radiobutton(tab, text="Reduced Resolution", variable=var, value="RR").grid(column=2, row=row_idx, padx=10, pady=5)
-            #     self.entries[(section, key)] = var
             elif key == "satellite_download_option":
                 var = tk.StringVar(value=value)
                 ttk.Radiobutton(tab, text="Standard", variable=var, value="standard").grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
@@ -337,20 +337,22 @@ class ConfigEditor:
         else:
             raise ValueError("Unsupported time unit")
 
+    #def set_default_settings(self,entry):
+
 
 
     def save(self):
         self.update_config_data_from_entries()
-        home_directory = os.path.expanduser("~")
-        filepath = os.path.join(home_directory, 'config.ini')
+        current_directory = os.path.dirname(os.path.abspath(__file__))
+        filepath = os.path.join(current_directory, 'config_file.ini')
         save_config(filepath, self.config_data)
 
     def update_config_data_from_entries(self):
         for (section, key), entry in self.entries.items():
             if key == "insitu_satelliteTimeToleranceSeconds":
                 if entry.get() == "Custom":
-                    custom_value = custom_value_entry.get()
-                    custom_unit = custom_unit_combobox.get()
+#                    custom_value = custom_value_entry.get()
+ #                   custom_unit = custom_unit_combobox.get()
                     time_in_seconds = self.time_conversion(f"{custom_value} {custom_unit}")
                     self.config_data[section][key] = time_in_seconds
                 else:
