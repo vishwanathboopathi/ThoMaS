@@ -5,23 +5,6 @@ from PIL import Image, ImageTk
 import configparser
 import os
 
-# Test change (JIG)
-# this is a change (EK)
-#blabla
-# this is another change (JIG)
-
-
-# def save_config(filepath, config_data):
-#     try:
-#         with open(filepath, 'w') as file:
-#             for section, options in config_data.items():
-#                 file.write(f'[{section}]\n')
-#                 for key, value in options.items():
-#                     file.write(f'{key}: {value}\n')
-#                 file.write('\n')
-#         messagebox.showinfo("Success", "Configuration saved successfully!")
-#     except Exception as e:
-#         messagebox.showerror("Error", f"Failed to save the file: {str(e)}")
 
 class ConfigEditor:
 
@@ -32,12 +15,13 @@ class ConfigEditor:
         self.config_data = {
             "global": {"path_output": "", "SetID": ""},
           #  "workflow":{"","","","",""}
-            "insitu": {"insitu_input": "", "insitu_satelliteTimeToleranceSeconds": "", "insitu_getAncillary": "", "insitu_BRDF": "no"},
+            "insitu": {"insitu_input": "", "insitu_satelliteTimeToleranceSeconds": "", "insitu_getAncillary": "", "insitu_BRDF": ""},
             "satellite": {"satellite_path-to-SatData": "", "satellite_source": "", "satellite_platforms": "", "satellite_resolutions": "", "satellite_BRDF": "", "satellite_download_option": ""},
             "minifiles": {"minifiles_winSize": ""},
             "EDB": {"EDB_protocols_L1": "","EDB_protocols_L2": "", "EDB_winSizes": ""},
             "MDB": {"MDB_time-interpolation": "","MDB_stats_MonteCarlo": "", "MDB_stats_plots": "", "MDB_stats_protocol": ""}
         }
+        self.path_output_configfile_entry = None  #Initialize instance variable for path_output_configfile entry
 
         self.entries = {}  # Initialize entries attribute
 
@@ -164,6 +148,7 @@ class ConfigEditor:
                 entry.insert(0, value)
                 entry.grid(column=1, row=row_idx, padx=10, pady=5)
                 self.entries[(section, key)] = entry
+                self.path_output_configfile_entry= entry  # Store the path_output entry for Config file
                 ttk.Button(tab, text="Browse", command=lambda e=entry: self.browse_folder(e)).grid(column=2, row=row_idx, padx=5, pady=5, sticky="w")
             elif key == "insitu_input":
                 entry = ttk.Entry(tab, width=40, state='readonly')
@@ -344,11 +329,12 @@ class ConfigEditor:
 
     #def set_default_settings(self,entry):
 
-
-
     def save(self):
         self.update_config_data_from_entries()
-        current_directory = os.path.dirname(os.path.abspath(__file__))
+        current_directory = self.path_output_configfile_entry.get()  # Get the file path from the entry
+        if not current_directory:
+            messagebox.showerror("Error", "No output directory specified, please select folder")
+            return
         filepath = os.path.join(current_directory, 'config_file.ini')
         save_config(filepath, self.config_data)
 
