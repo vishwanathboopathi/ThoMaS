@@ -1,5 +1,6 @@
 import tkinter as tk
 import subprocess
+from tkinter import *
 from tkinter import ttk, messagebox, filedialog
 from PIL import Image, ImageTk
 import configparser
@@ -11,7 +12,7 @@ class ConfigEditor:
     def __init__(self, master):
         self.master = master
         self.master.title("ThoMaS: the Tool to generate Matchups of OC products") #Setting window title
-
+        self.root = root
         self.config_data = {
             "global": {"path_output": "", "SetID": ""},
           #  "workflow":{"","","","",""}
@@ -71,6 +72,8 @@ class ConfigEditor:
             ""
             ""
         }
+        # Validation command for allowing numerical input only
+        self.validate_command = self.root.register(self.only_numeric_input)
 
         # Create tabs for each section
         self.tabs = {}
@@ -87,7 +90,6 @@ class ConfigEditor:
             self.populate_tab(section, options, tab)
 
         #Run ThoMaS Button
-
         ttk.Button(master, text="Run ThoMaS", command=self.run_main_script).pack(side=tk.BOTTOM, fill=tk.X)
 
         # Save Button
@@ -113,11 +115,6 @@ class ConfigEditor:
 
         # Add explanation text
         explanation = self.section_explanations.get(section, "")
-       # explanation_text = tk.Text(tab, height=4, wrap="word", bg=self.master.cget("bg"), relief="flat",
-       #                            font=("TkDefaultFont", 10, "roman"))
-       #explanation_text.insert(tk.END, explanation)
-       #explanation_text.config(state="disabled")
-    #explanation_text.grid(column=0, row=row_idx, columnspan=3, sticky=tk.W, padx=10, pady=10)
 
         self.time_tolerance_values = ['15 minutes','30 minutes','1 hour', '1.5 hours', '2 hours', 'Custom']
 
@@ -159,7 +156,7 @@ class ConfigEditor:
                                                                                               padx=5, pady=5,sticky="w")
             elif key == "insitu_satelliteTimeToleranceSeconds":
                 combobox = ttk.Combobox(tab, values=self.time_tolerance_values)
-                combobox.set(value)  # Set the default value
+                combobox.set('Time')  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
                 self.entries[(section, key)] = combobox
 
@@ -170,17 +167,13 @@ class ConfigEditor:
 
                 custom_label = ttk.Label(custom_frame, text="Custom Time:")
                 custom_label.grid(column=2, row=0, sticky=tk.W, padx=5)
-
-                custom_entry = ttk.Entry(custom_frame, width=10)
-                custom_entry.grid(column=3, row=0, sticky="ew", padx=5)
+                self.custom_entry = ttk.Entry(custom_frame, width=10,validate="key", validatecommand=(self.validate_command, '%P'))
+                self.custom_entry.grid(column=3, row=0, sticky="ew", padx=5)
 
                 unit_values = ['minutes', 'hours', 'days']
-                unit_combobox = ttk.Combobox(custom_frame, values=unit_values, width=10)
-                unit_combobox.grid(column=4, row=0, sticky="w", padx=5)
-                unit_combobox.set('minutes')
-
-                # self.entries[(section, f"{key}_custom_value")] = custom_entry
-                # self.entries[(section, f"{key}_custom_unit")] = unit_combobox
+                self.unit_combobox = ttk.Combobox(custom_frame, values=unit_values, width=10)
+                self.unit_combobox.grid(column=4, row=0, sticky="w", padx=5)
+                #self.unit_combobox.set('minutes')
 
                 def on_combobox_select(event):
                     if combobox.get() == 'Custom':
@@ -291,6 +284,11 @@ class ConfigEditor:
                 ttk.Radiobutton(tab, text="No", variable=var,
                                 value="False").grid(column=2, row=row_idx, padx=10, pady=5)
                 self.entries[(section, key)] = var
+            elif key == "MDB_stats_MonteCarlo":
+                entry = ttk.Entry(tab, width=40,validate="key", validatecommand=(self.validate_command, '%P'))
+                entry.insert(0, value)
+                entry.grid(column=1, row=row_idx, padx=10, pady=5)
+                self.entries[(section, key)] = entry
             else:
                 entry = ttk.Entry(tab, width=40)
                 entry.insert(0, value)
@@ -314,18 +312,25 @@ class ConfigEditor:
             entry.insert(0, file_path)
             entry.config(state='readonly')
 
-    def time_conversion(self, value):
-        if 'hour' in value:
-            number = float(value.split()[0])
+
+    def only_numeric_input(self,P):
+        """Function to allow only numerical input"""
+        if P.isdigit() or P == "":
+            return True
+        else:
+            return False
+
+    def time_conversion(self, number, unit):
+        """Function to convert time units to seconds"""
+        if unit in ['hour', 'hours']:
             return number * 3600
-        elif 'minute' in value:
-            number = float(value.split()[0])
+        elif unit in ['minute', 'minutes']:
             return number * 60
-        elif 'days' in value:
-            number =float(value.split()[0])
+        elif unit in ['day', 'days']:
             return number * 86400
         else:
-            raise ValueError("Unsupported time unit")
+            raise ValueError(f"Unsupported time unit: {unit}")
+
 
     #def set_default_settings(self,entry):
 
@@ -333,29 +338,48 @@ class ConfigEditor:
         self.update_config_data_from_entries()
         current_directory = self.path_output_configfile_entry.get()  # Get the file path from the entry
         if not current_directory:
-            messagebox.showerror("Error", "No output directory specified, please select folder")
+            messagebox.showerror("Error", "No output directory specified, please select folder!")
             return
         filepath = os.path.join(current_directory, 'config_file.ini')
         save_config(filepath, self.config_data)
 
     def update_config_data_from_entries(self):
         for (section, key), entry in self.entries.items():
+            #self.config_data[section][key] = entry.get()
             if key == "insitu_satelliteTimeToleranceSeconds":
                 if entry.get() == "Custom":
-#                    custom_value = custom_value_entry.get()
- #                   custom_unit = custom_unit_combobox.get()
-                    time_in_seconds = self.time_conversion(f"{custom_value} {custom_unit}")
-                    self.config_data[section][key] = time_in_seconds
+                    try:
+                        custom_value = float(self.custom_entry.get())
+                        custom_unit = self.unit_combobox.get()
+
+                        # Validate the custom unit
+                        if custom_unit not in ['minutes', 'hours', 'days']:
+                            raise ValueError(f"Unsupported time unit: {custom_unit}")
+
+                        time_in_seconds = self.time_conversion(custom_value, custom_unit)
+                        self.config_data[section][key] = time_in_seconds
+                        print(f"Custom Time in seconds: {time_in_seconds}")
+                        print(f"Custom Unit: {custom_unit}")
+                        print(f"Custom Value: {custom_value}")
+                    except ValueError as e:
+                        print(f"Error: {e}")
                 else:
-                    time_value = entry.get()
-                    time_in_seconds = self.time_conversion(time_value)
-                    self.config_data[section][key] = time_in_seconds
+                    try:
+                        time_value_str = entry.get()
+                        time_value, time_unit = time_value_str.split()
+                        time_value = float(time_value)
+                        time_in_seconds = self.time_conversion(time_value, time_unit)
+                        self.config_data[section][key] = time_in_seconds
+                        print(f"Predefined Time in seconds: {time_in_seconds}")
+                    except ValueError as e:
+                        print(f"Error: {e}")
             elif isinstance(entry, ttk.Entry):
                 self.config_data[section][key] = entry.get()
             elif isinstance(entry, ttk.Combobox):
                 self.config_data[section][key] = entry.get()
             elif isinstance(entry, tk.StringVar):
                 self.config_data[section][key] = entry.get()
+
 
     def run_main_script(self):
         try:
