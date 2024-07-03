@@ -15,9 +15,9 @@ class ConfigEditor:
         self.root = root
         self.config_data = {
             "global": {"path_output": "", "SetID": ""},
-          #  "workflow":{"","","","",""}
+            "workflow":{"workflow": ""},
             "insitu": {"insitu_input": "", "insitu_satelliteTimeToleranceSeconds": "", "insitu_getAncillary": "", "insitu_BRDF": ""},
-            "satellite": {"satellite_path-to-SatData": "", "satellite_source": "", "satellite_platforms": "", "satellite_resolutions": "", "satellite_BRDF": "", "satellite_download_option": ""},
+            "satellite": {"satellite_path-to-SatData": "", "satellite_source": "", "satellite_levels": "","satellite_platforms": "", "satellite_resolutions": "", "satellite_BRDF": "", "satellite_download_option": ""},
             "minifiles": {"minifiles_winSize": ""},
             "EDB": {"EDB_protocols_L1": "","EDB_protocols_L2": "", "EDB_winSizes": ""},
             "MDB": {"MDB_time-interpolation": "","MDB_stats_MonteCarlo": "", "MDB_stats_plots": "", "MDB_stats_protocol": ""}
@@ -36,11 +36,12 @@ class ConfigEditor:
             "insitu_BRDF": "BRDF Correction",
             "satellite_path-to-SatData": "Folder to Store Satellite Data/ Where the Satellite Data is located",
             "satellite_source": "Satellite Source",
+            "satellite_levels": "Satellite Data Processing Levels",
             "satellite_platforms": "Satellite Platforms",
             "satellite_resolutions": "Satellite Resolution",
             "satellite_BRDF": "BRDF Correction",
             "satellite_download_option": "Download Option",
-            "workflow": "Workflow",
+            "workflow": "Steps to Perform",
             "minifiles_winSize": "Minifiles Window Size",
             "EDB_protocols_L1": "EDB Protocols L1",
             "EDB_protocols_L2": "EDB Protocols L2",
@@ -67,7 +68,7 @@ class ConfigEditor:
 
         # Explanations for each section
         self.section_explanations = {
-            "global": "This toolkit is developed to create matchups of bio-geophysical insitu data (in SeaBASS/OCDB-like format) with satellite ocean colour products from Sentinel-3 OLCI (S3/OLCI) from the EUMETSAT Data Store."
+            "global": "This toolkit is developed to create matchups of bio-geophysical insitu data with satellite ocean colour products from Sentinel-3 OLCI (S3/OLCI) from the EUMETSAT Data Store."
             ""
             ""
             ""
@@ -97,7 +98,7 @@ class ConfigEditor:
 
 
         #Return Defaults Settings Button
-       # ttk.Button(master, text="Set Default Settings", command=self.set_default_settings).pack(side=tk.RIGHT, fill=tk.X)
+       # ttk.Button(master, text="Reset Settings", command=self.load_default_settings).pack(side=tk.RIGHT, fill=tk.X)
 
 
     def load_header_image(self, parent_frame):
@@ -213,6 +214,15 @@ class ConfigEditor:
                 combobox.set(value)  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
                 self.entries[(section, key)] = combobox
+            elif key == "satellite_levels":
+                levels = ["L1", "L2"]
+                for i, level in enumerate(levels):
+                    var = tk.StringVar()
+                    ttk.Checkbutton(tab, text=level, variable=var, onvalue=level, offvalue="").grid(column=i + 1,
+                                                                                                    row=row_idx,
+                                                                                                    padx=10, pady=5,
+                                                                                                    sticky='w')
+                    self.entries[(section, f"{key}_{level}")] = var
             elif key == "satellite_platforms":
                 combobox = ttk.Combobox(tab, values=self.satellite_platform_options)
                 combobox.set(value)  # Set the default value
@@ -236,27 +246,26 @@ class ConfigEditor:
                 ttk.Radiobutton(tab, text="Local", variable=var, value="local").grid(column=3, row=row_idx, padx=10, pady=5, sticky='w')
                 self.entries[(section, key)] = var
             elif key == "minifiles_winSize":
-                var = tk.StringVar(value=value)
-                ttk.Radiobutton(tab, text="1x1", variable=var, value="1").grid(column=1, row=row_idx,
-                                                                                  padx=10, pady=5, sticky='w')
-                ttk.Radiobutton(tab, text="3x3", variable=var,
-                                value="3").grid(column=2, row=row_idx, padx=10, pady=5)
-                ttk.Radiobutton(tab, text="5x5", variable=var, value="5").grid(column=3, row=row_idx, padx=10,
-                                                                                     pady=5, sticky='w')
-                ttk.Radiobutton(tab, text="7x7", variable=var, value="7").grid(column=4, row=row_idx, padx=10,
-                                                                                     pady=5, sticky='w')
-                self.entries[(section, key)] = var
+                win_Sizes = ["1","3","5","7"]
+
+                #Create loop to save the entries for each selection
+                for i, win_Size in enumerate(win_Sizes):
+                    var = tk.StringVar()
+                    ttk.Checkbutton(tab, text=win_Size +"x"+ win_Size, variable=var, onvalue=win_Size, offvalue="").grid(column=1+i,
+                                                                                                   row=row_idx,
+                                                                                                   padx=10, pady=5,
+                                                                                                   sticky='w')
+                    self.entries[(section, f"{key}_{win_Size}")] =var
             elif key == "EDB_winSizes":
-                var = tk.StringVar(value=value)
-                ttk.Radiobutton(tab, text="1x1", variable=var, value="1").grid(column=1, row=row_idx,
-                                                                                  padx=10, pady=5, sticky='w')
-                ttk.Radiobutton(tab, text="3x3", variable=var,
-                                value="3").grid(column=2, row=row_idx, padx=10, pady=5)
-                ttk.Radiobutton(tab, text="5x5", variable=var, value="5").grid(column=3, row=row_idx, padx=10,
-                                                                                     pady=5, sticky='w')
-                ttk.Radiobutton(tab, text="7x7", variable=var, value="7").grid(column=4, row=row_idx, padx=10,
-                                                                                     pady=5, sticky='w')
-                self.entries[(section, key)] = var
+                edb_win_Sizes = ["1","3","5","7"]
+                for i, edb_win_Sizes in enumerate(edb_win_Sizes):
+                    var = tk.StringVar()
+                    ttk.Checkbutton(tab, text=edb_win_Sizes + "x" + edb_win_Sizes, variable=var, onvalue=edb_win_Sizes,
+                                    offvalue="").grid(column=1 + i,
+                                                      row=row_idx,
+                                                      padx=10, pady=5,
+                                                      sticky='w')
+                    self.entries[(section, f"{key}_{edb_win_Sizes}")] = var
             elif key == "EDB_protocols_L2":
                 combobox = ttk.Combobox(tab, values=self.edb_protocols_L2_options)
                 combobox.set(value)  # Set the default value
@@ -312,7 +321,6 @@ class ConfigEditor:
             entry.insert(0, file_path)
             entry.config(state='readonly')
 
-
     def only_numeric_input(self,P):
         """Function to allow only numerical input"""
         if P.isdigit() or P == "":
@@ -331,8 +339,26 @@ class ConfigEditor:
         else:
             raise ValueError(f"Unsupported time unit: {unit}")
 
-
-    #def set_default_settings(self,entry):
+    # def load_default_settings(self, filename):
+    #     """Load default settings from config_defaults JSON file."""
+    #     with open(filename, 'r') as file:
+    #         default_settings = json.load(file)
+    #         print(default_settings)
+    #     return default_settings
+    #
+    # def setdefault(self):
+    #     """Set default settings from a JSON file if no input"""
+    #     default_settings = self.load_default_settings('config_defaults.json')
+    #     for (section, key), entry in self.entries.items():
+    #         if key in default_settings.get(section, {}):
+    #             default_value = default_settings[section][key]
+    #             if isinstance(entry, ttk.Combobox):
+    #                 entry.set(default_value)
+    #             elif isinstance(entry, ttk.Entry):
+    #                 entry.delete(0, tk.END)
+    #                 entry.insert(0, default_value)
+    #             elif isinstance(entry, tk.StringVar):
+    #                 entry.set(default_value)
 
     def save(self):
         self.update_config_data_from_entries()
@@ -345,7 +371,6 @@ class ConfigEditor:
 
     def update_config_data_from_entries(self):
         for (section, key), entry in self.entries.items():
-            #self.config_data[section][key] = entry.get()
             if key == "insitu_satelliteTimeToleranceSeconds":
                 if entry.get() == "Custom":
                     try:
@@ -357,7 +382,7 @@ class ConfigEditor:
                             raise ValueError(f"Unsupported time unit: {custom_unit}")
 
                         time_in_seconds = self.time_conversion(custom_value, custom_unit)
-                        self.config_data[section][key] = time_in_seconds
+                        self.config_data.setdefault(section, {})[key] = time_in_seconds
                         print(f"Custom Time in seconds: {time_in_seconds}")
                         print(f"Custom Unit: {custom_unit}")
                         print(f"Custom Value: {custom_value}")
@@ -369,16 +394,45 @@ class ConfigEditor:
                         time_value, time_unit = time_value_str.split()
                         time_value = float(time_value)
                         time_in_seconds = self.time_conversion(time_value, time_unit)
-                        self.config_data[section][key] = time_in_seconds
-                        print(f"Predefined Time in seconds: {time_in_seconds}")
+                        self.config_data.setdefault(section, {})[key] = time_in_seconds
                     except ValueError as e:
                         print(f"Error: {e}")
+            elif key.startswith("satellite_levels"):
+                levels = []
+                if self.entries[(section, "satellite_levels_L1")].get():
+                    levels.append("L1")
+                if self.entries[(section, "satellite_levels_L2")].get():
+                    levels.append("L2")
+                self.config_data.setdefault(section, {})["satellite_levels"] = ', '.join(levels)
+            elif key.startswith("minifiles_winSize"):
+                winSize = []
+                if self.entries[(section, "minifiles_winSize_1")].get():
+                    winSize.append("1")
+                if self.entries[(section, "minifiles_winSize_3")].get():
+                    winSize.append("3")
+                if self.entries[(section, "minifiles_winSize_5")].get():
+                    winSize.append("5")
+                if self.entries[(section, "minifiles_winSize_7")].get():
+                    winSize.append("7")
+                self.config_data.setdefault(section, {})["minifiles_winSize"] = ', '.join(winSize)
+            elif key.startswith("EDB_winSizes"):
+                edb_winSize = []
+                if self.entries[(section, "EDB_winSizes_1")].get():
+                    edb_winSize.append("1")
+                if self.entries[(section, "EDB_winSizes_3")].get():
+                    edb_winSize.append("3")
+                if self.entries[(section, "EDB_winSizes_5")].get():
+                    edb_winSize.append("5")
+                if self.entries[(section, "EDB_winSizes_7")].get():
+                    edb_winSize.append("7")
+                self.config_data.setdefault(section, {})["EDB_winSizes"] = ', '.join(edb_winSize)
             elif isinstance(entry, ttk.Entry):
-                self.config_data[section][key] = entry.get()
+                self.config_data.setdefault(section, {})[key] = entry.get()
             elif isinstance(entry, ttk.Combobox):
-                self.config_data[section][key] = entry.get()
+                self.config_data.setdefault(section, {})[key] = entry.get()
             elif isinstance(entry, tk.StringVar):
-                self.config_data[section][key] = entry.get()
+                self.config_data.setdefault(section, {})[key] = entry.get()
+                print(f"StringVar {key}: {entry.get()}")
 
 
     def run_main_script(self):
