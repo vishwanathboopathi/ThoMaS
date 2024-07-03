@@ -82,6 +82,7 @@ class ConfigEditor:
             tab = ttk.Frame(self.notebook)
             tab_label = (
                 "General Settings" if section == "global" else
+                "ThoMaS Steps" if section == 'workflow' else
                 "Extraction Data Base (EDB)" if section == "EDB" else
                 "Matchup Data Base (MDB)" if section == "MDB" else
                 section.capitalize()
@@ -148,6 +149,17 @@ class ConfigEditor:
                 self.entries[(section, key)] = entry
                 self.path_output_configfile_entry= entry  # Store the path_output entry for Config file
                 ttk.Button(tab, text="Browse", command=lambda e=entry: self.browse_folder(e)).grid(column=2, row=row_idx, padx=5, pady=5, sticky="w")
+            elif key == "workflow":
+                work_steps = ["insitu","SatData","minifiles","EDB","MDB"]
+
+                #Create loop to save the entries for each selection
+                for i, work_step in enumerate(work_steps):
+                    var = tk.StringVar()
+                    ttk.Checkbutton(tab, text=work_step, variable=var, onvalue=work_steps, offvalue="").grid(column=1+i,
+                                                                                                   row=row_idx,
+                                                                                                   padx=10, pady=5,
+                                                                                                   sticky='w')
+                    self.entries[(section, f"{key}_{work_step}")] = var
             elif key == "insitu_input":
                 entry = ttk.Entry(tab, width=40, state='readonly')
                 entry.insert(0, value)
@@ -397,6 +409,17 @@ class ConfigEditor:
                         self.config_data.setdefault(section, {})[key] = time_in_seconds
                     except ValueError as e:
                         print(f"Error: {e}")
+            elif key.startswith("workflow"):
+                steps = []
+                if self.entries[(section, "workflow_insitu")].get():
+                    steps.append("insitu")
+                if self.entries[(section, "workflow_SatData")].get():
+                    steps.append("SatData")
+                if self.entries[(section, "workflow_minifiles")].get():
+                    steps.append("minifiles")
+                if self.entries[(section, "workflow_EDB")].get():
+                    steps.append("EDB")
+                self.config_data.setdefault(section, {})["workflow"] = ', '.join(steps)
             elif key.startswith("satellite_levels"):
                 levels = []
                 if self.entries[(section, "satellite_levels_L1")].get():
