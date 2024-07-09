@@ -5,6 +5,7 @@ from tkinter import ttk, messagebox, filedialog
 from PIL import Image, ImageTk
 import configparser
 import os
+import webbrowser
 
 
 class ConfigEditor:
@@ -117,6 +118,7 @@ class ConfigEditor:
 
         # Add explanation text
         explanation = self.section_explanations.get(section, "")
+        ttk.Label(tab, text=explanation, wraplength=400, font ='Helvetica 10 ').grid(column=0, row=row_idx, columnspan=3, sticky=tk.W, padx=10, pady=10)
 
         self.time_tolerance_values = ['15 minutes','30 minutes','1 hour', '1.5 hours', '2 hours', 'Custom']
 
@@ -124,7 +126,7 @@ class ConfigEditor:
 
         self.satellite_sensor_options = ['OLCI', 'MODIS', 'VIIRS', 'SeaHawk']
 
-        self.satellite_source = ['EUMETSAT dataStore','EUMETSAT dataLake','NASA_OBPG','Local']
+        self.satellite_source = ['EUMETSAT dataStore','NASA_OBPG','Local']
 
         self.edb_protocols_L2_options = ['IPF-Chlor_a_L2_S3A_OLCI','IPF-IOP_L2_S3A_OLCI','l2gen_L2_Aqua_MODIS','l2gen_L2_Suomi-NPP_VIIRS',
                                          'IPF-Chlor_a_L2_S3B_OLCI','IPF-IOP_L2_S3B_OLCI','IPF_L2_S3A_OLCI','l2gen_L2_NOAA-20_VIIRS',
@@ -136,9 +138,17 @@ class ConfigEditor:
 
         self.mdb_protocol_options = ['EUMETSAT_IOP_L2','EUMETSAT_standard_L2']
 
-        ttk.Label(tab, text=explanation, wraplength=400, font ='Helvetica 10 ').grid(column=0, row=row_idx, columnspan=3, sticky=tk.W, padx=10, pady=10)
-        row_idx += 1
+        row_idx += 10
+        # Add hyperlink label depending on the section
+        if section != "global":
+            if section == "workflow":
+                link_text = "Need more information about ThoMaS steps? Click here :)."
+            else:
+                link_text = f"Need more information about the {section} step? Click here!"
 
+            link_label = ttk.Label(tab, text=link_text, foreground="blue", cursor="hand2")
+            link_label.grid(row=row_idx + 100, column=0, sticky=tk.W, padx=5, pady=5)
+            link_label.bind("<Button-1>", lambda e, s=section: self.open_hyperlink(s))
         for key, value in options.items():
             label_text = self.labels.get(key, f"{key}:")
             ttk.Label(tab, text=f"{label_text}:").grid(column=0, row=row_idx, sticky=tk.W, padx=10, pady=5)
@@ -169,7 +179,7 @@ class ConfigEditor:
                                                                                               padx=5, pady=5,sticky="w")
             elif key == "insitu_satelliteTimeToleranceSeconds":
                 combobox = ttk.Combobox(tab, values=self.time_tolerance_values)
-                combobox.set('Time')  # Set the default value
+                #combobox.set()  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
                 self.entries[(section, key)] = combobox
 
@@ -258,16 +268,16 @@ class ConfigEditor:
                 ttk.Radiobutton(tab, text="Local", variable=var, value="local").grid(column=3, row=row_idx, padx=10, pady=5, sticky='w')
                 self.entries[(section, key)] = var
             elif key == "minifiles_winSize":
-                win_Sizes = ["1","3","5","7"]
-
-                #Create loop to save the entries for each selection
-                for i, win_Size in enumerate(win_Sizes):
-                    var = tk.StringVar()
-                    ttk.Checkbutton(tab, text=win_Size +"x"+ win_Size, variable=var, onvalue=win_Size, offvalue="").grid(column=1+i,
-                                                                                                   row=row_idx,
-                                                                                                   padx=10, pady=5,
-                                                                                                   sticky='w')
-                    self.entries[(section, f"{key}_{win_Size}")] =var
+                var = tk.StringVar(value=value)
+                ttk.Radiobutton(tab, text="1x1",
+                                variable=var, value="1").grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
+                ttk.Radiobutton(tab, text="3x3", variable=var, value="3").grid(column=2, row=row_idx, padx=10,
+                                                                                        pady=5, sticky='w')
+                ttk.Radiobutton(tab, text="5x5", variable=var, value="5").grid(column=3, row=row_idx, padx=10,
+                                                                                        pady=5, sticky='w')
+                ttk.Radiobutton(tab, text="7x7", variable=var, value="7").grid(column=4, row=row_idx, padx=10,
+                                                                                        pady=5, sticky='w')
+                self.entries[(section, key)] = var
             elif key == "EDB_winSizes":
                 edb_win_Sizes = ["1","3","5","7"]
                 for i, edb_win_Sizes in enumerate(edb_win_Sizes):
@@ -351,6 +361,17 @@ class ConfigEditor:
         else:
             raise ValueError(f"Unsupported time unit: {unit}")
 
+    def open_hyperlink(self, section):
+        url_map = {
+            "workflow": "https://gitlab.eumetsat.int/eumetlab/oceans/ocean-science-studies/ThoMaS/-/blob/main/README.md",
+            "insitu": "https://gitlab.eumetsat.int/eumetlab/oceans/ocean-science-studies/ThoMaS/-/blob/main/README_insitu.md?ref_type=heads",
+            "satellite": "https://gitlab.eumetsat.int/OC/External/ThoMaS/-/blob/main/README_SatData.md?ref_type=heads",
+            "minifiles": "https://gitlab.eumetsat.int/OC/External/ThoMaS/-/blob/main/README_minifiles.md?ref_type=heads",
+            "EDB": "https://gitlab.eumetsat.int/OC/External/ThoMaS/-/blob/main/README_EDB.md?ref_type=heads",
+            "MDB": "https://gitlab.eumetsat.int/OC/External/ThoMaS/-/blob/main/README_MDB.md?ref_type=heads"
+        }
+        webbrowser.open(url)
+
     # def load_default_settings(self, filename):
     #     """Load default settings from config_defaults JSON file."""
     #     with open(filename, 'r') as file:
@@ -419,6 +440,8 @@ class ConfigEditor:
                     steps.append("minifiles")
                 if self.entries[(section, "workflow_EDB")].get():
                     steps.append("EDB")
+                if self.entries[(section, "workflow_MDB")].get():
+                    steps.append("MDB")
                 self.config_data.setdefault(section, {})["workflow"] = ', '.join(steps)
             elif key.startswith("satellite_levels"):
                 levels = []
@@ -427,17 +450,6 @@ class ConfigEditor:
                 if self.entries[(section, "satellite_levels_L2")].get():
                     levels.append("L2")
                 self.config_data.setdefault(section, {})["satellite_levels"] = ', '.join(levels)
-            elif key.startswith("minifiles_winSize"):
-                winSize = []
-                if self.entries[(section, "minifiles_winSize_1")].get():
-                    winSize.append("1")
-                if self.entries[(section, "minifiles_winSize_3")].get():
-                    winSize.append("3")
-                if self.entries[(section, "minifiles_winSize_5")].get():
-                    winSize.append("5")
-                if self.entries[(section, "minifiles_winSize_7")].get():
-                    winSize.append("7")
-                self.config_data.setdefault(section, {})["minifiles_winSize"] = ', '.join(winSize)
             elif key.startswith("EDB_winSizes"):
                 edb_winSize = []
                 if self.entries[(section, "EDB_winSizes_1")].get():
