@@ -1,11 +1,13 @@
 import tkinter as tk
-import subprocess
 from tkinter import *
 from tkinter import ttk, messagebox, filedialog
 from PIL import Image, ImageTk
 import configparser
 import os
 import webbrowser
+import main
+import threading #To prevent window freezing when ThoMas runs
+
 
 
 class ConfigEditor:
@@ -14,18 +16,17 @@ class ConfigEditor:
         self.master = master
         self.master.title("ThoMaS: the Tool to generate Matchups of OC products") #Setting window title
         self.root = root
+        self.main = main.ThoMaS_main
         self.config_data = {
             "global": {"path_output": "", "SetID": ""},
             "workflow":{"workflow": ""},
             "insitu": {"insitu_input": "", "insitu_satelliteTimeToleranceSeconds": "", "insitu_getAncillary": "", "insitu_BRDF": ""},
-            "satellite": {"satellite_path-to-SatData": "", "satellite_source": "", "satellite_levels": "","satellite_platforms": "", "satellite_resolutions": "", "satellite_BRDF": "", "satellite_download_option": ""},
+            "satellite": {"satellite_path-to-SatData": "", "satellite_source": "","satellite_collections":"", "satellite_levels": "","satellite_platforms": "", "satellite_resolutions": "", "satellite_BRDF": "", "satellite_download_option": ""},
             "minifiles": {"minifiles_winSize": ""},
             "EDB": {"EDB_protocols_L1": "","EDB_protocols_L2": "", "EDB_winSizes": ""},
             "MDB": {"MDB_time-interpolation": "","MDB_stats_MonteCarlo": "", "MDB_stats_plots": "", "MDB_stats_protocol": ""}
         }
         self.path_output_configfile_entry = None  #Initialize instance variable for path_output_configfile entry
-
-        self.entries = {}  # Initialize entries attribute
 
         # User-friendly labels
         self.labels = {
@@ -37,6 +38,7 @@ class ConfigEditor:
             "insitu_BRDF": "BRDF Correction",
             "satellite_path-to-SatData": "Folder to Store Satellite Data/ Where the Satellite Data is located",
             "satellite_source": "Satellite Source",
+            "satellite_collections": "Satellite Collections",
             "satellite_levels": "Satellite Data Processing Levels",
             "satellite_platforms": "Satellite Platforms",
             "satellite_resolutions": "Satellite Resolution",
@@ -77,8 +79,9 @@ class ConfigEditor:
         # Validation command for allowing numerical input only
         self.validate_command = self.root.register(self.only_numeric_input)
 
-        # Create tabs for each section
-        self.tabs = {}
+
+        self.tabs = {} # Create tabs for each section
+        self.entries = {}  # Initialize entries attribute
         for section, options in self.config_data.items():
             tab = ttk.Frame(self.notebook)
             tab_label = (
@@ -92,15 +95,15 @@ class ConfigEditor:
             self.tabs[section] = tab
             self.populate_tab(section, options, tab)
 
-        #Run ThoMaS Button
-        ttk.Button(master, text="Run ThoMaS", command=self.run_main_script).pack(side=tk.BOTTOM, fill=tk.X)
+        # Run ThoMaS Button
+        ttk.Button(master, text="Run ThoMaS", command=self.run_ThoMaS).pack(side=tk.BOTTOM, fill=tk.X)
 
         # Save Button
         ttk.Button(master, text="Save Settings", command=self.save).pack(side=tk.LEFT, fill=tk.X)
 
 
         #Return Defaults Settings Button
-       # ttk.Button(master, text="Reset Settings", command=self.load_default_settings).pack(side=tk.RIGHT, fill=tk.X)
+        #ttk.Button(master, text="Reset Settings", command=self.load_default_settings).pack(side=tk.RIGHT, fill=tk.X)
 
 
     def load_header_image(self, parent_frame):
@@ -114,7 +117,7 @@ class ConfigEditor:
             messagebox.showerror("Error", f"Failed to load header image: {str(e)}")
 
     def populate_tab(self, section, options, tab):
-        row_idx = 0 #Keep track of the current row in the grid layout where the next widget will be placed
+        row_idx = 0 # Keep track of the current row in the grid layout where the next widget will be placed
 
         # Add explanation text
         explanation = self.section_explanations.get(section, "")
@@ -126,7 +129,7 @@ class ConfigEditor:
 
         self.satellite_sensor_options = ['OLCI', 'MODIS', 'VIIRS', 'SeaHawk']
 
-        self.satellite_source = ['EUMETSAT dataStore','NASA_OBPG','Local']
+        self.satellite_source = ['EUMETSATdataStore','NASA_OBPG','Local']
 
         self.edb_protocols_L2_options = ['IPF-Chlor_a_L2_S3A_OLCI','IPF-IOP_L2_S3A_OLCI','l2gen_L2_Aqua_MODIS','l2gen_L2_Suomi-NPP_VIIRS',
                                          'IPF-Chlor_a_L2_S3B_OLCI','IPF-IOP_L2_S3B_OLCI','IPF_L2_S3A_OLCI','l2gen_L2_NOAA-20_VIIRS',
@@ -236,6 +239,11 @@ class ConfigEditor:
                 combobox.set(value)  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
                 self.entries[(section, key)] = combobox
+            elif key == "satellite_collections":
+                var = tk.StringVar(value=value)
+                ttk.Radiobutton(tab, text="Operational", variable=var, value="operational").grid(column=1, row=row_idx, padx=10, pady=5, sticky ='w')
+                ttk.Radiobutton(tab, text="Reprocessed", variable=var, value="reprocessed").grid(column=2, row=row_idx, padx=10, pady=5, sticky ='w')
+                self.entries[(section, key)] = var
             elif key == "satellite_levels":
                 levels = ["L1", "L2"]
                 for i, level in enumerate(levels):
@@ -370,7 +378,13 @@ class ConfigEditor:
             "EDB": "https://gitlab.eumetsat.int/OC/External/ThoMaS/-/blob/main/README_EDB.md?ref_type=heads",
             "MDB": "https://gitlab.eumetsat.int/OC/External/ThoMaS/-/blob/main/README_MDB.md?ref_type=heads"
         }
-        webbrowser.open(url)
+        url = url_map.get(section, "https://gitlab.eumetsat.int/OC/External/ThoMaS/-/blob/main/README.md")
+
+        print(f"Opening url: {url}")  # Debugging line
+        try:
+            webbrowser.open(url)
+        except Exception as e:
+            print(f"Failed to open URL: {e}")
 
     # def load_default_settings(self, filename):
     #     """Load default settings from config_defaults JSON file."""
@@ -402,8 +416,10 @@ class ConfigEditor:
         filepath = os.path.join(current_directory, 'config_file.ini')
         save_config(filepath, self.config_data)
 
+
     def update_config_data_from_entries(self):
         for (section, key), entry in self.entries.items():
+            #self.config_data.setdefault(section, {})[key] = entry.get()
             if key == "insitu_satelliteTimeToleranceSeconds":
                 if entry.get() == "Custom":
                     try:
@@ -469,26 +485,30 @@ class ConfigEditor:
                 self.config_data.setdefault(section, {})[key] = entry.get()
                 print(f"StringVar {key}: {entry.get()}")
 
-
-    def run_main_script(self):
-        try:
-            subprocess.run(["python", "main.py"], check=True)
-        except subprocess.CalledProcessError as e:
-            messagebox.showerror("Error", f"Failed to run main.py: {e}")
-
+    def run_ThoMaS(self):
+        user_input_path = self.path_output_configfile_entry.get()
+        # Determine the config path
+        config_path = os.path.join(user_input_path, 'config_file.ini')
+        # Run ThoMaS  in a separate thread to avoid window freeze
+        thread = threading.Thread(target=main.ThoMaS_main, args=(config_path,))
+        thread.start()
+        # Directly call the tool_main function from main.py
+        #main.ThoMaS_main(config_path)
 
 def save_config(filepath, config_data):
     try:
         with open(filepath, 'w') as file:
             for section, options in config_data.items():
-                file.write(f'[{section}]\n')
-                for key, value in options.items():
-                    file.write(f'{key}: {value}\n')
-                file.write('\n')
+                # Check if there are any options with non-empty values in this section
+                if any(value for value in options.values()):
+                    file.write(f'[{section}]\n')
+                    for key, value in options.items():
+                        if value:  # Only save non-empty values
+                            file.write(f'{key}: {value}\n')
+                    file.write('\n')
         messagebox.showinfo("Setting Saved Successfully", f"Configuration saved successfully to {filepath}!")
     except Exception as e:
         messagebox.showerror("Error", f"Failed to save the file: {str(e)}")
-
 
 if __name__ == "__main__":
     root = tk.Tk()
