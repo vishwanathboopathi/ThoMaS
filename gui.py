@@ -6,6 +6,7 @@ import configparser
 import os
 import webbrowser
 import main
+import json
 import threading #To prevent window freezing when ThoMas runs
 
 
@@ -79,6 +80,7 @@ class ConfigEditor:
         # Validation command for allowing numerical input only
         self.validate_command = self.root.register(self.only_numeric_input)
 
+        self.default_settings = self.load_default_settings('config_defaults.json')  # Load default settings
 
         self.tabs = {} # Create tabs for each section
         self.entries = {}  # Initialize entries attribute
@@ -101,9 +103,34 @@ class ConfigEditor:
         # Save Button
         ttk.Button(master, text="Save Settings", command=self.save).pack(side=tk.LEFT, fill=tk.X)
 
+        # Reset Settings Button
+        ttk.Button(master, text="Reset Settings", command=lambda: self.load_defaults('config_defaults.json')).pack(
+            side=tk.RIGHT, fill=tk.X)
 
-        #Return Defaults Settings Button
-        #ttk.Button(master, text="Reset Settings", command=self.load_default_settings).pack(side=tk.RIGHT, fill=tk.X)
+    def load_defaults(self, filename):
+        """Load the default settings from the specified JSON file and store them in the instance variable"""
+
+        self.default_settings = self.load_default_settings(filename)
+        #print("Loaded default settings:", self.default_settings) #Debug statement
+        for section, options in self.config_data.items():
+            tab = self.tabs.get(section)
+            if tab:
+                self.populate_tab(section, options, tab)
+
+    def load_default_settings(self, filename):
+        """Load default settings from config_defaults JSON file."""
+        default_settings = {}
+        try:
+            with open(filename, 'r') as file:
+                default_settings = json.load(file)
+                #print("The default settings are:",default_settings) #Debug statement
+        except FileNotFoundError:
+            print(f"File '{filename}' not found.")
+        except json.JSONDecodeError:
+            print(f"Error decoding JSON from '{filename}'.")
+
+        return default_settings
+
 
 
     def load_header_image(self, parent_frame):
@@ -139,7 +166,7 @@ class ConfigEditor:
 
         self.mdb_time_interpolation_options = ['noInterp','insitu2satellite_interpMethod', 'satellite2insitu_interpMethod']
 
-        self.mdb_protocol_options = ['EUMETSAT_IOP_L2','EUMETSAT_standard_L2']
+        self.mdb_protocol_options = ['EUMETSAT_IOP_L2','EUMETSAT_standard_L2', 'None']
 
         row_idx += 10
         # Add hyperlink label depending on the section
@@ -152,12 +179,20 @@ class ConfigEditor:
             link_label = ttk.Label(tab, text=link_text, foreground="blue", cursor="hand2")
             link_label.grid(row=row_idx + 100, column=0, sticky=tk.W, padx=5, pady=5)
             link_label.bind("<Button-1>", lambda e, s=section: self.open_hyperlink(s))
+
+
+
         for key, value in options.items():
             label_text = self.labels.get(key, f"{key}:")
             ttk.Label(tab, text=f"{label_text}:").grid(column=0, row=row_idx, sticky=tk.W, padx=10, pady=5)
+           # print(f"Accessing section '{section}' key '{key}'")
+            default_value = self.default_settings.get(key, value)
+           # print("In the loop the default settings are:", self.default_settings)
+           # print("The default value is:", default_value)
+            #print(default_value)
             if key == "path_output":
                 entry = ttk.Entry(tab, width=40, state='readonly')
-                entry.insert(0, value)
+                #entry.insert(0, value)
                 entry.grid(column=1, row=row_idx, padx=10, pady=5)
                 self.entries[(section, key)] = entry
                 self.path_output_configfile_entry= entry  # Store the path_output entry for Config file
@@ -175,14 +210,15 @@ class ConfigEditor:
                     self.entries[(section, f"{key}_{work_step}")] = var
             elif key == "insitu_input":
                 entry = ttk.Entry(tab, width=40, state='readonly')
-                entry.insert(0, value)
+                #entry.insert(0, value)
                 entry.grid(column=1, row=row_idx, padx=10, pady=5)
                 self.entries[(section, key)] = entry
                 ttk.Button(tab, text="Choose File", command=lambda: self.browse_file(entry)).grid(column=2, row=row_idx,
                                                                                               padx=5, pady=5,sticky="w")
             elif key == "insitu_satelliteTimeToleranceSeconds":
                 combobox = ttk.Combobox(tab, values=self.time_tolerance_values)
-                #combobox.set()  # Set the default value
+                default_value_time_tolerance = "1 hour"
+                combobox.set(default_value_time_tolerance)  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
                 self.entries[(section, key)] = combobox
 
@@ -199,7 +235,6 @@ class ConfigEditor:
                 unit_values = ['minutes', 'hours', 'days']
                 self.unit_combobox = ttk.Combobox(custom_frame, values=unit_values, width=10)
                 self.unit_combobox.grid(column=4, row=0, sticky="w", padx=5)
-                #self.unit_combobox.set('minutes')
 
                 def on_combobox_select(event):
                     if combobox.get() == 'Custom':
@@ -215,7 +250,8 @@ class ConfigEditor:
 
 
             elif key == "insitu_getAncillary":
-                var = tk.StringVar(value=value)
+                var = tk.StringVar(value=default_value)
+
                 ttk.Radiobutton(tab, text="Yes", variable=var,
                                 value="True").grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
                 ttk.Radiobutton(tab, text="No", variable=var, value="False").grid(column=2, row=row_idx, padx=10,
@@ -223,9 +259,9 @@ class ConfigEditor:
                 self.entries[(section, key)] = var
 
             elif key == "insitu_BRDF":
-                var = tk.StringVar(value=value)
+                var = tk.StringVar(value=default_value)
                 ttk.Radiobutton(tab, text="M02 (following Morel,Antoine and Gentili 2002)", variable=var, value="M02").grid(column=1, row=row_idx, padx=10, pady=5)
-                ttk.Radiobutton(tab, text="No BRDF", variable=var, value="noBRDF").grid(column=2, row=row_idx, padx=10, pady=5)
+                ttk.Radiobutton(tab, text="No BRDF", variable=var, value="not_defined").grid(column=2, row=row_idx, padx=10, pady=5)
                 self.entries[(section, key)] = var
             elif key == "satellite_path-to-SatData":
                 entry = ttk.Entry(tab, width=40, state='readonly')
@@ -236,18 +272,18 @@ class ConfigEditor:
                                                                                                padx=5, pady=5, sticky='w')
             elif key == "satellite_source":
                 combobox = ttk.Combobox(tab, values=self.satellite_source)
-                combobox.set(value)  # Set the default value
+                combobox.set(default_value)  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
                 self.entries[(section, key)] = combobox
             elif key == "satellite_collections":
-                var = tk.StringVar(value=value)
+                var = tk.StringVar(value=default_value)
                 ttk.Radiobutton(tab, text="Operational", variable=var, value="operational").grid(column=1, row=row_idx, padx=10, pady=5, sticky ='w')
                 ttk.Radiobutton(tab, text="Reprocessed", variable=var, value="reprocessed").grid(column=2, row=row_idx, padx=10, pady=5, sticky ='w')
                 self.entries[(section, key)] = var
             elif key == "satellite_levels":
                 levels = ["L1", "L2"]
                 for i, level in enumerate(levels):
-                    var = tk.StringVar()
+                    var = tk.StringVar(value=default_value)
                     ttk.Checkbutton(tab, text=level, variable=var, onvalue=level, offvalue="").grid(column=i + 1,
                                                                                                     row=row_idx,
                                                                                                     padx=10, pady=5,
@@ -255,22 +291,21 @@ class ConfigEditor:
                     self.entries[(section, f"{key}_{level}")] = var
             elif key == "satellite_platforms":
                 combobox = ttk.Combobox(tab, values=self.satellite_platform_options)
-                combobox.set(value)  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
                 self.entries[(section, key)] = combobox
             elif key == "satellite_resolutions":
-                var = tk.StringVar(value=value)
+                var = tk.StringVar(value=default_value)
                 ttk.Radiobutton(tab, text="Full Resolution", variable=var, value="FR").grid(column=1, row=row_idx, padx=10, pady=5, sticky ='w')
                 ttk.Radiobutton(tab, text="Reduced Resolution", variable=var, value="RR").grid(column=2, row=row_idx, padx=10, pady=5, sticky ='w')
                 self.entries[(section, key)] = var
             elif key == "satellite_BRDF":
-                var = tk.StringVar(value=value)
+                var = tk.StringVar(value=default_value)
                 ttk.Radiobutton(tab, text="M02 (following Morel,Antoine and Gentili 2002)",
                                 variable=var, value="M02").grid(column=1, row=row_idx, padx=10, pady=5, sticky ='w')
-                ttk.Radiobutton(tab, text="No BRDF", variable=var, value="noBRDF").grid(column=2, row=row_idx, padx=10, pady=5, sticky ='w')
+                ttk.Radiobutton(tab, text="No BRDF", variable=var, value="not_defined").grid(column=2, row=row_idx, padx=10, pady=5, sticky ='w')
                 self.entries[(section, key)] = var
             elif key == "satellite_download_option":
-                var = tk.StringVar(value=value)
+                var = tk.StringVar(value=default_value)
                 ttk.Radiobutton(tab, text="Standard", variable=var, value="standard").grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
                 ttk.Radiobutton(tab, text="Delete after Extraction", variable=var, value="download_extract_delete").grid(column=2, row=row_idx, padx=10, pady=5, sticky='w')
                 ttk.Radiobutton(tab, text="Local", variable=var, value="local").grid(column=3, row=row_idx, padx=10, pady=5, sticky='w')
@@ -298,26 +333,24 @@ class ConfigEditor:
                     self.entries[(section, f"{key}_{edb_win_Sizes}")] = var
             elif key == "EDB_protocols_L2":
                 combobox = ttk.Combobox(tab, values=self.edb_protocols_L2_options)
-                combobox.set(value)  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
                 self.entries[(section, key)] = combobox
             elif key == "EDB_protocols_L1":
                 combobox = ttk.Combobox(tab, values=self.edb_protocols_L1_options)
-                combobox.set(value)  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
                 self.entries[(section, key)] = combobox
             elif key == "MDB_time-interpolation":
                 combobox = ttk.Combobox(tab, values=self.mdb_time_interpolation_options)
-                combobox.set(value)  # Set the default value
+                combobox.set(default_value)  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
                 self.entries[(section, key)] = combobox
             elif key == "MDB_stats_protocol":
                 combobox = ttk.Combobox(tab, values=self.mdb_protocol_options)
-                combobox.set(value)  # Set the default value
+                combobox.set(default_value)  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
                 self.entries[(section, key)] = combobox
             elif key == "MDB_stats_plots":
-                var = tk.StringVar(value=value)
+                var = tk.StringVar(value=default_value)
                 ttk.Radiobutton(tab, text="Yes", variable=var, value="True").grid(column=1, row=row_idx,
                                                                                padx=10, pady=5, sticky='w')
                 ttk.Radiobutton(tab, text="No", variable=var,
@@ -325,7 +358,7 @@ class ConfigEditor:
                 self.entries[(section, key)] = var
             elif key == "MDB_stats_MonteCarlo":
                 entry = ttk.Entry(tab, width=40,validate="key", validatecommand=(self.validate_command, '%P'))
-                entry.insert(0, value)
+                entry.insert(0, default_value)
                 entry.grid(column=1, row=row_idx, padx=10, pady=5)
                 self.entries[(section, key)] = entry
             else:
@@ -386,26 +419,6 @@ class ConfigEditor:
         except Exception as e:
             print(f"Failed to open URL: {e}")
 
-    # def load_default_settings(self, filename):
-    #     """Load default settings from config_defaults JSON file."""
-    #     with open(filename, 'r') as file:
-    #         default_settings = json.load(file)
-    #         print(default_settings)
-    #     return default_settings
-    #
-    # def setdefault(self):
-    #     """Set default settings from a JSON file if no input"""
-    #     default_settings = self.load_default_settings('config_defaults.json')
-    #     for (section, key), entry in self.entries.items():
-    #         if key in default_settings.get(section, {}):
-    #             default_value = default_settings[section][key]
-    #             if isinstance(entry, ttk.Combobox):
-    #                 entry.set(default_value)
-    #             elif isinstance(entry, ttk.Entry):
-    #                 entry.delete(0, tk.END)
-    #                 entry.insert(0, default_value)
-    #             elif isinstance(entry, tk.StringVar):
-    #                 entry.set(default_value)
 
     def save(self):
         self.update_config_data_from_entries()
