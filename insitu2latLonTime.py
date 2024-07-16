@@ -11,7 +11,8 @@ import insitu2satellite_spectralMatching as i2s_spectral
 from SeaBASS_revert_Excel_changes import SeaBASS_revert_Excel_changes
 import AERONETOC2OCDB
 import MOBY2OCDB
-import BRDF
+import ocbrdf.ocbrdf_main as oc_brdf
+from ocbrdf.brdf_utils import drop_unused_coords
 
 '''
 ThoMaS, step insitu, see readme.md
@@ -265,23 +266,22 @@ def extractSpectralFields(IDB_DF,IDB_metadata,IDB_config):
 
     return IDB_DF_out,IDB_metadata_out
 
-def ApplyBRDF2IDB(IDB,insitu_BRDF,options):
+def ApplyBRDF2IDB(IDB,insitu_BRDF):
     '''
-    Purpose: Adapt IDB format to apply BRDF correction function (see BRDF.ApplyBRDF)
+    Purpose: Adapt IDB format to apply BRDF correction (see ocbrdf module)
 
     :param IDB: xarray dataset, in situ data base file
-    :param options: dictionary, containing the info of config_file.ini.
     :return:
     IDB, with updated Rrs for each platform-sensor available in IDB, e.g. S3A/OLCI, i.e. with BRDF factors applied
     + BRDF factors (e.g. BRDFfactors_S3A_OLCI defined over the same bands as Rrs_S3A_OLCI)
     '''
 
-    # Initialise output
-    I = {}
+    # Define input data array for ocbrdf module
+    I = xr.Dataset()
 
     # Viewing zenith angle
     if 'oza' in IDB:
-        I['oza'] = IDB['oza'].values
+        I['vza'] = IDB['oza']
     else:
         raise ValueError('oza (viewing zenith angle) must be defined in IDB to apply BRDF correction. '
                          'If this is not specified in input SeaBASS/OCDB file (SeaBASS name: SenZ), please remove '
@@ -293,33 +293,47 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF,options):
         if 'sza_bands' in IDB['sza'].dims:
             I['sza'] = IDB['sza'].mean(dim='sza_bands',skipna=True)
         else:
-            I['sza'] = IDB['sza'].values
+            I['sza'] = IDB['sza']
     elif 'sza_pyephem' in IDB:
-        I['sza'] = IDB['sza_pyephem'].values
+        I['sza'] = IDB['sza_pyephem']
     else:
         raise ValueError('sza (solar zenith angle) must be defined in IDB to apply BRDF correction. '
                          'If this is not specified in input SeaBASS/OCDB file (SeaBASS variable SZA), please indicate'
                          ' insitu_getAncillary: True in your config_file.ini file.')
 
     # Relative azimuth angle
+    # SeaBASS' relaz [-180;180] convention:
+    # relaz is the angle between azimuthal projections of:
+    #     i) vector pointing from the sensor (your location) to target water patch, and
+    #     ii) vector pointing from the sensor (your location) to Sun
+    # BRDF LUT follow convention "B", or "OLCI" convention, see https://www.eumetsat.int/media/50720, Fig. 6.
+    # Additionally, BRDF LUTs are have azimuth ranged [0-180] due to azimuthal symmetry w.r.t. solar plane
     if 'raa' in IDB.variables:
-        # Assume reflection symmetry across the principal plane
-        I['raa'] = np.abs(IDB['raa'].values)
+        I['raa'] = 180-np.abs(IDB['raa'])
     elif 'oaa' in IDB.variables:
-        I['oaa'] = IDB['oaa'].values
+        # oaa: Azimuth is defined as the angle subtended between vector pointing from sensor base to North
+        # and from sensor base to target water
+        oaa = IDB['oaa']
         if 'saa' in IDB.variables:
+            # Azimuth is measured as the angle subtended between vector pointing from insitu location to North
+            # and from insitu location to Sun
             # In case of different SAA across bands (e.g. AERONET-OC), assume a mean SAA
             if 'saa_bands' in IDB['saa'].dims:
-                I['saa'] = IDB['saa'].mean(dim='saa_bands', skipna=True)
+                saa = IDB['saa'].mean(dim='saa_bands', skipna=True)
             else:
-                I['saa'] = IDB['saa'].values
+                saa = IDB['saa']
         elif 'saa_pyephem' in IDB.variables:
-            I['saa_pyephem'] = IDB['saa_pyephem'].values
+            saa = IDB['saa_pyephem']
         else:
             raise ValueError('saa (solar azimuth angle) must be defined in IDB to apply BRDF correction if relative azimuth angle '
                              'not provided in SeaBASS file (SeaBASS variable RelAz). '
                              'If saa is not specified in input SeaBASS/OCDB file (SeaBASS variable SAZ),'
                              ' please indicate insitu_getAncillary: True in your config_file.ini file.')
+        raa = saa-oaa
+        raa = np.abs(raa) # symmetry
+        raa[raa>180] = 360 - raa[raa>180] # Take supplementary angle when above 180
+        raa = 180 - raa # switch from SeaBASS convention to OLCI convention (as used in ocbrd)
+        IDB['raa'] = raa
     else:
         raise ValueError('Either raa (relative) or oaa (observing) azimuth angle '
                          'must be defined in IDB for BRDF correction. If not supplied in input SeaBASS/OCDB file, '
@@ -328,9 +342,9 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF,options):
 
     # Surface wind speed
     if 'wind' in IDB.variables:
-        I['wind'] = IDB['wind'].values
+        I['wind'] = IDB['wind']
     elif '10m_windSpeed' in IDB.variables: # ECMWF wind speed
-        I['wind'] = IDB['10m_windSpeed'].values
+        I['wind'] = IDB['10m_windSpeed']
     else:
         I['wind'] = 0*I['sza'] # Else assume wind = 0!
 
@@ -345,37 +359,66 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF,options):
 
     if NIRbandFlag:
         I['aot'] = IDB['aot'].sel({'aot_bands':NIRband}).values
-    elif 'total_aerosol_optical_depth_865nm' in IDB.variables: # ECMWF wind speed
+    elif 'total_aerosol_optical_depth_865nm' in IDB.variables: # ECMWF AOT
         I['aot'] = IDB['total_aerosol_optical_depth_865nm'].values
     else:
-        I['aot'] = 0.1*np.ones(np.shape(I['sza'])) # Use default value
-
-    # Chlorophyll: If available, provide as initial input for the iterative Rrs-Chl process (in case Morel's BRDF is chosen)
-    if 'chl' in IDB.variables:
-        I['chl'] = IDB['chl'].values
+        I['aot'] = 0*I['sza'] + 0.1 # Use default value
 
     # Apply BRDF for the Rrs's of the different sensors/platforms available in the IDB
     # (e.g. Rrs_S3A_OLCI, obtained after convolution/band-shifting considering S3A/OLCI bands)
-    path_CODE_HOME = options['path_CODE_HOME']
     varSplits = [var.split('_') for var in IDB.variables]
     platformsSensors = [(var[1],var[2]) for var in varSplits if ((var[0] == 'Rrs') and (len(var) == 3) and ('bands' not in var))]
 
     # Rrs for the various inputted sensors
     for platform, sensor in platformsSensors:
-        I['Rrs'] = IDB['Rrs_%s_%s' % (platform,sensor)].values
-        I['wavelengths'] = IDB['Rrs_%s_%s_bands' % (platform,sensor)].values
 
-        pathADF = BRDF.getPathADF(platform, sensor, path_CODE_HOME)
-        I, BRDFfactors = BRDF.ApplyBRDF(I,insitu_BRDF,pathADF)
+        bandsSensorStr = 'Rrs_%s_%s_bands' % (platform,sensor)
+        rrs = IDB['Rrs_%s_%s' % (platform, sensor)]
+
+        I['Rw'] = np.pi * rrs # Rw: water reflectance (pi*Rrs)
+        I['bands'] = IDB[bandsSensorStr]
+
+        I = I.swap_dims({bandsSensorStr:'bands'})
+        I = I.drop(bandsSensorStr)
+
+        stations = I.stations.values
+        I.coords['stations'] = np.array(range(len(stations)))
+
+        OC_BRDF = oc_brdf.brdf_prototype(I, brdf_model=insitu_BRDF)
+        OC_BRDF = OC_BRDF.rename({'bands': bandsSensorStr})
+        OC_BRDF.coords['stations'] = stations
+
+        nrrs          = drop_unused_coords(OC_BRDF['nrrs'])
+        C_brdf        = drop_unused_coords(OC_BRDF['C_brdf'])
 
         # Replace by BRDF-corrected Rrs
-        IDB['Rrs_%s_%s' % (platform, sensor)].loc[:] = I['Rrs']
-        IDB['BRDFfactors_%s_%s' % (platform, sensor)] = xr.DataArray(BRDFfactors,
+        IDB['Rrs_%s_%s' % (platform, sensor)].loc[:] = nrrs
+        IDB['BRDFfactors_%s_%s' % (platform, sensor)] = xr.DataArray(C_brdf,
                                                                      dims=IDB['Rrs_%s_%s' % (platform, sensor)].dims,
                                                                      coords=IDB['Rrs_%s_%s' % (platform, sensor)].coords)
         IDB['BRDFfactors_%s_%s' % (platform, sensor)].attrs = {'units':'unitless',
                                                                'long_name':'BRDF factors applied over Rrs_%s_%s using %s BRDF approach' %
                                                                            (platform, sensor, insitu_BRDF)}
+
+        # BRDF_fail flag
+        C_brdf_fail   = drop_unused_coords(OC_BRDF['C_brdf_fail'])
+        brdf_unc_fail = drop_unused_coords(OC_BRDF['brdf_unc_fail'])
+        BRDFfactors_fail = C_brdf_fail + 2*brdf_unc_fail
+        IDB['BRDFfactors_fail_%s_%s' % (platform, sensor)] = xr.DataArray(BRDFfactors_fail,
+                                                                          dims=IDB['Rrs_%s_%s' % (platform, sensor)].dims,
+                                                                          coords=IDB['Rrs_%s_%s' % (platform, sensor)].coords).astype('uint8')
+        IDB['BRDFfactors_fail_%s_%s' % (platform, sensor)].attrs['flags_masks'] = [int(1),int(2)]
+        IDB['BRDFfactors_fail_%s_%s' % (platform, sensor)].attrs['flags_meanings'] = 'BRDF_fail BRDF_unc_fail'
+        IDB['BRDFfactors_fail_%s_%s' % (platform, sensor)].attrs = {'units':'unitless',
+                                                                    'long_name':'Fail flag for BRDF factors applied over Rrs_%s_%s using %s BRDF scheme.' % (platform, sensor, insitu_BRDF)}
+
+        # Uncertainties in IDB?
+        if 'Rrs_unc_%s_%s' % (platform, sensor) in IDB:
+            rrs_unc = IDB['Rrs_unc_%s_%s' % (platform, sensor)]
+            brdf_unc = drop_unused_coords(OC_BRDF['brdf_unc'])
+            nrrs_unc = np.sqrt((rrs ** 2) * (brdf_unc ** 2) + (rrs_unc ** 2) * (C_brdf ** 2))
+
+            IDB['Rrs_unc_%s_%s' % (platform, sensor)] = nrrs_unc
 
     return IDB
 
@@ -633,7 +676,7 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
                              ' instead of %s)' % (insitu_BRDF,insitu_header['BRDF_correction'],
                                                   os.path.basename(insitu_input),insitu_header['BRDF_correction']))
         else:
-            IDB = ApplyBRDF2IDB(IDB,insitu_BRDF,options)
+            IDB = ApplyBRDF2IDB(IDB,insitu_BRDF)
     elif insitu_BRDF == insitu_header['BRDF_correction'] == 'noBRDF':
         print('%s: BRDF correction not required.' % os.path.basename(insitu_input))
     else:
