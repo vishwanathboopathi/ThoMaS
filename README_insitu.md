@@ -90,9 +90,14 @@ If not indicated, default value is ```MelinSclep2015```, i.e. following
 - ```insitu_BRDF``` indicates which 
 [bi-directional reflectance distribution function](https://www.oceanopticsbook.info/view/surfaces/the-brdf) correction 
 the user wishes to apply over Rrs (remote sensing reflectance). The supported inputs for these parameter are 
-    - ```noBRDF``` and 
+
+    - ```noBRDF```, 
+
     - ```M02```, i.e., following
-[Morel, Antoine and Gentili 2002](https://ioccg.org/bibliography/morel-a-antoine-d-and-b-gentili-2002/).
+[Morel, Antoine and Gentili 2002](https://ioccg.org/bibliography/morel-a-antoine-d-and-b-gentili-2002/), and
+
+    - ```L11```, i.e., following
+[Lee et al. 2011](https://opg.optica.org/ao/fulltext.cfm?uri=ao-50-19-3155&id=219080).
     
     If ```insitu_BRDF``` not indicated, no "new" BRDF correction will be applied over the insitu data, meaning that:
     

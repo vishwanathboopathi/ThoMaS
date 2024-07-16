@@ -11,7 +11,8 @@ import EDB_flagExpressionParser as fep
 
 import operator
 
-import BRDF
+import ocbrdf.ocbrdf_main as oc_brdf
+from ocbrdf.brdf_utils import drop_unused_coords
 '''
 Extraction Data Base (EDB) file creation from minifiles
 
@@ -115,36 +116,51 @@ def EDB_extractions_list(minifilesList, extractions_setID, FS):
 
     return extractions
 
-def ApplyBRDF2EDB(EDB,satellite_BRDF,platform,sensor,options):
+def ApplyBRDF2EDB(EDB,satellite_BRDF):
     '''
     Purpose: Adapt EDB format to apply BRDF correction function (see BRDF.ApplyBRDF)
 
     :param EDB: xarray dataset, extraction data base file
     :param satellite_BRDF
-    :param platform: a string, a platform tag (e.g. 'S3A')
-    :param sensor: a string, a sensor tag (e.g. 'OLCI')
-    :param options: dictionary, containing the info of config_file.ini.
     :return:
     EDB, with updated Rrs, i.e. with BRDF factors applied
     + BRDF factors (e.g. BRDFfactors_S3A_OLCI defined over the same bands as Rrs_S3A_OLCI)
     '''
 
-    # Initialise inputs to BRDF
-    I = {}
+    # Define input data array for ocbrdf module
+    I = xr.Dataset()
 
     # Solar zenith angle
     try:
-        I['sza'] = EDB['sza'].values
-        I['oza'] = EDB['oza'].values
+        I['sza'] = EDB['sza']
+        I['vza'] = EDB['oza']
     except:
-        raise ValueError('Both sza and oza (solar and observing zenith angles must be defined in EDB.')
+        raise ValueError('Both sza and oza (solar and observing zenith angles must be defined in EDB to apply BRDF correction.')
+
+    # OLCI convention applied!
+    # oaa: OAA is defined as the angle subtended between azimuthal components of vectors pointing from:
+    #   i) observed water patch to sensor, and
+    #   ii) observed water patch to North
+    #   NB: This is clockwise towards North, however BRDF is symmetrical wrt. supplementary angles...
+    # saa: SAA is defined as the angle subtended between azimuthal components of vectors pointing from:
+    #   i) observed water patch to Sun, and
+    #   ii) observed water patch to North
+    #   NB: This is clockwise towards North, however BRDF is symmetrical wrt. supplementary angles...
+    #   NB: "OLCI" convention, see https://www.eumetsat.int/media/50720, Fig. 6.
 
     # Relative azimuth angle
     if 'raa' in EDB.variables:
-        I['raa'] = EDB['raa'].values
+        I['raa'] = EDB['raa']
+        I['raa'] = 180-np.abs(EDB['raa']) # RAA is assumed to follow SeaBASS convention
     elif 'saa' in EDB.variables and 'oaa' in EDB.variables:
-        I['saa'] = EDB['saa'].values
-        I['oaa'] = EDB['oaa'].values
+        saa = EDB['saa']
+        oaa = EDB['oaa']
+        raa = saa-oaa
+        raa = np.abs(raa) # symmetry
+        # Take supplementary angle when above 180 (Boolean indexing is not supported)
+        raa = raa * (raa<=180).astype(float) + (360 - raa) * (raa>180).astype(float)
+        # NB: This raa is already following OLCI convention
+        I['raa'] = raa
     else:
         raise ValueError('Either raa (relative azimuth angle) or both saa and oaa (solar and oberving azimuth angles) '
                          'must be defined in EDB for BRDF correction')
@@ -153,7 +169,7 @@ def ApplyBRDF2EDB(EDB,satellite_BRDF,platform,sensor,options):
     if 'wind' in EDB.variables:
         if np.shape(EDB['wind']) != np.shape(EDB['sza']):
             if ('wind_vectors' in EDB['wind'].coords) and np.all(EDB['wind_vectors'].values == np.array([0,1])):
-                I['wind'] = np.sqrt((EDB['wind'].sel({'wind_vectors':0})**2 + EDB['wind'].sel({'wind_vectors':1})**2).values)
+                I['wind'] = np.sqrt(EDB['wind'].sel({'wind_vectors':0})**2 + EDB['wind'].sel({'wind_vectors':1})**2)
             else:
                 raise ValueError('EDB: Given wind variable has shape %s and not %s (like sza), then wind_vectors should '
                                  'be among wind coordinates (%s), and wind_vectors should be (0,1).'
@@ -161,7 +177,7 @@ def ApplyBRDF2EDB(EDB,satellite_BRDF,platform,sensor,options):
                                     np.shape(EDB['sza']),
                                     ', '.join(list(EDB['wind'].coords))))
         else:
-            I['wind'] = EDB['wind'].values
+            I['wind'] = EDB['wind']
     else:
         I['wind'] = 0*I['sza'] # Else assume wind = 0
 
@@ -174,32 +190,60 @@ def ApplyBRDF2EDB(EDB,satellite_BRDF,platform,sensor,options):
         NIRbandFlag = False
 
     if NIRbandFlag:
-        I['aot'] = EDB['aot'].sel({'aot_bands':NIRband}).values
+        I['aot'] = EDB['aot'].sel({'aot_bands':NIRband})
     else:
-        I['aot'] = 0.1*np.ones(np.shape(I['sza'])) # Use default value
-
-    # Chlorophyll: If available, provide as initial input for the iterative Rrs-Chl process (in case Morel's BRDF is chosen)
-    if 'chl' in EDB.variables:
-        I['chl'] = EDB['chl'].values
+        I['aot'] = 0*I['sza'] + 0.1
 
     # Apply BRDF
-    path_CODE_HOME = options['path_CODE_HOME']
-
     try:
-        I['Rrs'] = EDB['Rrs'].values
+        rrs = EDB['Rrs']
     except:
-        raise ValueError('Rrs should be defined in EDB!')
+        raise ValueError('Rrs should be defined in EDB to apply BRDF correction!')
 
-    I['wavelengths'] = EDB['Rrs_bands'].values
+    I['Rw'] = np.pi * rrs
+    I['bands'] = EDB['Rrs_bands']
 
-    # ADF: where LUTs for BRDF correction are stored according to platform/sensor
-    pathADF = BRDF.getPathADF(platform, sensor, path_CODE_HOME)
-    I, BRDFfactors = BRDF.ApplyBRDF(I,satellite_BRDF,pathADF)
+    I = I.swap_dims({'Rrs_bands': 'bands'})
+    I = I.drop('Rrs_bands')
+
+    extractions = I.extractions.values
+    I.coords['extractions'] = np.array(range(len(extractions)))
+
+    OC_BRDF = oc_brdf.brdf_prototype(I, brdf_model=satellite_BRDF)
+    OC_BRDF = OC_BRDF.rename({'bands': 'Rrs_bands'})
+    OC_BRDF.coords['extractions'] = extractions
+
+    nrrs = drop_unused_coords(OC_BRDF['nrrs'])
+    C_brdf = drop_unused_coords(OC_BRDF['C_brdf'])
 
     # Replace by BRDF-corrected Rrs
-    EDB['Rrs'].loc[:] = I['Rrs']
-    EDB['BRDFfactors'] = xr.DataArray(BRDFfactors,dims=EDB['Rrs'].dims,coords=EDB['Rrs'].coords)
+    EDB['Rrs'].loc[:] = nrrs
+    EDB['BRDFfactors'] = xr.DataArray(C_brdf,dims=EDB['Rrs'].dims,coords=EDB['Rrs'].coords)
     EDB['BRDFfactors'].attrs = {'units':'unitless','long_name':'BRDF factors applied over Rrs using %s BRDF approach' % satellite_BRDF}
+
+    # BRDF_fail flag
+    C_brdf_fail = drop_unused_coords(OC_BRDF['C_brdf_fail'])
+    brdf_unc_fail = drop_unused_coords(OC_BRDF['brdf_unc_fail'])
+    BRDFfactors_fail = C_brdf_fail + 2 * brdf_unc_fail
+    EDB['BRDFfactors_fail'] = xr.DataArray(BRDFfactors_fail,
+                                  dims=EDB['Rrs'].dims,
+                                  coords=EDB['Rrs'].coords).astype('uint8')
+    EDB['BRDFfactors_fail'].attrs['flags_masks'] = [int(1), int(2)]
+    EDB['BRDFfactors_fail'].attrs['flags_meanings'] = 'BRDF_fail BRDF_unc_fail'
+    EDB['BRDFfactors_fail'].attrs = {'units': 'unitless',
+                                    'long_name': 'Fail flag for BRDF factors applied over Rrs using %s BRDF scheme.' % satellite_BRDF}
+
+    # Uncertainties in EDB?
+    uncStr = 'Rrs_' + EDB.attrs['Rrs_dispersion']
+    if uncStr in EDB:
+        # Mpx: macropixel
+        rrs_Mpx = drop_unused_coords(rrs).mean(dim=['rows','columns'],skipna=True)
+        brdf_unc_Mpx = drop_unused_coords(OC_BRDF['brdf_unc']).mean(dim=['rows', 'columns'], skipna=True)
+        rrs_unc_Mpx = drop_unused_coords(EDB[uncStr])
+        C_brdf_Mpx = drop_unused_coords(OC_BRDF['C_brdf']).mean(dim=['rows','columns'],skipna=True)
+        nrrs_unc = np.sqrt((rrs_Mpx ** 2) * (brdf_unc_Mpx ** 2) + (rrs_unc_Mpx ** 2) * (C_brdf_Mpx ** 2))
+
+        EDB[uncStr] = nrrs_unc
 
     return EDB
 
@@ -677,7 +721,7 @@ def minifiles2EDB_main(options):
                         # BRDF correction is not applicable to L1 data, skipping.
                         pass
                     else:
-                        EDB = ApplyBRDF2EDB(EDB, satellite_BRDF, platform, sensor, options)
+                        EDB = ApplyBRDF2EDB(EDB, satellite_BRDF)
                 elif satellite_BRDF == FS['SatData_BRDF'] == 'noBRDF':
                     # BRDF not required
                     pass

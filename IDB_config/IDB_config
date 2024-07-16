@@ -155,6 +155,12 @@ But-fuco_convert_units: mg.m-3
 But-fuco_convert_units_factor: 1
 But-fuco_dtype: float64
 
+[bincount]
+bincount_long_name: Number of averaged records.
+bincount_units: none
+bincount_description: Number of records averaged into a bin or reported measurement
+bincount_dtype: int
+
 [calibration_date]
 calibration_date_long_name: Date of calibration file.
 calibration_date_units: yyyymmdd
@@ -830,7 +836,7 @@ rot_threshMin: 0
 [RelAz]
 RelAz_long_name: Relative azimuth angle between Sun and above-water radiometric Lu and Lsky sensors.
 RelAz_units: degrees
-RelAz_description: The azimuth angle between i) vector pointing from base of measuring sensor to Sun and ii) vector pointing from base of measuring sensor to viewing target.
+RelAz_description: The angle between azimuthal projections of i) vector pointing from base of measuring sensor to Sun and ii) vector pointing from base of measuring sensor to viewing target.
 RelAz_convert_name: raa
 raa_dtype: float64
 raa_threshMin: -180
@@ -853,12 +859,12 @@ sample_description: sample ID.
 sample_dtype: str
 
 [SAZ]
-SAZ_long_name: Solar Azimuth Angle.
-SAZ_description:
+SAZ_long_name: Solar Azimuth Angle (horizontal angle clockwise from north).
+SAZ_description: SAZ is defined as the angle subtended between azimuthal projections of vector pointing from insitu location to North and from insitu location to Sun.
 SAZ_units: degrees
 SAZ_convert_name: saa
 saa_dtype: float64
-saa_threshMin: -360
+saa_threshMin: 0
 saa_threshMax: 360
 
 [secchi_depth]
@@ -868,10 +874,19 @@ secchi_depth_description: The secchi depth is the depth of water beyond which a 
 secchi_depth_dtype: float64
 secchi_detph_threshMin: 0
 
+[sensor_azimuth]
+sensor_azimuth_long_name: Sensor Azimuth Angle (horizontal angle clockwise from north).
+sensor_azimuth_description: Azimuth is measured as the angle subtended between vector pointing from sensor base to North and from sensor base to target water patch.
+sensor_azimuth_units: degrees
+sensor_azimuth_convert_name: oaa
+sensor_azimuth_dtype: float64
+sensor_azimuth_threshMin: 0
+sensor_azimuth_threshMax: 360
+
 [SenZ]
 SenZ_long_name: Angle between nadir and Lu and (for above-water radiometry) between zenith and Lsky.
 SenZ_units: degrees
-SenZ_description: The angle between i) vector pointing from base of measuring sensor to target and ii) vector pointing from base of measuring sensor to zenith.
+SenZ_description: The angle between i) vector pointing from base of measuring sensor to target and ii) vector pointing from base of measuring sensor to nadir.
 SenZ_convert_name: oza
 oza_dtype: float64
 oza_threshMin: 0

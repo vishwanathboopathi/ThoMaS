@@ -47,9 +47,10 @@ def ThoMaS_main(config_file):
                   'datasets from input SeaBASS/OCDB file (in situ)')
             try:
                 I2L.insitu2latLonTimeRanges_batch(options)
-            except:
-                print('Error processing step insitu for station %s, skipping.' % SetID)
-		continue
+            except Exception as e:
+                print('Error processing step insitu for SetID %s: %s' % (SetID,e))
+                print('Skipping set %s' % SetID)
+                continue
         if 'SatData' in workflow:
             import latLonTime2SatData as L2S
             print('\nStep SatData\nDownloading and/or creating lists of satellite data')

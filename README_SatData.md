@@ -105,8 +105,11 @@ correction over Rrs (remote sensing reflectance, only for L2 products), please p
 
     - ```noBRDF``` and 
 
-    - ```M02```, i.e., following 
-[Morel, Antoine and Gentili 2002](https://ioccg.org/bibliography/morel-a-antoine-d-and-b-gentili-2002/).
+    - ```M02```, following
+[Morel, Antoine and Gentili 2002](https://ioccg.org/bibliography/morel-a-antoine-d-and-b-gentili-2002/), and
+
+    - ```L11```, i.e., following
+[Lee et al. 2011](https://opg.optica.org/ao/fulltext.cfm?uri=ao-50-19-3155&id=219080).
 
     - NB: ThoMaS will apply this correction only at the [EDB](README_EDB.md) level and only if the SatData are not already
     BRDF corrected (e.g. it won't apply BRDF over standard OBPG products, since these are already BRDF corrected).
