@@ -1,0 +1,79 @@
+[SatData]
+SatData_name_format: PACE_OCI.????????T??????.L2.OC_AOP.V2_0.NRT.nc
+SatData_name_check:
+SatData_name_time: %%Y%%m%%dT%%H%%M%%S, 11:26
+SatData_format: single_netcdf
+SatData_latitude: /navigation_data/latitude
+SatData_longitude: /navigation_data/longitude
+SatData_BRDF: M02
+
+[minfiles]
+minifiles_name_format: PACE_OCI.????????T??????_?????????????_*x*.nc
+minifiles_name_check: 
+minifiles_name_time: %%Y%%m%%dT%%H%%M%%S, 11:26
+minifiles_except-files: 
+minifiles_except-variables:
+minifiles_apply_tie-point-regridding: False
+minifile_dimension_replace: number_of_lines:rows, pixels_per_line:columns, pixel_control_points:columns
+minifiles_comment: Original PACE-OCI L2 products imported and subset to a small grid, with tie_point data interpolated to nominal resolution, and compiled into a single file.
+minifiles_institution: Goddard Space Flight Center
+minifiles_centre: Goddard Space Flight Center
+minifiles_source-attribute-list: 
+
+[products]
+products_spectral: Rrs, aot, ang
+products_ancillary: lat, lon, tilt, flags
+
+[bands]
+bands: 339.0, 341.0, 344.0, 346.0, 348.0, 351.0, 353.0, 356.0, 358.0, 361.0, 363.0, 366.0, 368.0, 371.0, 373.0, 375.0, 378.0, 380.0, 383.0, 385.0, 388.0, 390.0, 393.0, 395.0, 398.0, 400.0, 403.0, 405.0, 408.0, 410.0, 413.0, 415.0, 418.0, 420.0, 422.0, 425.0, 427.0, 430.0, 432.0, 435.0, 437.0, 440.0, 442.0, 445.0, 447.0, 450.0, 452.0, 455.0, 457.0, 460.0, 462.0, 465.0, 467.0, 470.0, 472.0, 475.0, 477.0, 480.0, 482.0, 485.0, 487.0, 490.0, 492.0, 495.0, 497.0, 500.0, 502.0, 505.0, 507.0, 510.0, 512.0, 515.0, 517.0, 520.0, 522.0, 525.0, 527.0, 530.0, 532.0, 535.0, 537.0, 540.0, 542.0, 545.0, 547.0, 550.0, 553.0, 555.0, 558.0, 560.0, 563.0, 565.0, 568.0, 570.0, 573.0, 575.0, 578.0, 580.0, 583.0, 586.0, 588.0, 591.0, 593.0, 596.0, 598.0, 601.0, 603.0, 605.0, 608.0, 610.0, 613.0, 615.0, 618.0, 620.0, 623.0, 625.0, 627.0, 630.0, 632.0, 635.0, 637.0, 640.0, 641.0, 642.0, 643.0, 645.0, 646.0, 647.0, 648.0, 650.0, 651.0, 652.0, 653.0, 655.0, 656.0, 657.0, 658.0, 660.0, 661.0, 662.0, 663.0, 665.0, 666.0, 667.0, 668.0, 670.0, 671.0, 672.0, 673.0, 675.0, 676.0, 677.0, 678.0, 679.0, 681.0, 682.0, 683.0, 684.0, 686.0, 687.0, 688.0, 689.0, 691.0, 692.0, 693.0, 694.0, 696.0, 697.0, 698.0, 699.0, 701.0, 702.0, 703.0, 704.0, 706.0, 707.0, 708.0, 709.0, 711.0, 712.0, 713.0, 714.0, 717.0, 719.0, 865.0
+Rrs_bands: 339.0, 341.0, 344.0, 346.0, 348.0, 351.0, 353.0, 356.0, 358.0, 361.0, 363.0, 366.0, 368.0, 371.0, 373.0, 375.0, 378.0, 380.0, 383.0, 385.0, 388.0, 390.0, 393.0, 395.0, 398.0, 400.0, 403.0, 405.0, 408.0, 410.0, 413.0, 415.0, 418.0, 420.0, 422.0, 425.0, 427.0, 430.0, 432.0, 435.0, 437.0, 440.0, 442.0, 445.0, 447.0, 450.0, 452.0, 455.0, 457.0, 460.0, 462.0, 465.0, 467.0, 470.0, 472.0, 475.0, 477.0, 480.0, 482.0, 485.0, 487.0, 490.0, 492.0, 495.0, 497.0, 500.0, 502.0, 505.0, 507.0, 510.0, 512.0, 515.0, 517.0, 520.0, 522.0, 525.0, 527.0, 530.0, 532.0, 535.0, 537.0, 540.0, 542.0, 545.0, 547.0, 550.0, 553.0, 555.0, 558.0, 560.0, 563.0, 565.0, 568.0, 570.0, 573.0, 575.0, 578.0, 580.0, 583.0, 586.0, 588.0, 591.0, 593.0, 596.0, 598.0, 601.0, 603.0, 605.0, 608.0, 610.0, 613.0, 615.0, 618.0, 620.0, 623.0, 625.0, 627.0, 630.0, 632.0, 635.0, 637.0, 640.0, 641.0, 642.0, 643.0, 645.0, 646.0, 647.0, 648.0, 650.0, 651.0, 652.0, 653.0, 655.0, 656.0, 657.0, 658.0, 660.0, 661.0, 662.0, 663.0, 665.0, 666.0, 667.0, 668.0, 670.0, 671.0, 672.0, 673.0, 675.0, 676.0, 677.0, 678.0, 679.0, 681.0, 682.0, 683.0, 684.0, 686.0, 687.0, 688.0, 689.0, 691.0, 692.0, 693.0, 694.0, 696.0, 697.0, 698.0, 699.0, 701.0, 702.0, 703.0, 704.0, 706.0, 707.0, 708.0, 709.0, 711.0, 712.0, 713.0, 714.0, 717.0, 719.0
+aot_bands: 865.0
+ang_bands: 865.0
+
+[RGB]
+RGB_red: /geophysical_data/Rrs_645
+RGB_green: /geophysical_data/Rrs_547
+RGB_blue: /geophysical_data/Rrs_442
+
+[Rrs]
+Rrs_name: Rrs
+Rrs_units: sr-1
+Rrs_standard-name: Remote sensing reflectance
+
+[aot]
+aot_865.0_name: aot_865
+aot_units: unitless
+aot_standard-name: Aerosol Optical Thickness
+
+[ang]
+ang_865.0_name: angstrom
+ang_units: unitless
+ang_standard-name: Angstrom Aerosol exponent
+
+[lat]
+lat_name: latitude
+lat_units: degrees
+lat_standard-name: Latitude
+
+[lon]
+lon_name: longitude
+lon_units: degrees
+lon_standard-name: Longitude
+
+[tilt]
+tilt_name: tilt
+alt_units: degree
+alt_standard-name: Sensor tilt angle
+
+[flags]
+flags_name: l2_flags
+flag_meanings: standard
+flag_masks: standard
+flags_units: unitless
+flags_standard-name: Level-2 Processing Flags
+flags_groups_HI-SZA: HISOLZEN
+flags_groups_HI-OZA: HISATZEN
+flags_groups_CLOUD: CLDICE
+flags_groups_GLINT: MODGLINT, HIGLINT
+flags_groups_CHL-FAIL: CHLWARN, CHLFAIL
+flags_groups_ABS-AER: ABSAER
