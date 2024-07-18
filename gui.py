@@ -1,43 +1,33 @@
 import tkinter as tk
-import subprocess
+from tkinter import *
 from tkinter import ttk, messagebox, filedialog
 from PIL import Image, ImageTk
 import configparser
 import os
+import webbrowser
+import main
+import json
+import threading #To prevent window freezing when ThoMas runs
 
-# Test change (JIG)
-# this is a change (EK)
-# this is another change (JIG)
 
-# def save_config(filepath, config_data):
-#     try:
-#         with open(filepath, 'w') as file:
-#             for section, options in config_data.items():
-#                 file.write(f'[{section}]\n')
-#                 for key, value in options.items():
-#                     file.write(f'{key}: {value}\n')
-#                 file.write('\n')
-#         messagebox.showinfo("Success", "Configuration saved successfully!")
-#     except Exception as e:
-#         messagebox.showerror("Error", f"Failed to save the file: {str(e)}")
 
 class ConfigEditor:
 
     def __init__(self, master):
         self.master = master
         self.master.title("ThoMaS: the Tool to generate Matchups of OC products") #Setting window title
-
+        self.root = root
+        self.main = main.ThoMaS_main
         self.config_data = {
             "global": {"path_output": "", "SetID": ""},
-          #  "workflow":{"","","","",""}
-            "insitu": {"insitu_input": "", "insitu_satelliteTimeToleranceSeconds": "", "insitu_getAncillary": "", "insitu_BRDF": "no"},
-            "satellite": {"satellite_path-to-SatData": "", "satellite_source": "", "satellite_platforms": "", "satellite_resolutions": "", "satellite_BRDF": "", "satellite_download_option": ""},
+            "workflow":{"workflow": ""},
+            "insitu": {"insitu_input": "", "insitu_satelliteTimeToleranceSeconds": "", "insitu_getAncillary": "", "insitu_BRDF": ""},
+            "satellite": {"satellite_path-to-SatData": "", "satellite_source": "","satellite_collections":"", "satellite_levels": "","satellite_platforms": "", "satellite_resolutions": "", "satellite_BRDF": "", "satellite_download_option": ""},
             "minifiles": {"minifiles_winSize": ""},
             "EDB": {"EDB_protocols_L1": "","EDB_protocols_L2": "", "EDB_winSizes": ""},
             "MDB": {"MDB_time-interpolation": "","MDB_stats_MonteCarlo": "", "MDB_stats_plots": "", "MDB_stats_protocol": ""}
         }
-
-        self.entries = {}  # Initialize entries attribute
+        self.path_output_configfile_entry = None  #Initialize instance variable for path_output_configfile entry
 
         # User-friendly labels
         self.labels = {
@@ -49,11 +39,13 @@ class ConfigEditor:
             "insitu_BRDF": "BRDF Correction",
             "satellite_path-to-SatData": "Folder to Store Satellite Data/ Where the Satellite Data is located",
             "satellite_source": "Satellite Source",
+            "satellite_collections": "Satellite Collections",
+            "satellite_levels": "Satellite Data Processing Levels",
             "satellite_platforms": "Satellite Platforms",
             "satellite_resolutions": "Satellite Resolution",
             "satellite_BRDF": "BRDF Correction",
             "satellite_download_option": "Download Option",
-            "workflow": "Workflow",
+            "workflow": "Steps to Perform",
             "minifiles_winSize": "Minifiles Window Size",
             "EDB_protocols_L1": "EDB Protocols L1",
             "EDB_protocols_L2": "EDB Protocols L2",
@@ -80,18 +72,23 @@ class ConfigEditor:
 
         # Explanations for each section
         self.section_explanations = {
-            "global": "This toolkit is developed to create matchups of bio-geophysical insitu data (in SeaBASS/OCDB-like format) with satellite ocean colour products from Sentinel-3 OLCI (S3/OLCI) from the EUMETSAT Data Store."
+            "global": "This toolkit is developed to create matchups of bio-geophysical insitu data with satellite ocean colour products from Sentinel-3 OLCI (S3/OLCI) from the EUMETSAT Data Store."
             ""
             ""
             ""
         }
+        # Validation command for allowing numerical input only
+        self.validate_command = self.root.register(self.only_numeric_input)
 
-        # Create tabs for each section
-        self.tabs = {}
+        self.default_settings = self.load_default_settings('config_defaults.json')  # Load default settings
+
+        self.tabs = {} # Create tabs for each section
+        self.entries = {}  # Initialize entries attribute
         for section, options in self.config_data.items():
             tab = ttk.Frame(self.notebook)
             tab_label = (
                 "General Settings" if section == "global" else
+                "ThoMaS Steps" if section == 'workflow' else
                 "Extraction Data Base (EDB)" if section == "EDB" else
                 "Matchup Data Base (MDB)" if section == "MDB" else
                 section.capitalize()
@@ -100,16 +97,40 @@ class ConfigEditor:
             self.tabs[section] = tab
             self.populate_tab(section, options, tab)
 
-        #Run ThoMaS Button
-
-        ttk.Button(master, text="Run ThoMaS", command=self.run_main_script).pack(side=tk.BOTTOM, fill=tk.X)
+        # Run ThoMaS Button
+        ttk.Button(master, text="Run ThoMaS", command=self.run_ThoMaS).pack(side=tk.BOTTOM, fill=tk.X)
 
         # Save Button
         ttk.Button(master, text="Save Settings", command=self.save).pack(side=tk.LEFT, fill=tk.X)
 
+        # Reset Settings Button
+        ttk.Button(master, text="Reset Settings", command=lambda: self.load_defaults('config_defaults.json')).pack(
+            side=tk.RIGHT, fill=tk.X)
 
-        #Return Defaults Settings Button
-       # ttk.Button(master, text="Set Default Settings", command=self.set_default_settings).pack(side=tk.RIGHT, fill=tk.X)
+    def load_defaults(self, filename):
+        """Load the default settings from the specified JSON file and store them in the instance variable"""
+
+        self.default_settings = self.load_default_settings(filename)
+        #print("Loaded default settings:", self.default_settings) #Debug statement
+        for section, options in self.config_data.items():
+            tab = self.tabs.get(section)
+            if tab:
+                self.populate_tab(section, options, tab)
+
+    def load_default_settings(self, filename):
+        """Load default settings from config_defaults JSON file."""
+        default_settings = {}
+        try:
+            with open(filename, 'r') as file:
+                default_settings = json.load(file)
+                #print("The default settings are:",default_settings) #Debug statement
+        except FileNotFoundError:
+            print(f"File '{filename}' not found.")
+        except json.JSONDecodeError:
+            print(f"Error decoding JSON from '{filename}'.")
+
+        return default_settings
+
 
 
     def load_header_image(self, parent_frame):
@@ -123,15 +144,11 @@ class ConfigEditor:
             messagebox.showerror("Error", f"Failed to load header image: {str(e)}")
 
     def populate_tab(self, section, options, tab):
-        row_idx = 0 #Keep track of the current row in the grid layout where the next widget will be placed
+        row_idx = 0 # Keep track of the current row in the grid layout where the next widget will be placed
 
         # Add explanation text
         explanation = self.section_explanations.get(section, "")
-       # explanation_text = tk.Text(tab, height=4, wrap="word", bg=self.master.cget("bg"), relief="flat",
-       #                            font=("TkDefaultFont", 10, "roman"))
-       #explanation_text.insert(tk.END, explanation)
-       #explanation_text.config(state="disabled")
-    #explanation_text.grid(column=0, row=row_idx, columnspan=3, sticky=tk.W, padx=10, pady=10)
+        ttk.Label(tab, text=explanation, wraplength=400, font ='Helvetica 10 ').grid(column=0, row=row_idx, columnspan=3, sticky=tk.W, padx=10, pady=10)
 
         self.time_tolerance_values = ['15 minutes','30 minutes','1 hour', '1.5 hours', '2 hours', 'Custom']
 
@@ -139,7 +156,7 @@ class ConfigEditor:
 
         self.satellite_sensor_options = ['OLCI', 'MODIS', 'VIIRS', 'SeaHawk']
 
-        self.satellite_source = ['EUMETSAT dataStore','EUMETSAT dataLake','NASA_OBPG','Local']
+        self.satellite_source = ['EUMETSATdataStore','NASA_OBPG','Local']
 
         self.edb_protocols_L2_options = ['IPF-Chlor_a_L2_S3A_OLCI','IPF-IOP_L2_S3A_OLCI','l2gen_L2_Aqua_MODIS','l2gen_L2_Suomi-NPP_VIIRS',
                                          'IPF-Chlor_a_L2_S3B_OLCI','IPF-IOP_L2_S3B_OLCI','IPF_L2_S3A_OLCI','l2gen_L2_NOAA-20_VIIRS',
@@ -149,30 +166,59 @@ class ConfigEditor:
 
         self.mdb_time_interpolation_options = ['noInterp','insitu2satellite_interpMethod', 'satellite2insitu_interpMethod']
 
-        self.mdb_protocol_options = ['EUMETSAT_IOP_L2','EUMETSAT_standard_L2']
+        self.mdb_protocol_options = ['EUMETSAT_IOP_L2','EUMETSAT_standard_L2', 'None']
 
-        ttk.Label(tab, text=explanation, wraplength=400, font ='Helvetica 10 ').grid(column=0, row=row_idx, columnspan=3, sticky=tk.W, padx=10, pady=10)
-        row_idx += 1
+        row_idx += 10
+        # Add hyperlink label depending on the section
+        if section != "global":
+            if section == "workflow":
+                link_text = "Need more information about ThoMaS steps? Click here :)."
+            else:
+                link_text = f"Need more information about the {section} step? Click here!"
+
+            link_label = ttk.Label(tab, text=link_text, foreground="blue", cursor="hand2")
+            link_label.grid(row=row_idx + 100, column=0, sticky=tk.W, padx=5, pady=5)
+            link_label.bind("<Button-1>", lambda e, s=section: self.open_hyperlink(s))
+
+
 
         for key, value in options.items():
             label_text = self.labels.get(key, f"{key}:")
             ttk.Label(tab, text=f"{label_text}:").grid(column=0, row=row_idx, sticky=tk.W, padx=10, pady=5)
+           # print(f"Accessing section '{section}' key '{key}'")
+            default_value = self.default_settings.get(key, value)
+           # print("In the loop the default settings are:", self.default_settings)
+           # print("The default value is:", default_value)
+            #print(default_value)
             if key == "path_output":
                 entry = ttk.Entry(tab, width=40, state='readonly')
-                entry.insert(0, value)
+                #entry.insert(0, value)
                 entry.grid(column=1, row=row_idx, padx=10, pady=5)
                 self.entries[(section, key)] = entry
+                self.path_output_configfile_entry= entry  # Store the path_output entry for Config file
                 ttk.Button(tab, text="Browse", command=lambda e=entry: self.browse_folder(e)).grid(column=2, row=row_idx, padx=5, pady=5, sticky="w")
+            elif key == "workflow":
+                work_steps = ["insitu","SatData","minifiles","EDB","MDB"]
+
+                #Create loop to save the entries for each selection
+                for i, work_step in enumerate(work_steps):
+                    var = tk.StringVar()
+                    ttk.Checkbutton(tab, text=work_step, variable=var, onvalue=work_steps, offvalue="").grid(column=1+i,
+                                                                                                   row=row_idx,
+                                                                                                   padx=10, pady=5,
+                                                                                                   sticky='w')
+                    self.entries[(section, f"{key}_{work_step}")] = var
             elif key == "insitu_input":
                 entry = ttk.Entry(tab, width=40, state='readonly')
-                entry.insert(0, value)
+                #entry.insert(0, value)
                 entry.grid(column=1, row=row_idx, padx=10, pady=5)
                 self.entries[(section, key)] = entry
                 ttk.Button(tab, text="Choose File", command=lambda: self.browse_file(entry)).grid(column=2, row=row_idx,
                                                                                               padx=5, pady=5,sticky="w")
             elif key == "insitu_satelliteTimeToleranceSeconds":
                 combobox = ttk.Combobox(tab, values=self.time_tolerance_values)
-                combobox.set(value)  # Set the default value
+                default_value_time_tolerance = "1 hour"
+                combobox.set(default_value_time_tolerance)  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
                 self.entries[(section, key)] = combobox
 
@@ -183,17 +229,12 @@ class ConfigEditor:
 
                 custom_label = ttk.Label(custom_frame, text="Custom Time:")
                 custom_label.grid(column=2, row=0, sticky=tk.W, padx=5)
-
-                custom_entry = ttk.Entry(custom_frame, width=10)
-                custom_entry.grid(column=3, row=0, sticky="ew", padx=5)
+                self.custom_entry = ttk.Entry(custom_frame, width=10,validate="key", validatecommand=(self.validate_command, '%P'))
+                self.custom_entry.grid(column=3, row=0, sticky="ew", padx=5)
 
                 unit_values = ['minutes', 'hours', 'days']
-                unit_combobox = ttk.Combobox(custom_frame, values=unit_values, width=10)
-                unit_combobox.grid(column=4, row=0, sticky="w", padx=5)
-                unit_combobox.set('minutes')
-
-                # self.entries[(section, f"{key}_custom_value")] = custom_entry
-                # self.entries[(section, f"{key}_custom_unit")] = unit_combobox
+                self.unit_combobox = ttk.Combobox(custom_frame, values=unit_values, width=10)
+                self.unit_combobox.grid(column=4, row=0, sticky="w", padx=5)
 
                 def on_combobox_select(event):
                     if combobox.get() == 'Custom':
@@ -209,7 +250,8 @@ class ConfigEditor:
 
 
             elif key == "insitu_getAncillary":
-                var = tk.StringVar(value=value)
+                var = tk.StringVar(value=default_value)
+
                 ttk.Radiobutton(tab, text="Yes", variable=var,
                                 value="True").grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
                 ttk.Radiobutton(tab, text="No", variable=var, value="False").grid(column=2, row=row_idx, padx=10,
@@ -217,9 +259,9 @@ class ConfigEditor:
                 self.entries[(section, key)] = var
 
             elif key == "insitu_BRDF":
-                var = tk.StringVar(value=value)
+                var = tk.StringVar(value=default_value)
                 ttk.Radiobutton(tab, text="M02 (following Morel,Antoine and Gentili 2002)", variable=var, value="M02").grid(column=1, row=row_idx, padx=10, pady=5)
-                ttk.Radiobutton(tab, text="No BRDF", variable=var, value="noBRDF").grid(column=2, row=row_idx, padx=10, pady=5)
+                ttk.Radiobutton(tab, text="No BRDF", variable=var, value="not_defined").grid(column=2, row=row_idx, padx=10, pady=5)
                 self.entries[(section, key)] = var
             elif key == "satellite_path-to-SatData":
                 entry = ttk.Entry(tab, width=40, state='readonly')
@@ -230,80 +272,95 @@ class ConfigEditor:
                                                                                                padx=5, pady=5, sticky='w')
             elif key == "satellite_source":
                 combobox = ttk.Combobox(tab, values=self.satellite_source)
-                combobox.set(value)  # Set the default value
+                combobox.set(default_value)  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
                 self.entries[(section, key)] = combobox
+            elif key == "satellite_collections":
+                var = tk.StringVar(value=default_value)
+                ttk.Radiobutton(tab, text="Operational", variable=var, value="operational").grid(column=1, row=row_idx, padx=10, pady=5, sticky ='w')
+                ttk.Radiobutton(tab, text="Reprocessed", variable=var, value="reprocessed").grid(column=2, row=row_idx, padx=10, pady=5, sticky ='w')
+                self.entries[(section, key)] = var
+            elif key == "satellite_levels":
+                levels = ["L1", "L2"]
+                for i, level in enumerate(levels):
+                    var = tk.StringVar(value=default_value)
+                    ttk.Checkbutton(tab, text=level, variable=var, onvalue=level, offvalue="").grid(column=i + 1,
+                                                                                                    row=row_idx,
+                                                                                                    padx=10, pady=5,
+                                                                                                    sticky='w')
+                    self.entries[(section, f"{key}_{level}")] = var
             elif key == "satellite_platforms":
                 combobox = ttk.Combobox(tab, values=self.satellite_platform_options)
-                combobox.set(value)  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
                 self.entries[(section, key)] = combobox
             elif key == "satellite_resolutions":
-                var = tk.StringVar(value=value)
+                var = tk.StringVar(value=default_value)
                 ttk.Radiobutton(tab, text="Full Resolution", variable=var, value="FR").grid(column=1, row=row_idx, padx=10, pady=5, sticky ='w')
                 ttk.Radiobutton(tab, text="Reduced Resolution", variable=var, value="RR").grid(column=2, row=row_idx, padx=10, pady=5, sticky ='w')
                 self.entries[(section, key)] = var
             elif key == "satellite_BRDF":
-                var = tk.StringVar(value=value)
+                var = tk.StringVar(value=default_value)
                 ttk.Radiobutton(tab, text="M02 (following Morel,Antoine and Gentili 2002)",
                                 variable=var, value="M02").grid(column=1, row=row_idx, padx=10, pady=5, sticky ='w')
-                ttk.Radiobutton(tab, text="No BRDF", variable=var, value="noBRDF").grid(column=2, row=row_idx, padx=10, pady=5, sticky ='w')
+                ttk.Radiobutton(tab, text="No BRDF", variable=var, value="not_defined").grid(column=2, row=row_idx, padx=10, pady=5, sticky ='w')
                 self.entries[(section, key)] = var
             elif key == "satellite_download_option":
-                var = tk.StringVar(value=value)
+                var = tk.StringVar(value=default_value)
                 ttk.Radiobutton(tab, text="Standard", variable=var, value="standard").grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
                 ttk.Radiobutton(tab, text="Delete after Extraction", variable=var, value="download_extract_delete").grid(column=2, row=row_idx, padx=10, pady=5, sticky='w')
                 ttk.Radiobutton(tab, text="Local", variable=var, value="local").grid(column=3, row=row_idx, padx=10, pady=5, sticky='w')
                 self.entries[(section, key)] = var
             elif key == "minifiles_winSize":
                 var = tk.StringVar(value=value)
-                ttk.Radiobutton(tab, text="1x1", variable=var, value="1").grid(column=1, row=row_idx,
-                                                                                  padx=10, pady=5, sticky='w')
-                ttk.Radiobutton(tab, text="3x3", variable=var,
-                                value="3").grid(column=2, row=row_idx, padx=10, pady=5)
+                ttk.Radiobutton(tab, text="1x1",
+                                variable=var, value="1").grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
+                ttk.Radiobutton(tab, text="3x3", variable=var, value="3").grid(column=2, row=row_idx, padx=10,
+                                                                                        pady=5, sticky='w')
                 ttk.Radiobutton(tab, text="5x5", variable=var, value="5").grid(column=3, row=row_idx, padx=10,
-                                                                                     pady=5, sticky='w')
+                                                                                        pady=5, sticky='w')
                 ttk.Radiobutton(tab, text="7x7", variable=var, value="7").grid(column=4, row=row_idx, padx=10,
-                                                                                     pady=5, sticky='w')
+                                                                                        pady=5, sticky='w')
                 self.entries[(section, key)] = var
             elif key == "EDB_winSizes":
-                var = tk.StringVar(value=value)
-                ttk.Radiobutton(tab, text="1x1", variable=var, value="1").grid(column=1, row=row_idx,
-                                                                                  padx=10, pady=5, sticky='w')
-                ttk.Radiobutton(tab, text="3x3", variable=var,
-                                value="3").grid(column=2, row=row_idx, padx=10, pady=5)
-                ttk.Radiobutton(tab, text="5x5", variable=var, value="5").grid(column=3, row=row_idx, padx=10,
-                                                                                     pady=5, sticky='w')
-                ttk.Radiobutton(tab, text="7x7", variable=var, value="7").grid(column=4, row=row_idx, padx=10,
-                                                                                     pady=5, sticky='w')
-                self.entries[(section, key)] = var
+                edb_win_Sizes = ["1","3","5","7"]
+                for i, edb_win_Sizes in enumerate(edb_win_Sizes):
+                    var = tk.StringVar()
+                    ttk.Checkbutton(tab, text=edb_win_Sizes + "x" + edb_win_Sizes, variable=var, onvalue=edb_win_Sizes,
+                                    offvalue="").grid(column=1 + i,
+                                                      row=row_idx,
+                                                      padx=10, pady=5,
+                                                      sticky='w')
+                    self.entries[(section, f"{key}_{edb_win_Sizes}")] = var
             elif key == "EDB_protocols_L2":
                 combobox = ttk.Combobox(tab, values=self.edb_protocols_L2_options)
-                combobox.set(value)  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
                 self.entries[(section, key)] = combobox
             elif key == "EDB_protocols_L1":
                 combobox = ttk.Combobox(tab, values=self.edb_protocols_L1_options)
-                combobox.set(value)  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
                 self.entries[(section, key)] = combobox
             elif key == "MDB_time-interpolation":
                 combobox = ttk.Combobox(tab, values=self.mdb_time_interpolation_options)
-                combobox.set(value)  # Set the default value
+                combobox.set(default_value)  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
                 self.entries[(section, key)] = combobox
             elif key == "MDB_stats_protocol":
                 combobox = ttk.Combobox(tab, values=self.mdb_protocol_options)
-                combobox.set(value)  # Set the default value
+                combobox.set(default_value)  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
                 self.entries[(section, key)] = combobox
             elif key == "MDB_stats_plots":
-                var = tk.StringVar(value=value)
+                var = tk.StringVar(value=default_value)
                 ttk.Radiobutton(tab, text="Yes", variable=var, value="True").grid(column=1, row=row_idx,
                                                                                padx=10, pady=5, sticky='w')
                 ttk.Radiobutton(tab, text="No", variable=var,
                                 value="False").grid(column=2, row=row_idx, padx=10, pady=5)
                 self.entries[(section, key)] = var
+            elif key == "MDB_stats_MonteCarlo":
+                entry = ttk.Entry(tab, width=40,validate="key", validatecommand=(self.validate_command, '%P'))
+                entry.insert(0, default_value)
+                entry.grid(column=1, row=row_idx, padx=10, pady=5)
+                self.entries[(section, key)] = entry
             else:
                 entry = ttk.Entry(tab, width=40)
                 entry.insert(0, value)
@@ -327,67 +384,144 @@ class ConfigEditor:
             entry.insert(0, file_path)
             entry.config(state='readonly')
 
-    def time_conversion(self, value):
-        if 'hour' in value:
-            number = float(value.split()[0])
+    def only_numeric_input(self,P):
+        """Function to allow only numerical input"""
+        if P.isdigit() or P == "":
+            return True
+        else:
+            return False
+
+    def time_conversion(self, number, unit):
+        """Function to convert time units to seconds"""
+        if unit in ['hour', 'hours']:
             return number * 3600
-        elif 'minute' in value:
-            number = float(value.split()[0])
+        elif unit in ['minute', 'minutes']:
             return number * 60
-        elif 'days' in value:
-            number =float(value.split()[0])
+        elif unit in ['day', 'days']:
             return number * 86400
         else:
-            raise ValueError("Unsupported time unit")
+            raise ValueError(f"Unsupported time unit: {unit}")
 
-    #def set_default_settings(self,entry):
+    def open_hyperlink(self, section):
+        url_map = {
+            "workflow": "https://gitlab.eumetsat.int/eumetlab/oceans/ocean-science-studies/ThoMaS/-/blob/main/README.md",
+            "insitu": "https://gitlab.eumetsat.int/eumetlab/oceans/ocean-science-studies/ThoMaS/-/blob/main/README_insitu.md?ref_type=heads",
+            "satellite": "https://gitlab.eumetsat.int/OC/External/ThoMaS/-/blob/main/README_SatData.md?ref_type=heads",
+            "minifiles": "https://gitlab.eumetsat.int/OC/External/ThoMaS/-/blob/main/README_minifiles.md?ref_type=heads",
+            "EDB": "https://gitlab.eumetsat.int/OC/External/ThoMaS/-/blob/main/README_EDB.md?ref_type=heads",
+            "MDB": "https://gitlab.eumetsat.int/OC/External/ThoMaS/-/blob/main/README_MDB.md?ref_type=heads"
+        }
+        url = url_map.get(section, "https://gitlab.eumetsat.int/OC/External/ThoMaS/-/blob/main/README.md")
 
+        print(f"Opening url: {url}")  # Debugging line
+        try:
+            webbrowser.open(url)
+        except Exception as e:
+            print(f"Failed to open URL: {e}")
 
 
     def save(self):
         self.update_config_data_from_entries()
-        current_directory = os.path.dirname(os.path.abspath(__file__))
+        current_directory = self.path_output_configfile_entry.get()  # Get the file path from the entry
+        if not current_directory:
+            messagebox.showerror("Error", "No output directory specified, please select folder!")
+            return
         filepath = os.path.join(current_directory, 'config_file.ini')
         save_config(filepath, self.config_data)
 
+
     def update_config_data_from_entries(self):
         for (section, key), entry in self.entries.items():
+            #self.config_data.setdefault(section, {})[key] = entry.get()
             if key == "insitu_satelliteTimeToleranceSeconds":
                 if entry.get() == "Custom":
-#                    custom_value = custom_value_entry.get()
- #                   custom_unit = custom_unit_combobox.get()
-                    time_in_seconds = self.time_conversion(f"{custom_value} {custom_unit}")
-                    self.config_data[section][key] = time_in_seconds
+                    try:
+                        custom_value = float(self.custom_entry.get())
+                        custom_unit = self.unit_combobox.get()
+
+                        # Validate the custom unit
+                        if custom_unit not in ['minutes', 'hours', 'days']:
+                            raise ValueError(f"Unsupported time unit: {custom_unit}")
+
+                        time_in_seconds = self.time_conversion(custom_value, custom_unit)
+                        self.config_data.setdefault(section, {})[key] = time_in_seconds
+                        print(f"Custom Time in seconds: {time_in_seconds}")
+                        print(f"Custom Unit: {custom_unit}")
+                        print(f"Custom Value: {custom_value}")
+                    except ValueError as e:
+                        print(f"Error: {e}")
                 else:
-                    time_value = entry.get()
-                    time_in_seconds = self.time_conversion(time_value)
-                    self.config_data[section][key] = time_in_seconds
+                    try:
+                        time_value_str = entry.get()
+                        time_value, time_unit = time_value_str.split()
+                        time_value = float(time_value)
+                        time_in_seconds = self.time_conversion(time_value, time_unit)
+                        self.config_data.setdefault(section, {})[key] = time_in_seconds
+                    except ValueError as e:
+                        print(f"Error: {e}")
+            elif key.startswith("workflow"):
+                steps = []
+                if self.entries[(section, "workflow_insitu")].get():
+                    steps.append("insitu")
+                if self.entries[(section, "workflow_SatData")].get():
+                    steps.append("SatData")
+                if self.entries[(section, "workflow_minifiles")].get():
+                    steps.append("minifiles")
+                if self.entries[(section, "workflow_EDB")].get():
+                    steps.append("EDB")
+                if self.entries[(section, "workflow_MDB")].get():
+                    steps.append("MDB")
+                self.config_data.setdefault(section, {})["workflow"] = ', '.join(steps)
+            elif key.startswith("satellite_levels"):
+                levels = []
+                if self.entries[(section, "satellite_levels_L1")].get():
+                    levels.append("L1")
+                if self.entries[(section, "satellite_levels_L2")].get():
+                    levels.append("L2")
+                self.config_data.setdefault(section, {})["satellite_levels"] = ', '.join(levels)
+            elif key.startswith("EDB_winSizes"):
+                edb_winSize = []
+                if self.entries[(section, "EDB_winSizes_1")].get():
+                    edb_winSize.append("1")
+                if self.entries[(section, "EDB_winSizes_3")].get():
+                    edb_winSize.append("3")
+                if self.entries[(section, "EDB_winSizes_5")].get():
+                    edb_winSize.append("5")
+                if self.entries[(section, "EDB_winSizes_7")].get():
+                    edb_winSize.append("7")
+                self.config_data.setdefault(section, {})["EDB_winSizes"] = ', '.join(edb_winSize)
             elif isinstance(entry, ttk.Entry):
-                self.config_data[section][key] = entry.get()
+                self.config_data.setdefault(section, {})[key] = entry.get()
             elif isinstance(entry, ttk.Combobox):
-                self.config_data[section][key] = entry.get()
+                self.config_data.setdefault(section, {})[key] = entry.get()
             elif isinstance(entry, tk.StringVar):
-                self.config_data[section][key] = entry.get()
+                self.config_data.setdefault(section, {})[key] = entry.get()
+                print(f"StringVar {key}: {entry.get()}")
 
-    def run_main_script(self):
-        try:
-            subprocess.run(["python", "main.py"], check=True)
-        except subprocess.CalledProcessError as e:
-            messagebox.showerror("Error", f"Failed to run main.py: {e}")
-
+    def run_ThoMaS(self):
+        user_input_path = self.path_output_configfile_entry.get()
+        # Determine the config path
+        config_path = os.path.join(user_input_path, 'config_file.ini')
+        # Run ThoMaS  in a separate thread to avoid window freeze
+        thread = threading.Thread(target=main.ThoMaS_main, args=(config_path,))
+        thread.start()
+        # Directly call the tool_main function from main.py
+        #main.ThoMaS_main(config_path)
 
 def save_config(filepath, config_data):
     try:
         with open(filepath, 'w') as file:
             for section, options in config_data.items():
-                file.write(f'[{section}]\n')
-                for key, value in options.items():
-                    file.write(f'{key}: {value}\n')
-                file.write('\n')
+                # Check if there are any options with non-empty values in this section
+                if any(value for value in options.values()):
+                    file.write(f'[{section}]\n')
+                    for key, value in options.items():
+                        if value:  # Only save non-empty values
+                            file.write(f'{key}: {value}\n')
+                    file.write('\n')
         messagebox.showinfo("Setting Saved Successfully", f"Configuration saved successfully to {filepath}!")
     except Exception as e:
         messagebox.showerror("Error", f"Failed to save the file: {str(e)}")
-
 
 if __name__ == "__main__":
     root = tk.Tk()
