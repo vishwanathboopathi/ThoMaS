@@ -80,10 +80,11 @@ class ConfigEditor:
         # Validation command for allowing numerical input only
         self.validate_command = self.root.register(self.only_numeric_input)
 
-        self.default_settings = self.load_default_settings('config_defaults.json')  # Load default settings
-
         self.tabs = {} # Create tabs for each section
         self.entries = {}  # Initialize entries attribute
+        self.load_defaults()
+        #print("The initial settings for the GUI are:", self.load_defaults())
+
         for section, options in self.config_data.items():
             tab = ttk.Frame(self.notebook)
             tab_label = (
@@ -104,14 +105,33 @@ class ConfigEditor:
         ttk.Button(master, text="Save Settings", command=self.save).pack(side=tk.LEFT, fill=tk.X)
 
         # Reset Settings Button
-        ttk.Button(master, text="Reset Settings", command=lambda: self.load_defaults('config_defaults.json')).pack(
+        ttk.Button(master, text="Reset Settings", command=self.load_defaults_button).pack(
             side=tk.RIGHT, fill=tk.X)
 
-    def load_defaults(self, filename):
-        """Load the default settings from the specified JSON file and store them in the instance variable"""
+    def load_defaults_button(self):
+        """Load default settings from the default settings file."""
+        self.default_settings = self.load_default_settings('config_defaults.json')
 
-        self.default_settings = self.load_default_settings(filename)
-        #print("Loaded default settings:", self.default_settings) #Debug statement
+        # Repopulate the tabs with the default settings
+        for section, options in self.config_data.items():
+            tab = self.tabs.get(section)
+            if tab:
+                self.populate_tab(section, options, tab)
+
+    def load_defaults(self):
+        """Load default settings from the saved config file if available, otherwise from the default settings file."""
+        saved_settings_file = 'saved_settings.json'
+
+        with open(saved_settings_file, 'r') as file:
+            saved_settings = json.load(file)
+            config_path = saved_settings.get('path_to_saved_config_file', '')
+
+            if config_path and os.path.exists(config_path):
+                self.default_settings = self.load_config_file(config_path)
+            else:
+                self.default_settings = self.load_default_settings('config_defaults.json')
+
+        # Repopulate the tabs with default settings
         for section, options in self.config_data.items():
             tab = self.tabs.get(section)
             if tab:
@@ -128,10 +148,27 @@ class ConfigEditor:
             print(f"File '{filename}' not found.")
         except json.JSONDecodeError:
             print(f"Error decoding JSON from '{filename}'.")
+        # Repopulate the tabs with default settings
+        for section, options in self.config_data.items():
+            tab = self.tabs.get(section)
+            if tab:
+                self.populate_tab(section, options, tab)
 
         return default_settings
 
-
+    def load_config_file(self, filepath):
+        """Load configuration settings from the specified INI file."""
+        config_settings = {}
+        try:
+            with open(filepath, 'r') as file:
+                for line in file:
+                    if line.strip() and not line.startswith('['):
+                        key, value = line.strip().split(': ', 1)
+                        config_settings[key] = value
+            print("Loaded config file settings:", config_settings)  # Debug statement
+        except FileNotFoundError:
+            print(f"Config file '{filepath}' not found.")
+        return config_settings
 
     def load_header_image(self, parent_frame):
         try:
@@ -187,8 +224,11 @@ class ConfigEditor:
             ttk.Label(tab, text=f"{label_text}:").grid(column=0, row=row_idx, sticky=tk.W, padx=10, pady=5)
            # print(f"Accessing section '{section}' key '{key}'")
             default_value = self.default_settings.get(key, value)
-           # print("In the loop the default settings are:", self.default_settings)
-           # print("The default value is:", default_value)
+           # print("The initialized setting are:", self.default_settings)
+            #print("The default value for the satellite levels is:",
+                 # self.default_settings.get('satellite_levels'))
+
+            # print("The default value is:", default_value)
             #print(default_value)
             if key == "path_output":
                 entry = ttk.Entry(tab, width=40, state='readonly')
@@ -428,7 +468,26 @@ class ConfigEditor:
             return
         filepath = os.path.join(current_directory, 'config_file.ini')
         save_config(filepath, self.config_data)
+        self.update_saved_settings(filepath)
 
+    def update_saved_settings(self, config_path):
+        """Update the saved_settings.json file with the new config file path."""
+        saved_settings_file = 'saved_settings.json'
+        saved_settings = {}
+        if os.path.exists(saved_settings_file):
+            try:
+                with open(saved_settings_file, 'r') as file:
+                    saved_settings = json.load(file)
+            except json.JSONDecodeError:
+                pass  # If the file is corrupt or empty, we'll overwrite it
+
+        saved_settings['path_to_saved_config_file'] = config_path
+
+        try:
+            with open(saved_settings_file, 'w') as file:
+                json.dump(saved_settings, file, indent=4)
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to update saved settings: {str(e)}")
 
     def update_config_data_from_entries(self):
         for (section, key), entry in self.entries.items():
