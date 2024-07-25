@@ -1,6 +1,6 @@
 # Examples
 
-### Example case 1 (see ```examples/example1```)
+### Example case 1 (see ```examples/01_only_satellite_downloads_EUMETSATdataStore```)
 
 #### Case 1 summary: 
 
@@ -10,7 +10,7 @@ Run ThoMaS for:
 
 - Single time window
 
-- Only satellite extractions
+- Only satellite downloads
 
 #### Case 1 description:
 
@@ -28,7 +28,7 @@ I have my own scripts to compute the statistics of the extractions and the compa
 4. I already cloned successfully the code into ```/home/myName/ThoMaS```
 
 5. I already created successfully the thomas conda environment from the provided environment.yml, 
-and activated this environment (```conda activate ThoMaS```).
+and activated this environment (```conda activate thomas```).
 
 6. My EUMETSAT Data Store credentials are already stored at ```~/.eumdac_credentials.json```
 
@@ -52,6 +52,9 @@ Store it at ```/home/myName/Gironde``` for convenience.
 path_output: /home/myName/Gironde
 SetID: Gironde
 
+[workflow]
+workflow: SatData
+
 [satellite]
 satellite_path-to-SatData: /home/myName/Gironde/SatData
 satellite_source: EUMETSATdataStore
@@ -59,9 +62,6 @@ satellite_collections: operational
 satellite_levels: L1, L2
 satellite_platforms: S3A, S3B
 satellite_resolutions: FR
-
-[workflow]
-workflow: SatData
 ```
 
 3. Run the code:
@@ -70,7 +70,7 @@ workflow: SatData
 python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
 ```
 
-### Example case 2 (see ```examples/example2```):
+### Example case 2 (see ```examples/02_satellite_download_extraction_statistics_NASA_OBPG```):
 
 #### Case 2 summary: 
 
@@ -125,7 +125,7 @@ satellite_resolutions: FR
 minifiles_winSize: 7
 
 [EDB]
-EDB_protocols_L2: EUMETSAT_standard_L2, Bailey_Werdell_2006
+EDB_protocols_L2: EUMETSAT_standard_L2, Bailey_and_Werdell_2006
 EDB_winSizes: 3, 5, 7
 ```
 
@@ -138,7 +138,7 @@ Since ```satellite_collections``` not specified, ```operational``` will be taken
 python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
 ```
 
-### Example case 3 (see ```examples/example3```):
+### Example case 3 (see ```examples/03_custom_extraction_protocol```):
 
 #### Case 3 summary: 
 
@@ -154,7 +154,8 @@ Run ThoMaS for:
 
 #### Case 3 description:
 
-1. I want to do the same as case 2, but now I want to additionally test another extraction protocol.
+1. I want to do the same as case 2 but for standard OLCI L2 products (EUMETSAT's standard processor is called "IPF"), 
+but now I want to additionally test another extraction protocol.
 
 2. My protocol will be as EUMETSAT standard protocol, but:
 
@@ -192,7 +193,7 @@ EDB_protocols_L2: EUMETSAT_standard_L2, myProtocol
 python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
 ```
 
-### Example case 4 (see ```examples/example4```):
+### Example case 4 (see ```examples/04_satellite_extractions_no_insitu_multiple_stations_1```):
 
 #### Case 4 summary:
 
@@ -234,7 +235,7 @@ exactly the same as in case 2. I'm not interested in ingesting my insitu data in
 python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
 ```
 
-### Example case 5 (see ```examples/example5```):
+### Example case 5 (see ```examples/05_satellite_extractions_no_insitu_multiple_stations_2```):
 
 #### Case 5 summary:
 
@@ -256,13 +257,13 @@ Same as case 4, but now my instrument is on a buoy that is drifting...
 
 1. Create a separate file ```latLonTimeRanges.csv``` and store it under ```/home/myName/Gironde```:
 
-    StationID | Lat  | Lon  | time_start          | time_stop
-    ---       | ---  | ---  | ---                 | ---
-    Gironde   | 45.6 | -1.6 | 2021-09-01T07:30:00 | 2021-09-01T13:30:00
-    Gironde   | 45.7 | -1.7 | 2021-09-02T07:30:00 | 2021-09-02T13:30:00
-    Gironde   | 45.8 | -1.8 | 2021-09-03T07:30:00 | 2021-09-03T13:30:00
-    Gironde   | 45.9 | -1.9 | 2021-09-04T07:30:00 | 2021-09-04T13:30:00
-    Gironde   | 46.0 | -2.0 | 2021-09-05T07:30:00 | 2021-09-05T13:30:00
+    StationID  | Lat  | Lon  | time_start          | time_stop
+    ---        | ---  | ---  | ---                 | ---
+    Gironde1   | 45.6 | -1.6 | 2021-09-01T07:30:00 | 2021-09-01T13:30:00
+    Gironde2   | 45.7 | -1.7 | 2021-09-02T07:30:00 | 2021-09-02T13:30:00
+    Gironde3   | 45.8 | -1.8 | 2021-09-03T07:30:00 | 2021-09-03T13:30:00
+    Gironde4   | 45.9 | -1.9 | 2021-09-04T07:30:00 | 2021-09-04T13:30:00
+    Gironde5   | 46.0 | -2.0 | 2021-09-05T07:30:00 | 2021-09-05T13:30:00
     
 2. My configuration file ```config_file.ini``` must look exactly the same as in case 2:
 
@@ -272,7 +273,7 @@ Same as case 4, but now my instrument is on a buoy that is drifting...
 python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
 ```
 
-### Example case 6 (see ```examples/example6```):
+### Example case 6 (see ```examples/06_full_matchup_workflow_MOBY_SeaBASS```):
 
 #### Case 6 summary:
 
@@ -327,6 +328,9 @@ Run ThoMaS for:
 path_output: /home/myName/MOBY
 SetID: MOBY
 
+[workflow]
+workflow: insitu, SatData, minifiles, EDB, MDB
+
 [insitu]
 insitu_input: home/myName/MOBY/MOBY_OCDB.csv
 insitu_satelliteTimeToleranceSeconds: 3600
@@ -339,9 +343,6 @@ satellite_source: EUMETSATdataStore
 satellite_platforms: S3A
 satellite_resolutions: FR
 satellite_BRDF: M02
-
-[workflow]
-workflow: insitu, SatData, minifiles, EDB, MDB
 
 [minifiles]
 minifiles_winSize: 5
@@ -367,7 +368,7 @@ consistent with my insitu input and create the ```latLonTimeRanges.csv``` file a
 python /home/myName/ThoMaS/main.py -cf /home/myName/MOBY/config_file.ini
 ```
 
-### Example case 7 (see ```examples/example7```):
+### Example case 7 (see ```examples/07_full_matchup_workflow_AERONET_OC_SeaBASS```):
 
 #### Case 7 summary:
 
@@ -396,6 +397,9 @@ and the paths to give them a more meaningful name, e.g.
 path_output: /home/myName/Venise
 SetID: Venise
 
+[workflow]
+workflow: insitu, SatData, minifiles, EDB, MDB
+
 [insitu]
 insitu_input: home/myName/Venise/Venise_OCDB.csv
 
@@ -408,7 +412,7 @@ insitu_input: home/myName/Venise/Venise_OCDB.csv
 python /home/myName/ThoMaS/main.py -cf /home/myName/Venise/config_file.ini
 ```
 
-### Example case 8 (see ```examples/example8```):
+### Example case 8 (see ```examples/08_full_matchup_workflow_AERONET_OC_from_source```):
 
 #### Case 8 summary:
 
@@ -441,6 +445,9 @@ Please read [this](README_insitu.md/#aeronet-oc-converter) for more details.
 [global]
 path_output: /home/myName/Socheongcho
 SetID: Socheongcho
+
+[workflow]
+workflow: insitu, SatData, minifiles, EDB, MDB
 
 [AERONETOC]
 AERONETOC_pathRaw: /home/myName/Socheongcho/AERONETOC_raw
