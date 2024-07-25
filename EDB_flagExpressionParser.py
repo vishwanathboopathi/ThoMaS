@@ -466,6 +466,8 @@ def solve_elementary_term(inputTerm,EDB):
             arrayElement,singleBand = solve_elementary_term(el,EDB)
             # If singleBand, then append trivial dimension so that numpy doesn't crash
             if singleBand:
+                if type(arrayElement) == float: # only one extraction
+                    arrayElement = np.array([arrayElement])
                 arrayElement = arrayElement[...,np.newaxis]
             arrayList += [arrayElement]
 
@@ -595,7 +597,7 @@ def solve_flag_expression(flagCond,EDB,expected_size=None):
 
     if expected_size:
         # If flagVal is Boolean, tranform it to np.array
-        if expected_size == (1,):
+        if expected_size == (1,) and not np.shape(flagVal) == (1,):
             flagVal = np.array([flagVal])
         if np.shape(flagVal) != expected_size:
             raise ValueError(('Flag condition "%s" yields a flag matrix of size %s, while it should be of size %s. '

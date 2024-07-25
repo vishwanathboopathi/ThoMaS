@@ -712,7 +712,7 @@ def SatData2minifiles_batch(options, prod_catalogue):
                     # Check whether SatData in prod_catalogue. Otherwise, something wrong!
                     SatDataFile = os.path.basename(SatData)
                     if SatDataFile not in prod_catalogue:
-                        raise ValueError('%s missing from prod_catalogue! Check erasing outputs and re-running...')
+                        raise ValueError('%s missing from prod_catalogue! Check erasing outputs and re-running...' % SatDataFile)
 
                     # Download product if not existent
                     if not os.path.exists(SatData):

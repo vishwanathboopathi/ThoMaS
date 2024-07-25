@@ -29,23 +29,28 @@ online_repositories['EUMETSATdataStore'] = {
     'credentials': '.eumdac',
     'collection_IDs': 'EUMETSATdataStore_IDs'
 }
-online_repositories['NASA_OBPG'] = {
-    'searchLog': 'OBPGsearchInventory',
-    'credentials': '.obpg',
-    'collection_IDs': 'OBPG_IDs',
-    'query_string': 'https://cmr.earthdata.nasa.gov/search/granules.json?provider=OB'
-                    '_DAAC&short_name=%s_%s_OC&bounding_box=%s,%s,%s,%s&temporal='
-                    '%sZ,%sZ&page_size=2000&page_num=1',
-    'search_url': r'https://oceandata.sci.gsfc.nasa.gov/cmr/getfile/(.*?)"},',
-    'get_file_cmr_url' : 'https://oceandata.sci.gsfc.nasa.gov/ob/getfile/',
-    'headers' : {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_13_6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/68.0.3440.106 Safari/537.36',}
-}
+
 # EUMETSAT internal use only! Won't work out of EUMETSAT system
 online_repositories['EUMETSATdataLake'] = {
     'searchLog': 'eumdacSearchInventory',
     'credentials': '.edlcli',
     'collection_IDs': 'EUMETSATdataStore_IDs'
 }
+
+# NASA OBPG
+online_repositories['NASA_OBPG'] = {
+    'searchLog': 'OBPGsearchInventory',
+    'credentials': '.obpg',
+    'collection_IDs': 'OBPG_IDs',
+    'headers' : {'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_13_6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/68.0.3440.106 Safari/537.36',},
+    'cmr_query_string': {},
+    'search_url' : {}}
+
+online_repositories['NASA_OBPG']['cmr_query_string']['not-PACE'] = 'https://cmr.earthdata.nasa.gov/search/granules.json?provider=OB_DAAC&short_name=%s_%s_OC&bounding_box=%s,%s,%s,%s&temporal=%sZ,%sZ&page_size=2000&page_num=1'
+online_repositories['NASA_OBPG']['cmr_query_string']['PACE'] = 'https://cmr.earthdata.nasa.gov/search/granules.json?provider=OB_CLOUD&short_name=%s_%s_AOP_NRT&bounding_box=%s,%s,%s,%s&temporal=%sZ,%sZ&page_size=2000&page_num=1'
+
+online_repositories['NASA_OBPG']['search_url']['not-PACE'] = 'https://oceandata.sci.gsfc.nasa.gov/cmr/getfile/'
+online_repositories['NASA_OBPG']['search_url']['PACE'] = 'https://obdaac-tea.earthdatacloud.nasa.gov/ob-cumulus-prod-public/'
 
 def download_SatData(download_specs):
     '''
@@ -88,10 +93,14 @@ def download_SatData(download_specs):
         os.remove(download_specs['image_path'] + '.zip')
 
     elif download_specs['online_dataset']  == 'NASA_OBPG':
+        
+        # Define platform set...
+        platformSet = 'PACE' if 'PACE_OCI' in download_specs['product'] else 'not-PACE'
+
         # Use standard request: similar to what is done in getOC, but (maybe over-?) simplified
         with requests.Session() as s:
             # modify header to hide requests query and mimic web browser
-            request = s.get(online_repositories['NASA_OBPG']['get_file_cmr_url'] + download_specs['product'],
+            request = s.get(online_repositories['NASA_OBPG']['search_url'][platformSet] + download_specs['product'],
                             auth=(download_specs['username'], download_specs['password']),
                             stream=True,
                             timeout=900,
@@ -355,13 +364,15 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
                              'containing shortname:level (e.g. MODISA:L2).')
 
         # % get query string
-        query_string = (online_repositories['NASA_OBPG']['query_string'] % (shortname, level, lon,
+        platformSet = platform if platform == 'PACE' else 'not-PACE'
+
+        query_string = (online_repositories['NASA_OBPG']['cmr_query_string'][platformSet] % (shortname, level, lon,
                                                                             lat, lon, lat, time_start, time_stop))
 
         try:
             # Perform query and get image list
             r = requests.get(query_string)
-            image_list = re.findall(online_repositories['NASA_OBPG']['search_url'], r.text)
+            image_list = re.findall(r'{}'.format(online_repositories['NASA_OBPG']['search_url'][platformSet] + '(.*?)"},'), r.text)
         except:
             raise ConnectionError('Check query string "%s", likely wrong inputs! Also check internet connection...')
 
