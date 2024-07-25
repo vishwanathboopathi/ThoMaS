@@ -276,94 +276,7 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF):
     + BRDF factors (e.g. BRDFfactors_S3A_OLCI defined over the same bands as Rrs_S3A_OLCI)
     '''
 
-    # Define input data array for ocbrdf module
-    I = xr.Dataset()
-
-    # Viewing zenith angle
-    if 'oza' in IDB:
-        I['vza'] = IDB['oza']
-    else:
-        raise ValueError('oza (viewing zenith angle) must be defined in IDB to apply BRDF correction. '
-                         'If this is not specified in input SeaBASS/OCDB file (SeaBASS name: SenZ), please remove '
-                         'insitu_BRDF from config_file.ini or select insitu_BRDF: noBRDF')
-
-    # Solar zenith angle
-    if 'sza' in IDB:
-        # In case of different SZA across bands (e.g. AERONET-OC), assume a mean SZA
-        if 'sza_bands' in IDB['sza'].dims:
-            I['sza'] = IDB['sza'].mean(dim='sza_bands',skipna=True)
-        else:
-            I['sza'] = IDB['sza']
-    elif 'sza_pyephem' in IDB:
-        I['sza'] = IDB['sza_pyephem']
-    else:
-        raise ValueError('sza (solar zenith angle) must be defined in IDB to apply BRDF correction. '
-                         'If this is not specified in input SeaBASS/OCDB file (SeaBASS variable SZA), please indicate'
-                         ' insitu_getAncillary: True in your config_file.ini file.')
-
-    # Relative azimuth angle
-    # SeaBASS' relaz [-180;180] convention:
-    # relaz is the angle between azimuthal projections of:
-    #     i) vector pointing from the sensor (your location) to target water patch, and
-    #     ii) vector pointing from the sensor (your location) to Sun
-    # BRDF LUT follow convention "B", or "OLCI" convention, see https://www.eumetsat.int/media/50720, Fig. 6.
-    # Additionally, BRDF LUTs are have azimuth ranged [0-180] due to azimuthal symmetry w.r.t. solar plane
-    if 'raa' in IDB.variables:
-        I['raa'] = 180-np.abs(IDB['raa'])
-    elif 'oaa' in IDB.variables:
-        # oaa: Azimuth is defined as the angle subtended between vector pointing from sensor base to North
-        # and from sensor base to target water
-        oaa = IDB['oaa']
-        if 'saa' in IDB.variables:
-            # Azimuth is measured as the angle subtended between vector pointing from insitu location to North
-            # and from insitu location to Sun
-            # In case of different SAA across bands (e.g. AERONET-OC), assume a mean SAA
-            if 'saa_bands' in IDB['saa'].dims:
-                saa = IDB['saa'].mean(dim='saa_bands', skipna=True)
-            else:
-                saa = IDB['saa']
-        elif 'saa_pyephem' in IDB.variables:
-            saa = IDB['saa_pyephem']
-        else:
-            raise ValueError('saa (solar azimuth angle) must be defined in IDB to apply BRDF correction if relative azimuth angle '
-                             'not provided in SeaBASS file (SeaBASS variable RelAz). '
-                             'If saa is not specified in input SeaBASS/OCDB file (SeaBASS variable SAZ),'
-                             ' please indicate insitu_getAncillary: True in your config_file.ini file.')
-        raa = saa-oaa
-        raa = np.abs(raa) # symmetry
-        raa[raa>180] = 360 - raa[raa>180] # Take supplementary angle when above 180
-        raa = 180 - raa # switch from SeaBASS convention to OLCI convention (as used in ocbrd)
-        IDB['raa'] = raa
-    else:
-        raise ValueError('Either raa (relative) or oaa (observing) azimuth angle '
-                         'must be defined in IDB for BRDF correction. If not supplied in input SeaBASS/OCDB file, '
-                         '(SeaBASS variables RelAz and ?, resp.) please remove insitu_BRDF from config_file.ini '
-                         'or select insitu_BRDF: noBRDF')
-
-    # Surface wind speed
-    if 'wind' in IDB.variables:
-        I['wind'] = IDB['wind']
-    elif '10m_windSpeed' in IDB.variables: # ECMWF wind speed
-        I['wind'] = IDB['10m_windSpeed']
-    else:
-        I['wind'] = 0*I['sza'] # Else assume wind = 0!
-
-    # AOT: Choose the NIR value in case aot is spectral, otherwise read aot from ECMWF, since if field aot is reported without
-    # wavelength specification it's assumed to be given at 550 nm, however BRDF correction requires aot at 865 nm TODO TBD
-    if ('aot' in IDB.variables) and ('aot_bands' in IDB.variables):
-        NIRband = IDB['aot_bands'].values[np.argmin(np.abs(IDB['aot_bands'].values - 865))]
-        NIRbandFlag = np.abs(NIRband - 865) < 10
-    else:
-        NIRbandFlag = False
-
-
-    if NIRbandFlag:
-        I['aot'] = IDB['aot'].sel({'aot_bands':NIRband}).values
-    elif 'total_aerosol_optical_depth_865nm' in IDB.variables: # ECMWF AOT
-        I['aot'] = IDB['total_aerosol_optical_depth_865nm'].values
-    else:
-        I['aot'] = 0*I['sza'] + 0.1 # Use default value
-
+    # NB: I Dataset has to be re-defined from scratch for every platform-sensor combination (seems to be an xarray bug).
     # Apply BRDF for the Rrs's of the different sensors/platforms available in the IDB
     # (e.g. Rrs_S3A_OLCI, obtained after convolution/band-shifting considering S3A/OLCI bands)
     varSplits = [var.split('_') for var in IDB.variables]
@@ -371,6 +284,93 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF):
 
     # Rrs for the various inputted sensors
     for platform, sensor in platformsSensors:
+        # Define input data array for ocbrdf module
+        I = xr.Dataset()
+
+        # Viewing zenith angle
+        if 'oza' in IDB:
+            I['vza'] = IDB['oza']
+        else:
+            raise ValueError('oza (viewing zenith angle) must be defined in IDB to apply BRDF correction. '
+                             'If this is not specified in input SeaBASS/OCDB file (SeaBASS name: SenZ), please remove '
+                             'insitu_BRDF from config_file.ini or select insitu_BRDF: noBRDF')
+
+        # Solar zenith angle
+        if 'sza' in IDB:
+            # In case of different SZA across bands (e.g. AERONET-OC), assume a mean SZA
+            if 'sza_bands' in IDB['sza'].dims:
+                I['sza'] = IDB['sza'].mean(dim='sza_bands',skipna=True)
+            else:
+                I['sza'] = IDB['sza']
+        elif 'sza_pyephem' in IDB:
+            I['sza'] = IDB['sza_pyephem']
+        else:
+            raise ValueError('sza (solar zenith angle) must be defined in IDB to apply BRDF correction. '
+                             'If this is not specified in input SeaBASS/OCDB file (SeaBASS variable SZA), please indicate'
+                             ' insitu_getAncillary: True in your config_file.ini file.')
+
+        # Relative azimuth angle
+        # SeaBASS' relaz [-180;180] convention:
+        # relaz is the angle between azimuthal projections of:
+        #     i) vector pointing from the sensor (your location) to target water patch, and
+        #     ii) vector pointing from the sensor (your location) to Sun
+        # BRDF LUT follow convention "B", or "OLCI" convention, see https://www.eumetsat.int/media/50720, Fig. 6.
+        # Additionally, BRDF LUTs are have azimuth ranged [0-180] due to azimuthal symmetry w.r.t. solar plane
+        if 'raa' in IDB.variables:
+            I['raa'] = 180-np.abs(IDB['raa'])
+        elif 'oaa' in IDB.variables:
+            # oaa: Azimuth is defined as the angle subtended between vector pointing from sensor base to North
+            # and from sensor base to target water
+            oaa = IDB['oaa']
+            if 'saa' in IDB.variables:
+                # Azimuth is measured as the angle subtended between vector pointing from insitu location to North
+                # and from insitu location to Sun
+                # In case of different SAA across bands (e.g. AERONET-OC), assume a mean SAA
+                if 'saa_bands' in IDB['saa'].dims:
+                    saa = IDB['saa'].mean(dim='saa_bands', skipna=True)
+                else:
+                    saa = IDB['saa']
+            elif 'saa_pyephem' in IDB.variables:
+                saa = IDB['saa_pyephem']
+            else:
+                raise ValueError('saa (solar azimuth angle) must be defined in IDB to apply BRDF correction if relative azimuth angle '
+                                 'not provided in SeaBASS file (SeaBASS variable RelAz). '
+                                 'If saa is not specified in input SeaBASS/OCDB file (SeaBASS variable SAZ),'
+                                 ' please indicate insitu_getAncillary: True in your config_file.ini file.')
+            raa = saa-oaa
+            raa = np.abs(raa) # symmetry
+            raa[raa>180] = 360 - raa[raa>180] # Take supplementary angle when above 180
+            raa = 180 - raa # switch from SeaBASS convention to OLCI convention (as used in ocbrd)
+            IDB['raa'] = raa
+        else:
+            raise ValueError('Either raa (relative) or oaa (observing) azimuth angle '
+                             'must be defined in IDB for BRDF correction. If not supplied in input SeaBASS/OCDB file, '
+                             '(SeaBASS variables RelAz and ?, resp.) please remove insitu_BRDF from config_file.ini '
+                             'or select insitu_BRDF: noBRDF')
+
+        # Surface wind speed
+        if 'wind' in IDB.variables:
+            I['wind'] = IDB['wind']
+        elif '10m_windSpeed' in IDB.variables: # ECMWF wind speed
+            I['wind'] = IDB['10m_windSpeed']
+        else:
+            I['wind'] = 0*I['sza'] # Else assume wind = 0!
+
+        # AOT: Choose the NIR value in case aot is spectral, otherwise read aot from ECMWF, since if field aot is reported without
+        # wavelength specification it's assumed to be given at 550 nm, however BRDF correction requires aot at 865 nm TODO TBD
+        if ('aot' in IDB.variables) and ('aot_bands' in IDB.variables):
+            NIRband = IDB['aot_bands'].values[np.argmin(np.abs(IDB['aot_bands'].values - 865))]
+            NIRbandFlag = np.abs(NIRband - 865) < 10
+        else:
+            NIRbandFlag = False
+
+
+        if NIRbandFlag:
+            I['aot'] = IDB['aot'].sel({'aot_bands':NIRband}).values
+        elif 'total_aerosol_optical_depth_865nm' in IDB.variables: # ECMWF AOT
+            I['aot'] = IDB['total_aerosol_optical_depth_865nm'].values
+        else:
+            I['aot'] = 0*I['sza'] + 0.1 # Use default value
 
         bandsSensorStr = 'Rrs_%s_%s_bands' % (platform,sensor)
         rrs = IDB['Rrs_%s_%s' % (platform, sensor)]
@@ -392,8 +392,8 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF):
         C_brdf        = drop_unused_coords(OC_BRDF['C_brdf'])
 
         # Replace by BRDF-corrected Rrs
-        IDB['Rrs_%s_%s' % (platform, sensor)].loc[:] = nrrs
-        IDB['BRDFfactors_%s_%s' % (platform, sensor)] = xr.DataArray(C_brdf,
+        IDB['Rrs_%s_%s' % (platform, sensor)].loc[:] = nrrs.values
+        IDB['BRDFfactors_%s_%s' % (platform, sensor)] = xr.DataArray(C_brdf.values,
                                                                      dims=IDB['Rrs_%s_%s' % (platform, sensor)].dims,
                                                                      coords=IDB['Rrs_%s_%s' % (platform, sensor)].coords)
         IDB['BRDFfactors_%s_%s' % (platform, sensor)].attrs = {'units':'unitless',
@@ -404,7 +404,7 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF):
         C_brdf_fail   = drop_unused_coords(OC_BRDF['C_brdf_fail'])
         brdf_unc_fail = drop_unused_coords(OC_BRDF['brdf_unc_fail'])
         BRDFfactors_fail = C_brdf_fail + 2*brdf_unc_fail
-        IDB['BRDFfactors_fail_%s_%s' % (platform, sensor)] = xr.DataArray(BRDFfactors_fail,
+        IDB['BRDFfactors_fail_%s_%s' % (platform, sensor)] = xr.DataArray(BRDFfactors_fail.values,
                                                                           dims=IDB['Rrs_%s_%s' % (platform, sensor)].dims,
                                                                           coords=IDB['Rrs_%s_%s' % (platform, sensor)].coords).astype('uint8')
         IDB['BRDFfactors_fail_%s_%s' % (platform, sensor)].attrs['flags_masks'] = [int(1),int(2)]
@@ -418,7 +418,10 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF):
             brdf_unc = drop_unused_coords(OC_BRDF['brdf_unc'])
             nrrs_unc = np.sqrt((rrs ** 2) * (brdf_unc ** 2) + (rrs_unc ** 2) * (C_brdf ** 2))
 
-            IDB['Rrs_unc_%s_%s' % (platform, sensor)] = nrrs_unc
+            IDB['Rrs_unc_%s_%s' % (platform, sensor)].loc[:] = nrrs_unc.values
+
+        # Delete input DataArray to avoid issues...
+        del I
 
     return IDB
 

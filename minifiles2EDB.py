@@ -217,15 +217,15 @@ def ApplyBRDF2EDB(EDB,satellite_BRDF):
     C_brdf = drop_unused_coords(OC_BRDF['C_brdf'])
 
     # Replace by BRDF-corrected Rrs
-    EDB['Rrs'].loc[:] = nrrs
-    EDB['BRDFfactors'] = xr.DataArray(C_brdf,dims=EDB['Rrs'].dims,coords=EDB['Rrs'].coords)
+    EDB['Rrs'].loc[:] = nrrs.values
+    EDB['BRDFfactors'] = xr.DataArray(C_brdf.values,dims=EDB['Rrs'].dims,coords=EDB['Rrs'].coords)
     EDB['BRDFfactors'].attrs = {'units':'unitless','long_name':'BRDF factors applied over Rrs using %s BRDF approach' % satellite_BRDF}
 
     # BRDF_fail flag
     C_brdf_fail = drop_unused_coords(OC_BRDF['C_brdf_fail'])
     brdf_unc_fail = drop_unused_coords(OC_BRDF['brdf_unc_fail'])
     BRDFfactors_fail = C_brdf_fail + 2 * brdf_unc_fail
-    EDB['BRDFfactors_fail'] = xr.DataArray(BRDFfactors_fail,
+    EDB['BRDFfactors_fail'] = xr.DataArray(BRDFfactors_fail.values,
                                   dims=EDB['Rrs'].dims,
                                   coords=EDB['Rrs'].coords).astype('uint8')
     EDB['BRDFfactors_fail'].attrs['flags_masks'] = [int(1), int(2)]
@@ -241,9 +241,9 @@ def ApplyBRDF2EDB(EDB,satellite_BRDF):
         brdf_unc_Mpx = drop_unused_coords(OC_BRDF['brdf_unc']).mean(dim=['rows', 'columns'], skipna=True)
         rrs_unc_Mpx = drop_unused_coords(EDB[uncStr])
         C_brdf_Mpx = drop_unused_coords(OC_BRDF['C_brdf']).mean(dim=['rows','columns'],skipna=True)
-        nrrs_unc = np.sqrt((rrs_Mpx ** 2) * (brdf_unc_Mpx ** 2) + (rrs_unc_Mpx ** 2) * (C_brdf_Mpx ** 2))
+        nrrs_unc = np.sqrt((rrs_unc_Mpx ** 2) * (C_brdf_Mpx ** 2) + (rrs_Mpx ** 2) * (brdf_unc_Mpx ** 2))
 
-        EDB[uncStr] = nrrs_unc
+        EDB[uncStr].loc[:] = nrrs_unc.values
 
     return EDB
 
