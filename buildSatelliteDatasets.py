@@ -31,7 +31,7 @@ def buildSatelliteDatasets(options):
 
     # Check required fields
     wfc.checkrequiredFields(options, requiredFields=['path_CODE_HOME','path_output'],
-                            message='Field %s should be specified in the inputted config_file.ini')
+                            message='Field %s should be specified in the inputted config_file.ini (GUI Settings)!')
 
     # Create path_output if inexistent
     path_output = options['path_output']
@@ -43,14 +43,14 @@ def buildSatelliteDatasets(options):
     if os.path.exists(path_satellite_datasets):
         os.remove(path_satellite_datasets)
 
-    wfc.checkrequiredFields(options, requiredFields=['SetID'],message='Field %s should be specified in the inputted config_file.ini')
+    wfc.checkrequiredFields(options, requiredFields=['SetID'],message='Field %s should be specified in the inputted config_file.ini (GUI: Folder to Satellite Data)!')
 
     print('Building satellite_datasets file from specified options in config_file...')
 
     # Check required field
     wfc.checkrequiredFields(options,requiredFields=['satellite_collections','satellite_levels','satellite_resolutions',
                                                     'satellite_platforms','satellite_source','satellite_path-to-SatData'],
-                            message='Field %s should be specified in the inputted config_file.ini')
+                            message='Field %s should be specified in the inputted config_file.ini (GUI Settings)!')
 
     # Initialise output
     SetID = options['SetID']
