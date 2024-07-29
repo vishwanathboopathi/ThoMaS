@@ -353,8 +353,13 @@ def minifileName(SatData,stationLat,stationLon,options):
     pathOut    = os.path.join(options['path_output'],'minifiles')
 
     # The name of the minifile follows the name of the original SatData, except that a suffix is added indicating the lat/lon of the centroid
+    minifiles_prefix = os.path.basename(SatData)
+    # remove .nc if present in the SatData name
+    if minifiles_prefix.endswith('.nc'):
+        minifiles_prefix = minifiles_prefix[:-len('.nc')]
+
     minifiles_suffix = wfc.minifileSuffix(stationLat,stationLon,int(options['minifiles_winSize']))
-    minifile = os.path.basename(SatData) + minifiles_suffix
+    minifile = minifiles_prefix + minifiles_suffix
 
     minifile = os.path.join(pathOut,minifile)
 
