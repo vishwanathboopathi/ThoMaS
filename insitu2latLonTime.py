@@ -495,7 +495,7 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
             insitu_data = insitu_data.drop(columns=[field])
 
     # Replace 'NA' (string) with proper np.nan:
-    insitu_data = insitu_data.replace('NA', np.NaN)
+    insitu_data = insitu_data.replace('NA', np.nan)
 
     ## Define stations
 
