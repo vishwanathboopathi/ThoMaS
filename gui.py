@@ -2,14 +2,25 @@ import tkinter as tk
 from tkinter import *
 from tkinter import ttk, messagebox, filedialog
 from PIL import Image, ImageTk
-import configparser
+import sys
 import os
 import webbrowser
 import main
 import json
 import threading #To prevent window freezing when ThoMas runs
 
+class TextRedirector:
+    def __init__(self, text_widget):
+        self.text_widget = text_widget
 
+    def write(self, message):
+        self.text_widget.config(state=tk.NORMAL)
+        self.text_widget.insert(tk.END, message)
+        self.text_widget.see(tk.END)
+        self.text_widget.config(state=tk.DISABLED)
+
+    def flush(self):
+        pass
 
 class ConfigEditor:
 
@@ -17,6 +28,7 @@ class ConfigEditor:
         self.master = master
         self.master.title("ThoMaS: the Tool to generate Matchups of OC products") #Setting window title
         self.root = root
+       # self.master.resizable(False, False)
         self.main = main.ThoMaS_main
         self.config_data = {
             "global": {"path_output": "", "SetID": ""},
@@ -58,13 +70,13 @@ class ConfigEditor:
 
 
 
-        #####Creating main frame ################
+        #####Creating main frame################
 
         main_frame = ttk.Frame(master) #Create main frame inside the master window
         main_frame.pack(expand=1, fill="both", padx=10, pady=10)
 
         # Load and display the header image
-        self.load_header_image(main_frame)
+        #self.load_header_image(main_frame)
 
         # Create a notebook (tabs)
         self.notebook = ttk.Notebook(main_frame)
@@ -85,6 +97,7 @@ class ConfigEditor:
         self.load_defaults()
         #print("The initial settings for the GUI are:", self.load_defaults())
 
+        #Creating tabs based on config_data
         for section, options in self.config_data.items():
             tab = ttk.Frame(self.notebook)
             tab_label = (
@@ -98,6 +111,10 @@ class ConfigEditor:
             self.tabs[section] = tab
             self.populate_tab(section, options, tab)
 
+        #Add a label to show the status of ThoMaS message
+        self.status_label = ttk.Label(master, text="",relief="sunken", anchor="w", foreground="red")
+        self.status_label.pack(side=tk.BOTTOM, fill=tk.X, padx=5, pady=5)
+
         # Run ThoMaS Button
         ttk.Button(master, text="Run ThoMaS", command=self.run_ThoMaS).pack(side=tk.BOTTOM, fill=tk.X)
 
@@ -106,8 +123,15 @@ class ConfigEditor:
 
         # Reset Settings Button
         ttk.Button(master, text="Reset Settings", command=self.load_defaults_button).pack(
-            side=tk.RIGHT, fill=tk.X)
+            side=tk.LEFT, fill=tk.X)
 
+        # # Add a text widget to display terminal output and errors
+        self.output_text = tk.Text(master, height=10, wrap='word', state='disabled')
+        self.output_text.pack(side=tk.BOTTOM, fill=tk.X, padx=5, pady=5)
+
+        # Redirect stdout and stderr
+        sys.stdout = TextRedirector(self.output_text)
+        sys.stderr = TextRedirector(self.output_text)
     def load_defaults_button(self):
         """Load default settings from the default settings file."""
         self.default_settings = self.load_default_settings('config_defaults.json')
@@ -143,7 +167,7 @@ class ConfigEditor:
         try:
             with open(filename, 'r') as file:
                 default_settings = json.load(file)
-                #print("The default settings are:",default_settings) #Debug statement
+                print("The settings have been set to default.")
         except FileNotFoundError:
             print(f"File '{filename}' not found.")
         except json.JSONDecodeError:
@@ -191,13 +215,23 @@ class ConfigEditor:
 
         self.satellite_platform_options = ['S3A', 'S3B', 'Aqua', 'SuomiNPP']
 
-        self.satellite_sensor_options = ['OLCI', 'MODIS', 'VIIRS', 'SeaHawk']
+        #self.satellite_sensor_options = ['OLCI', 'MODIS', 'VIIRS', 'SeaHawk']
 
         self.satellite_source = ['EUMETSATdataStore','NASA_OBPG','Local']
 
-        self.edb_protocols_L2_options = ['IPF-Chlor_a_L2_S3A_OLCI','IPF-IOP_L2_S3A_OLCI','l2gen_L2_Aqua_MODIS','l2gen_L2_Suomi-NPP_VIIRS',
-                                         'IPF-Chlor_a_L2_S3B_OLCI','IPF-IOP_L2_S3B_OLCI','IPF_L2_S3A_OLCI','l2gen_L2_NOAA-20_VIIRS',
-                                         'IPF_L2_S3B_OLCI','l2gen_L2_SeaHawk1_HawkEye']
+        self.edb_protocols_L2_options = ['Bailey_and_Werdell_2006','EUMETSAT_standard_L2','SVC_VIS_PP','SVC_VIS_PP_50',
+                                           'SVC_VIS_PP_ANG-1','SVC_VIS_PP_AOTNIR-0.1','SVC_VIS_PP_CHL-0.1',
+                                           'SVC_VIS_PP_CHL-0.3','SVC_VIS_PP_flagSet1','SVC_VIS_PP_strict','SVC_VIS_PP_newUniform']
+        self.edb_protocols_L1_OLCI = ['noOutliers_noScreening','test_protocol_L1']
+        self.edb_protocols_L2_OLCI = ['EUMETSAT_standard_L2_IOP', 'Zibordi']
+        self.edb_protocols_L2_AquaMODIS = ['Bailey_and_Werdell_2006','EUMETSAT_standard_L2','SVC_VIS_PP','SVC_VIS_PP_50',
+                                           'SVC_VIS_PP_ANG-1','SVC_VIS_PP_AOTNIR-0.1','SVC_VIS_PP_CHL-0.1',
+                                           'SVC_VIS_PP_CHL-0.3','SVC_VIS_PP_flagSet1','SVC_VIS_PP_strict']
+
+        self.edb_protocols_L2_NOAA_VIIRS_SeaHawk = ['Bailey_and_Werdell_2006','EUMETSAT_standard_L2','SVC_VIS_PP','SVC_VIS_PP_50',
+                                           'SVC_VIS_PP_ANG-1','SVC_VIS_PP_AOTNIR-0.1','SVC_VIS_PP_CHL-0.1',
+                                           'SVC_VIS_PP_CHL-0.3','SVC_VIS_PP_flagSet1','SVC_VIS_PP_strict','SVC_VIS_PP_newUniform']
+
 
         self.edb_protocols_L1_options = ['IPF_L1_S3B_OLCI','IPF-GEO_L1_MSG4_SEVIRI','IPF_L1_S3A_OLCI']
 
@@ -224,15 +258,13 @@ class ConfigEditor:
             ttk.Label(tab, text=f"{label_text}:").grid(column=0, row=row_idx, sticky=tk.W, padx=10, pady=5)
            # print(f"Accessing section '{section}' key '{key}'")
             default_value = self.default_settings.get(key, value)
-           # print("The initialized setting are:", self.default_settings)
-            #print("The default value for the satellite levels is:",
-                 # self.default_settings.get('satellite_levels'))
+            #print("The initialized setting are:", self.default_settings)
+            #print("The default value for the satellite levels is:")
 
-            # print("The default value is:", default_value)
+           # print(f"The default value for {key} is:", default_value)
             #print(default_value)
             if key == "path_output":
                 entry = ttk.Entry(tab, width=40, state='readonly')
-                #entry.insert(0, value)
                 entry.grid(column=1, row=row_idx, padx=10, pady=5)
                 self.entries[(section, key)] = entry
                 self.path_output_configfile_entry= entry  # Store the path_output entry for Config file
@@ -250,7 +282,6 @@ class ConfigEditor:
                     self.entries[(section, f"{key}_{work_step}")] = var
             elif key == "insitu_input":
                 entry = ttk.Entry(tab, width=40, state='readonly')
-                #entry.insert(0, value)
                 entry.grid(column=1, row=row_idx, padx=10, pady=5)
                 self.entries[(section, key)] = entry
                 ttk.Button(tab, text="Choose File", command=lambda: self.browse_file(entry)).grid(column=2, row=row_idx,
@@ -312,7 +343,7 @@ class ConfigEditor:
                                                                                                padx=5, pady=5, sticky='w')
             elif key == "satellite_source":
                 combobox = ttk.Combobox(tab, values=self.satellite_source)
-                combobox.set(default_value)  # Set the default value
+                combobox.set(value=default_value)  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
                 self.entries[(section, key)] = combobox
             elif key == "satellite_collections":
@@ -321,18 +352,29 @@ class ConfigEditor:
                 ttk.Radiobutton(tab, text="Reprocessed", variable=var, value="reprocessed").grid(column=2, row=row_idx, padx=10, pady=5, sticky ='w')
                 self.entries[(section, key)] = var
             elif key == "satellite_levels":
-                levels = ["L1", "L2"]
+                levels = ['L1', 'L2']
+                default_levels = default_value.split(', ') if default_value else []
+
                 for i, level in enumerate(levels):
-                    var = tk.StringVar(value=default_value)
+                    var = tk.StringVar(value=level if level in default_levels else "")
+
+                    #var = tk.StringVar(value=default_value)
                     ttk.Checkbutton(tab, text=level, variable=var, onvalue=level, offvalue="").grid(column=i + 1,
                                                                                                     row=row_idx,
                                                                                                     padx=10, pady=5,
                                                                                                     sticky='w')
                     self.entries[(section, f"{key}_{level}")] = var
             elif key == "satellite_platforms":
-                combobox = ttk.Combobox(tab, values=self.satellite_platform_options)
-                combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
-                self.entries[(section, key)] = combobox
+                platforms = ['S3A', 'S3B', 'Aqua', 'SuomiNPP']
+                default_platforms = default_value.split(', ') if default_value else []
+                for i, platform in enumerate(platforms):
+                    var = tk.StringVar(value=platform if platform in default_platforms else "")
+                    ttk.Checkbutton(tab, text=platform, variable =var, onvalue =platform, offvalue="").grid(column=i + 1,
+                                                                                                    row=row_idx,
+                                                                                                    padx=10, pady=5,
+                                                                                                    sticky='w')
+                    self.entries[(section, f"{key}_{platform}")] = var
+
             elif key == "satellite_resolutions":
                 var = tk.StringVar(value=default_value)
                 ttk.Radiobutton(tab, text="Full Resolution", variable=var, value="FR").grid(column=1, row=row_idx, padx=10, pady=5, sticky ='w')
@@ -351,7 +393,7 @@ class ConfigEditor:
                 ttk.Radiobutton(tab, text="Local", variable=var, value="local").grid(column=3, row=row_idx, padx=10, pady=5, sticky='w')
                 self.entries[(section, key)] = var
             elif key == "minifiles_winSize":
-                var = tk.StringVar(value=value)
+                var = tk.StringVar(value=default_value)
                 ttk.Radiobutton(tab, text="1x1",
                                 variable=var, value="1").grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
                 ttk.Radiobutton(tab, text="3x3", variable=var, value="3").grid(column=2, row=row_idx, padx=10,
@@ -363,8 +405,9 @@ class ConfigEditor:
                 self.entries[(section, key)] = var
             elif key == "EDB_winSizes":
                 edb_win_Sizes = ["1","3","5","7"]
+                default_edb_windows_sizes = default_value.split(', ') if default_value else []
                 for i, edb_win_Sizes in enumerate(edb_win_Sizes):
-                    var = tk.StringVar()
+                    var = tk.StringVar(value=edb_win_Sizes if edb_win_Sizes in default_edb_windows_sizes else "")
                     ttk.Checkbutton(tab, text=edb_win_Sizes + "x" + edb_win_Sizes, variable=var, onvalue=edb_win_Sizes,
                                     offvalue="").grid(column=1 + i,
                                                       row=row_idx,
@@ -373,6 +416,7 @@ class ConfigEditor:
                     self.entries[(section, f"{key}_{edb_win_Sizes}")] = var
             elif key == "EDB_protocols_L2":
                 combobox = ttk.Combobox(tab, values=self.edb_protocols_L2_options)
+                combobox.set(value=default_value)
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
                 self.entries[(section, key)] = combobox
             elif key == "EDB_protocols_L1":
@@ -462,6 +506,7 @@ class ConfigEditor:
 
     def save(self):
         self.update_config_data_from_entries()
+        #print(self.update_config_data_from_entries())
         current_directory = self.path_output_configfile_entry.get()  # Get the file path from the entry
         if not current_directory:
             messagebox.showerror("Error", "No output directory specified, please select folder!")
@@ -469,6 +514,7 @@ class ConfigEditor:
         filepath = os.path.join(current_directory, 'config_file.ini')
         save_config(filepath, self.config_data)
         self.update_saved_settings(filepath)
+        print("Settings have been saved!")
 
     def update_saved_settings(self, config_path):
         """Update the saved_settings.json file with the new config file path."""
@@ -479,7 +525,7 @@ class ConfigEditor:
                 with open(saved_settings_file, 'r') as file:
                     saved_settings = json.load(file)
             except json.JSONDecodeError:
-                pass  # If the file is corrupt or empty, we'll overwrite it
+                pass  # If the file is corrupt or empty,overwrite it
 
         saved_settings['path_to_saved_config_file'] = config_path
 
@@ -504,9 +550,9 @@ class ConfigEditor:
 
                         time_in_seconds = self.time_conversion(custom_value, custom_unit)
                         self.config_data.setdefault(section, {})[key] = time_in_seconds
-                        print(f"Custom Time in seconds: {time_in_seconds}")
-                        print(f"Custom Unit: {custom_unit}")
-                        print(f"Custom Value: {custom_value}")
+                        # print(f"Custom Time in seconds: {time_in_seconds}")
+                        # print(f"Custom Unit: {custom_unit}")
+                        # print(f"Custom Value: {custom_value}")
                     except ValueError as e:
                         print(f"Error: {e}")
                 else:
@@ -531,22 +577,47 @@ class ConfigEditor:
                 if self.entries[(section, "workflow_MDB")].get():
                     steps.append("MDB")
                 self.config_data.setdefault(section, {})["workflow"] = ', '.join(steps)
+            elif key.startswith("satellite_platforms"):
+                platforms = []
+                S3A_value = self.entries[(section, "satellite_platforms_S3A")].get()
+                S3B_value = self.entries[(section, "satellite_platforms_S3B")].get()
+                Aqua_value = self.entries[(section, "satellite_platforms_Aqua")].get()
+                SuomiNPP_value = self.entries[(section, "satellite_platforms_SuomiNPP")].get()
+
+                if S3A_value == 'S3A':
+                    platforms.append("S3A")
+                if S3B_value == 'S3B':
+                    platforms.append("S3B")
+                if Aqua_value == 'Aqua':
+                    platforms.append("Aqua")
+                if SuomiNPP_value == 'SuomiNPP':
+                    platforms.append("SuomiNPP")
+                self.config_data.setdefault(section, {})["satellite_platforms"] = ', '.join(platforms)
             elif key.startswith("satellite_levels"):
                 levels = []
-                if self.entries[(section, "satellite_levels_L1")].get():
+                l1_value = self.entries[(section, "satellite_levels_L1")].get()
+                l2_value = self.entries[(section, "satellite_levels_L2")].get()
+                #print(f"Read values - L1: {l1_value}, L2: {l2_value}")
+                if l1_value == 'L1':
                     levels.append("L1")
-                if self.entries[(section, "satellite_levels_L2")].get():
+                if l2_value == 'L2':
                     levels.append("L2")
                 self.config_data.setdefault(section, {})["satellite_levels"] = ', '.join(levels)
             elif key.startswith("EDB_winSizes"):
                 edb_winSize = []
-                if self.entries[(section, "EDB_winSizes_1")].get():
+                EDB_winSizes_1 = self.entries[(section, "EDB_winSizes_1")].get()
+                EDB_winSizes_3 = self.entries[(section, "EDB_winSizes_3")].get()
+                EDB_winSizes_5 = self.entries[(section, "EDB_winSizes_5")].get()
+                EDB_winSizes_7 = self.entries[(section, "EDB_winSizes_7")].get()
+                # print(f"Read values - EDB_winSizes_1: {EDB_winSizes_1}, EDB_winSizes_3: {EDB_winSizes_3}"
+                #       f"EDB_winSizes_5: {EDB_winSizes_5}, EDB_winSizes_7: {EDB_winSizes_7}")
+                if EDB_winSizes_1 == '1':
                     edb_winSize.append("1")
-                if self.entries[(section, "EDB_winSizes_3")].get():
+                if EDB_winSizes_3 == '3':
                     edb_winSize.append("3")
-                if self.entries[(section, "EDB_winSizes_5")].get():
+                if EDB_winSizes_5 == '5':
                     edb_winSize.append("5")
-                if self.entries[(section, "EDB_winSizes_7")].get():
+                if EDB_winSizes_7 == '7':
                     edb_winSize.append("7")
                 self.config_data.setdefault(section, {})["EDB_winSizes"] = ', '.join(edb_winSize)
             elif isinstance(entry, ttk.Entry):
@@ -558,14 +629,29 @@ class ConfigEditor:
                 print(f"StringVar {key}: {entry.get()}")
 
     def run_ThoMaS(self):
-        user_input_path = self.path_output_configfile_entry.get()
+        user_input_path = self.path_output_configfile_entry.get()  # Get the file path from the entry
+        if not user_input_path:
+            messagebox.showerror("Error", "No output directory specified, please select folder!")
+            return
         # Determine the config path
         config_path = os.path.join(user_input_path, 'config_file.ini')
+        # Update the status label to indicate the program is running
+        self.status_label.config(text="ThoMaS is running...")
         # Run ThoMaS  in a separate thread to avoid window freeze
-        thread = threading.Thread(target=main.ThoMaS_main, args=(config_path,))
+        thread = threading.Thread(target=self.run_ThoMaS_main, args=(config_path,))
         thread.start()
-        # Directly call the tool_main function from main.py
-        #main.ThoMaS_main(config_path)
+
+    def run_ThoMaS_main(self, config_path):
+        try:
+            main.ThoMaS_main(config_path)
+        except Exception as e:
+            print(f"An error occured: {e}")
+
+        # Update the status label when ThoMaS completes
+        self.status_label.config(text="ThoMaS finished running.")
+
+
+
 
 def save_config(filepath, config_data):
     try:

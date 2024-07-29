@@ -348,7 +348,7 @@ def minifileName(SatData,stationLat,stationLon,options):
     '''
 
     wfc.checkrequiredFields(options,requiredFields=['path_output','minifiles_winSize'],
-                            message="if running step 'minifiles' then %s should be specified in config_file.ini.")
+                            message="if running step 'minifiles' then %s should be specified.")
 
     pathOut    = os.path.join(options['path_output'],'minifiles')
 

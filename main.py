@@ -29,7 +29,7 @@ def ThoMaS_main(config_file):
         # Check workflow options
         workflow_full = ['insitu', 'SatData', 'minifiles', 'EDB', 'MDB']
         wfc.checkrequiredFields(options, requiredFields=['path_CODE_HOME', 'path_output', 'workflow'],
-                                message='%s should be defined in config_file.ini!')
+                                message='%s should be defined in the configuration settings (GUI: ThoMaS Steps)!')
         workflow = wfc.splitS(options['workflow'])
         try:
             for task in workflow:

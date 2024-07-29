@@ -292,7 +292,7 @@ def options2batch(options):
         if 'SetID' in options:
             SetIDs = [options['SetID']]
         else:
-            raise ValueError('SetID option must be defined in config. file!')
+            raise ValueError('SetID option must be defined in config. file(General Settings)!')
 
     options_generic = {op:val for op,val in options.items() if ':' not in op}
     options_batch = {}
