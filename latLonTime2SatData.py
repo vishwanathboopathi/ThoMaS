@@ -8,6 +8,8 @@ from pathlib import Path
 import zipfile
 import json
 import requests
+from requests.adapters import HTTPAdapter
+from requests.packages.urllib3.util.retry import Retry
 import sys
 import re
 from time import sleep
@@ -96,6 +98,11 @@ def download_SatData(download_specs):
         
         # Define platform set...
         platformSet = 'PACE' if 'PACE_OCI' in download_specs['product'] else 'not-PACE'
+        chunk0 = 512 if 'PACE_OCI' in download_specs['product'] else 124
+
+
+        s = requests.Session()
+        retry = Retry(connect=3, backoff_factor=0.5)
 
         # Use standard request: similar to what is done in getOC, but (maybe over-?) simplified
         with requests.Session() as s:
@@ -117,7 +124,7 @@ def download_SatData(download_specs):
             # Download in chunks
             prev_file_sz = 0
             with open(download_specs['image_path'], "ab") as handle:
-                for chunk in request.iter_content(chunk_size=512 * 1024):
+                for chunk in request.iter_content(chunk_size= chunk0 * 1024):
                     if chunk:
                         handle.write(chunk)
                         if os.path.isfile(download_specs['image_path']):
@@ -131,6 +138,10 @@ def download_SatData(download_specs):
             if handle.closed:
                 handle = open(download_specs['image_path'], "ab")
             handle.flush()
+            retry = Retry(connect=3, backoff_factor=0.5)
+            adapter = HTTPAdapter(max_retries=retry)
+            s.mount('http://', adapter)
+            s.mount('https://', adapter)
     else:
         raise ValueError('satellite_source "%s" not supported!')
 
