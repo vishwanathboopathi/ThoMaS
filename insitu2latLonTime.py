@@ -711,8 +711,6 @@ def insitu2latLonTimeRanges_batch(options):
     IDBfile_exists = wfc.exists_remove_file(IDBfile, options['overwrite_IDB'])
     if IDBfile_exists:
         return
-    else:
-        print('creating IDB: %s' % SetID)
 
     # Check mandatory inputs in config_file.ini
     wfc.checkrequiredFields(options, requiredFields=['insitu_input','SetID'],message='%s must be defined in config_file.ini')

@@ -117,7 +117,7 @@ def download_SatData(download_specs):
             # Download in chunks
             prev_file_sz = 0
             with open(download_specs['image_path'], "ab") as handle:
-                for chunk in request.iter_content(chunk_size=128 * 1024):
+                for chunk in request.iter_content(chunk_size=512 * 1024):
                     if chunk:
                         handle.write(chunk)
                         if os.path.isfile(download_specs['image_path']):
@@ -365,10 +365,8 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
 
         # % get query string
         platformSet = platform if platform == 'PACE' else 'not-PACE'
-
-        query_string = (online_repositories['NASA_OBPG']['cmr_query_string'][platformSet] % (shortname, level, lon,
-                                                                            lat, lon, lat, time_start, time_stop))
-
+        query_string = (online_repositories['NASA_OBPG']['cmr_query_string'][platformSet] % (
+                        shortname, level, lon, lat, lon, lat, time_start, time_stop))
         try:
             # Perform query and get image list
             r = requests.get(query_string)
