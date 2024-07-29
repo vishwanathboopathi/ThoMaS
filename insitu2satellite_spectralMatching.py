@@ -159,19 +159,25 @@ def hyp2satBands(waveInp,spectraInp,platform,sensor,pathANC,uncFlag=False):
     satBandNominal = satBandNominal.flatten()
     # satBandMean = satBandMean.flatten()
 
-    # Flags to be raised if weightedAverage retrieves NaN, i.e. SRF or weight fucntion falls out of input (spectral)
-    # range by more than OOBtolerance (default 5%)
-    OOB = np.isnan(spectraSatBand)
-    convolution_fail = np.zeros(spectraSatBand.shape[0],dtype='int64')
-    convolution_fail_masks = []
-    convolution_fail_meanings = ''
-
-    for band_idx,band_wave in enumerate(satBandNominal):
-        bit = 2**band_idx
-        convolution_fail += bit*OOB[:,band_idx]
-        convolution_fail_masks.append(bit)
-        convolution_fail_meanings += 'outOfInsituRange_%s ' % band_wave
-    convolution_fail_meanings = convolution_fail_meanings.strip()
+    # If too many bands (>=64), skip this step... (PACE)
+    if len(satBandNominal) >= 64:
+        convolution_fail = None
+        convolution_fail_masks = None
+        convolution_fail_meanings = None
+    else:
+        # Flags to be raised if weightedAverage retrieves NaN, i.e. SRF or weight fucntion falls out of input (spectral)
+        # range by more than OOBtolerance (default 5%)
+        OOB = np.isnan(spectraSatBand)
+        convolution_fail = np.zeros(spectraSatBand.shape[0],dtype='int64')
+        convolution_fail_masks = []
+        convolution_fail_meanings = ''
+    
+        for band_idx,band_wave in enumerate(satBandNominal):
+            bit = 2**band_idx
+            convolution_fail += bit*OOB[:,band_idx]
+            convolution_fail_masks.append(bit)
+            convolution_fail_meanings += 'outOfInsituRange_%s ' % band_wave
+        convolution_fail_meanings = convolution_fail_meanings.strip()
 
     outOfRange = np.all(np.isnan(spectraSatBand),axis=0)
     satBandNominal = satBandNominal[~outOfRange]
@@ -612,12 +618,13 @@ def insitu2satellite_spectralMatching_main(DB,options):
                 DB[quantityUncSat].attrs['units'] = units
                 DB[quantityUncSat].attrs['long_name'] = '%s (%s to %s/%s bands)' % (long_name_unc, descUnc, platform, sensor)
 
-            # Spectral matching fail flag
-            DB['%s_spectralMatchingFail' % quantitySat] = xr.DataArray(specMatchFail,
-                                                      dims=('stations'),
-                                                      coords={'stations': DB.stations.values}).astype('uint64')
-            DB['%s_spectralMatchingFail' % quantitySat].attrs['flags_masks'] = specMatchFail_masks
-            DB['%s_spectralMatchingFail' % quantitySat].attrs['flags_meanings'] = specMatchFail_meanings
+            if not specMatchFail is None:
+                # Spectral matching fail flag
+                DB['%s_spectralMatchingFail' % quantitySat] = xr.DataArray(specMatchFail,
+                                                          dims=('stations'),
+                                                          coords={'stations': DB.stations.values}).astype('uint64')
+                DB['%s_spectralMatchingFail' % quantitySat].attrs['flags_masks'] = specMatchFail_masks
+                DB['%s_spectralMatchingFail' % quantitySat].attrs['flags_meanings'] = specMatchFail_meanings
 
     # Obtaining Rrs from Ed and Lwex (or Lw) - in case these are explicitly reported. This follows recommendation by
     # Burggraaff 2020
@@ -645,13 +652,14 @@ def insitu2satellite_spectralMatching_main(DB,options):
             DB[RrsSat].attrs['units'] = 'sr-1'
             DB[RrsSat].attrs['long_name'] = 'Remote-sensing reflectance (spectrally-matched to %s/%s bands)' % (platform,sensor)
 
-            # Rrs: spectral matching flag: all bits that are ON in LwXSat_spectralMatchingFail OR EdSat_spectralMatchingFail
-            RrsSpecMatchFail = DB[LwXSat + '_spectralMatchingFail'].values | DB[LwXSat + '_spectralMatchingFail'].values
-            DB['Rrs_spectralMatchingFail'] = xr.DataArray(RrsSpecMatchFail,
-                                                          dims=('stations'),
-                                                          coords={'stations': DB.stations.values}).astype('uint64')
-            DB['Rrs_spectralMatchingFail'].attrs['flags_masks'] = specMatchFail_masks
-            DB['Rrs_spectralMatchingFail'].attrs['flags_meanings'] = specMatchFail_meanings
+            if not specMatchFail is None:
+                # Rrs: spectral matching flag: all bits that are ON in LwXSat_spectralMatchingFail OR EdSat_spectralMatchingFail
+                RrsSpecMatchFail = DB[LwXSat + '_spectralMatchingFail'].values | DB[LwXSat + '_spectralMatchingFail'].values
+                DB['Rrs_spectralMatchingFail'] = xr.DataArray(RrsSpecMatchFail,
+                                                              dims=('stations'),
+                                                              coords={'stations': DB.stations.values}).astype('uint64')
+                DB['Rrs_spectralMatchingFail'].attrs['flags_masks'] = specMatchFail_masks
+                DB['Rrs_spectralMatchingFail'].attrs['flags_meanings'] = specMatchFail_meanings
 
             # Uncertainty (assuming no correlation between Ed and Lw...)
             RrsUncSat = 'Rrs_unc_%s_%s' % (platform, sensor)
