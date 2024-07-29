@@ -32,9 +32,10 @@ aot_bands: 865.0
 ang_bands: 865.0
 
 [RGB]
-RGB_red: /geophysical_data/Rrs_645
-RGB_green: /geophysical_data/Rrs_547
-RGB_blue: /geophysical_data/Rrs_442
+RGB_red: /geophysical_data/Rrs:125
+RGB_green: /geophysical_data/Rrs:84
+RGB_blue: /geophysical_data/Rrs:42
+spectral_bands_plot: 339.0, 361.0, 380.0, 400.0, 413.0, 442.0, 490.0, 510.0, 560.0, 620.0, 665.0, 673.0, 681.0, 708.0
 
 [Rrs]
 Rrs_name: Rrs
