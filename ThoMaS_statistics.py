@@ -76,15 +76,15 @@ def stats_categorical(data,stat='mode',axis=(1,2),ignore_nans=True):
     if stat not in ['mode','std_categorical','non_mode_proportion']:
         raise ValueError('stat=%s not supported!' % stat)
 
-    N = np.shape(data)[nonContractedAxes]
-
-    stat_out = np.full((N,), np.nan)
-
     # Slice the array along the generic axis
     try:
         nonContractedAxes = int([ax for ax in range(data.ndim) if ax not in axis][0])
     except:
         raise ValueError('Check data shape and axis.')
+
+    N = np.shape(data)[nonContractedAxes]
+
+    stat_out = np.full((N,), np.nan)
 
     for n in range(N):
         data_n = data.take(indices=n, axis=nonContractedAxes)
@@ -467,7 +467,7 @@ def statsMetrics2D(insitu,satell,insitu_unc,satell_unc,prod_bands,prod_chi2_band
     chi2_sampled = np.zeros((MC,))
 
     try:
-        prod_chi2_band_index = np.where(prod_bands == prod_chi2_band)[0][0]
+        prod_chi2_band_index = np.argmin(np.abs(prod_bands - prod_chi2_band))
     except:
         print('%s not valid to estimate chi_2' % prod_chi2_band)
         chi2_flag = False

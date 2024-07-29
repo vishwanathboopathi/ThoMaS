@@ -678,7 +678,21 @@ def MDB_plot_nonSpectral_main(MDBfile,options):
     Several plots will be created and stored under path_output/MDB
     '''
 
-    MDB = xr.open_dataset(MDBfile,engine='netcdf4')
+    # Open MDB file and extract necessary specs
+    MDB = xr.open_dataset(MDBfile, engine='netcdf4')
+    setID      = MDB.attrs['satellite_SetID']
+    platform   = MDB.attrs['satellite_Platform']
+    sensor     = MDB.attrs['satellite_Sensor']
+    level      = MDB.attrs['satellite_Level']
+    processor  = MDB.attrs['satellite_Processor']
+    collection = MDB.attrs['satellite_Collection']
+    protocol   = MDB.attrs['satellite_protocol']
+
+    # Extract attributes
+    setInfo = {'Platform': platform,'Sensor': sensor,'Processor': processor,'Level': level}
+
+    # Call fileStruct with the attrs_dict and options
+    FS = wfc.fileStruct(setInfo, options)
 
     statsOptions = wfc.config2options(os.path.join(options['path_CODE_HOME'],'MDB_stats_protocols',options['MDB_stats_protocol']))
 
@@ -713,6 +727,9 @@ def MDB_plot_nonSpectral_main(MDBfile,options):
             commonBands[prod] = ['nonSpectral']
         else:
             commonBands[prod] = np.intersect1d(MDB[insitu_bands], MDB[satell_bands])
+            if 'spectral_bands_plot' in FS:
+                spectral_bands_plot = np.array(FS['spectral_bands_plot'].split(', '), dtype=float)
+                commonBands[prod] = np.intersect1d(commonBands[prod], spectral_bands_plot)
 
         plotTitle = '_'.join(os.path.basename(MDBfile).split('_')[1:])[:-3]
 
@@ -843,7 +860,21 @@ def MDB_plot_spectral_main(MDBfile,options):
     statsSpectralPlots['Intercept_TS'] = (['intercept_TS'],'prodUnits')
     statsSpectralPlots['R2'] = (['R2'],'unitless')
 
-    MDB = xr.open_dataset(MDBfile,engine='netcdf4')
+    # Open MDB file and extract necessary specs
+    MDB = xr.open_dataset(MDBfile, engine='netcdf4')
+    setID      = MDB.attrs['satellite_SetID']
+    platform   = MDB.attrs['satellite_Platform']
+    sensor     = MDB.attrs['satellite_Sensor']
+    level      = MDB.attrs['satellite_Level']
+    processor  = MDB.attrs['satellite_Processor']
+    collection = MDB.attrs['satellite_Collection']
+    protocol   = MDB.attrs['satellite_protocol']
+
+    # Extract attributes
+    setInfo = {'Platform': platform,'Sensor': sensor,'Processor': processor,'Level': level}
+
+    # Call fileStruct with the attrs_dict and options
+    FS = wfc.fileStruct(setInfo, options)
 
     statsOptions = wfc.config2options(os.path.join(options['path_CODE_HOME'],'MDB_stats_protocols',options['MDB_stats_protocol']))
 
@@ -859,11 +890,6 @@ def MDB_plot_spectral_main(MDBfile,options):
         plotTitle = '_'.join(os.path.basename(MDBfile).split('_')[1:])[:-3]
         pathPlot0 = os.path.join(options['path_output'],'MDB', '%s_AllBands_1_Spectra_%s.png' % (prod,plotTitle))
         pathPlot1 = os.path.join(options['path_output'],'MDB', '%s_AllBands_2_Scatter_%s.png' % (prod,plotTitle))
-
-        pathPlot0_exists = wfc.exists_remove_file(pathPlot0, options['overwrite_PNG'])
-        _ = wfc.exists_remove_file(pathPlot1, options['overwrite_PNG'])
-        if pathPlot0_exists:
-            continue
 
         statsSpectral = wfc.splitS(statsOptions['%s_spectral' % prod])
 
@@ -930,6 +956,10 @@ def MDB_plot_spectral_main(MDBfile,options):
         for source,label in satell_insitu_spec.items():
             plotNum += 1
             pathPlot0Source = pathPlot0.replace('_1_Spectra','_1_Spectra_%i_%s' % (plotNum,source))
+
+            pathPlot0Source_exists = wfc.exists_remove_file(pathPlot0Source, options['overwrite_PNG'])
+            if pathPlot0Source_exists:
+                continue
 
             print('Creating MDB plot: %s' % pathPlot0Source)
 
@@ -1007,9 +1037,19 @@ def MDB_plot_spectral_main(MDBfile,options):
         # 1: Scatter of spectral products
         print('Creating MDB plot: %s' % pathPlot1)
 
+
+
+        # Plot only for reduced number of bands (mainly for the PACE case)
+        commonBandsReduced = {}
+        if 'spectral_bands_plot' in FS:
+            spectral_bands_plot = np.array(FS['spectral_bands_plot'].split(', '), dtype=float)
+            commonBandsReduced[prod] = np.intersect1d(commonBands[prod], spectral_bands_plot)
+        else:
+            commonBandsReduced[prod] = commonBands[prod]
+
         fig = plt.figure(figsize=(10, 10), dpi=300)
 
-        for b,band in enumerate(commonBands[prod]):
+        for b,band in enumerate(commonBandsReduced[prod]):
 
             R,G,B = wave2rgb(band)
             plt.errorbar(insitu_prod_values[:,b], satell_prod_values[:,b],
@@ -1064,7 +1104,16 @@ def MDB_plot_spectral_main(MDBfile,options):
 
         pNum = 2
         for plotType, plotStatsUnits in statsSpectralPlots.items():
+
             pNum += 1
+
+            pathPlot2 = os.path.join(options['path_output'], 'MDB', '%s_AllBands_%i_%s_%s.png' % (prod,pNum,plotType,plotTitle))
+            pathPlot2_exists = wfc.exists_remove_file(pathPlot2, options['overwrite_PNG'])
+            if pathPlot2_exists:
+                continue
+            else:
+                print('Creating MDB plot: %s' % pathPlot2)
+
             prod_bands = ['%s_%s' % (prod, band) for band in commonBands[prod]]
 
             plotStats = [stat for stat in MDB.statistics_singleBand.values if ((stat in plotStatsUnits[0]) and (stat in wfc.splitS(statsOptions['%s_singleBand' % prod])))]
@@ -1099,9 +1148,6 @@ def MDB_plot_spectral_main(MDBfile,options):
 
             plt.ylabel('%s: %s [%s]' % (prod,plotType.replace('_',' '),metricUnits),fontsize=20)
             plt.xlabel('Wavelength [nm]',fontsize=20)
-
-            pathPlot2 = os.path.join(options['path_output'], 'MDB', '%s_AllBands_%i_%s_%s.png' % (prod,pNum,plotType,plotTitle))
-            print('Creating MDB plot: %s' % pathPlot2)
 
             plt.savefig(pathPlot2, bbox_inches='tight',dpi=fig.dpi)
             plt.close('all')
@@ -1270,8 +1316,8 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
                 lonGroup = '/'.join(FS['SatData_longitude'].split('/')[1:-1])
                 latVar = FS['SatData_latitude'].split('/')[-1]
                 lonVar = FS['SatData_longitude'].split('/')[-1]
-                lat = xr.open_dataset(PDUfile, group=latGroup, engine='netcdf4')[latVar].values
-                lon = xr.open_dataset(PDUfile, group=lonGroup, engine='netcdf4')[lonVar].values
+                lat = xr.open_dataset(PDUfile + '.nc', group=latGroup, engine='netcdf4')[latVar].values
+                lon = xr.open_dataset(PDUfile + '.nc', group=lonGroup, engine='netcdf4')[lonVar].values
             elif FS['SatData_format'] == 'multiple_netcdf':
                 latFile, latVar = FS['SatData_latitude'].split(':/')
                 lonFile, lonVar = FS['SatData_longitude'].split(':/')
@@ -1306,9 +1352,14 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
                 redVar   = red_band_name.split('/')[-1]
                 greenVar = green_band_name.split('/')[-1]
                 blueVar  = blue_band_name.split('/')[-1]
-                red_ds   = xr.open_dataset(PDUfile, group=redGroup, engine='netcdf4')[redVar].values
-                green_ds = xr.open_dataset(PDUfile, group=greenGroup, engine='netcdf4')[greenVar].values
-                blue_ds  = xr.open_dataset(PDUfile, group=blueGroup, engine='netcdf4')[blueVar].values
+                if FS.get('Rrs_spectral_format') == 'single_array':
+                    red_ds   = xr.open_dataset(PDUfile + '.nc', group=redGroup  , engine='netcdf4')[  redVar.split(':')[0]].values[:,:,int(  redVar.split(':')[1])]
+                    green_ds = xr.open_dataset(PDUfile + '.nc', group=greenGroup, engine='netcdf4')[greenVar.split(':')[0]].values[:,:,int(greenVar.split(':')[1])]
+                    blue_ds  = xr.open_dataset(PDUfile + '.nc', group=blueGroup , engine='netcdf4')[ blueVar.split(':')[0]].values[:,:,int( blueVar.split(':')[1])]
+                else:
+                    red_ds   = xr.open_dataset(PDUfile + '.nc', group=redGroup, engine='netcdf4')[redVar].values
+                    green_ds = xr.open_dataset(PDUfile + '.nc', group=greenGroup, engine='netcdf4')[greenVar].values
+                    blue_ds  = xr.open_dataset(PDUfile + '.nc', group=blueGroup, engine='netcdf4')[blueVar].values
             elif FS['SatData_format'] == 'multiple_netcdf':
                 redFile  , redVar   = FS['RGB_red'  ].split(':/')
                 greenFile, greenVar = FS['RGB_green'].split(':/')
@@ -1430,9 +1481,12 @@ def MDB_plot_batch(options):
     MDBfiles = glob.glob(os.path.join(pathMDB,'MDB_*.nc'))
 
     for MDBfile in MDBfiles:
-       MDB_plot_nonSpectral_main(MDBfile, options)
-       MDB_plot_spectral_main(MDBfile, options)
-       MDB_plot_RGB_main(MDBfile,options)
+        
+        
+        
+        MDB_plot_nonSpectral_main(MDBfile, options)
+        MDB_plot_spectral_main(MDBfile, options)
+        MDB_plot_RGB_main(MDBfile,options)
 
 def MDB_main(options):
     '''
