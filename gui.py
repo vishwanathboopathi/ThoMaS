@@ -40,7 +40,8 @@ class ConfigEditor:
             "MDB": {"MDB_time-interpolation": "","MDB_stats_MonteCarlo": "", "MDB_stats_plots": "", "MDB_stats_protocol": ""}
         }
         self.path_output_configfile_entry = None  #Initialize instance variable for path_output_configfile entry
-
+        self.setID_configfile_entry = None
+        self.workflow_entry = None # Initialize instance variable for ThoMaS steps
         # User-friendly labels
         self.labels = {
             "path_output": "Select folder where the results will be stored",
@@ -72,7 +73,7 @@ class ConfigEditor:
 
         #####Creating main frame################
 
-        main_frame = ttk.Frame(master) #Create main frame inside the master window
+        main_frame = ttk.Frame(master) # Create main frame inside the master window
         main_frame.pack(expand=1, fill="both", padx=10, pady=10)
 
         # Load and display the header image
@@ -167,7 +168,7 @@ class ConfigEditor:
         try:
             with open(filename, 'r') as file:
                 default_settings = json.load(file)
-                print("The settings have been set to default.")
+                print("Settings have been set to default.")
         except FileNotFoundError:
             print(f"File '{filename}' not found.")
         except json.JSONDecodeError:
@@ -233,7 +234,7 @@ class ConfigEditor:
                                            'SVC_VIS_PP_CHL-0.3','SVC_VIS_PP_flagSet1','SVC_VIS_PP_strict','SVC_VIS_PP_newUniform']
 
 
-        self.edb_protocols_L1_options = ['IPF_L1_S3B_OLCI','IPF-GEO_L1_MSG4_SEVIRI','IPF_L1_S3A_OLCI']
+        self.edb_protocols_L1_options = ['noOutliers_noScreening','test_protocol_L1']
 
         self.mdb_time_interpolation_options = ['noInterp','insitu2satellite_interpMethod', 'satellite2insitu_interpMethod']
 
@@ -268,7 +269,8 @@ class ConfigEditor:
                 entry.grid(column=1, row=row_idx, padx=10, pady=5)
                 self.entries[(section, key)] = entry
                 self.path_output_configfile_entry= entry  # Store the path_output entry for Config file
-                ttk.Button(tab, text="Browse", command=lambda e=entry: self.browse_folder(e)).grid(column=2, row=row_idx, padx=5, pady=5, sticky="w")
+                ttk.Button(tab, text="Browse", command=lambda e=entry: self.browse_folder(e)).grid(column=2, row=row_idx,
+                                                                                                   padx=5, pady=5, sticky="w")
             elif key == "workflow":
                 work_steps = ["insitu","SatData","minifiles","EDB","MDB"]
 
@@ -280,6 +282,7 @@ class ConfigEditor:
                                                                                                    padx=10, pady=5,
                                                                                                    sticky='w')
                     self.entries[(section, f"{key}_{work_step}")] = var
+                    self.workflow_entry = var
             elif key == "insitu_input":
                 entry = ttk.Entry(tab, width=40, state='readonly')
                 entry.grid(column=1, row=row_idx, padx=10, pady=5)
@@ -332,7 +335,8 @@ class ConfigEditor:
             elif key == "insitu_BRDF":
                 var = tk.StringVar(value=default_value)
                 ttk.Radiobutton(tab, text="M02 (following Morel,Antoine and Gentili 2002)", variable=var, value="M02").grid(column=1, row=row_idx, padx=10, pady=5)
-                ttk.Radiobutton(tab, text="No BRDF", variable=var, value="not_defined").grid(column=2, row=row_idx, padx=10, pady=5)
+                ttk.Radiobutton(tab, text="L11 (following Lee et al. 2011)", variable=var, value="L11").grid(column=2, row=row_idx, padx=10, pady=5)
+                ttk.Radiobutton(tab, text="No BRDF", variable=var, value="not_defined").grid(column=3, row=row_idx, padx=10, pady=5)
                 self.entries[(section, key)] = var
             elif key == "satellite_path-to-SatData":
                 entry = ttk.Entry(tab, width=40, state='readonly')
@@ -365,7 +369,7 @@ class ConfigEditor:
                                                                                                     sticky='w')
                     self.entries[(section, f"{key}_{level}")] = var
             elif key == "satellite_platforms":
-                platforms = ['S3A', 'S3B', 'Aqua', 'SuomiNPP']
+                platforms = ['S3A', 'S3B', 'Aqua', 'SuomiNPP', 'NOAA-20', 'PACE']
                 default_platforms = default_value.split(', ') if default_value else []
                 for i, platform in enumerate(platforms):
                     var = tk.StringVar(value=platform if platform in default_platforms else "")
@@ -421,6 +425,7 @@ class ConfigEditor:
                 self.entries[(section, key)] = combobox
             elif key == "EDB_protocols_L1":
                 combobox = ttk.Combobox(tab, values=self.edb_protocols_L1_options)
+                combobox.set(value=default_value)
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
                 self.entries[(section, key)] = combobox
             elif key == "MDB_time-interpolation":
@@ -459,6 +464,7 @@ class ConfigEditor:
             entry.delete(0, tk.END)
             entry.insert(0, folder_path)
             entry.config(state='readonly')
+
 
     def browse_file(self, entry):
         file_path = filedialog.askopenfilename(filetypes=[("CSV files", "*.csv"), ("All files", "*.*")])
@@ -508,8 +514,18 @@ class ConfigEditor:
         self.update_config_data_from_entries()
         #print(self.update_config_data_from_entries())
         current_directory = self.path_output_configfile_entry.get()  # Get the file path from the entry
+        setid_entry = self.entries[('global', 'SetID')].get()
+        #print(setid_entry) # Debug statement
+        workflow_entry = self.config_data.setdefault("workflow", {})["workflow"] # Get the workflow entry (ThoMaS step)
+        #print("the workdflow is:",workflow_entry) # Debug statement
         if not current_directory:
             messagebox.showerror("Error", "No output directory specified, please select folder!")
+            return
+        if not setid_entry:
+            messagebox.showerror("Error", "No SetID is given, please name the set!")
+            return
+        if not workflow_entry:
+            messagebox.showerror("Error", "No ThoMaS Step is selected, please select at least one!")
             return
         filepath = os.path.join(current_directory, 'config_file.ini')
         save_config(filepath, self.config_data)
@@ -541,7 +557,7 @@ class ConfigEditor:
             if key == "insitu_satelliteTimeToleranceSeconds":
                 if entry.get() == "Custom":
                     try:
-                        custom_value = float(self.custom_entry.get())
+                        custom_value = int(self.custom_entry.get())
                         custom_unit = self.unit_combobox.get()
 
                         # Validate the custom unit
@@ -559,8 +575,8 @@ class ConfigEditor:
                     try:
                         time_value_str = entry.get()
                         time_value, time_unit = time_value_str.split()
-                        time_value = float(time_value)
-                        time_in_seconds = self.time_conversion(time_value, time_unit)
+                        time_value = int(time_value)
+                        time_in_seconds = int(self.time_conversion(time_value, time_unit))
                         self.config_data.setdefault(section, {})[key] = time_in_seconds
                     except ValueError as e:
                         print(f"Error: {e}")
@@ -577,12 +593,15 @@ class ConfigEditor:
                 if self.entries[(section, "workflow_MDB")].get():
                     steps.append("MDB")
                 self.config_data.setdefault(section, {})["workflow"] = ', '.join(steps)
+                #self.workflow_entry = self.config_data.setdefault(section, {})["workflow"]
             elif key.startswith("satellite_platforms"):
                 platforms = []
                 S3A_value = self.entries[(section, "satellite_platforms_S3A")].get()
                 S3B_value = self.entries[(section, "satellite_platforms_S3B")].get()
                 Aqua_value = self.entries[(section, "satellite_platforms_Aqua")].get()
                 SuomiNPP_value = self.entries[(section, "satellite_platforms_SuomiNPP")].get()
+                NOAA_20_value = self.entries[(section, "satellite_platforms_NOAA-20")].get()
+                PACE_value = self.entries[(section, "satellite_platforms_PACE")].get()
 
                 if S3A_value == 'S3A':
                     platforms.append("S3A")
@@ -592,6 +611,10 @@ class ConfigEditor:
                     platforms.append("Aqua")
                 if SuomiNPP_value == 'SuomiNPP':
                     platforms.append("SuomiNPP")
+                if NOAA_20_value == 'NOAA-20':
+                    platforms.append("NOAA-20")
+                if PACE_value == 'PACE':
+                    platforms.append("PACE")
                 self.config_data.setdefault(section, {})["satellite_platforms"] = ', '.join(platforms)
             elif key.startswith("satellite_levels"):
                 levels = []
@@ -626,10 +649,13 @@ class ConfigEditor:
                 self.config_data.setdefault(section, {})[key] = entry.get()
             elif isinstance(entry, tk.StringVar):
                 self.config_data.setdefault(section, {})[key] = entry.get()
-                print(f"StringVar {key}: {entry.get()}")
+                #print(f"StringVar {key}: {entry.get()}")
 
     def run_ThoMaS(self):
         user_input_path = self.path_output_configfile_entry.get()  # Get the file path from the entry
+        self.save() # Save the settings currently on the GUI
+        #print("Settings are saved!")
+       # print("ThoMas has started running...")
         if not user_input_path:
             messagebox.showerror("Error", "No output directory specified, please select folder!")
             return
@@ -652,7 +678,6 @@ class ConfigEditor:
 
 
 
-
 def save_config(filepath, config_data):
     try:
         with open(filepath, 'w') as file:
@@ -664,7 +689,7 @@ def save_config(filepath, config_data):
                         if value:  # Only save non-empty values
                             file.write(f'{key}: {value}\n')
                     file.write('\n')
-        messagebox.showinfo("Setting Saved Successfully", f"Configuration saved successfully to {filepath}!")
+        messagebox.showinfo("Setting Saved Successfully", f"Settings saved successfully to {filepath}!")
     except Exception as e:
         messagebox.showerror("Error", f"Failed to save the file: {str(e)}")
 
