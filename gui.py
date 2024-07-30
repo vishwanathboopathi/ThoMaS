@@ -28,13 +28,13 @@ class ConfigEditor:
         self.master = master
         self.master.title("ThoMaS: the Tool to generate Matchups of OC products") #Setting window title
         self.root = root
-       # self.master.resizable(False, False)
+        #self.master.resizable(False, False)
         self.main = main.ThoMaS_main
         self.config_data = {
             "global": {"path_output": "", "SetID": ""},
             "workflow":{"workflow": ""},
             "insitu": {"insitu_input": "", "insitu_satelliteTimeToleranceSeconds": "", "insitu_getAncillary": "", "insitu_BRDF": ""},
-            "satellite": {"satellite_path-to-SatData": "", "satellite_source": "","satellite_collections":"", "satellite_levels": "","satellite_platforms": "", "satellite_resolutions": "", "satellite_BRDF": "", "satellite_download_option": ""},
+            "satellite": {"satellite_path-to-SatData": "","satellite_source": "","satellite_collections":"",  "satellite_platforms": "","satellite_levels": "", "satellite_resolutions": "", "satellite_BRDF": "", "satellite_download_option": ""},
             "minifiles": {"minifiles_winSize": ""},
             "EDB": {"EDB_protocols_L1": "","EDB_protocols_L2": "", "EDB_winSizes": ""},
             "MDB": {"MDB_time-interpolation": "","MDB_stats_MonteCarlo": "", "MDB_stats_plots": "", "MDB_stats_protocol": ""}
@@ -69,8 +69,11 @@ class ConfigEditor:
             "MDB_stats_protocol": "MDB Statistics Protocol"
         }
 
-
-
+        style = ttk.Style()
+        style.theme_use('clam') #alt, default, classic, clam
+        style.configure('TButton', foreground='black', width=20, borderwidth=1, focusthickness=3,
+                        focuscolor='none')
+        #style.map('TButton', background=[('active', 'navy')])
         #####Creating main frame################
 
         main_frame = ttk.Frame(master) # Create main frame inside the master window
@@ -113,7 +116,7 @@ class ConfigEditor:
             self.populate_tab(section, options, tab)
 
         #Add a label to show the status of ThoMaS message
-        self.status_label = ttk.Label(master, text="",relief="sunken", anchor="w", foreground="red")
+        self.status_label = ttk.Label(master, text="",relief="sunken", anchor="w", foreground="black")
         self.status_label.pack(side=tk.BOTTOM, fill=tk.X, padx=5, pady=5)
 
         # Run ThoMaS Button
@@ -265,9 +268,11 @@ class ConfigEditor:
            # print(f"The default value for {key} is:", default_value)
             #print(default_value)
             if key == "path_output":
-                entry = ttk.Entry(tab, width=40, state='readonly')
+                var = tk.StringVar(value=default_value)
+                entry = ttk.Entry(tab, width=40,textvariable=var, state='readonly')
+
                 entry.grid(column=1, row=row_idx, padx=10, pady=5)
-                self.entries[(section, key)] = entry
+                self.entries[(section, key)] = var
                 self.path_output_configfile_entry= entry  # Store the path_output entry for Config file
                 ttk.Button(tab, text="Browse", command=lambda e=entry: self.browse_folder(e)).grid(column=2, row=row_idx,
                                                                                                    padx=5, pady=5, sticky="w")
@@ -276,7 +281,7 @@ class ConfigEditor:
 
                 #Create loop to save the entries for each selection
                 for i, work_step in enumerate(work_steps):
-                    var = tk.StringVar()
+                    var = tk.StringVar(value=default_value)
                     ttk.Checkbutton(tab, text=work_step, variable=var, onvalue=work_steps, offvalue="").grid(column=1+i,
                                                                                                    row=row_idx,
                                                                                                    padx=10, pady=5,
@@ -339,10 +344,14 @@ class ConfigEditor:
                 ttk.Radiobutton(tab, text="No BRDF", variable=var, value="not_defined").grid(column=3, row=row_idx, padx=10, pady=5)
                 self.entries[(section, key)] = var
             elif key == "satellite_path-to-SatData":
-                entry = ttk.Entry(tab, width=40, state='readonly')
+                var = tk.StringVar(value=default_value)
+
+                entry = ttk.Entry(tab, width=40,textvariable=var ,state='readonly')
                 entry.insert(0, value)
                 entry.grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
                 self.entries[(section, key)] = entry
+                self.entries[(section, key)] = var
+
                 ttk.Button(tab, text="Browse", command=lambda e=entry: self.browse_folder(e)).grid(column=2, row=row_idx,
                                                                                                padx=5, pady=5, sticky='w')
             elif key == "satellite_source":
@@ -388,7 +397,11 @@ class ConfigEditor:
                 var = tk.StringVar(value=default_value)
                 ttk.Radiobutton(tab, text="M02 (following Morel,Antoine and Gentili 2002)",
                                 variable=var, value="M02").grid(column=1, row=row_idx, padx=10, pady=5, sticky ='w')
-                ttk.Radiobutton(tab, text="No BRDF", variable=var, value="not_defined").grid(column=2, row=row_idx, padx=10, pady=5, sticky ='w')
+                ttk.Radiobutton(tab, text="L11 (following Lee et al. 2011)", variable=var, value="L11").grid(column=2,
+                                                                                                             row=row_idx,
+                                                                                                             padx=10,
+                                                                                                             pady=5)
+                ttk.Radiobutton(tab, text="No BRDF", variable=var, value="not_defined").grid(column=3, row=row_idx, padx=10, pady=5, sticky ='w')
                 self.entries[(section, key)] = var
             elif key == "satellite_download_option":
                 var = tk.StringVar(value=default_value)
