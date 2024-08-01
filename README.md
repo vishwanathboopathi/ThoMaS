@@ -25,13 +25,17 @@ purposes only.
 
 * **Eleni Kalogeraki** - EUMETSAT
 
-* **Ewa Kwiatkowska** - EUMETSAT
+* **Ilaria Cazzaniga** - EUMETSAT
 
-* **David Dessailly** - EUMETSAT
+* **Malcolm Taberner** - EUMETSAT
+
+* **Ewa Kwiatkowska** - EUMETSAT
 
 * **Ben Loveday** - EUMETSAT
 
 * **Hayley Evers-King** - EUMETSAT
+
+* **David Dessailly** - EUMETSAT
 
 * **Anna E. Wyndle di Paola** - NASA
 
