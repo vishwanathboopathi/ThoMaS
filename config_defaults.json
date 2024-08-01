@@ -18,7 +18,6 @@
   "insitu_getAncillary": "False",
   "insitu_satelliteTimeToleranceSeconds": "3600",
   "insitu_spectralMatch": "True",
-  "insitu_bandShifting": "MelinSclep2015",
   "insitu_BRDF": "not_defined",
   "satellite_source": "EUMETSATdataStore",
   "satellite_download_option": "standard",

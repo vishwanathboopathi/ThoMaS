@@ -1,4 +1,5 @@
-from scipy import interpolate
+from scipy.interpolate import interp1d
+from pathlib import Path
 import xarray as xr
 import numpy as np
 import pandas as pd
@@ -11,7 +12,38 @@ import workflow_common as wfc
 '''
 ThoMaS, step insitu, perform spectral matching steps (band shifting/convolution)
 
-author: Juan Ignacio Gossn (EUMETSAT)
+authors:
+
+- Juan Ignacio Gossn (EUMETSAT)
+- James G. Allen (NASA)
+
++ Researchers developing the methods herein coded:
+
+    - Convolution method: 
+        
+        Reference: Burggraaff, Olivier (2020). Biases from incorrect reflectance convolution.
+        
+        Convolution is implemented following Burggraaff's recommendation (whenever possible). Implemented by Juan Gossn. 
+
+    - Band shifting method (multi2multi)
+
+        Reference: Mélin, F. and Sclep, G. (2015). Band shifting for ocean color multi-spectral reflectance data. Opt. Exp., 23: 2262-2279.
+    
+        Converted to Python with some tweaks (e.g. dWave tolerance threshold, bandShifting_fail flag, etc.) by Juan Gossn.
+
+    - Band shifting method (multi2hyper): See Talone, Zibordi and Pitarch Portero 2024
+        
+        References:
+        
+            Talone, M., G. Zibordi, and J. Pitarch (2024) "On the Application of AERONET-OC Multispectral", IEEE GRSL, 
+            vol. 21, 2024
+
+            J. Pitarch and V. Brando, “A hyperspectral and multi-angular bio-optical
+            simulated dataset for global marine and inland water applications,”
+            Istituto di Scienze Marine, Consiglio Nazionale delle Ricerche, ISMAR-CNR.
+            [v0] 2024.
+    
+        Reconstruct hyperspectral AERONET-OC Rrs spectra from multi-spectral obs. Requires Rrs_CNR.txt found in ANC to run. Converted from IDL to Python by James Allen on 21 June 2024
 '''
 
 def get_spectral_type(DB, hyper_thresh=8):
@@ -49,7 +81,6 @@ def get_spectral_type(DB, hyper_thresh=8):
             spectral_quantities_type[quantity] = 'multispectral'
 
     return spectral_quantities_type
-
 
 def weightedAverage(magnitude,weight,OOBtolerance=0.05):
     '''
@@ -131,7 +162,7 @@ def hyp2satBands(waveInp,spectraInp,platform,sensor,pathANC,uncFlag=False):
     spectraInp = np.insert(spectraInp,np.shape(spectraInp)[-1],np.nan,axis=-1)
 
     # Interpolate
-    intF = interpolate.interp1d(waveInp, spectraInp,fill_value=np.nan,axis=-1)
+    intF = interp1d(waveInp, spectraInp,fill_value=np.nan,axis=-1)
     spectraSRF = intF(waveSRF)
 
     # Initialise outputs
@@ -253,15 +284,15 @@ def QAAv6(Rrs_bands_input,Rrs_input,params,pathWaterIOP):
 
     # Populate Rrs and Rrs_bands before proceeding to inversion
     for band in bands:
-        relatedWavelength = np.nanargmin(np.abs(Rrs_bands_input - params['lambda_' + band]),axis=1)
+        relatedWavelength = np.nanargmin(np.abs(Rrs_bands_input - params['QAAv6_lambda_' + band]),axis=1)
         relatedWavelength = [el+r*np.shape(Rrs_bands_input)[1] for r,el in enumerate(relatedWavelength)]
         Rrs_bands[band]  = np.take(Rrs_bands_input,relatedWavelength)
-        waveDiff = np.abs(Rrs_bands[band] - params['lambda_' + band])
-        bandLacking  = (waveDiff > params['waveDiffThresh']).values
+        waveDiff = np.abs(Rrs_bands[band] - params['QAAv6_lambda_' + band])
+        bandLacking  = (waveDiff > params['QAAv6_waveDiffThresh']).values
         if 1 > np.sum(bandLacking)/len(bandLacking) > 0.10:
             print('WARNING: Inputted data lack needed %s band to calculate IOP inversion in more than 10% of the '
                   'inputted spectra: Maximum acceptable spectral distance to QAA %s band (%s nm) = %s nm.'
-                          % (band, band, params['lambda_' + band], params['waveDiffThresh']))
+                          % (band, band, params['QAAv6_lambda_' + band], params['QAAv6_waveDiffThresh']))
 
         elif np.sum(bandLacking)/len(bandLacking) == 1:
             raise ValueError('Inputted data lack needed %s band to calculate IOP inversion for all spectra!' % band)
@@ -281,9 +312,9 @@ def QAAv6(Rrs_bands_input,Rrs_input,params,pathWaterIOP):
     #### Inversion: Steps followed from https://www.ioccg.org/groups/Software_OCA/QAA_v6_2014209.pdf
 
     # Step 1: Compute u and rrs from Rrs
-    rrs = (Rrs/(params['Rrs2rrs0'] + params['Rrs2rrs1']*Rrs)).astype(float)
+    rrs = (Rrs/(params['QAAv6_Rrs2rrs0'] + params['QAAv6_Rrs2rrs1']*Rrs)).astype(float)
 
-    u = (-params['g0'] + np.sqrt(params['g0']**2 + 4*params['g1']*rrs))/(2*params['g1'])
+    u = (-params['QAAv6_g0'] + np.sqrt(params['QAAv6_g0']**2 + 4*params['QAAv6_g1']*rrs))/(2*params['QAAv6_g1'])
 
     # Steps 2 & 3: Deteremine a(lambda0) and bbp(lambda0)
     a   = pd.DataFrame(index=range(Rrs_input.shape[0]),columns=bands)
@@ -301,22 +332,22 @@ def QAAv6(Rrs_bands_input,Rrs_input,params,pathWaterIOP):
         aw[band]  = np.interp(Rrs_bands[band],awLUT[ 'Wavelength[nm]'],awLUT['a_w[m-1]'  ])
         bbw[band] = np.interp(Rrs_bands[band],bbwLUT['Wavelength[nm]'],bbwLUT['bb_w[m-1]'])
 
-    lowRed  = (Rrs['red'] < params['Rrs_red_thresh']).values
-    highRed = (Rrs['red'] >= params['Rrs_red_thresh']).values
+    lowRed  = (Rrs['red'] < params['QAAv6_Rrs_red_thresh']).values
+    highRed = (Rrs['red'] >= params['QAAv6_Rrs_red_thresh']).values
     lambda0.loc[lowRed] = 'green'
     lambda0.loc[highRed] = 'red'
 
     # Low red branch
-    chi = np.log10((rrs.loc[lowRed,'blue'] + rrs.loc[lowRed,'cyan'])/(rrs.loc[lowRed,'green'] + params['chi0']*(rrs.loc[lowRed,'red']/rrs.loc[lowRed,'cyan']*rrs.loc[lowRed,'red'])))
-    a.loc[  lowRed,'green'] = aw.loc[ lowRed,'green'] + 10 ** (params['h0'] + params['h1']*chi + params['h2']*(chi**2))
+    chi = np.log10((rrs.loc[lowRed,'blue'] + rrs.loc[lowRed,'cyan'])/(rrs.loc[lowRed,'green'] + params['QAAv6_chi0']*(rrs.loc[lowRed,'red']/rrs.loc[lowRed,'cyan']*rrs.loc[lowRed,'red'])))
+    a.loc[  lowRed,'green'] = aw.loc[ lowRed,'green'] + 10 ** (params['QAAv6_h0'] + params['QAAv6_h1']*chi + params['QAAv6_h2']*(chi**2))
     bbp.loc[lowRed,'green'] = u.loc[lowRed,'green']*a.loc[lowRed,'green']/(1-u.loc[lowRed,'green']) - bbw.loc[lowRed,'green']
 
     # High red branch
-    a.loc[  highRed,'red'] = aw.loc[highRed,'red'] + params['a_highRed0'] * ((Rrs.loc[highRed,'red']/(Rrs.loc[highRed,'blue']+Rrs.loc[highRed,'cyan'])) ** params['a_highRed1'])
+    a.loc[  highRed,'red'] = aw.loc[highRed,'red'] + params['QAAv6_a_highRed0'] * ((Rrs.loc[highRed,'red']/(Rrs.loc[highRed,'blue']+Rrs.loc[highRed,'cyan'])) ** params['QAAv6_a_highRed1'])
     bbp.loc[highRed,'red'] =  u.loc[highRed,'red']*a.loc[highRed,'red']/(1-u.loc[highRed,'red']) - bbw.loc[highRed,'red']
 
     # Step 4: determine eta (Angstrom exponent of bbp)
-    eta = params['eta0']*(1 - params['eta1'] * np.exp(-params['eta2']*rrs['blue']/rrs['green']))
+    eta = params['QAAv6_eta0']*(1 - params['QAAv6_eta1'] * np.exp(-params['QAAv6_eta2']*rrs['blue']/rrs['green']))
 
     # Step 5: get bbp at other bands
     bbp.loc[lowRed ,:] = (bbp.loc[lowRed ,'green'].values.flatten() * (Rrs_bands.loc[lowRed  ,'green'].values/Rrs_bands.loc[lowRed  ,:].values.T) ** eta.loc[lowRed ].values).T
@@ -326,8 +357,8 @@ def QAAv6(Rrs_bands_input,Rrs_input,params,pathWaterIOP):
     a = (1-u)*(bbw+bbp)/u
 
     # Step 7&8: zeta, xi (a transformation of S), and S (spectral slope of adg)
-    zeta = params['zeta0'] + params['zeta1']/(params['zeta2']+rrs['blue']/rrs['green'])
-    S    = params['S0'   ] + params['S1'   ]/(params['S2'   ]+rrs['blue']/rrs['green'])
+    zeta = params['QAAv6_zeta0'] + params['QAAv6_zeta1']/(params['QAAv6_zeta2']+rrs['blue']/rrs['green'])
+    S    = params['QAAv6_S0'   ] + params['QAAv6_S1'   ]/(params['QAAv6_S2'   ]+rrs['blue']/rrs['green'])
     xi = np.exp(S*(Rrs_bands['blue']-Rrs_bands['violet']))
 
     # Step 9 & 10: retreive components of absorption
@@ -348,10 +379,10 @@ def QAAv6(Rrs_bands_input,Rrs_input,params,pathWaterIOP):
     aph[aph<0] = 0
 
     # Output: Values ar reference wavelength
-    agRef = ag[params['lambda_ref']].values.astype('float64')
-    aphRef = aph[params['lambda_ref']].values.astype('float64')
-    bbpRef = bbp[params['lambda_ref']].values.astype('float64')
-    lambdaRef = Rrs_bands[params['lambda_ref']].values.astype('float64')
+    agRef = ag[params['QAAv6_lambda_ref']].values.astype('float64')
+    aphRef = aph[params['QAAv6_lambda_ref']].values.astype('float64')
+    bbpRef = bbp[params['QAAv6_lambda_ref']].values.astype('float64')
+    lambdaRef = Rrs_bands[params['QAAv6_lambda_ref']].values.astype('float64')
 
     QAAv6_fail = ag_fail | np.any(np.isnan(np.array([agRef, aphRef, bbpRef, lambdaRef])),axis=0)
 
@@ -408,12 +439,130 @@ def IOPlambdaRef2RrsInpOut(spectraBandsInp,spectraBandsOut,agRef,aphRef,bbpRef,l
     Rrs = lambda agRef,S,bbpRef,eta,aphRef,g0,g1,Rrs2rrs0,Rrs2rrs1,l: Rrs2rrs0*rrs(agRef,S,bbpRef,eta,aphRef,g0,g1,l)/(1-Rrs2rrs1*rrs(agRef,S,bbpRef,eta,aphRef,g0,g1,l))
 
     # Rrs specified in the queried input and output bands
-    RrsModelledInp = Rrs(agRef,S,bbpRef,eta,aphRef,params['g0'],params['g1'],params['Rrs2rrs0'],params['Rrs2rrs1'],spectraBandsInp)
-    RrsModelledOut = Rrs(agRef,S,bbpRef,eta,aphRef,params['g0'],params['g1'],params['Rrs2rrs0'],params['Rrs2rrs1'],spectraBandsOut)
+    RrsModelledInp = Rrs(agRef,S,bbpRef,eta,aphRef,params['QAAv6_g0'],params['QAAv6_g1'],params['QAAv6_Rrs2rrs0'],params['QAAv6_Rrs2rrs1'],spectraBandsInp)
+    RrsModelledOut = Rrs(agRef,S,bbpRef,eta,aphRef,params['QAAv6_g0'],params['QAAv6_g1'],params['QAAv6_Rrs2rrs0'],params['QAAv6_Rrs2rrs1'],spectraBandsOut)
 
     return RrsModelledInp,RrsModelledOut
 
-def bandShifting_main(RrsBandsExact,Rrs,platform,sensor,pathANC,bandShifting):
+def read_reference_dataset(pathANC, fname=None):
+    """
+    Read the Rrs hyperspectral reference dataset.
+
+    Parameters
+    ----------
+    fname : str
+        File name of the reference dataset file
+
+    Returns
+    -------
+    dict
+        A dictionary with 'wavelengths' and 'rrs' (reference Rrs data)
+    """
+    if fname is None:
+        fname = Path(os.path.join(pathANC,'Rrs_CNR.txt'))
+
+    with open(fname, 'r') as file:
+        # Read headers
+        _ = file.readline().strip()
+        headers = file.readline().strip()
+
+        # Initialize wavelength array from headers
+        wavelengths = np.array(headers.split(','), dtype=float)
+
+        # Read the remaining lines and parse RRS data
+        data = []
+        for line in file:
+            if line.strip():
+                data.append(np.array(line.strip().split(','), dtype=float))
+
+    rrsREF0 = np.array(data)
+
+    RrsREF = xr.Dataset({'RrsREF': (['numREF', 'wavelengths'], rrsREF0)},
+        coords={'numREF': range(rrsREF0.shape[0]),'wavelengths': wavelengths})
+
+    return RrsREF
+
+def multi2hyper(input_wl, input_rrs, output_wl, RrsREF, params, n_spectra=3):
+    """
+    Reconstruct hyperspectral AERONET-OC Rrs spectra from multi-spectral obs.
+
+    Parameters
+    ----------
+    input_wl : array-like
+        Center-wavelengths of the input spectrum (AERONET-OC)
+    input_rrs : 2D array-like
+        Input Rrs spectrum at input_wl (AERONET-OC), shape (num_samp, num_wave)
+    output_wl : array-like
+        Center-wavelengths of the output spectrum (PACE)
+    RrsREF: path to ancillary
+    params: parameters from
+    n_spectra : int, optional
+        Number of closest spectra to average, by default 3
+
+    Returns
+    -------
+    output_RRS : numpy array
+        Output Rrs spectrum at output_wl (PACE)
+    """
+
+    # Node bands
+    wl_nodes = np.array([float(w) for w in wfc.splitS(params['TaloneZibordiPitarch24_query_bands'])])
+
+
+    # Ensure that array has at least 2D
+    input_rrs = np.atleast_2d(input_rrs)
+    # Remove extreme negative values
+    input_rrs[input_rrs < -10] = np.nan
+    n_samples = input_rrs.shape[0]
+
+    # Initialize variables
+    input_rrs_nodes = np.zeros((n_samples,len(wl_nodes)))
+    wave_closest = np.zeros(input_rrs_nodes.shape,dtype=int)
+    input_wl_nodes = np.zeros(input_rrs_nodes.shape)
+
+    delta_wave = np.subtract.outer(input_wl,wl_nodes)
+
+    for n0,node_band in enumerate(wl_nodes):
+        wave_closest[:,n0] = np.nanargmin(np.abs(delta_wave[...,n0]),axis=1)
+        input_rrs_nodes[:,n0] = input_rrs[np.arange(input_rrs.shape[0]),wave_closest[:,n0].flatten()]
+        input_wl_nodes[:,n0] = input_wl[np.arange(input_rrs.shape[0]),wave_closest[:,n0].flatten()]
+
+    high_delta_wave = np.abs(input_wl_nodes - wl_nodes) > float(params['TaloneZibordiPitarch24_threshNode'])
+
+    reference_rrs_in = RrsREF.RrsREF.interp(wavelengths=wl_nodes).values
+    reference_rrs_out = RrsREF.RrsREF.interp(wavelengths=output_wl.flatten(),method='linear').values
+
+    # Calculate Euclidean distance for each input spectrum
+    input_rrs_expanded = np.expand_dims(input_rrs_nodes, axis=1)  # (samp, 1, wave)
+    diff_matrix = reference_rrs_in - input_rrs_expanded  # (samp, N_ref, wave)
+    # distance shape is (samp, N_ref)
+    distance = np.nansum(diff_matrix[:, :, wl_nodes < 650] ** 2, axis=2)
+
+    # Find the closest n_spectra for each input spectrum
+    distance_order = np.argsort(distance, axis=1)  # (samp, N_ref)
+    selected_spectra = distance_order[:, :n_spectra]  # (samp, n_spectra)
+
+    # Average selected spectra
+    mean_reference_rrs_in = np.array([
+        np.nanmean(reference_rrs_in[selected_spectra[i]], axis=0)
+        for i in range(n_samples)])
+    mean_reference_rrs_out = np.array([
+        np.nanmean(reference_rrs_out[selected_spectra[i]], axis=0)
+        for i in range(n_samples)])
+
+    # Calculate and interpolate measurement-to-reference ratio
+    input_to_reference_ratio = input_rrs_nodes / mean_reference_rrs_in
+    output_to_reference_ratio = np.zeros((n_samples, len(output_wl)))
+    for i in range(n_samples):
+        valid = ~np.isnan(input_to_reference_ratio[i, :])
+        f_ratio = interp1d(wl_nodes[valid], input_to_reference_ratio[i, valid],
+                           kind='linear', bounds_error=False, fill_value=np.nan)
+        output_to_reference_ratio[i, :] = f_ratio(output_wl).flatten()
+
+    # Calculate output RRS
+    return mean_reference_rrs_out * output_to_reference_ratio
+
+def bandShifting_main(RrsBandsExact,Rrs,platform,sensor,pathANC):
     '''
     Apply band shifting correction factors
 
@@ -422,7 +571,6 @@ def bandShifting_main(RrsBandsExact,Rrs,platform,sensor,pathANC,bandShifting):
     :param platform: a string, a platform tag (e.g. S3A)
     :param sensor: a string, a sensor tag (e.g. OLCI)
     :param pathANC: a string, /full/path/to/ANC
-    :param bandShifting: a string, tag associated to a particular bandShifting method
     :return:
     bandsSatNominal: a numpy array, nominal wavelengths of satellite (given by platform/sensor)
     RrsMatched: a numpy array, band-shifted Rrs (dim NxL)
@@ -437,13 +585,13 @@ def bandShifting_main(RrsBandsExact,Rrs,platform,sensor,pathANC,bandShifting):
 
     bandsSatNominal, bandsSatMean = SRF2satBandMean(platform, sensor, pathANC)
 
-    if bandShifting == 'MelinSclep2015':
-        params = wfc.config2options(os.path.join(pathANC, 'QAAv6_aphBricaud.ini'), sections=False)
+    params = wfc.config2options(os.path.join(pathANC, 'bandShifting.ini'), sections=False)
+
+    bandShifting = params.get('bandShiftMethod_%s_%s' % (platform, sensor))
+
+    if bandShifting == 'MelinSclep15':
         agRef,aphRef,bbpRef,lambdaRef,S,eta,QAAv6_fail = QAAv6(RrsBandsExact,Rrs,params,pathANC)
         RrsModelledInp,RrsModelledOut = IOPlambdaRef2RrsInpOut(RrsBandsExact,bandsSatMean,agRef,aphRef,bbpRef,lambdaRef,S,eta,params,pathANC)
-
-        params['deltaBandsThresh0'] = 2
-        params['deltaBandsThresh1'] = 20
 
         # Compute deltaBands (difference in nm between exact insitu and satellite mean bands) to check which are the
         # matching bands to perform band-shifting
@@ -453,9 +601,9 @@ def bandShifting_main(RrsBandsExact,Rrs,platform,sensor,pathANC,bandShifting):
         match = np.empty(np.shape(deltaBands))
         match[:] = np.nan
         # If output band is closer than 'deltaBandsThresh0' to other band, then use that band
-        match[deltaBands <= params['deltaBandsThresh0']] = 0
+        match[deltaBands <= params['MelinSclep15_deltaBandsThresh0']] = 0
         # If output band is closer than 'deltaBandsThresh1' but farther than 'deltaBandsThresh0' to a set of bands, then choose those bands and interpolate
-        match[(deltaBands <= params['deltaBandsThresh1']) & (deltaBands > params['deltaBandsThresh0'])] = 1
+        match[(deltaBands <= params['MelinSclep15_deltaBandsThresh1']) & (deltaBands > params['MelinSclep15_deltaBandsThresh0'])] = 1
 
         # Initialise output
         Nstations = match.shape[0]
@@ -516,8 +664,17 @@ def bandShifting_main(RrsBandsExact,Rrs,platform,sensor,pathANC,bandShifting):
                 bandShifting_fail_meanings += 'outOfInSituRange_%s ' % bandSatNominal
                 bandShifting_fail = bandShifting_fail + bit*RrsOOB[:, satBand]
             bandShifting_fail_meanings = bandShifting_fail_meanings.strip()
+    elif bandShifting == 'TaloneZibordiPitarch24':
+
+        RrsREF = read_reference_dataset(pathANC)
+        RrsMatched = multi2hyper(RrsBandsExact, Rrs, bandsSatMean, RrsREF, params, n_spectra=3)
+
+        desc = 'band-shifted using Talone, Zibordi, and Pitarch 2024 approach'
+        bandShifting_fail = None
+        bandShifting_fail_masks = None
+        bandShifting_fail_meanings = None
     else:
-        raise ValueError('Band shifting option %s not supported!' % bandShifting)
+        raise ValueError('Band shifting not supported for %s/%s!' % (platform,sensor))
 
     return bandsSatNominal, RrsMatched, desc, bandShifting_fail, bandShifting_fail_masks, bandShifting_fail_meanings
 
@@ -581,14 +738,12 @@ def insitu2satellite_spectralMatching_main(DB,options):
                 # Propagation of uncertainty through band-shifting not developed so far...
                 descUnc = None
 
-                bandShifting = options['insitu_bandShifting']
-
                 if 'Exact_Wavelength' in DB:
                     RrsBandsExact = DB['Exact_Wavelength'].values
                 else:
                     RrsBandsExact = bandsNominalUnmatched * np.ones(np.shape(DB[quantity].values))
 
-                bandsSatNominal, quantityMatched, desc, specMatchFail, specMatchFail_masks, specMatchFail_meanings = bandShifting_main(RrsBandsExact, quantityUnmatched, platform,sensor, pathANC, bandShifting)
+                bandsSatNominal, quantityMatched, desc, specMatchFail, specMatchFail_masks, specMatchFail_meanings = bandShifting_main(RrsBandsExact, quantityUnmatched, platform,sensor, pathANC)
 
             else:
                 print('Spectral matching not supported for %s %s, skipping...' % (type,quantity))
