@@ -493,23 +493,29 @@ def bandShifting_main(RrsBandsExact,Rrs,platform,sensor,pathANC,bandShifting):
 
         desc = 'band-shifted using Melin & Sclep 2015 approach'
 
-        # bandShifting flag
-        bandShifting_fail = np.zeros((Nstations),dtype='int64')
-        bandShifting_fail_masks = []
-        bandShifting_fail_meanings = ''
+        if len(bandsSatNominal) >= 64:
+            bandShifting_fail = None
+            bandShifting_fail_masks = None
+            bandShifting_fail_meanings = None
+        else:
 
-        # QAAv6_fail
-        bandShifting_fail_masks.append(1)
-        bandShifting_fail_meanings += 'QAAv6_fail '
-        bandShifting_fail = bandShifting_fail + QAAv6_fail
-
-        # Satellite bands out of insitu spectral range
-        for satBand,bandSatNominal in enumerate(bandsSatNominal):
-            bit = 2**(satBand+1) # First bit is QAAv6_fail
-            bandShifting_fail_masks.append(bit)
-            bandShifting_fail_meanings += 'outOfInSituRange_%s ' % bandSatNominal
-            bandShifting_fail = bandShifting_fail + bit*RrsOOB[:, satBand]
-        bandShifting_fail_meanings = bandShifting_fail_meanings.strip()
+            # bandShifting flag
+            bandShifting_fail = np.zeros((Nstations),dtype='int64')
+            bandShifting_fail_masks = []
+            bandShifting_fail_meanings = ''
+    
+            # QAAv6_fail
+            bandShifting_fail_masks.append(1)
+            bandShifting_fail_meanings += 'QAAv6_fail '
+            bandShifting_fail = bandShifting_fail + QAAv6_fail
+    
+            # Satellite bands out of insitu spectral range
+            for satBand,bandSatNominal in enumerate(bandsSatNominal):
+                bit = 2**(satBand+1) # First bit is QAAv6_fail
+                bandShifting_fail_masks.append(bit)
+                bandShifting_fail_meanings += 'outOfInSituRange_%s ' % bandSatNominal
+                bandShifting_fail = bandShifting_fail + bit*RrsOOB[:, satBand]
+            bandShifting_fail_meanings = bandShifting_fail_meanings.strip()
     else:
         raise ValueError('Band shifting option %s not supported!' % bandShifting)
 

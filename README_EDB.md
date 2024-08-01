@@ -233,7 +233,7 @@ NB: The currently existing protocols can be found under the ```./protocols``` di
 These are further organised into subdirectories according to processor, level, sensor and platform.
 
 We will take the "EUMETSAT_standard protocol file" (under ```/protocols/IPF_L2_S3A_OLCI```) 
-as an example, which follows [EUMETSAT matchup protocol](https://www.eumetsat.int/media/44087), section 3.
+as an example, which follows [EUMETSAT matchup protocol](https://user.eumetsat.int/s3/eup-strapi-media/Recommendations_for_Sentinel_3_OLCI_Ocean_Colour_product_validations_in_comparison_with_in_situ_measurements_Matchup_Protocols_V8_B_e6c62ce677.pdf), section 3.
  Clarifications will be given below a given row - if required - by an arrow "-->"
 
 ```
