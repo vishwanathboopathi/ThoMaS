@@ -145,7 +145,7 @@ def download_SatData(download_specs):
     else:
         raise ValueError('satellite_source "%s" not supported!')
 
-    print('%s: Successfully downloaded' % download_specs['product'])
+    print('\n%s: Successfully downloaded' % download_specs['product'])
     return True
 
 def onlineCollections(setInfo, options, header):
