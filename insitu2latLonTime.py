@@ -38,7 +38,8 @@ def insitu_data2OCDBfile(insitu_input,options):
 
     # AERONET-OC and MOBY converters
     if options['insitu_data2OCDBfile'] == 'AERONETOC':
-        print('Downloading AERONET-OC data from %s and converting to OCDB/SeaBASS format!' % options['AERONETOC_URL'])
+        print('Downloading AERONET-OC data from %s and converting to OCDB/SeaBASS format!' % (
+            options['AERONETOC_URL'].replace('%%s',options['AERONETOC_dataLevel'].replace('.',''))))
         AERONETOC2OCDB.AERONETOC2OCDB_main(options)
     elif options['insitu_data2OCDBfile'] == 'MOBY':
         print('Downloading MOBY data from %s and converting to OCDB/SeaBASS format!' % options['MOBY_URL'])
