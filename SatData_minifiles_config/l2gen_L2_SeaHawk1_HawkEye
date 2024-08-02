@@ -89,3 +89,4 @@ flags_groups_CLOUD: CLDICE
 flags_groups_GLINT: MODGLINT, HIGLINT
 flags_groups_CHL-FAIL: CHLWARN, CHLFAIL
 flags_groups_ABS-AER: ABSAER
+flags_groups_LAND: LAND
