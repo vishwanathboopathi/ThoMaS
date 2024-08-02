@@ -14,6 +14,7 @@ acdom_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
 RetDiff_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
 bbpSlope_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
 OWC_singleBand: N
+highlight_singleBand: MdPD
 
 [MDB_stats_spectral]
 Rrs_spectral: N, Nbands, SAM, chi2
@@ -34,3 +35,4 @@ acdm_spectral: N, Nbands, SAM, chi2
 acdm_bandChi2: 560.0
 acdom_spectral: N, Nbands, SAM, chi2
 acdom_bandChi2: 560.0
+highlight_spectral: SAM
