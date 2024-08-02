@@ -696,6 +696,9 @@ def MDB_plot_nonSpectral_main(MDBfile,options):
 
     statsOptions = wfc.config2options(os.path.join(options['path_CODE_HOME'],'MDB_stats_protocols',options['MDB_stats_protocol']))
 
+    # Metric will be reported in bold face...
+    highlightMetric_singleBand      = statsOptions.get('highlight_singleBand')
+
     if 'MDB_logscale' in statsOptions:
         prod_logscale = wfc.splitS(statsOptions['MDB_logscale'])
     else:
@@ -755,6 +758,9 @@ def MDB_plot_nonSpectral_main(MDBfile,options):
 
             statsNonSpectral = wfc.splitS(statsOptions['%s_singleBand' % prod])
 
+            if highlightMetric_singleBand in statsNonSpectral:
+                statsNonSpectral = [s for s in statsNonSpectral if s != highlightMetric_singleBand] + [highlightMetric_singleBand]
+
             slope     = float(prod_stats.sel({'statistics_singleBand':'slope'}).values)
             intercept = float(prod_stats.sel({'statistics_singleBand':'intercept'}).values)
 
@@ -798,8 +804,12 @@ def MDB_plot_nonSpectral_main(MDBfile,options):
                      label='Spectra')
 
             plt.plot(np.array([xMin,xMax]),np.array([xMin,xMax]),'--k',linewidth=1)
-            plt.plot(np.array([xMin, xMax]), slope    * np.array([xMin, xMax]) + intercept   , '--g', linewidth=1,label='Linear fit (Least Squares)')
-            plt.plot(np.array([xMin, xMax]), slope_TS * np.array([xMin, xMax]) + intercept_TS, '--b', linewidth=1,label='Linear fit (Theil-Sen)')
+            if prod in prod_logscale:
+                linearFitGrid = np.logspace(np.log10(xMin), np.log10(xMax),num=50)
+            else:
+                linearFitGrid = np.array([xMin, xMax])
+            plt.plot(linearFitGrid, slope * linearFitGrid + intercept   , '--g', linewidth=1,label='Linear fit (Least Squares)')
+            plt.plot(linearFitGrid, slope_TS * linearFitGrid + intercept_TS, '--b', linewidth=1,label='Linear fit (Theil-Sen)')
 
             for ds,statistic in enumerate(statsNonSpectral):
                 value = prod_stats.sel({'statistics_singleBand':statistic}).values
@@ -819,8 +829,8 @@ def MDB_plot_nonSpectral_main(MDBfile,options):
                 else:
                     valueFormat = float('%.2g' % value)
                     statString = '%s=%s' % (statistic, valueFormat)
-                plt.text(1, 0.95 - 0.04 * ds, statString, ha='left', va='top', fontsize=20,
-                         transform=plt.gca().transAxes)
+                dsHL, weightHL = (0.04, 'bold') if statistic == highlightMetric_singleBand else (0, None)
+                plt.text(1, 0.95 - 0.04 * ds - dsHL, statString, ha='left', va='top', fontsize=20,transform=plt.gca().transAxes, weight=weightHL)
 
             plt.title(plotTitle,fontsize=20)
 
@@ -878,6 +888,9 @@ def MDB_plot_spectral_main(MDBfile,options):
 
     statsOptions = wfc.config2options(os.path.join(options['path_CODE_HOME'],'MDB_stats_protocols',options['MDB_stats_protocol']))
 
+    # Metric will be reported in bold face...
+    highlightMetric_spectral = statsOptions.get('highlight_spectral')
+
     spectral    = wfc.splitS(MDB.attrs['satellite_products_spectral'])
     commonBands = {}
     satell_platform = MDB.satellite_Platform
@@ -892,6 +905,9 @@ def MDB_plot_spectral_main(MDBfile,options):
         pathPlot1 = os.path.join(options['path_output'],'MDB', '%s_AllBands_2_Scatter_%s.png' % (prod,plotTitle))
 
         statsSpectral = wfc.splitS(statsOptions['%s_spectral' % prod])
+
+        if highlightMetric_spectral in statsSpectral:
+            statsSpectral = [s for s in statsSpectral if s != highlightMetric_spectral] + [highlightMetric_spectral]
 
         insitu_bands = 'insitu_%s_%s_%s_bands' % (prod, satell_platform, satell_sensor)
         satell_bands = 'satellite_%s_bands'    %  prod
@@ -1016,9 +1032,9 @@ def MDB_plot_spectral_main(MDBfile,options):
                 else:
                     valueFormat = float('%.2g' % value)
                     statString = '%s=%s' % (statistic, valueFormat)
-                plt.text(1, 0.95 - 0.04 * ds, statString, ha='left', va='top', fontsize=20,
-                         transform=plt.gca().transAxes)
-                plt.text(1,0.95-0.04*ds,'%s=%s' % (statistic,valueFormat),ha='left',va='top',fontsize=20,transform = plt.gca().transAxes)
+
+                dsHL, weightHL = (0.04, 'bold') if statistic == highlightMetric_spectral else (0, None)
+                plt.text(1, 0.95 - 0.04 * ds - dsHL, statString, ha='left', va='top', fontsize=20,transform=plt.gca().transAxes, weight=weightHL)
 
             plt.legend(fontsize=20)
             plt.title(plotTitle,fontsize=20)
@@ -1036,8 +1052,6 @@ def MDB_plot_spectral_main(MDBfile,options):
 
         # 1: Scatter of spectral products
         print('Creating MDB plot: %s' % pathPlot1)
-
-
 
         # Plot only for reduced number of bands (mainly for the PACE case)
         commonBandsReduced = {}
@@ -1085,9 +1099,9 @@ def MDB_plot_spectral_main(MDBfile,options):
             else:
                 valueFormat = float('%.2g' % value)
                 statString = '%s=%s' % (statistic, valueFormat)
-            plt.text(1, 0.95 - 0.04 * ds, statString, ha='left', va='top', fontsize=20,
-                     transform=plt.gca().transAxes)
-            plt.text(1,0.95-0.04*ds,'%s=%s' % (statistic,valueFormat),ha='left',va='top',fontsize=20,transform = plt.gca().transAxes)
+
+            dsHL, weightHL = (0.04, 'bold') if statistic == highlightMetric_spectral else (0, None)
+            plt.text(1, 0.95 - 0.04 * ds - dsHL, statString, ha='left', va='top', fontsize=20,transform=plt.gca().transAxes, weight=weightHL)
 
         plt.xticks(rotation=35)
 
@@ -1193,6 +1207,9 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
     collection = MDB.attrs['satellite_Collection']
     protocol   = MDB.attrs['satellite_protocol']
 
+    # Calculate boundaries for zooming in
+    winSize = int(MDB.satellite_winSize)
+
     # Extract attributes
     setInfo = {'Platform': platform,'Sensor': sensor,'Processor': processor,'Level': level}
 
@@ -1225,13 +1242,13 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
 
         insitu_station = MDB['insitu_stations'].sel({'matchup_id':mu}).values
 
-        pathPlot = os.path.join(pathMbyM,'matchupID_%s_station_%s_%s_%s_%s_%s_%s_%s_Rrs.png' % (
+        pathPlot = os.path.join(pathMbyM,'matchupID_%s_station_%s_%s_%s_%s_%s_%s_%s_%ix%i_Rrs.png' % (
                                     mu.values,insitu_station,platform,
-                                    sensor,level,processor,collection,protocol))
+                                    sensor,level,processor,collection,protocol,winSize,winSize))
 
-        pathPlot2 = os.path.join(pathMbyM,'matchupID_%s_station_%s_%s_%s_%s_%s_%s_%s_RGB.png' % (
+        pathPlot2 = os.path.join(pathMbyM,'matchupID_%s_station_%s_%s_%s_%s_%s_%s_%s_%ix%i_RGB.png' % (
                                     mu.values,insitu_station,platform,
-                                    sensor,level,processor,collection,protocol))
+                                    sensor,level,processor,collection,protocol,winSize,winSize))
 
         if os.path.exists(pathPlot) and os.path.exists(pathPlot2):
             print('MDB plots already exist: %s and %s' % (os.path.basename(pathPlot),os.path.basename(pathPlot2)))
@@ -1260,8 +1277,8 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
         print('Creating MDB plot: %s' % pathPlot)
 
         # Iterate inside macropixel
-        for row in range(Rrs_satellite_window.satellite_rows.size):
-            for col in range(Rrs_satellite_window.satellite_columns.size):
+        for row in range(winSize):
+            for col in range(winSize):
 
                 # Extract the data for this pixel across all bands
                 pixel_values = Rrs_satellite_window.isel(satellite_rows=row, satellite_columns=col).values
@@ -1327,6 +1344,10 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
             print('%s: Issue reading latitude and longitude rasters, skipping' % PDUfile)
             continue
 
+        # Revert accordingly to keep North up and East to the right...
+        revertYaxis = True if lat[0, 0] < lat[-1, -1] else False
+        revertXaxis = True if lon[-1, 0] > lon[0, -1] else False
+
         #Select the centroind pixel of the satellite for the lon and lat
         lat_centroid = MDB['satellite_centroid_lat'].sel({'matchup_id':mu}).values
         lon_centroid = MDB['satellite_centroid_lon'].sel({'matchup_id':mu}).values
@@ -1379,30 +1400,9 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
         # Stack the normalized bands
         rgb_normalized = np.stack((red_processed, green_processed, blue_processed), axis=-1)
 
-        plt.figure(figsize=(12, 5))
-        plt.subplot(1, 2, 1)
+        offset = (winSize - 1) // 2
 
-
-        # Plotting
-        plt.imshow(rgb_normalized)
-        plt.scatter(col_centroid, row_centroid, color='red', marker='.', edgecolors='black', s=50)
-        plt.xlabel('Columns (px)',fontsize=12)
-        plt.ylabel('Rows (px)',fontsize=12)
-        plt.title("RGB Image in sensor geometry\n%s" % os.path.basename(PDUfile),fontsize =14)
-        plt.tick_params(axis='both', labelsize=10)
-
-        plt.figtext(0.30, 0.20, f"Satellite: {platform}"
-        f"\nSensor: {sensor}"
-        f"\nStation: {insitu_station}", ha="left", fontsize=10,color='black',
-                    bbox=dict(facecolor='white', alpha=0.7, edgecolor='black'))
-
-
-        # Calculate boundaries for zooming in
-        window_size = int(MDB.satellite_winSize)
-
-        offset = (window_size - 1) // 2
-
-        zoom_margin = window_size + 5 # 5 pixels in each direction
+        zoom_margin = winSize + 5  # 5 pixels in each direction
         # Ensure the boundaries do not go beyond the image dimensions
         start_row = max(row_centroid - zoom_margin, 0)
         end_row = min(row_centroid + zoom_margin + 1, rgb_normalized.shape[0])
@@ -1410,6 +1410,25 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
         end_col = min(col_centroid + zoom_margin + 1, rgb_normalized.shape[1])
         zoomed_rgb_normalized = rgb_normalized[start_row:end_row, start_col:end_col]
 
+        # Plotting
+        plt.figure(figsize=(12, 5))
+
+        plt.subplot(1, 2, 1)
+        plt.imshow(rgb_normalized)
+        plt.scatter(col_centroid, row_centroid, color='red', marker='.', edgecolors='black', s=50)
+        plt.xlabel('Columns (px)',fontsize=12)
+        plt.ylabel('Rows (px)',fontsize=12)
+        plt.title("RGB Image in sensor geometry\n%s" % os.path.basename(PDUfile),fontsize =14)
+        plt.tick_params(axis='both', labelsize=10)
+        plt.figtext(0.30, 0.20, f"Satellite: {platform}"
+        f"\nSensor: {sensor}"
+        f"\nStation: {insitu_station}", ha="left", fontsize=10,color='black',
+                    bbox=dict(facecolor='white', alpha=0.7, edgecolor='black'))
+        ax = plt.gca()
+        if revertXaxis:
+            ax.invert_xaxis()
+        if revertYaxis:
+            ax.invert_yaxis()
 
         plt.subplot(1, 2, 2)
         plt.imshow(zoomed_rgb_normalized)
@@ -1420,26 +1439,21 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
                         s=10)
         window_start_row = max(int(adjusted_row_centroid) - offset -0.5, 0)
         window_end_row = min(int(adjusted_row_centroid) + offset + 1.5, zoomed_rgb_normalized.shape[0])
-
         window_start_col = max(int(adjusted_col_centroid) - offset - 0.5 , 0)
         window_end_col = min(int(adjusted_col_centroid) + offset + 1.5, zoomed_rgb_normalized.shape[1])
         plt.hlines([window_start_row, window_end_row - 1], window_start_col, window_end_col - 1, color='red', lw=2)
         plt.vlines([window_start_col, window_end_col - 1], window_start_row, window_end_row - 1, color='red', lw=2)
-
         text_position_x = window_start_col
         text_position_y = window_start_row - 0.5 # Slightly above the window
-
         # Ensure the text position is within the zoomed-in image
         text_position_y = max(text_position_y, 0)
-
         # Window size text format
-        window_size_text = f"window = {window_size} x {window_size}"
+        winSize_text = 'window = %i x %i' % (winSize,winSize)
         time_difference_nanoseconds = float(MDB['time_difference'].sel({'matchup_id': mu}).values)
         # Convert nanoseconds to minutes
         time_difference_minutes = (time_difference_nanoseconds / 1e9) / 60
-
         # Add text annotation for the window size
-        plt.text(text_position_x, text_position_y, window_size_text, color='black', fontsize=9)
+        plt.text(text_position_x, text_position_y, winSize_text, color='black', fontsize=9)
         plt.xlabel('Columns (px)', fontsize=12)
         plt.ylabel('Rows (px)', fontsize =12)
         plt.tick_params(axis='both', labelsize=10)
@@ -1452,14 +1466,17 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
         f"\nmatchup_id: {mu.values}",
         ha="left", fontsize=8,color='black',
         bbox=dict(facecolor='white', alpha=0.7, edgecolor='black'))
+        ax = plt.gca()
+        if revertXaxis:
+            ax.invert_xaxis()
+        if revertYaxis:
+            ax.invert_yaxis()
 
         plt.tight_layout()
-
         plt.savefig(pathPlot2, bbox_inches='tight')
         plt.close('all')
 
     return
-
 
 def MDB_plot_batch(options):
     '''
@@ -1481,9 +1498,7 @@ def MDB_plot_batch(options):
     MDBfiles = glob.glob(os.path.join(pathMDB,'MDB_*.nc'))
 
     for MDBfile in MDBfiles:
-        
-        
-        
+
         MDB_plot_nonSpectral_main(MDBfile, options)
         MDB_plot_spectral_main(MDBfile, options)
         MDB_plot_RGB_main(MDBfile,options)
