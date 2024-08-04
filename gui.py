@@ -17,7 +17,7 @@ class TextRedirector:
         self.text_widget.config(state=tk.NORMAL)
         self.text_widget.insert(tk.END, message)
         self.text_widget.see(tk.END)
-        self.text_widget.config(state=tk.DISABLED)
+        self.text_widget.config(state=tk.NORMAL)
 
     def flush(self):
         pass
@@ -27,13 +27,19 @@ class ConfigEditor:
     def __init__(self, master):
         self.master = master
         self.master.title("ThoMaS: the Tool to generate Matchups of OC products") #Setting window title
+        self.master.geometry("1000x600")
         self.root = root
+
+
+
+
         #self.master.resizable(False, False)
         self.main = main.ThoMaS_main
+
         self.config_data = {
             "global": {"path_output": "", "SetID": ""},
             "workflow":{"workflow": ""},
-            "insitu": {"insitu_input": "", "insitu_satelliteTimeToleranceSeconds": "", "insitu_getAncillary": "", "insitu_BRDF": ""},
+            "insitu": {"insitu_input": "", "insitu_satelliteTimeToleranceSeconds": "", "insitu_getAncillary": "", "insitu_BRDF": "","insitu_data2OCDBfile": "", "AERONETOC_pathRaw": "", "AERONETOC_dateStart": "", "AERONETOC_dateEnd": "","AERONETOC_dataLevel": "","AERONETOC_station": ""},
             "satellite": {"satellite_path-to-SatData": "","satellite_source": "","satellite_collections":"",  "satellite_platforms": "","satellite_levels": "", "satellite_resolutions": "", "satellite_BRDF": "", "satellite_download_option": ""},
             "minifiles": {"minifiles_winSize": ""},
             "EDB": {"EDB_protocols_L1": "","EDB_protocols_L2": "", "EDB_winSizes": ""},
@@ -46,10 +52,16 @@ class ConfigEditor:
         self.labels = {
             "path_output": "Select folder where the results will be stored",
             "SetID": "Name of the Set (Set ID)",
-            "insitu_input": "Input in situ dataset file",
+            "insitu_input": "Input in situ dataset file (leave blank if obtained from online source e.g. AERONET-OC)",
             "insitu_satelliteTimeToleranceSeconds": "Satellite Time Tolerance",
             "insitu_getAncillary": "Get Ancillary",
             "insitu_BRDF": "BRDF Correction",
+            "insitu_data2OCDBfile": "Insitu Data Online Source",
+            "AERONETOC_pathRaw": "Store AERONET-OC in native format at",
+            "AERONETOC_dateStart": "AERONET-OC Start Date (Format: yyyy-mm-ddThh:mm:ss)",
+            "AERONETOC_dateEnd": "AERONET-OC End Date (Format: yyyy-mm-ddThh:mm:ss)",
+            "AERONETOC_dataLevel": "AERONET-OC Data Level",
+            "AERONETOC_station": "AERONET-OC Station",
             "satellite_path-to-SatData": "Folder to Store Satellite Data/ Where the Satellite Data is located",
             "satellite_source": "Satellite Source",
             "satellite_collections": "Satellite Collections",
@@ -70,21 +82,28 @@ class ConfigEditor:
         }
 
         style = ttk.Style()
-        style.theme_use('clam') #alt, default, classic, clam
+        style.theme_use('clam') # Other styles: alt, default, classic, clam
         style.configure('TButton', foreground='black', width=20, borderwidth=1, focusthickness=3,
                         focuscolor='none')
-        #style.map('TButton', background=[('active', 'navy')])
+
         #####Creating main frame################
 
-        main_frame = ttk.Frame(master) # Create main frame inside the master window
-        main_frame.pack(expand=1, fill="both", padx=10, pady=10)
+        # Create a frame for the header
+        self.header_frame = ttk.Frame(master)
+        self.header_frame.pack(side=tk.TOP, fill=tk.X, padx=0, pady=0)  # Fill horizontally
 
-        # Load and display the header image
-        #self.load_header_image(main_frame)
+        self.load_header_image()
+
+        # Create main frame inside the master window
+
+        main_frame = ttk.Frame(master)
+        main_frame.pack(expand=1, fill="both", padx=10, pady=0)
+
 
         # Create a notebook (tabs)
         self.notebook = ttk.Notebook(main_frame)
         self.notebook.pack(expand=True, fill="both")
+
 
         # Explanations for each section
         self.section_explanations = {
@@ -99,7 +118,8 @@ class ConfigEditor:
         self.tabs = {} # Create tabs for each section
         self.entries = {}  # Initialize entries attribute
         self.load_defaults()
-        #print("The initial settings for the GUI are:", self.load_defaults())
+
+        print("The initial settings for the GUI are:", self.load_defaults()) #Debugging statement
 
         #Creating tabs based on config_data
         for section, options in self.config_data.items():
@@ -113,21 +133,28 @@ class ConfigEditor:
                 )
             self.notebook.add(tab, text=tab_label)
             self.tabs[section] = tab
-            self.populate_tab(section, options, tab)
+
+
+            # Create a scrollable frame for the tab
+            self.create_scrollable_frame(tab, section, options)
+
+
+        self.select_aeronetoc()
+
 
         #Add a label to show the status of ThoMaS message
-        self.status_label = ttk.Label(master, text="",relief="sunken", anchor="w", foreground="black")
+        self.status_label = ttk.Label(self.master, text="",relief="sunken", anchor="w", foreground="black")
         self.status_label.pack(side=tk.BOTTOM, fill=tk.X, padx=5, pady=5)
 
         # Run ThoMaS Button
         ttk.Button(master, text="Run ThoMaS", command=self.run_ThoMaS).pack(side=tk.BOTTOM, fill=tk.X)
 
         # Save Button
-        ttk.Button(master, text="Save Settings", command=self.save).pack(side=tk.LEFT, fill=tk.X)
+        ttk.Button(master, text="Save Settings", command=self.save).pack(side=tk.LEFT, fill=tk.X, pady=2)
 
         # Reset Settings Button
         ttk.Button(master, text="Reset Settings", command=self.load_defaults_button).pack(
-            side=tk.LEFT, fill=tk.X)
+            side=tk.LEFT, fill=tk.X,pady=2)
 
         # # Add a text widget to display terminal output and errors
         self.output_text = tk.Text(master, height=10, wrap='word', state='disabled')
@@ -136,15 +163,65 @@ class ConfigEditor:
         # Redirect stdout and stderr
         sys.stdout = TextRedirector(self.output_text)
         sys.stderr = TextRedirector(self.output_text)
+
+    def create_scrollable_frame(self, parent, section, options):
+        # Create a container frame for the canvas and scrollbars
+        container = ttk.Frame(parent)
+        container.pack(fill='both', expand=True)
+
+        # Create a canvas widget inside the container
+        canvas = tk.Canvas(container)
+        canvas.grid(row=0, column=0, sticky='nsew')
+
+        # Add vertical and horizontal scrollbars to the container
+        v_scrollbar = ttk.Scrollbar(container, orient='vertical', command=canvas.yview)
+        v_scrollbar.grid(row=0, column=3, sticky='ns')
+
+        h_scrollbar = ttk.Scrollbar(container, orient='horizontal', command=canvas.xview)
+        h_scrollbar.grid(row=1, column=0, sticky='ew')
+
+        # Configure the canvas to use the scrollbars
+        canvas.configure(yscrollcommand=v_scrollbar.set, xscrollcommand=h_scrollbar.set)
+
+
+        # Create a frame inside the canvas to hold the widgets
+        scrollable_frame = ttk.Frame(canvas)
+
+        # Create a window inside the canvas to contain the frame
+        canvas.create_window((0, 0), window=scrollable_frame, anchor='nw')
+
+        # Populate the scrollable frame with widgets
+        self.populate_tab(section, options, scrollable_frame)
+
+        # Update the scrollregion of the canvas
+        scrollable_frame.bind(
+            "<Configure>",
+            lambda e: canvas.configure(
+                scrollregion=canvas.bbox("all")
+            )
+        )
+
+        # Configure grid row and column weights for the container to expand
+        container.grid_rowconfigure(0, weight=1)
+        container.grid_columnconfigure(0, weight=1)
+
+
+
     def load_defaults_button(self):
         """Load default settings from the default settings file."""
         self.default_settings = self.load_default_settings('config_defaults.json')
-
+        # If there was no create_scrollable_frame this would work
         # Repopulate the tabs with the default settings
+        # for section, options in self.config_data.items():
+        #     tab = self.tabs.get(section)
+        #     if tab:
+        #         self.populate_tab(section, options, tab)
         for section, options in self.config_data.items():
             tab = self.tabs.get(section)
             if tab:
-                self.populate_tab(section, options, tab)
+                for widget in tab.winfo_children():
+                    widget.destroy()
+                self.create_scrollable_frame(tab, section, options)
 
     def load_defaults(self):
         """Load default settings from the saved config file if available, otherwise from the default settings file."""
@@ -158,12 +235,18 @@ class ConfigEditor:
                 self.default_settings = self.load_config_file(config_path)
             else:
                 self.default_settings = self.load_default_settings('config_defaults.json')
-
+        # If there was no create_scrollable_frame this would work
         # Repopulate the tabs with default settings
+        # for section, options in self.config_data.items():
+        #     tab = self.tabs.get(section)
+        #     if tab:
+        #         self.populate_tab(section, options, tab)
         for section, options in self.config_data.items():
             tab = self.tabs.get(section)
             if tab:
-                self.populate_tab(section, options, tab)
+                for widget in tab.winfo_children():
+                    widget.destroy()
+                self.create_scrollable_frame(tab, section, options)
 
     def load_default_settings(self, filename):
         """Load default settings from config_defaults JSON file."""
@@ -176,12 +259,19 @@ class ConfigEditor:
             print(f"File '{filename}' not found.")
         except json.JSONDecodeError:
             print(f"Error decoding JSON from '{filename}'.")
+
+        # If there was no create_scrollable_frame this would work
         # Repopulate the tabs with default settings
+        # for section, options in self.config_data.items():
+        #     tab = self.tabs.get(section)
+        #     if tab:
+        #         self.populate_tab(section, options, tab)
         for section, options in self.config_data.items():
             tab = self.tabs.get(section)
             if tab:
-                self.populate_tab(section, options, tab)
-
+                for widget in tab.winfo_children():
+                    widget.destroy()
+                self.create_scrollable_frame(tab, section, options)
         return default_settings
 
     def load_config_file(self, filepath):
@@ -198,28 +288,82 @@ class ConfigEditor:
             print(f"Config file '{filepath}' not found.")
         return config_settings
 
-    def load_header_image(self, parent_frame):
+    def load_header_image(self):
         try:
-            header_image = Image.open("Thomas_header.png")
-            header_image = header_image.resize((500, 250), Image.ANTIALIAS)
-            self.header_photo = ImageTk.PhotoImage(header_image)
-            header_label = ttk.Label(parent_frame, image=self.header_photo)
-            header_label.pack(side=tk.TOP, fill=tk.X, padx=10, pady=10)
+            # Load the image
+            self.header_image = Image.open("ThoMaS_header_image.png")
+
+            # Create a label for the image
+            self.header_label = ttk.Label(self.header_frame)
+            self.header_label.pack(side=tk.TOP, fill=tk.X, padx=10, pady=0)
+
+            # Bind the resize event to update the header image
+            self.header_frame.bind("<Configure>", self.update_header_image)
+
+            # Initial update of the header image
+            self.update_header_image()
         except Exception as e:
             messagebox.showerror("Error", f"Failed to load header image: {str(e)}")
+
+    def update_header_image(self, event=None):
+        try:
+            # Get the current width of the header frame
+            frame_width = self.header_frame.winfo_width()
+            # Resize the image to fit the frame width while maintaining a fixed height
+            header_image_resized = self.header_image.resize((frame_width, 100), Image.Resampling.LANCZOS)
+            # Update the image on the label
+            self.header_photo = ImageTk.PhotoImage(header_image_resized)
+            self.header_label.configure(image=self.header_photo)
+            self.header_label.image = self.header_photo  # Keep a reference to avoid garbage collection
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to update header image: {str(e)}")
+
+    def select_aeronetoc(self,*args):
+        # Access the value of the 'insitu_data2OCDBfile' combobox
+        combobox = self.entries.get(('insitu', 'insitu_data2OCDBfile'))
+        if combobox:
+            choice = combobox.get()  # Get the choice from the combobox
+            #print(f"Insitu Data Source: {choice}") Debuggine line
+
+            # Define the state based on the choice
+            state = 'disabled' if choice == 'Local' or choice == 'None' else 'normal'
+
+            # Enable or disable relevant widgets based on the selection
+            for key in ['AERONETOC_pathRaw', 'AERONETOC_dateStart', 'AERONETOC_dateEnd', 'AERONETOC_dataLevel',
+                        'AERONETOC_station']:
+                widget = self.entries.get(('insitu', key))
+                if widget:
+                    if isinstance(widget, (ttk.Entry, ttk.Combobox)):
+                        # Handle Entry and Combobox widgets
+                        widget.config(state=state)
+                    elif isinstance(widget, tuple):
+                        # Handle cases where the widget is a tuple of widgets
+                        for w in widget:
+                            if isinstance(w, (ttk.Entry, ttk.Combobox, ttk.Radiobutton, tk.Radiobutton, ttk.Button)):
+                                w.config(state=state)
+                            else:
+                                print(f"Unexpected widget type in tuple for key ('insitu', '{key}'): {type(w)}")
+                    elif isinstance(widget, (ttk.Radiobutton, tk.Radiobutton, ttk.Button)):
+                        # Handle individual Button and Radiobutton widgets
+                        widget.config(state=state)
+                    else:
+                        print(f"Unexpected widget type for key ('insitu', '{key}'): {type(widget)}")
+                else:
+                    print(f"Widget for key ('insitu', '{key}') not found in self.entries")
+        else:
+            print("Combobox 'insitu_data2OCDBfile' not found in self.entries")
+
 
     def populate_tab(self, section, options, tab):
         row_idx = 0 # Keep track of the current row in the grid layout where the next widget will be placed
 
         # Add explanation text
         explanation = self.section_explanations.get(section, "")
-        ttk.Label(tab, text=explanation, wraplength=400, font ='Helvetica 10 ').grid(column=0, row=row_idx, columnspan=3, sticky=tk.W, padx=10, pady=10)
+        ttk.Label(tab, text=explanation, wraplength=500).grid(column=0, row=row_idx, columnspan=3, sticky=tk.W, padx=10, pady=10)
 
         self.time_tolerance_values = ['15 minutes','30 minutes','1 hour', '1.5 hours', '2 hours', 'Custom']
 
         self.satellite_platform_options = ['S3A', 'S3B', 'Aqua', 'SuomiNPP']
-
-        #self.satellite_sensor_options = ['OLCI', 'MODIS', 'VIIRS', 'SeaHawk']
 
         self.satellite_source = ['EUMETSATdataStore','NASA_OBPG','Local']
 
@@ -243,7 +387,19 @@ class ConfigEditor:
 
         self.mdb_protocol_options = ['EUMETSAT_IOP_L2','EUMETSAT_standard_L2', 'None']
 
-        row_idx += 10
+        self.aeronetoc_station_options = ['AAOT','Abu_Al_Bukhoosh','ARIAKE_TOWER','Bahia_Blanca',
+                                               'Banana_River','Bari_Waterfront', 'Blyth_NOAH',
+                                               'Casablanca_Platform', 'Chesapeake_Bay', 'COVE_SEAPRISM',
+                                               'Gageocho_Station', 'Galata_Platform','Gloria','Gotland',
+                                          'GOT_Seaprism','Grizzly_Bay','Gustav_Dalen_Tower','HBOI',
+                                         'Helsinki_Lighthouse', 'Ieodo_Station', 'Irbe_Lighthouse',
+                                          'KAUST_Campus','Kemigawa_Offshore','Lake_Erie', 'Lake_Okeechobee',
+                                          'Lake_Okeechobee_N','LISCO','Lucinda','MVCO','Palgrunden',
+                                         'PLOCAN_Tower', 'RdP-EsNM','Sacramento_River','San_Marco_Platform',
+                                          'Section-7_Platform','Socheongcho','South_Greenbay','Thornton_C-power',
+                                          'USC_SEAPRISM','USC_SEAPRISM_2','Venise','WaveCIS_Site_CSI_6','Zeebrugge-MOW1']
+
+        row_idx += 12
         # Add hyperlink label depending on the section
         if section != "global":
             if section == "workflow":
@@ -259,14 +415,15 @@ class ConfigEditor:
 
         for key, value in options.items():
             label_text = self.labels.get(key, f"{key}:")
-            ttk.Label(tab, text=f"{label_text}:").grid(column=0, row=row_idx, sticky=tk.W, padx=10, pady=5)
+            ttk.Label(tab, text=f"{label_text}:",wraplength=350).grid(column=0, row=row_idx, sticky=tk.W, padx=10, pady=5)
            # print(f"Accessing section '{section}' key '{key}'")
             default_value = self.default_settings.get(key, value)
-            #print("The initialized setting are:", self.default_settings)
+            # print("The initialized setting are:", self.default_settings)
             #print("The default value for the satellite levels is:")
 
-           # print(f"The default value for {key} is:", default_value)
+            #print(f"The default value for {key} is:", default_value)
             #print(default_value)
+
             if key == "path_output":
                 var = tk.StringVar(value=default_value)
                 entry = ttk.Entry(tab, width=40,textvariable=var, state='readonly')
@@ -278,28 +435,30 @@ class ConfigEditor:
                                                                                                    padx=5, pady=5, sticky="w")
             elif key == "workflow":
                 work_steps = ["insitu","SatData","minifiles","EDB","MDB"]
+                default_steps = default_value.split(', ') if default_value else []
 
                 #Create loop to save the entries for each selection
                 for i, work_step in enumerate(work_steps):
-                    var = tk.StringVar(value=default_value)
-                    ttk.Checkbutton(tab, text=work_step, variable=var, onvalue=work_steps, offvalue="").grid(column=1+i,
+                    var = tk.StringVar(value=work_step if work_step in default_steps else "")
+                    ttk.Checkbutton(tab, text=work_step, variable=var, onvalue=work_step, offvalue="").grid(column=1+i,
                                                                                                    row=row_idx,
                                                                                                    padx=10, pady=5,
                                                                                                    sticky='w')
                     self.entries[(section, f"{key}_{work_step}")] = var
-                    self.workflow_entry = var
+
+                    #self.workflow_entry = var
             elif key == "insitu_input":
                 entry = ttk.Entry(tab, width=40, state='readonly')
-                entry.grid(column=1, row=row_idx, padx=10, pady=5)
+                entry.grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
                 self.entries[(section, key)] = entry
                 ttk.Button(tab, text="Choose File", command=lambda: self.browse_file(entry)).grid(column=2, row=row_idx,
                                                                                               padx=5, pady=5,sticky="w")
             elif key == "insitu_satelliteTimeToleranceSeconds":
-                combobox = ttk.Combobox(tab, values=self.time_tolerance_values)
+                combobox_insitu = ttk.Combobox(tab, values=self.time_tolerance_values,state='readonly')
                 default_value_time_tolerance = "1 hour"
-                combobox.set(default_value_time_tolerance)  # Set the default value
-                combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
-                self.entries[(section, key)] = combobox
+                combobox_insitu.set(default_value_time_tolerance)  # Set the default value
+                combobox_insitu.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
+                self.entries[(section, key)] = combobox_insitu
 
                 # Custom time input
                 custom_frame = ttk.Frame(tab)
@@ -307,26 +466,26 @@ class ConfigEditor:
                 custom_frame.columnconfigure(1, weight=1)
 
                 custom_label = ttk.Label(custom_frame, text="Custom Time:")
-                custom_label.grid(column=2, row=0, sticky=tk.W, padx=5)
-                self.custom_entry = ttk.Entry(custom_frame, width=10,validate="key", validatecommand=(self.validate_command, '%P'))
-                self.custom_entry.grid(column=3, row=0, sticky="ew", padx=5)
+                custom_label.grid(column=2, row=row_idx, sticky='w', padx=5)
+                self.custom_entry = ttk.Entry(custom_frame, width=10, validate="key",
+                                              validatecommand=(self.validate_command, '%P'))
+                self.custom_entry.grid(column=3, row=row_idx, sticky="ew", padx=5)
 
                 unit_values = ['minutes', 'hours', 'days']
                 self.unit_combobox = ttk.Combobox(custom_frame, values=unit_values, width=10)
-                self.unit_combobox.grid(column=4, row=0, sticky="w", padx=5)
+                self.unit_combobox.grid(column=4, row=row_idx, sticky="w", padx=5)
 
                 def on_combobox_select(event):
-                    if combobox.get() == 'Custom':
+                    if combobox_insitu.get() == 'Custom':
                         custom_frame.grid()
                     else:
                         custom_frame.grid_remove()
 
-                combobox.bind("<<ComboboxSelected>>", on_combobox_select)
+                combobox_insitu.bind("<<ComboboxSelected>>", on_combobox_select)
                 if value == 'Custom':
                     custom_frame.grid()
                 else:
                     custom_frame.grid_remove()
-
 
             elif key == "insitu_getAncillary":
                 var = tk.StringVar(value=default_value)
@@ -334,15 +493,88 @@ class ConfigEditor:
                 ttk.Radiobutton(tab, text="Yes", variable=var,
                                 value="True").grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
                 ttk.Radiobutton(tab, text="No", variable=var, value="False").grid(column=2, row=row_idx, padx=10,
-                                                                                        pady=5)
+                                                                                        pady=5,sticky="w")
                 self.entries[(section, key)] = var
 
             elif key == "insitu_BRDF":
                 var = tk.StringVar(value=default_value)
-                ttk.Radiobutton(tab, text="M02 (following Morel,Antoine and Gentili 2002)", variable=var, value="M02").grid(column=1, row=row_idx, padx=10, pady=5)
-                ttk.Radiobutton(tab, text="L11 (following Lee et al. 2011)", variable=var, value="L11").grid(column=2, row=row_idx, padx=10, pady=5)
-                ttk.Radiobutton(tab, text="No BRDF", variable=var, value="not_defined").grid(column=3, row=row_idx, padx=10, pady=5)
+                ttk.Radiobutton(tab, text="M02 (following Morel,Antoine and Gentili 2002)", variable=var, value="M02").grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
+                ttk.Radiobutton(tab, text="L11 (following Lee et al. 2011)", variable=var, value="L11").grid(column=2, row=row_idx, padx=10, pady=5,sticky="w")
+                ttk.Radiobutton(tab, text="No BRDF", variable=var, value="not_defined").grid(column=3, row=row_idx, padx=10, pady=5,sticky="w")
                 self.entries[(section, key)] = var
+            elif key == 'insitu_data2OCDBfile':
+                insitu_source_options = ['None', 'Local', 'AERONETOC']
+
+                combobox_insitu_data2OCDBfile = ttk.Combobox(tab, values=insitu_source_options,state='readonly')
+                combobox_insitu_data2OCDBfile.set(default_value)
+                combobox_insitu_data2OCDBfile.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
+                combobox_insitu_data2OCDBfile.bind("<<ComboboxSelected>>", self.select_aeronetoc)
+                self.entries[(section, key)] = combobox_insitu_data2OCDBfile
+
+                # self.v = tk.StringVar(value='AERONETOC')
+                # self.v.trace_add('write', self.select_aeronetoc)
+
+
+            elif key == 'AERONETOC_pathRaw':
+                var = tk.StringVar(value=default_value)
+                entry = ttk.Entry(tab, width=40, textvariable=var,state='disabled')
+                entry.insert(0, default_value)
+                entry.grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
+                #self.entries[(section, key)] = entry
+                #self.entries[(section, key)] = var
+                # Setup Browse Button widget
+                browse_button = ttk.Button(tab, text="Browse",
+                                           command=lambda e=entry: self.browse_folder(e))
+                browse_button.grid(column=2, row=row_idx, padx=5, pady=5, sticky="w")
+
+                # Store both Entry and Button in self.entries
+                #self.entries[(section, 'AERONETOC_pathRaw')] = (entry, browse_button)
+                self.entries[(section, key)] = entry
+
+            elif key == 'AERONETOC_dateStart':
+                var = tk.StringVar(value=default_value)
+
+                entry = ttk.Entry(tab,width=40, textvariable = var)
+                #entry.insert(0, default_value)
+                #entry.set(var)
+                #self.select_aeronetoc()
+
+                entry.grid(column=1, row=row_idx, padx=10, pady=5,sticky='w')
+                self.entries[(section, key)] = entry
+                #self.entries[(section, key)] =var
+
+
+            elif key == 'AERONETOC_dateEnd':
+                var = tk.StringVar(value=default_value)
+
+                entry = ttk.Entry(tab,width=40, textvariable ='2024-12-31T23:59:00')
+                #entry.insert(0, value)
+                entry.grid(column=1, row=row_idx, padx=10, pady=5,sticky='w')
+                self.entries[(section, key)] = entry
+                # self.entries[(section, key)] =var
+
+            elif key == 'AERONETOC_dataLevel':
+                var = tk.StringVar(value=default_value)
+                rb1 = ttk.Radiobutton(tab, text="1.5", variable=var, value="1.5", state='normal')
+                rb2 = tk.Radiobutton(tab, text="2", variable=var, value="2", state='normal')
+
+                rb1.grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
+                rb2.grid(column=2, row=row_idx, padx=10, pady=5, sticky='w')
+
+                # Store radiobuttons in self.entries
+                self.entries[('insitu', 'AERONETOC_dataLevel')] = (rb1, rb2)
+                #self.entries[(section, key)] = var
+                # ttk.Radiobutton(tab, text="1.5", variable=var, value="1.5").grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
+                #
+                # tk.Radiobutton(tab, text="2", variable=var, value="2").grid(column=2, row=row_idx, padx=10, pady=5, sticky='w')
+                #self.entries[(section, key)] = var
+            elif key == 'AERONETOC_station':
+                entry = ttk.Combobox(tab,values=self.aeronetoc_station_options)
+                #entry.set(value=default_value)
+                default_value_station = ""
+                entry.set(default_value_station)  # Set the default value
+                entry.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
+                self.entries[(section, key)] = entry
             elif key == "satellite_path-to-SatData":
                 var = tk.StringVar(value=default_value)
 
@@ -382,10 +614,9 @@ class ConfigEditor:
                 default_platforms = default_value.split(', ') if default_value else []
                 for i, platform in enumerate(platforms):
                     var = tk.StringVar(value=platform if platform in default_platforms else "")
-                    ttk.Checkbutton(tab, text=platform, variable =var, onvalue =platform, offvalue="").grid(column=i + 1,
+                    ttk.Checkbutton(tab, text=platform, variable =var, onvalue =platform, offvalue="").grid(column=i+1,
                                                                                                     row=row_idx,
-                                                                                                    padx=10, pady=5,
-                                                                                                    sticky='w')
+                                                                                                    sticky="w")
                     self.entries[(section, f"{key}_{platform}")] = var
 
             elif key == "satellite_resolutions":
@@ -468,7 +699,10 @@ class ConfigEditor:
                 entry.insert(0, value)
                 entry.grid(column=1, row=row_idx, padx=10, pady=5)
                 self.entries[(section, key)] = entry
+
             row_idx += 1
+
+        self.select_aeronetoc()
 
     def browse_folder(self, entry):
         folder_path = filedialog.askdirectory()
@@ -480,7 +714,7 @@ class ConfigEditor:
 
 
     def browse_file(self, entry):
-        file_path = filedialog.askopenfilename(filetypes=[("CSV files", "*.csv"), ("All files", "*.*")])
+        file_path = filedialog.askopenfilename(filetypes=[("CSV files", "*.csv"), ("SeaBass files", "*.sb"),("All files", "*.*")])
         if file_path:
             entry.config(state='normal')
             entry.delete(0, tk.END)
@@ -544,6 +778,7 @@ class ConfigEditor:
         save_config(filepath, self.config_data)
         self.update_saved_settings(filepath)
         print("Settings have been saved!")
+        print(f"To run ThoMaS from terminal run this command: python main.py -cf {filepath}")
 
     def update_saved_settings(self, config_path):
         """Update the saved_settings.json file with the new config file path."""
