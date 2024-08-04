@@ -3,7 +3,7 @@ fields_exclude: BRDF_correction, data_file_name, delimiter, east_longitude, end_
 fields_ECMWF: 10m_u_component_of_wind, 10m_u_component_of_wind_unc, 10m_v_component_of_wind, 10m_v_component_of_wind_unc, 10m_windDir, 10m_windDir_unc, 10m_windSpeed, 10m_windSpeed_unc, 2m_temperature, 2m_temperature_unc, D_SunEarth, D_SunEarth_unc, saa_pyephem, saa_pyephem_unc, sza_pyephem, sza_pyephem_unc, black_carbon_aerosol_optical_depth_550nm, dust_aerosol_optical_depth_550nm, mean_sea_level_pressure, mean_sea_level_pressure_unc, mean_wave_direction, mean_wave_direction_unc, mean_wave_period, mean_wave_period_unc, organic_matter_aerosol_optical_depth_550nm, particulate_matter_10um, particulate_matter_1um, particulate_matter_2.5um, sea_salt_aerosol_optical_depth_550nm, sea_surface_temperature, sea_surface_temperature_unc, significant_height_of_combined_wind_waves_and_swell, significant_height_of_combined_wind_waves_and_swell_unc, sulphate_aerosol_optical_depth_550nm, surface_pressure, surface_pressure_unc, total_aerosol_optical_depth_1240nm, total_aerosol_optical_depth_469nm, total_aerosol_optical_depth_550nm, total_aerosol_optical_depth_670nm, total_aerosol_optical_depth_865nm, total_cloud_cover, total_cloud_cover_unc, total_column_carbon_monoxide, total_column_ethane, total_column_formaldehyde, total_column_hydrogen_peroxide, total_column_hydroxyl_radical, total_column_isoprene, total_column_methane, total_column_nitric_acid, total_column_nitrogen_dioxide, total_column_nitrogen_monoxide, total_column_ozone, total_column_peroxyacetyl_nitrate, total_column_propane, total_column_sulphur_dioxide, total_column_water_vapour, total_precipitation, total_precipitation_unc
 fields_body_mandatory: date, lat, lon, time
 fields_header_mandatory: investigators, affiliations, contact, experiment, cruise
-fields_suffixes: _qa, _quality, _unc
+fields_suffixes: _qa, _quality, _unc, _sd
 fields_convolution_bandShifting: Rrs
 
 [suffixes]
@@ -20,6 +20,12 @@ _unc_long_name: Accumulated estimate of standard uncertainty (k=1) of
 _unc_description: Accumulated estimate of standard uncertainty (k=1) of
 _unc_units: keep
 _unc_dtype: keep
+
+[_sd]
+_sd_long_name: Standard deviation of the binned data
+_sd_description:
+_sd_units: keep
+_sd_dtype: keep
 
 [fields_specifications]
 
@@ -42,6 +48,18 @@ acquisition_time_long_name: Time of acquisition of the station (UTC).
 acquisition_time_units: yyyy-mm-ddThh:MM:ss
 acquisition_time_description: NB: Provide this time in UTC so matchups are done correctly.
 acquisition_time_dtype: str
+
+[associated_files]
+associated_files_long_name: File name of an associated file. 
+associated_files_units: none
+associated_files_description: Must be used with associated_file_type. Please include the file suffix in the entry.
+associated_files_dtype: str
+
+[associated_file_types]
+associated_file_types_long_name: File type of an associated file.  
+associated_file_types_units: none
+associated_file_types_description: Please contact SeaBASS staff before using this field to verify that your file type is supported.
+associated_file_types_dtype: str
 
 [adg]
 adg_long_name: Absorption coefficient of non-algal detritus + Gelbstoff (ad + ag).
@@ -384,6 +402,11 @@ date_long_name: Date of acquisition (in UTC).
 date_units: yyyymmdd
 date_dtype: str
 
+[day]
+day_long_name: Day of acquisition (in UTC).
+day_units: dd
+day_dtype: str
+
 [depth]
 depth_long_name: Depth of measurement.
 depth_units: m
@@ -453,6 +476,7 @@ Echin_dtype: float64
 
 [Ed]
 Ed_long_name: Downwelling irradiance (planar measurements only)
+es_alias: Ed
 Ed_units: uW/cm^2/nm
 Ed_description:
 Ed_convert_units: uW.cm-2.nm-1
@@ -480,6 +504,12 @@ Exact_Wavelength_description: See AERONET-OC standard data files: https://aerone
 Exact_Wavelength_dtype: float64
 Exact_Wavelength_threshMin: 200
 Exact_Wavelength_threshMax: 2500
+
+[flags]
+flags_long_name: Binary flag only for use with env files
+flags_units: none
+flags_description: Sum of 2^x(i) where x(i)= 0(AOP) 9(OBPG software) 14(Es) 15(Rrs) 16(hyper) 17(above-water)
+flags_dtype: int
 
 [Fuco]
 Fuco_long_name: HPLC Fucoxanthin.
@@ -523,6 +553,11 @@ Hex-kfuco_description:
 Hex-kfuco_convert_units: mg.m-3
 Hex-kfuco_convert_units_factor: 1
 Hex-kfuco_dtype: float64
+
+[hour]
+hour_long_name: Hour of acquisition (in UTC).
+hour_units: hh
+hour_dtype: str
 
 [instrument_manufacturer]
 instrument_manufacturer_long_name: Name of instrument manufacturer.
@@ -636,6 +671,16 @@ Mg_DVP_description:
 Mg_DVP_convert_units: mg.m-3
 Mg_DVP_convert_units_factor: 1
 Mg_DVP_dtype: float64
+
+[minute]
+minute_long_name: Minute of acquisition (in UTC).
+minute_units: mm
+minute_dtype: str
+
+[month]
+month_long_name: Month of acquisition (in UTC).
+month_units: mm
+month_dtype: str
 
 [Neo]
 Neo_long_name: HPLC Neoxanthin.
@@ -874,6 +919,11 @@ secchi_depth_description: The secchi depth is the depth of water beyond which a 
 secchi_depth_dtype: float64
 secchi_detph_threshMin: 0
 
+[second]
+second_long_name: Second of acquisition (in UTC).
+second_units: ss
+second_dtype: str
+
 [sensor_azimuth]
 sensor_azimuth_long_name: Sensor Azimuth Angle (horizontal angle clockwise from north).
 sensor_azimuth_description: Azimuth is measured as the angle subtended between vector pointing from sensor base to North and from sensor base to target water patch.
@@ -1030,6 +1080,11 @@ wvot_units: unitless
 wvot_description:
 wvot_dtype: float64
 wvot_threshMin: 0
+
+[year]
+year_long_name: Year of acquisition (in UTC).
+year_units: yyyy
+year_dtype: str
 
 [Zea]
 Zea_long_name: HPLC Zeaxanthin.

@@ -1,16 +1,16 @@
 [SatData]
 SatData_name_format: PACE_OCI.????????T??????.L2.OC_AOP.V2_0.NRT.nc
 SatData_name_check:
-SatData_name_time: %%Y%%m%%dT%%H%%M%%S, 11:26
+SatData_name_time: %%Y%%m%%dT%%H%%M%%S, 9:24
 SatData_format: single_netcdf
 SatData_latitude: /navigation_data/latitude
 SatData_longitude: /navigation_data/longitude
 SatData_BRDF: M02
 
 [minfiles]
-minifiles_name_format: PACE_OCI.????????T??????_?????????????_*x*.nc
+minifiles_name_format: PACE_OCI.????????T??????.L2.OC_AOP.V2_0.NRT.?????????????????_*x*.nc
 minifiles_name_check: 
-minifiles_name_time: %%Y%%m%%dT%%H%%M%%S, 11:26
+minifiles_name_time: %%Y%%m%%dT%%H%%M%%S, 9:24
 minifiles_except-files: 
 minifiles_except-variables:
 minifiles_apply_tie-point-regridding: False
@@ -22,6 +22,7 @@ minifiles_source-attribute-list:
 
 [products]
 products_spectral: Rrs, aot, ang
+products_nonSpectral:
 products_ancillary: lat, lon, tilt, flags
 
 [bands]
@@ -31,12 +32,14 @@ aot_bands: 865.0
 ang_bands: 865.0
 
 [RGB]
-RGB_red: /geophysical_data/Rrs_645
-RGB_green: /geophysical_data/Rrs_547
-RGB_blue: /geophysical_data/Rrs_442
+RGB_red: /geophysical_data/Rrs:125
+RGB_green: /geophysical_data/Rrs:84
+RGB_blue: /geophysical_data/Rrs:42
+spectral_bands_plot: 339.0, 361.0, 380.0, 400.0, 413.0, 442.0, 490.0, 510.0, 560.0, 620.0, 665.0, 673.0, 681.0, 708.0
 
 [Rrs]
 Rrs_name: Rrs
+Rrs_spectral_format: single_array
 Rrs_units: sr-1
 Rrs_standard-name: Remote sensing reflectance
 
@@ -62,8 +65,9 @@ lon_standard-name: Longitude
 
 [tilt]
 tilt_name: tilt
-alt_units: degree
-alt_standard-name: Sensor tilt angle
+tilt_special-dimensions: rows
+tilt_units: degree
+tilt_standard-name: Sensor tilt angle
 
 [flags]
 flags_name: l2_flags
@@ -77,3 +81,4 @@ flags_groups_CLOUD: CLDICE
 flags_groups_GLINT: MODGLINT, HIGLINT
 flags_groups_CHL-FAIL: CHLWARN, CHLFAIL
 flags_groups_ABS-AER: ABSAER
+flags_groups_LAND: LAND

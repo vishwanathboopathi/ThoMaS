@@ -453,7 +453,7 @@ workflow: insitu, SatData, minifiles, EDB, MDB
 AERONETOC_pathRaw: /home/myName/Socheongcho/AERONETOC_raw
 AERONETOC_dateStart: 2021-03-01T00:00:00
 AERONETOC_dateEnd: 2021-04-01T00:00:00
-AERONETOC_dataQuality: 2
+AERONETOC_dataLevel: 2
 AERONETOC_station: Socheongcho
 
 [insitu]

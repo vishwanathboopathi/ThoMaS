@@ -38,7 +38,8 @@ def insitu_data2OCDBfile(insitu_input,options):
 
     # AERONET-OC and MOBY converters
     if options['insitu_data2OCDBfile'] == 'AERONETOC':
-        print('Downloading AERONET-OC data from %s and converting to OCDB/SeaBASS format!' % options['AERONETOC_URL'])
+        print('Downloading AERONET-OC data from %s and converting to OCDB/SeaBASS format!' % (
+            options['AERONETOC_URL'].replace('%%s',options['AERONETOC_dataLevel'].replace('.',''))))
         AERONETOC2OCDB.AERONETOC2OCDB_main(options)
     elif options['insitu_data2OCDBfile'] == 'MOBY':
         print('Downloading MOBY data from %s and converting to OCDB/SeaBASS format!' % options['MOBY_URL'])
@@ -495,7 +496,7 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
             insitu_data = insitu_data.drop(columns=[field])
 
     # Replace 'NA' (string) with proper np.nan:
-    insitu_data = insitu_data.replace('NA', np.NaN)
+    insitu_data = insitu_data.replace('NA', np.nan)
 
     ## Define stations
 
@@ -711,8 +712,6 @@ def insitu2latLonTimeRanges_batch(options):
     IDBfile_exists = wfc.exists_remove_file(IDBfile, options['overwrite_IDB'])
     if IDBfile_exists:
         return
-    else:
-        print('creating IDB: %s' % SetID)
 
     # Check mandatory inputs in config_file.ini
     wfc.checkrequiredFields(options, requiredFields=['insitu_input','SetID'],message='%s must be defined in config_file.ini')

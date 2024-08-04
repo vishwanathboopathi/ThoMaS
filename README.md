@@ -23,15 +23,25 @@ purposes only.
 
 ## Contributory Authors
 
-* [**Eleni Kalogeraki**](mailto://ops@eumetsat.int) - [EUMETSAT](http://www.eumetsat.int)
+* **Eleni Kalogeraki** - EUMETSAT
 
-* [**Ewa Kwiatkowska**](mailto://ops@eumetsat.int) - [EUMETSAT](http://www.eumetsat.int)
+* **Ilaria Cazzaniga** - EUMETSAT
 
-* [**David Dessailly**](mailto://ops@eumetsat.int) - [EUMETSAT](http://www.eumetsat.int)
+* **Malcolm Taberner** - EUMETSAT
 
-* [**Ben Loveday**](mailto://ops@eumetsat.int) - [EUMETSAT](http://www.eumetsat.int)
+* **Ewa Kwiatkowska** - EUMETSAT
 
-* [**Hayley Evers-King**](mailto://ops@eumetsat.int) - [EUMETSAT](http://www.eumetsat.int)
+* **Ben Loveday** - EUMETSAT
+
+* **Hayley Evers-King** - EUMETSAT
+
+* **David Dessailly** - EUMETSAT
+
+* **Anna E. Wyndle di Paola** - NASA
+
+* **James G. Allen** - NASA
+
+* **Dirk Aurin** - NASA
 
 Please see the AUTHORS.txt file for more information.
 

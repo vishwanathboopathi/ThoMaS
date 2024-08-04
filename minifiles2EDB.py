@@ -84,7 +84,7 @@ def prod_specs(EPS,prod,attribute,mandatory=False,overtake_global=False):
         elif not overtake_global:
             values += wfc.splitS(EPS['%s_%s' % (prod,attribute)])
         else:
-            raise ValueError('"product_overtake" should be a boolean, %s instead' % type(product_overtake))
+            raise ValueError('"overtake_global" should be a boolean, %s instead' % type(overtake_global))
     if not values and mandatory:
         raise ValueError('%s must be specified for %s' % (attribute, prod))
 
@@ -648,8 +648,11 @@ def minifiles2EDB_main(options):
                         if prod in spectral:
                             # bands
                             bands = [float(band) for band in prod_specs(FS, prod, 'bands', mandatory=False)]
-                            for band in bands:
-                                EDB[prod].loc[{'extractions': extrID,'%s_bands' % prod: band}] = minifile[FS['%s_%s_name' % (prod,band)]].values
+                            if ('%s_spectral_format' % prod in FS) and (FS['%s_spectral_format' % prod] == 'single_array'):
+                                EDB[prod].loc[{'extractions': extrID}] = minifile[FS['%s_name' % (prod)]].values
+                            else:
+                                for band in bands:
+                                    EDB[prod].loc[{'extractions': extrID,'%s_bands' % prod: band}] = minifile[FS['%s_%s_name' % (prod,band)]].values
                         else:
                             try:
                                 EDB[prod].loc[{'extractions': extrID}] = minifile[FS['%s_name' % (prod)]].values
