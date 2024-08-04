@@ -361,7 +361,7 @@ class ConfigEditor:
         explanation = self.section_explanations.get(section, "")
         ttk.Label(tab, text=explanation, wraplength=500).grid(column=0, row=row_idx, columnspan=3, sticky=tk.W, padx=10, pady=10)
 
-        self.time_tolerance_values = ['15 minutes','30 minutes','1 hour', '1.5 hours', '2 hours', 'Custom']
+        self.time_tolerance_values = ['15 minutes','30 minutes','1 hour', '2 hours', 'Custom']
 
         self.satellite_platform_options = ['S3A', 'S3B', 'Aqua', 'SuomiNPP']
 
@@ -520,8 +520,7 @@ class ConfigEditor:
                 entry = ttk.Entry(tab, width=40, textvariable=var,state='disabled')
                 entry.insert(0, default_value)
                 entry.grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
-                #self.entries[(section, key)] = entry
-                #self.entries[(section, key)] = var
+
                 # Setup Browse Button widget
                 browse_button = ttk.Button(tab, text="Browse",
                                            command=lambda e=entry: self.browse_folder(e))
@@ -537,7 +536,6 @@ class ConfigEditor:
                 entry = ttk.Entry(tab,width=40, textvariable = var)
                 #entry.insert(0, default_value)
                 #entry.set(var)
-                #self.select_aeronetoc()
 
                 entry.grid(column=1, row=row_idx, padx=10, pady=5,sticky='w')
                 self.entries[(section, key)] = entry
