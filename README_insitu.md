@@ -71,17 +71,11 @@ Some other optional inputs to this section are:
 ```
 [insitu]
 ...
-insitu_bandShifting: MelinSclep2015
 insitu_getAncillary: False
 insitu_BRDF: noBRDF
 ```
 
 ... where
-
-- ```insitu_bandShifting``` indicates the method to apply band-shifting 
-(only relevant for multispectral data: SeaBASS header in your insitu file should contain ```/wavelength_option=multispectral```).
-If not indicated, default value is ```MelinSclep2015```, i.e. following 
-[Melin & Sclep 2015](https://ioccg.org/bibliography/melin-f-and-sclep-g-2015/) approach.
 
 - ```insitu_getAncillary``` indicates whether the user wishes to ingest (```True```) or not (```False```) this data into
  the outputted IDB file. 
@@ -136,6 +130,18 @@ duration _double_ of ```insitu_satelliteTimeToleranceSeconds```. See example in 
 
 - Examples of these files can be found in ```examples/example_files```.
 
+## Spectral matching of in situ: Convolution, Band-shifting and Spectral Reconstruction techniques
+
+- If in situ data are hyperspectral (e.g. TriOS, MOBY), then they will be convoluted using the satellite sensors SRFs (under ```/ANC```).
+
+    - Convolution method: Convolution is implemented following [Burggraaff's recommendation](https://opg.optica.org/oe/fulltext.cfm?uri=oe-28-9-13801&id=431131) (whenever possible). 
+
+- If in situ data are multispectral (e.g. AERONET-OC), then
+
+    - If satellite sensor is multispectral (e.g. S3/OLCI), a band-shift is attempted following [Melin & Sclep 2015](https://opg.optica.org/oe/fulltext.cfm?uri=oe-23-3-2262&id=310866)
+
+    - If satellite sensor is hyerspectral (e.g. PACE/OCI), a spectral reconstruction is attempted following [Talone, M., G. Zibordi, and J. Pitarch (2024)](https://ieeexplore.ieee.org/document/10382628)
+
 ## MOBY converter
 
 In case you wish to produce matchups with MOBY using ThoMaS, there is already a routine in ThoMaS to download this data 
@@ -172,6 +178,9 @@ insitu_input: /full/path/to/MOBY_OCDB.csv
 
 - NB: ThoMaS will store the SeaBASS/OCDB file into ```insitu_input```.
 If this file already exists, it will not run neither the MOBY download nor the conversion.
+
+- NB: If the ```insitu_input``` is not provided in the ```config_file.ini``` and the insitu file does not exist, 
+ThoMaS will store the SeaBASS converted MOBY data into ```/path/to/output/MOBY_OCDB.csv```.
 
 Additionally, in the ```[MOBY]``` section, you can add the following optional parameters 
 [the defaults values are provided here, do not change them unless necessary]:
@@ -319,6 +328,9 @@ insitu_input: /full/path/to/AERONETOC_OCDB.csv
 
 - NB: ThoMaS will store the SeaBASS/OCDB file into ```insitu_input```.
 If this file already exists, it will not run neither the AERONET-OC download nor the conversion.
+
+- NB: If the ```insitu_input``` is not provided in the ```config_file.ini``` and the insitu file does not exist, 
+ThoMaS will store the SeaBASS converted MOBY data into ```/path/to/output/<AERONET_OC_station>_OCDB.csv```.
 
 Additionally, in the ```[AERONETOC]``` section, you can add the following optional parameters [the defaults values are provided here]:
 

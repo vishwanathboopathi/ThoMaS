@@ -1,4 +1,7 @@
 import argparse
+import os
+import subprocess
+
 import workflow_common as wfc
 import buildSatelliteDatasets
 
@@ -42,6 +45,19 @@ def ThoMaS_main(config_file):
 
         # Run through all steps specified in workflow in config_file.ini
         if 'insitu' in workflow:
+
+            # Automatically populate the insitu_input if empty and insitu2OCDB= AERONETOC or MOBY
+            if not options.get('insitu_input'):
+                if options.get('insitu_data2OCDBfile') == 'AERONETOC':
+                    if options.get('AERONETOC_station') and (options.get('AERONETOC_station') != 'Choose AERONET-OC station'):
+                        options['insitu_input'] = os.path.join(options['path_output'],'%s_OCDB.csv' % options['AERONETOC_station'])
+                    else:
+                        raise ValueError('If no insitu input file is specified and AERONET-OC option is selected, then an AERONET-OC station should be selected!')
+                elif options.get('insitu_data2OCDBfile') == 'MOBY':
+                    options['insitu_input'] = os.path.join(options['path_output'],'MOBY_OCDB.csv')
+                else:
+                    raise ValueError('An insitu input file available on disk should be selected')
+
             import insitu2latLonTime as I2L
             print('\nStep insitu\nCreating IDB (in situ database) netcdf file and calculating timeRanges and satellite '
                   'datasets from input SeaBASS/OCDB file (in situ)')
@@ -89,4 +105,7 @@ if __name__ == "__main__":
     # Manually test the workflow:
     # args.config_file = '/full/path/to/config_file.ini'
 
-    ThoMaS_main(args.config_file)
+    if args.config_file:
+        ThoMaS_main(args.config_file)
+    else:
+        subprocess.run(['python', os.path.join(os.path.dirname(__file__),'gui.py')])

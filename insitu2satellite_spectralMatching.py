@@ -446,7 +446,7 @@ def IOPlambdaRef2RrsInpOut(spectraBandsInp,spectraBandsOut,agRef,aphRef,bbpRef,l
 
 def read_reference_dataset(pathANC, fname=None):
     """
-    Read the Rrs hyperspectral reference dataset.
+    Read the Rrs hyperspectral reference dataset (for the Talone-Zibordi-Pitarch 2024 spectral reconstruction scheme).
 
     Parameters
     ----------

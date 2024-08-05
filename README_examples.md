@@ -469,5 +469,64 @@ insitu_BRDF: M02
 2. Now run the code in the exact same way as previous cases:
 
 ```
-python /home/myName/ThoMaS/main.py -cf /home/myName/Venise/config_file.ini
+python /home/myName/ThoMaS/main.py -cf /home/myName/Socheongcho/config_file.ini
+```
+
+#### Case 9 description:
+
+1. Run ThoMaS using the same conditions of case 8 but now with a subset of AERONET-OC data belonging to the Casablanca_Platform 
+station (PI Marco Talone and Frederic Melin) during March-July 2024, and matching with l2gen-processed NOAA-20/VIIRS and PACE/OCI data.
+
+2. I am interested only in using AERONET-OC data of quality level 1.5.
+
+**Solution**
+
+1. My ```config_file.ini``` shall look very similar to Case 8, try to understand if you understand the differences
+
+```
+[global]
+path_output: /home/myName/Casablanca_Platform
+SetID: Casablanca_Platform
+
+[worflow]
+workflow: insitu, SatData, minifiles, EDB, MDB
+
+[AERONETOC]
+AERONETOC_pathRaw: /home/myName/Casablanca_Platform/AERONET_OC_raw
+AERONETOC_dateStart: 2024-03-01T00:00:00
+AERONETOC_dateEnd: 2024-08-01T00:00:00
+AERONETOC_dataLevel: 1.5
+AERONETOC_station: Casablanca_Platform
+
+[insitu]
+insitu_data2OCDBfile: AERONETOC
+insitu_input: /home/myName/Casablanca_Platform/Casablanca_Platform.sb
+insitu_satelliteTimeToleranceSeconds: 3600
+insitu_getAncillary: False
+insitu_BRDF: M02
+
+[satellite]
+satellite_path-to-SatData: /home/myName/Casablanca_Platform/SatData
+satellite_source: NASA_OBPG
+satellite_platforms: PACE, NOAA-20
+satellite_resolutions: FR
+satellite_BRDF: M02
+
+[minifiles]
+minifiles_winSize: 5
+
+[EDB]
+EDB_protocols_L2: EUMETSAT_standard_L2, Bailey_and_Werdell_2006
+EDB_winSizes: 3, 5
+
+[MDB]
+MDB_time-interpolation: insitu2satellite_NN
+MDB_stats_plots: True
+MDB_stats_protocol: EUMETSAT_standard_L2
+```
+
+2. Now run the code in the exact same way as previous cases:
+
+```
+python /home/myName/ThoMaS/main.py -cf /home/myName/Casablanca_Platform/config_file.ini
 ```
