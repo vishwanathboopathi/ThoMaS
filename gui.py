@@ -383,7 +383,7 @@ class ConfigEditor:
 
         self.edb_protocols_L1_options = ['noOutliers_noScreening','test_protocol_L1']
 
-        self.mdb_time_interpolation_options = ['noInterp','insitu2satellite_NN', 'satellite2insitu_NN']
+        self.mdb_time_interpolation_options = ['noTimeInterp','insitu2satellite_NN', 'satellite2insitu_NN']
 
         self.mdb_protocol_options = ['EUMETSAT_IOP_L2','EUMETSAT_standard_L2', 'None']
 
