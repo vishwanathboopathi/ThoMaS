@@ -299,7 +299,7 @@ See several examples of how to run the code [here](README_examples.md)
 
 ## ThoMaS: Try the new Graphical User Interface!
 
-[![ThoMaS_GUI](ThoMaS_GUI_mainWindow.png)]
+[ThoMaS_GUI](ThoMaS_GUI_mainWindow.png)
 
 Run the GUI with the following command:
 
