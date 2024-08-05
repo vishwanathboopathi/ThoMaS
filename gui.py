@@ -71,7 +71,7 @@ class ConfigEditor:
             "satellite_BRDF": "BRDF Correction",
             "satellite_download_option": "Download Option",
             "workflow": "Steps to Perform",
-            "minifiles_winSize": "Minifiles Window Size (NB: NOT the satellite extraction window - defined in step EDB. Size should be larger or equal than the selected extraction window size(s)",
+            "minifiles_winSize": "Minifiles Window Size (NB: NOT the satellite extraction window - defined in step EDB. Minifile window size should be larger or equal than the selected extraction window size(s))",
             "EDB_protocols_L1": "Extraction Protocol (L1)",
             "EDB_protocols_L2": "Extraction Protocol (L2)",
             "EDB_winSizes": "Extraction Window (Macropixel) Sizes (from where extraction statistics will be derived)",
