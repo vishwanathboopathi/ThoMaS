@@ -70,15 +70,7 @@ We recommend that you install the latest [Anaconda Python distribution](https://
 
 [![ThoMaS_tutorial](ThoMaS_EUMETSAT_training_20230329.JPG)](https://www.youtube.com/watch?v=OJ0JdH7ujUI&t=1s)
 
-NB: Most of this video tutorial is mostly up to date, however several slight changes may have been introduced since.
-Some changes:
-
-- the examples - now updated following some updates in the code - which can be read from [here](README_examples.md) 
-(sample files under ```/examples```).
-
-- [advanced] the syntax of expressions for non-operational flags when interested in following user-defined extraction 
-protocols.
-More about this can be read [here](README_EDB.md/#define-a-non-operational-flag-in-your-extraction-protocols).
+NB: This video is partially *out of date*.
 
 ## Related online sources
 
@@ -114,9 +106,9 @@ comparable to satellite data (e.g. spectral matching with satellite, BRDF correc
 IDB (In situ Data Base) netCDF4 file. This step can optionally include the acquisition of ancillary information 
 from ECMWF at the lat-lon-times of your insitu measurements.
 
-2. Step **SatData**: Obtain/list the satellite products (L1B and/or L2) matching spatially-temporally your insitu data.
+2. Step **SatData**: Download (or list those files available locally) the satellite products (L1B and/or L2) matching spatially-temporally your insitu data.
 
-3. Step **minifiles**: SatData are grouped/unnested into single netCDF4 file, sliced in horizontal dimensions, centred at 
+3. Step **minifiles**: SatData are grouped/unnested into single netCDF4 files (one per image), sliced in horizontal dimensions, centred at 
 the desired (in situ) location.
 
 4. Step **EDB**. Stack minifiles, apply transformations to SatData to make them comparable to in situ (e.g. scale/unit 
@@ -125,7 +117,7 @@ This step includes calculating statistics over the extraction window following E
 
 5. Step **MDB**. Combine insitu (IDB) and satellite (EDB) information indexed into insitu-satellite matchup pairs, 
 optionally apply time interpolation, calculate matchup statistics, and store into standard MDB 
-(Matchup Data Base) netCDF4 and CSV files.
+(Matchup Data Base) netCDF4 and CSV files. Plot match-up results (spectra, scatterplots, individual matchup RGBs, etc.).
 
 ### Some file definitions
 
@@ -304,3 +296,13 @@ Otherwise, execute the code with the provided jupyter notebook: ```ThoMas_overvi
 ## Examples
 
 See several examples of how to run the code [here](README_examples.md)
+
+## ThoMaS: Try the new Graphical User Interface!
+
+![ThoMaS_GUI](ThoMaS_GUI_mainWindow.png)
+
+Run the GUI with the following command:
+
+```
+(thomas) python /path/to/ThoMaS/main.py
+```

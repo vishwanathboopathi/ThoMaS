@@ -51,18 +51,18 @@ class ConfigEditor:
         # User-friendly labels
         self.labels = {
             "path_output": "Select folder where the results will be stored",
-            "SetID": "Name of the Set (Set ID)",
-            "insitu_input": "Input in situ dataset file (leave blank if obtained from online source e.g. AERONET-OC)",
+            "SetID": "Name of the match-up set",
+            "insitu_input": "Input SeaBASS file (leave BLANK if online source selected)",
             "insitu_satelliteTimeToleranceSeconds": "Satellite Time Tolerance",
-            "insitu_getAncillary": "Get Ancillary",
+            "insitu_getAncillary": "Get Ancillary (ECMWF)",
             "insitu_BRDF": "BRDF Correction",
-            "insitu_data2OCDBfile": "Insitu Data Online Source",
+            "insitu_data2OCDBfile": "Online Source",
             "AERONETOC_pathRaw": "Store AERONET-OC in native format at",
-            "AERONETOC_dateStart": "AERONET-OC Start Date (Format: yyyy-mm-ddThh:mm:ss)",
-            "AERONETOC_dateEnd": "AERONET-OC End Date (Format: yyyy-mm-ddThh:mm:ss)",
+            "AERONETOC_dateStart": "AERONET-OC Start Date (e.g. 2024-01-01T00:00:00)",
+            "AERONETOC_dateEnd": "AERONET-OC End Date (e.g. 2024-02-01T12:00:00)",
             "AERONETOC_dataLevel": "AERONET-OC Data Level",
             "AERONETOC_station": "AERONET-OC Station",
-            "satellite_path-to-SatData": "Folder to Store Satellite Data/ Where the Satellite Data is located",
+            "satellite_path-to-SatData": "Store/locate Satellite Data at",
             "satellite_source": "Satellite Source",
             "satellite_collections": "Satellite Collections",
             "satellite_levels": "Satellite Data Processing Levels",
@@ -71,14 +71,14 @@ class ConfigEditor:
             "satellite_BRDF": "BRDF Correction",
             "satellite_download_option": "Download Option",
             "workflow": "Steps to Perform",
-            "minifiles_winSize": "Minifiles Window Size",
-            "EDB_protocols_L1": "EDB Protocols L1",
-            "EDB_protocols_L2": "EDB Protocols L2",
-            "EDB_winSizes": "EDB Window Sizes",
-            "MDB_time-interpolation": "MDB Time Interpolation",
-            "MDB_stats_MonteCarlo": "MDB Monte Carlo",
-            "MDB_stats_plots": "MDB Statistics Plots",
-            "MDB_stats_protocol": "MDB Statistics Protocol"
+            "minifiles_winSize": "Minifiles Window Size (NB: NOT the satellite extraction window - defined in step EDB. Minifile window size should be larger or equal than the selected extraction window size(s))",
+            "EDB_protocols_L1": "Extraction Protocol (L1)",
+            "EDB_protocols_L2": "Extraction Protocol (L2)",
+            "EDB_winSizes": "Extraction Window (Macropixel) Sizes (from where extraction statistics will be derived)",
+            "MDB_time-interpolation": "Satellite-insitu Time Interpolation",
+            "MDB_stats_MonteCarlo": "Propagate uncertainties w/ M. Carlo (1: NO, 100: YES)",
+            "MDB_stats_plots": "Match-up Statistics and Plots",
+            "MDB_stats_protocol": "Match-up Recommended Statistics"
         }
 
         style = ttk.Style()
@@ -107,10 +107,13 @@ class ConfigEditor:
 
         # Explanations for each section
         self.section_explanations = {
-            "global": "This toolkit is developed to create matchups of bio-geophysical insitu data with satellite ocean colour products from Sentinel-3 OLCI (S3/OLCI) from the EUMETSAT Data Store."
-            ""
-            ""
-            ""
+            "global": "ThoMaS is developed to create matchups of bio-geophysical insitu data with satellite ocean colour products from Sentinel-3 OLCI (S3/OLCI) from the EUMETSAT Data Store. It also supports other missions/processors, such as MODIS-Aqua and PACE-OCI processed with l2gen.",
+            "workflow": "Define which steps you wish to execute in your run (see following tabs).",
+            "insitu":"Step description: Ingest insitu data from SeaBASS/OCDB input file and apply several transformations to make insitu comparable to satellite data (e.g. spectral matching with satellite, BRDF correction) and store them into standard IDB (In situ Data Base) netCDF4 file. This step can optionally include the acquisition of ancillary information from ECMWF at the lat-lon-times of your insitu measurements.",
+            "satellite":"Step description: Download (or list those files available locally) the satellite products (L1B and/or L2) matching spatially-temporally your insitu data.",
+            "minifiles":"Step description: SatData are grouped/unnested into single netCDF4 file (one per image), sliced in horizontal dimensions, centred at the desired (in situ) location.",
+            "EDB":"Step description. Stack minifiles, apply transformations to SatData to make them comparable to in situ (e.g. scale/unit conversion, BRDF correction) and store into standard EDB (Extraction Data Base) netCDF4 and CSV files. This step includes calculating statistics over the extraction window following EUMETSAT’s or any user-defined matchup protocol.",
+            "MDB":"Step description. Combine insitu (IDB) and satellite (EDB) information indexed into insitu-satellite matchup pairs, optionally apply time interpolation, calculate matchup statistics, and store into standard MDB (Matchup Data Base) netCDF4 and CSV files. Plot match-up results (spectra, scatterplots, individual matchup RGBs, etc.)."
         }
         # Validation command for allowing numerical input only
         self.validate_command = self.root.register(self.only_numeric_input)
@@ -119,7 +122,7 @@ class ConfigEditor:
         self.entries = {}  # Initialize entries attribute
         self.load_defaults()
 
-        print("The initial settings for the GUI are:", self.load_defaults()) #Debugging statement
+        # print("The initial settings for the GUI are:", self.load_defaults()) #Debugging statement
 
         #Creating tabs based on config_data
         for section, options in self.config_data.items():
@@ -326,11 +329,10 @@ class ConfigEditor:
             #print(f"Insitu Data Source: {choice}") Debuggine line
 
             # Define the state based on the choice
-            state = 'disabled' if choice == 'Local' or choice == 'None' else 'normal'
+            state = 'disabled' if choice == 'None' else 'normal'
 
             # Enable or disable relevant widgets based on the selection
-            for key in ['AERONETOC_pathRaw', 'AERONETOC_dateStart', 'AERONETOC_dateEnd', 'AERONETOC_dataLevel',
-                        'AERONETOC_station']:
+            for key in ['AERONETOC_pathRaw', 'AERONETOC_dateStart', 'AERONETOC_dateEnd','AERONETOC_station','AERONETOC_dataLevel_graying']:
                 widget = self.entries.get(('insitu', key))
                 if widget:
                     if isinstance(widget, (ttk.Entry, ttk.Combobox)):
@@ -350,8 +352,6 @@ class ConfigEditor:
                         print(f"Unexpected widget type for key ('insitu', '{key}'): {type(widget)}")
                 else:
                     print(f"Widget for key ('insitu', '{key}') not found in self.entries")
-        else:
-            print("Combobox 'insitu_data2OCDBfile' not found in self.entries")
 
 
     def populate_tab(self, section, options, tab):
@@ -363,7 +363,7 @@ class ConfigEditor:
 
         self.time_tolerance_values = ['15 minutes','30 minutes','1 hour', '2 hours', 'Custom']
 
-        self.satellite_platform_options = ['S3A', 'S3B', 'Aqua', 'SuomiNPP']
+        self.satellite_platform_options = ['S3A', 'S3B', 'Aqua', 'SuomiNPP', 'NOAA-20', 'PACE']
 
         self.satellite_source = ['EUMETSATdataStore','NASA_OBPG','Local']
 
@@ -383,19 +383,19 @@ class ConfigEditor:
 
         self.edb_protocols_L1_options = ['noOutliers_noScreening','test_protocol_L1']
 
-        self.mdb_time_interpolation_options = ['noInterp','insitu2satellite_interpMethod', 'satellite2insitu_interpMethod']
+        self.mdb_time_interpolation_options = ['noTimeInterp','insitu2satellite_NN', 'satellite2insitu_NN']
 
         self.mdb_protocol_options = ['EUMETSAT_IOP_L2','EUMETSAT_standard_L2', 'None']
 
         self.aeronetoc_station_options = ['AAOT','Abu_Al_Bukhoosh','ARIAKE_TOWER','Bahia_Blanca',
-                                               'Banana_River','Bari_Waterfront', 'Blyth_NOAH',
-                                               'Casablanca_Platform', 'Chesapeake_Bay', 'COVE_SEAPRISM',
-                                               'Gageocho_Station', 'Galata_Platform','Gloria','Gotland',
+                                          'Banana_River','Bari_Waterfront', 'Blyth_NOAH',
+                                          'Casablanca_Platform', 'Chesapeake_Bay', 'COVE_SEAPRISM',
+                                          'Gageocho_Station', 'Galata_Platform','Gloria','Gotland',
                                           'GOT_Seaprism','Grizzly_Bay','Gustav_Dalen_Tower','HBOI',
-                                         'Helsinki_Lighthouse', 'Ieodo_Station', 'Irbe_Lighthouse',
+                                          'Helsinki_Lighthouse', 'Ieodo_Station', 'Irbe_Lighthouse',
                                           'KAUST_Campus','Kemigawa_Offshore','Lake_Erie', 'Lake_Okeechobee',
                                           'Lake_Okeechobee_N','LISCO','Lucinda','MVCO','Palgrunden',
-                                         'PLOCAN_Tower', 'RdP-EsNM','Sacramento_River','San_Marco_Platform',
+                                          'PLOCAN_Tower', 'RdP-EsNM','Sacramento_River','San_Marco_Platform',
                                           'Section-7_Platform','Socheongcho','South_Greenbay','Thornton_C-power',
                                           'USC_SEAPRISM','USC_SEAPRISM_2','Venise','WaveCIS_Site_CSI_6','Zeebrugge-MOW1']
 
@@ -448,10 +448,10 @@ class ConfigEditor:
 
                     #self.workflow_entry = var
             elif key == "insitu_input":
-                entry = ttk.Entry(tab, width=40, state='readonly')
+                entry = ttk.Entry(tab, width=40, state='readonly')  # Set the default value
                 entry.grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
                 self.entries[(section, key)] = entry
-                ttk.Button(tab, text="Choose File", command=lambda: self.browse_file(entry)).grid(column=2, row=row_idx,
+                ttk.Button(tab, text="Choose File", command=lambda e= entry: self.browse_file(e)).grid(column=2, row=row_idx,
                                                                                               padx=5, pady=5,sticky="w")
             elif key == "insitu_satelliteTimeToleranceSeconds":
                 combobox_insitu = ttk.Combobox(tab, values=self.time_tolerance_values,state='readonly')
@@ -498,12 +498,12 @@ class ConfigEditor:
 
             elif key == "insitu_BRDF":
                 var = tk.StringVar(value=default_value)
-                ttk.Radiobutton(tab, text="M02 (following Morel,Antoine and Gentili 2002)", variable=var, value="M02").grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
-                ttk.Radiobutton(tab, text="L11 (following Lee et al. 2011)", variable=var, value="L11").grid(column=2, row=row_idx, padx=10, pady=5,sticky="w")
+                ttk.Radiobutton(tab, text="M02 (Morel, Antoine and Gentili 2002)", variable=var, value="M02").grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
+                ttk.Radiobutton(tab, text="L11 (Lee et al. 2011)", variable=var, value="L11").grid(column=2, row=row_idx, padx=10, pady=5,sticky="w")
                 ttk.Radiobutton(tab, text="No BRDF", variable=var, value="not_defined").grid(column=3, row=row_idx, padx=10, pady=5,sticky="w")
                 self.entries[(section, key)] = var
             elif key == 'insitu_data2OCDBfile':
-                insitu_source_options = ['None', 'Local', 'AERONETOC']
+                insitu_source_options = ['None', 'AERONETOC']
 
                 combobox_insitu_data2OCDBfile = ttk.Combobox(tab, values=insitu_source_options,state='readonly')
                 combobox_insitu_data2OCDBfile.set(default_value)
@@ -545,7 +545,7 @@ class ConfigEditor:
             elif key == 'AERONETOC_dateEnd':
                 var = tk.StringVar(value=default_value)
 
-                entry = ttk.Entry(tab,width=40, textvariable ='2024-12-31T23:59:00')
+                entry = ttk.Entry(tab,width=40, textvariable =var)
                 #entry.insert(0, value)
                 entry.grid(column=1, row=row_idx, padx=10, pady=5,sticky='w')
                 self.entries[(section, key)] = entry
@@ -560,16 +560,18 @@ class ConfigEditor:
                 rb2.grid(column=2, row=row_idx, padx=10, pady=5, sticky='w')
 
                 # Store radiobuttons in self.entries
-                self.entries[('insitu', 'AERONETOC_dataLevel')] = (rb1, rb2)
-                #self.entries[(section, key)] = var
+                # self.entries[('insitu', 'AERONETOC_dataLevel')] = (rb1, rb2)
+                # self.entries[(section, key)] = var
                 # ttk.Radiobutton(tab, text="1.5", variable=var, value="1.5").grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
                 #
-                # tk.Radiobutton(tab, text="2", variable=var, value="2").grid(column=2, row=row_idx, padx=10, pady=5, sticky='w')
-                #self.entries[(section, key)] = var
+                # ttk.Radiobutton(tab, text="2", variable=var, value="2").grid(column=2, row=row_idx, padx=10, pady=5, sticky='w')
+                self.entries[(section, key)] = var
+                self.entries[(section, 'AERONETOC_dataLevel_graying')] = (rb1, rb2)
+
             elif key == 'AERONETOC_station':
                 entry = ttk.Combobox(tab,values=self.aeronetoc_station_options)
                 #entry.set(value=default_value)
-                default_value_station = ""
+                default_value_station = "Choose AERONET-OC station"
                 entry.set(default_value_station)  # Set the default value
                 entry.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
                 self.entries[(section, key)] = entry
@@ -840,6 +842,12 @@ class ConfigEditor:
                     steps.append("MDB")
                 self.config_data.setdefault(section, {})["workflow"] = ', '.join(steps)
                 #self.workflow_entry = self.config_data.setdefault(section, {})["workflow"]
+            elif key == 'satellite_path-to-SatData':
+                pathSatData = self.entries[(section, "satellite_path-to-SatData")].get()
+                # Create SatData subdirectory if pathSatData == path_output
+                if pathSatData == str(self.path_output_configfile_entry.get()):
+                    pathSatData = os.path.join(pathSatData,'SatData')
+                self.config_data.setdefault(section, {})[key] = pathSatData
             elif key.startswith("satellite_platforms"):
                 platforms = []
                 S3A_value = self.entries[(section, "satellite_platforms_S3A")].get()
