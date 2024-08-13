@@ -10,10 +10,12 @@ import json
 import threading #To prevent window freezing when ThoMas runs
 
 class TextRedirector:
+    """The TextRedirector class is used to redirect output to a text widget in a Tkinter GUI."""
     def __init__(self, text_widget):
         self.text_widget = text_widget
 
     def write(self, message):
+        """Funtion to write a message to the text widget."""
         self.text_widget.config(state=tk.NORMAL)
         self.text_widget.insert(tk.END, message)
         self.text_widget.see(tk.END)
@@ -23,13 +25,12 @@ class TextRedirector:
         pass
 
 class ConfigEditor:
-
+    """ The ConfigEditor class is used to create and manage the GUI for the ThoMaS tool."""
     def __init__(self, master):
         self.master = master
         self.master.title("ThoMaS: the Tool to generate Matchups of OC products") #Setting window title
         self.master.geometry("1000x600")
         self.root = root
-
 
 
 
@@ -81,8 +82,9 @@ class ConfigEditor:
             "MDB_stats_protocol": "Match-up Recommended Statistics"
         }
 
+        # Set the style of the GUI
         style = ttk.Style()
-        style.theme_use('clam') # Other styles: alt, default, classic, clam
+        style.theme_use('alt') # Other themes: alt, default, classic, clam
         style.configure('TButton', foreground='black', width=20, borderwidth=1, focusthickness=3,
                         focuscolor='none')
 
@@ -92,18 +94,18 @@ class ConfigEditor:
         self.header_frame = ttk.Frame(master)
         self.header_frame.pack(side=tk.TOP, fill=tk.X, padx=0, pady=0)  # Fill horizontally
 
-        self.load_header_image()
+        self.load_header_image() # Load the header image
+
+        # Create main frame inside the master window
 
         # Create main frame inside the master window
 
         main_frame = ttk.Frame(master)
         main_frame.pack(expand=1, fill="both", padx=10, pady=0)
 
-
         # Create a notebook (tabs)
         self.notebook = ttk.Notebook(main_frame)
         self.notebook.pack(expand=True, fill="both")
-
 
         # Explanations for each section
         self.section_explanations = {
@@ -115,6 +117,7 @@ class ConfigEditor:
             "EDB":"Step description. Stack minifiles, apply transformations to SatData to make them comparable to in situ (e.g. scale/unit conversion, BRDF correction) and store into standard EDB (Extraction Data Base) netCDF4 and CSV files. This step includes calculating statistics over the extraction window following EUMETSAT’s or any user-defined matchup protocol.",
             "MDB":"Step description. Combine insitu (IDB) and satellite (EDB) information indexed into insitu-satellite matchup pairs, optionally apply time interpolation, calculate matchup statistics, and store into standard MDB (Matchup Data Base) netCDF4 and CSV files. Plot match-up results (spectra, scatterplots, individual matchup RGBs, etc.)."
         }
+
         # Validation command for allowing numerical input only
         self.validate_command = self.root.register(self.only_numeric_input)
 
@@ -141,11 +144,11 @@ class ConfigEditor:
             # Create a scrollable frame for the tab
             self.create_scrollable_frame(tab, section, options)
 
-
+        # Disable or enable the options for the AERONET-OC
         self.select_aeronetoc()
 
 
-        #Add a label to show the status of ThoMaS message
+        # Add a label to show the status of ThoMaS message
         self.status_label = ttk.Label(self.master, text="",relief="sunken", anchor="w", foreground="black")
         self.status_label.pack(side=tk.BOTTOM, fill=tk.X, padx=5, pady=5)
 
@@ -159,7 +162,7 @@ class ConfigEditor:
         ttk.Button(master, text="Reset Settings", command=self.load_defaults_button).pack(
             side=tk.LEFT, fill=tk.X,pady=2)
 
-        # # Add a text widget to display terminal output and errors
+        # Add a text widget to display terminal output and errors
         self.output_text = tk.Text(master, height=10, wrap='word', state='disabled')
         self.output_text.pack(side=tk.BOTTOM, fill=tk.X, padx=5, pady=5)
 
@@ -168,9 +171,10 @@ class ConfigEditor:
         sys.stderr = TextRedirector(self.output_text)
 
     def create_scrollable_frame(self, parent, section, options):
+        """ FUnction to create a scrollable frame within a parent container."""
         # Create a container frame for the canvas and scrollbars
         container = ttk.Frame(parent)
-        container.pack(fill='both', expand=True)
+        container.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
 
         # Create a canvas widget inside the container
         canvas = tk.Canvas(container)
@@ -207,6 +211,7 @@ class ConfigEditor:
         # Configure grid row and column weights for the container to expand
         container.grid_rowconfigure(0, weight=1)
         container.grid_columnconfigure(0, weight=1)
+
 
 
 
@@ -292,6 +297,8 @@ class ConfigEditor:
         return config_settings
 
     def load_header_image(self):
+        """This function loads a header image from a file and displays it in the GUI,
+        if the image can't be loaded, an error message is shown."""
         try:
             # Load the image
             self.header_image = Image.open("ThoMaS_header_image.png")
@@ -309,6 +316,8 @@ class ConfigEditor:
             messagebox.showerror("Error", f"Failed to load header image: {str(e)}")
 
     def update_header_image(self, event=None):
+        """This function updates the header image when the header frame is resized.
+         It resizes the image to fit the current width of the header frame while maintaining a fixed height."""
         try:
             # Get the current width of the header frame
             frame_width = self.header_frame.winfo_width()
@@ -322,11 +331,13 @@ class ConfigEditor:
             messagebox.showerror("Error", f"Failed to update header image: {str(e)}")
 
     def select_aeronetoc(self,*args):
+        """Function that manages the enabling and disabling AERONET-OC widgets based on the user's selection in the
+         insitu_Data2OCDBfile combobox."""
+
         # Access the value of the 'insitu_data2OCDBfile' combobox
         combobox = self.entries.get(('insitu', 'insitu_data2OCDBfile'))
         if combobox:
             choice = combobox.get()  # Get the choice from the combobox
-            #print(f"Insitu Data Source: {choice}") Debuggine line
 
             # Define the state based on the choice
             state = 'disabled' if choice == 'None' else 'normal'
@@ -355,13 +366,16 @@ class ConfigEditor:
 
 
     def populate_tab(self, section, options, tab):
+        """This function populates a given tab with widgets based on the provided section and options.
+         It dynamically creates and places labels, entries, checkboxes, and other widgets in a grid layout."""
+
         row_idx = 0 # Keep track of the current row in the grid layout where the next widget will be placed
 
         # Add explanation text
         explanation = self.section_explanations.get(section, "")
         ttk.Label(tab, text=explanation, wraplength=500).grid(column=0, row=row_idx, columnspan=3, sticky=tk.W, padx=10, pady=10)
 
-        self.time_tolerance_values = ['15 minutes','30 minutes','1 hour', '2 hours', 'Custom']
+        self.time_tolerance_values = ['15 minutes','30 minutes','1 hour', '2 hours', 'Custom'] # For the time tolerance combobox
 
         self.satellite_platform_options = ['S3A', 'S3B', 'Aqua', 'SuomiNPP', 'NOAA-20', 'PACE']
 
@@ -411,18 +425,11 @@ class ConfigEditor:
             link_label.grid(row=row_idx + 100, column=0, sticky=tk.W, padx=5, pady=5)
             link_label.bind("<Button-1>", lambda e, s=section: self.open_hyperlink(s))
 
-
-
+        # Iterate through the options to create corresponding labels and widgets
         for key, value in options.items():
             label_text = self.labels.get(key, f"{key}:")
             ttk.Label(tab, text=f"{label_text}:",wraplength=350).grid(column=0, row=row_idx, sticky=tk.W, padx=10, pady=5)
-           # print(f"Accessing section '{section}' key '{key}'")
             default_value = self.default_settings.get(key, value)
-            # print("The initialized setting are:", self.default_settings)
-            #print("The default value for the satellite levels is:")
-
-            #print(f"The default value for {key} is:", default_value)
-            #print(default_value)
 
             if key == "path_output":
                 var = tk.StringVar(value=default_value)
@@ -446,7 +453,6 @@ class ConfigEditor:
                                                                                                    sticky='w')
                     self.entries[(section, f"{key}_{work_step}")] = var
 
-                    #self.workflow_entry = var
             elif key == "insitu_input":
                 entry = ttk.Entry(tab, width=40, state='readonly')  # Set the default value
                 entry.grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
@@ -559,14 +565,8 @@ class ConfigEditor:
                 rb1.grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
                 rb2.grid(column=2, row=row_idx, padx=10, pady=5, sticky='w')
 
-                # Store radiobuttons in self.entries
-                # self.entries[('insitu', 'AERONETOC_dataLevel')] = (rb1, rb2)
-                # self.entries[(section, key)] = var
-                # ttk.Radiobutton(tab, text="1.5", variable=var, value="1.5").grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
-                #
-                # ttk.Radiobutton(tab, text="2", variable=var, value="2").grid(column=2, row=row_idx, padx=10, pady=5, sticky='w')
                 self.entries[(section, key)] = var
-                self.entries[(section, 'AERONETOC_dataLevel_graying')] = (rb1, rb2)
+                self.entries[(section, 'AERONETOC_dataLevel_graying')] = (rb1, rb2) # Store radiobuttons in self.entries
 
             elif key == 'AERONETOC_station':
                 entry = ttk.Combobox(tab,values=self.aeronetoc_station_options)
@@ -758,13 +758,11 @@ class ConfigEditor:
 
 
     def save(self):
+        """This function saves the current configuration settings into a file (config_file.ini)."""
         self.update_config_data_from_entries()
-        #print(self.update_config_data_from_entries())
         current_directory = self.path_output_configfile_entry.get()  # Get the file path from the entry
-        setid_entry = self.entries[('global', 'SetID')].get()
-        #print(setid_entry) # Debug statement
+        setid_entry = self.entries[('global', 'SetID')].get() # Get the SetID from the entry
         workflow_entry = self.config_data.setdefault("workflow", {})["workflow"] # Get the workflow entry (ThoMaS step)
-        #print("the workdflow is:",workflow_entry) # Debug statement
         if not current_directory:
             messagebox.showerror("Error", "No output directory specified, please select folder!")
             return
@@ -800,6 +798,8 @@ class ConfigEditor:
             messagebox.showerror("Error", f"Failed to update saved settings: {str(e)}")
 
     def update_config_data_from_entries(self):
+        """This function updates the current entries in the configuration data (self.config_data) based on the current values
+        from the UI entries (self.entries)."""
         for (section, key), entry in self.entries.items():
             #self.config_data.setdefault(section, {})[key] = entry.get()
             if key == "insitu_satelliteTimeToleranceSeconds":
@@ -886,8 +886,6 @@ class ConfigEditor:
                 EDB_winSizes_3 = self.entries[(section, "EDB_winSizes_3")].get()
                 EDB_winSizes_5 = self.entries[(section, "EDB_winSizes_5")].get()
                 EDB_winSizes_7 = self.entries[(section, "EDB_winSizes_7")].get()
-                # print(f"Read values - EDB_winSizes_1: {EDB_winSizes_1}, EDB_winSizes_3: {EDB_winSizes_3}"
-                #       f"EDB_winSizes_5: {EDB_winSizes_5}, EDB_winSizes_7: {EDB_winSizes_7}")
                 if EDB_winSizes_1 == '1':
                     edb_winSize.append("1")
                 if EDB_winSizes_3 == '3':
@@ -903,13 +901,13 @@ class ConfigEditor:
                 self.config_data.setdefault(section, {})[key] = entry.get()
             elif isinstance(entry, tk.StringVar):
                 self.config_data.setdefault(section, {})[key] = entry.get()
-                #print(f"StringVar {key}: {entry.get()}")
 
     def run_ThoMaS(self):
+        """ This function initiates the ThoMaS process. It first saves the current settings from the GUI,
+            validates the output directory, and then runs ThoMaS in a separate thread to avoid freezing the GUI.
+            """
         user_input_path = self.path_output_configfile_entry.get()  # Get the file path from the entry
         self.save() # Save the settings currently on the GUI
-        #print("Settings are saved!")
-       # print("ThoMas has started running...")
         if not user_input_path:
             messagebox.showerror("Error", "No output directory specified, please select folder!")
             return
@@ -922,6 +920,7 @@ class ConfigEditor:
         thread.start()
 
     def run_ThoMaS_main(self, config_path):
+
         try:
             main.ThoMaS_main(config_path)
         except Exception as e:
@@ -933,6 +932,18 @@ class ConfigEditor:
 
 
 def save_config(filepath, config_data):
+    """
+        Saves the configuration data to a specified file in INI format.
+
+        Parameters:
+        - filepath (str): The file path where the configuration file will be saved.
+        - config_data (dict): A dictionary containing the configuration data to be saved.
+
+        The function writes the configuration data to the specified file, organizing it into
+        sections and key-value pairs. Only non-empty values are saved. If the save is successful,
+        a confirmation message is displayed to the user. If an error occurs during the process,
+        an error message is shown.
+        """
     try:
         with open(filepath, 'w') as file:
             for section, options in config_data.items():
@@ -947,12 +958,46 @@ def save_config(filepath, config_data):
     except Exception as e:
         messagebox.showerror("Error", f"Failed to save the file: {str(e)}")
 
+
+
+def center_window(window, window_width, window_height, offset_x=0, offset_y=0):
+    """ Centers the given window on the primary screen with optional offsets.
+        Parameters:
+        - window: The Tkinter window object to be centered.
+        - window_width: The width of the window.
+        - window_height: The height of the window.
+        - offset_x: Horizontal offset from the center (default is 0).
+        - offset_y: Vertical offset from the center (default is 0).
+        """
+    # Temporarily hide window to adjust its size and position
+    window.wm_attributes('-alpha', 0)  # Set window transparency to 0 (fully transparent)
+    window.geometry(f"{window_width}x{window_height}+0+0")  # Set geometry with initial position (0, 0)
+    window.update_idletasks()  # Ensure all geometry updates are processed
+
+    # Get screen width and height (of primary screen)
+    s_width = window.winfo_screenwidth()
+    s_height = window.winfo_screenheight()
+
+    # Calculate coordinates to center the window
+    x_cordinate = (s_width - window_width) // 2
+    y_cordinate = (s_height - window_height) // 2
+
+    # Apply offset and set final window position
+    final_x = x_cordinate + offset_x
+    final_y = y_cordinate + offset_y
+
+    # Set final geometry and show window
+    window.geometry(f"{window_width}x{window_height}+{final_x}+{final_y}")
+    window.wm_attributes('-alpha', 1)  # Set window transparency back to 1 (fully opaque)
+
 if __name__ == "__main__":
     root = tk.Tk()
+    center_window(root, 1000, 600)
+
     app = ConfigEditor(root)
     icon_path = "EUMETSAT_Logo_GlobeBrandMark_WhiteonBlue.jpg"
     load_icon = Image.open(icon_path)
-    render = ImageTk.PhotoImage(load_icon)
+    render = ImageTk.PhotoImage(load_icon) # Loads the EUM icon
     root.iconphoto(False, render)
 
 
