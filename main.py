@@ -5,16 +5,20 @@ import subprocess
 import workflow_common as wfc
 import buildSatelliteDatasets
 
+
 '''
 Main script to execute ThoMaS workflow.
 
 author: Juan Ignacio Gossn (EUMETSAT)
 
-This script must be executed with a configuration file as input:
+This script can run with a config file as input:
 
-python ./main.py -cf /full/path/to/config_file.ini
+    python ./main.py -cf /full/path/to/config_file.ini
+
+or otherwise, the ThoMaS GUI will be initialised:
+
+    python ./main.py
 '''
-
 
 def ThoMaS_main(config_file):
     '''
@@ -105,6 +109,7 @@ if __name__ == "__main__":
     # Manually test the workflow:
     # args.config_file = '/full/path/to/config_file.ini'
 
+    # If config file is given, then run main with given parameters, otherwise open GUI
     if args.config_file:
         ThoMaS_main(args.config_file)
     else:

@@ -793,6 +793,7 @@ def minifiles2EDB_main(options):
                                                                    outliercond=outlierInp,
                                                                    ignore_nan=True)
 
+                            # Patch for the case of one extraction
                             if len(extractions) == 1:
                                 _ = _[0,...]
 
