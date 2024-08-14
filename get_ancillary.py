@@ -132,9 +132,12 @@ def ECMWF_latLonTimeTags(lat, lon, timeStamp, latRes, lonRes, timeResHours):
     year, month, day, hour, minute, second = wfc.timeStamp2yrMnthDayHrMinSec(timeStamp)
 
     timeSec = datetime.datetime(int(year), int(month), int(day), int(hour), int(minute), int(second)).timestamp()
-    timeEffSec = np.round(timeSec / (3600 * timeResHours)) * (3600 * timeResHours)
+    timeSec0 = datetime.datetime(1900, 1, 1, 00, 00, 00).timestamp()
 
-    timeStampEff = str(pd.Timestamp(datetime.datetime.fromtimestamp(timeEffSec))).replace(' ','T')
+    # Round the difference timeSec-timeSec0
+    timeEffSec = np.round((timeSec - timeSec0) / (3600 * timeResHours)) * (3600 * timeResHours)
+
+    timeStampEff = str(pd.Timestamp(datetime.datetime.fromtimestamp(timeEffSec + timeSec0))).replace(' ','T')
 
     dateTag = timeStampEff.replace(':','').replace('-','').replace('T','')
 
