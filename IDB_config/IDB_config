@@ -674,12 +674,12 @@ Mg_DVP_dtype: float64
 
 [minute]
 minute_long_name: Minute of acquisition (in UTC).
-minute_units: mm
+minute_units: mn
 minute_dtype: str
 
 [month]
 month_long_name: Month of acquisition (in UTC).
-month_units: mm
+month_units: mo
 month_dtype: str
 
 [Neo]
@@ -880,6 +880,7 @@ rot_threshMin: 0
 
 [RelAz]
 RelAz_long_name: Relative azimuth angle between Sun and above-water radiometric Lu and Lsky sensors.
+relaz_alias: RelAz
 RelAz_units: degrees
 RelAz_description: The angle between azimuthal projections of i) vector pointing from base of measuring sensor to Sun and ii) vector pointing from base of measuring sensor to viewing target.
 RelAz_convert_name: raa
@@ -935,6 +936,7 @@ sensor_azimuth_threshMax: 360
 
 [SenZ]
 SenZ_long_name: Angle between nadir and Lu and (for above-water radiometry) between zenith and Lsky.
+senz_alias: SenZ
 SenZ_units: degrees
 SenZ_description: The angle between i) vector pointing from base of measuring sensor to target and ii) vector pointing from base of measuring sensor to nadir.
 SenZ_convert_name: oza

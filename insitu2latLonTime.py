@@ -367,9 +367,9 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF):
 
 
         if NIRbandFlag:
-            I['aot'] = IDB['aot'].sel({'aot_bands':NIRband}).values
+            I['aot'] = IDB['aot'].sel({'aot_bands':NIRband})
         elif 'total_aerosol_optical_depth_865nm' in IDB.variables: # ECMWF AOT
-            I['aot'] = IDB['total_aerosol_optical_depth_865nm'].values
+            I['aot'] = IDB['total_aerosol_optical_depth_865nm']
         else:
             I['aot'] = 0*I['sza'] + 0.1 # Use default value
 
@@ -468,24 +468,28 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
             if (fieldRoot not in IDB_fields) and (fieldRoot not in IDB_config['fields_exclude']):
                 raise ValueError('Field "%s" is not valid (according to %s). Check header and body of submission: %s' % (field, IDB_config_path, insitu_input))
 
-    # Check if mandatory fields are there...
-    for field in IDB_config['fields_header_mandatory']:
-        if field not in insitu_header.keys():
-            raise ValueError('%s should be contained in the header of %s in the form \\%s=xxxx' % (field,insitu_input,field))
-
-    for field in IDB_config['fields_body_mandatory']:
-        if field not in insitu_data.columns:
-            raise ValueError('%s should be a column in %s and should have units: %s' % (field,insitu_input,IDB_config[field + '_units']))
+    # If field in header and not defined in body and not "special field", then add it to the body of submission, assuming units are correct
+    # Does not support fields with suffixes or wavelengths!
+    special_fields = IDB_config['fields_exclude'] + IDB_config['fields_ECMWF'] + IDB_config['fields_body_mandatory'] + IDB_config['fields_header_mandatory']
+    for field,value in insitu_header.items():
+        fieldRoot, _, _ = field2RootWaveSuffix(field, IDB_config)
+        if (field not in special_fields) and (field not in insitu_data.columns) and (fieldRoot == field):
+            try:
+                field_dtype = IDB_config[IDB_config[field + '_convert_name'] + '_dtype'] if (field + '_convert_name' in IDB_config) else IDB_config[field + '_dtype']
+                insitu_data[field] = np.array(value, dtype=field_dtype).item()
+                insitu_data_units[field] = IDB_config[field + '_units']
+            except:
+                print('Header "%s" could not be converted to body field, check header value.' % field)
 
     # Check that units are correct
     for field in insitu_data.columns:
         if field not in IDB_config['fields_exclude']:
             fieldRoot, _, fieldSuffix = field2RootWaveSuffix(field, IDB_config)
             if fieldSuffix and (IDB_config[fieldSuffix + '_units'] != 'keep'):
-                units_shouldBe = IDB_config[fieldSuffix + '_units']
+                units_shouldBe = IDB_config[fieldSuffix + '_units'].lower()
             else:
-                units_shouldBe = IDB_config[fieldRoot + '_units']
-            units_are = insitu_data_units[field]
+                units_shouldBe = IDB_config[fieldRoot + '_units'].lower()
+            units_are = insitu_data_units[field].lower()
             if units_are != units_shouldBe:
                 raise ValueError('Units of %s are incorrect in the body of submission: %s'
                               '\nShould be %s, are %s instead.' % (field, insitu_input, units_shouldBe, units_are))
@@ -513,14 +517,49 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
 
     # Create fields "acquisition_time", "time_start" and "time_stop" from fields "time" and "date" and the tolerance
     # threshold set for insitu-satellite matchups.
-    # time_start and time_stop
+
+    # If absent in SeaBAS file, build 'date' from 'year', 'month', and 'day'
+    if 'date' not in insitu_data:
+        if np.all([f in insitu_data for f in ['year', 'month', 'day']]):
+            try:
+                insitu_data['date'] = insitu_data['year'].astype(str).str.zfill(4) + insitu_data['month'].astype(str).str.zfill(2) + insitu_data['day'].astype(str).str.zfill(2)
+                insitu_data = insitu_data.drop(['year', 'month', 'day'], axis=1)
+            except:
+                raise ValueError('Check format of fields "year" (yyyy), "month" (mo) and "day" (dd) in insitu file %s.' % insitu_input)
+        else:
+            raise ValueError('If date (yyyymmdd) column not present in SeaBASS submission, then year (yyyy), month (mo) '
+                             'and day (dd) should be defined in three different columns.')
+
+    # If absent in SeaBAS file, build 'time' from 'hour', 'minute', and 'second'
+    if 'time' not in insitu_data:
+        if np.all([f in insitu_data for f in ['hour', 'minute', 'second']]):
+            try:
+                insitu_data['time'] = insitu_data['hour'].astype(str).str.zfill(2) + ':' + insitu_data['minute'].astype(str).str.zfill(2) + ':' + insitu_data['second'].astype(str).str.zfill(2)
+                insitu_data = insitu_data.drop(['hour', 'minute', 'second'], axis=1)
+            except:
+                raise ValueError('Check format of fields "hour" (hh), "minute" (mn) and "second" (ss) in insitu file %s.' % insitu_input)
+        else:
+            raise ValueError('If time (hh:mm:ss) column not present in SeaBASS submission, then hour (hh), minute (mn) '
+                             'and second (ss) should be defined in three different columns.')
+
+    # Check if mandatory headers are there
+    for field in IDB_config['fields_header_mandatory']:
+        if field not in insitu_header.keys():
+            raise ValueError('%s should be contained in the header of %s in the form %s=xxxx' % (field,insitu_input,field))
+
+    # Check if mandatory fields are there
+    for field in IDB_config['fields_body_mandatory']:
+        if field not in insitu_data.columns:
+            raise ValueError('%s should be a column in %s and should have units: %s' % (field,insitu_input,IDB_config[field + '_units']))
+
+    # Create acquisition_time from date and time
     try:
         insitu_data['acquisition_time'] = pd.to_datetime(insitu_data['date'].astype(str).map(str) + 'T' + insitu_data['time'].astype(str).map(str))
         insitu_data = insitu_data.drop(['date','time'],axis=1)
     except:
         raise ValueError('Check fields "date" (yyyymmdd) and "time" (hh:mm:ss) in insitu file: %s' % insitu_input)
 
-
+    # Create time_start and time_stop from acquisition_time and insitu_satelliteTimeToleranceSeconds
     try:
         toleranceTime = int(options['insitu_satelliteTimeToleranceSeconds'])
     except:
@@ -528,9 +567,11 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
     insitu_data['time_start'] = (insitu_data['acquisition_time'] - datetime.timedelta(seconds=toleranceTime)).values
     insitu_data['time_stop']  = (insitu_data['acquisition_time'] + datetime.timedelta(seconds=toleranceTime)).values
 
+    # Transform time stamps to ISO format
     for timeCol in  ['time_start','time_stop','acquisition_time']:
         insitu_data[timeCol] = insitu_data[timeCol].astype(str).str.replace(' ','T')
 
+    # Put acquisition time as first column in insitu_data
     insitu_data_cols = list(insitu_data)
     insitu_data_cols.insert(0, insitu_data_cols.pop(insitu_data_cols.index('acquisition_time')))
     insitu_data = insitu_data.loc[:, insitu_data_cols]
@@ -539,12 +580,14 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
     insitu_data_metadata = {}
     for field in insitu_data:
         fieldRoot,fieldWave,fieldSuffix = field2RootWaveSuffix(field,IDB_config)
+        # Convert name from SeaBASS standard to ThoMaS standard (matching satellite), e.g. "relAz"-->"raa"
         if fieldRoot + '_convert_name' in IDB_config:
             new_field_name = IDB_config[fieldRoot + '_convert_name'] + fieldWave + fieldSuffix
             insitu_data = insitu_data.rename({field: new_field_name}, axis=1)
         else:
             new_field_name = field
-
+        # Convert units from SeaBASS standard to ThoMaS standard, typically slight differences in math notation.
+        # e.g. 1/m --> m-1 (absoprtion)
         if (fieldRoot + '_convert_units' in IDB_config) and ((not fieldSuffix) or (IDB_config[fieldSuffix + '_units'] == 'keep')):
             new_field_units = IDB_config[fieldRoot + '_convert_units']
             convert_factor = float(IDB_config[fieldRoot + '_convert_units_factor'])
@@ -557,6 +600,8 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
         insitu_data_metadata[new_field_name] = {}
         insitu_data_metadata[new_field_name]['units'] = new_field_units
 
+        # Add suffix (e.g. _unc) long_name/description in case present
+        # e.g. Rrs_unc long name: "Accumulated estimate of standard uncertainty (k=1) of Remote-sensing reflectance"
         if fieldSuffix:
             suffix_long_name = IDB_config[fieldSuffix + '_long_name']
             suffix_description = IDB_config[fieldSuffix + '_description']
