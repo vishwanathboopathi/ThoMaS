@@ -555,14 +555,12 @@ def fileStruct(setInfo,options):
 
     return FS
 
-def flag_data(flags,flags_we_want,flag_meanings='standard',flag_masks='standard',ignore_flag_missing=False):
+def flag_data(flags,flags_we_want,ignore_flag_missing=False):
     '''
     Purpose of this function: Return a mask, turned on wherever any of the 'flags_we_want' is turned on and the flag info contained in flags
     :param flags: an xarray data array, containing the flag-to-bit mapping
         e.g. if a certain pixel/element is 21, then flags associated to bits 1, 4 and 16 are turned on for that pixel/element (1+4+16=21)
     :param flags_we_want: a list of "flag meanings" or "flag names" e.g. ['COAST','CLOUD','LAND']
-    :param flag_meanings: list of flag meanings (if 'standard', taken from the homonymous attribute of the "flags" data array)
-    :param flag_masks: list of bits assigned to each flag in flag_meanings (if 'standard', taken from the homonymous attribute of the "flags" data array)
     :param ignore_flag_missing, optional, if True, simply skip this flag if missing from the list of flags, otherwise raise error. Default: False
     :return:
         flag_mask: a numpy array of booleans, indicating whether the set of flags in flags_we_want is or not activated for each pixel.
@@ -571,16 +569,12 @@ def flag_data(flags,flags_we_want,flag_meanings='standard',flag_masks='standard'
         flag_info: a dictionary, containing the meanings and associated bits of the input set of flags 'flag_meanings'.
     '''
 
-    if isinstance(flag_meanings, str) and flag_meanings == 'standard':
-        flag_meanings  = flags.flag_meanings
-    if isinstance(flag_masks, str) and flag_masks    == 'standard':
-        flag_masks     = flags.flag_masks
-
-    flag_meanings = flag_meanings.split(' ')
+    flag_meanings = flags.flag_meanings.split(' ')
+    flag_masks = flags.flag_masks
 
     assert(len(flag_meanings) == len(flag_masks))
 
-    flag_bits   = np.uint32()
+    flag_bits   = np.uint64()
     flag_data   = flags[:]
 
     for flag in flags_we_want:
