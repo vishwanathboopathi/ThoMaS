@@ -257,13 +257,19 @@ def flagMatrices_combine(minifile, FS):
     '''
 
     flags_name = wfc.splitS(FS['flags_name'])
-    for flag in flags_name:
-        if flag not in minifile:
+    for flags_name_set in flags_name:
+        if flags_name_set not in minifile:
             raise ValueError('flag variable %s not found in minifile. Please check input in SatData_minifiles_config' % flag)
 
+        if FS.get('flag_meanings') != 'standard':
+            minifile[flags_name_set].flag_meanings = FS['flag_meanings_%s' % flags_name_set]
+        if FS.get('flag_masks') != 'standard':
+            minifile[flags_name_set].flag_masks = [np.uint64(b) for b in wfc.splitS(FS['flag_masks_%s' % flags_name_set])]
+
+        minifile[flags_name_set] = minifile[flags_name_set].astype('uint64')
+        minifile[flags_name_set].attrs['flag_masks'] = np.uint64(minifile[flags_name_set].attrs['flag_masks'])
+
     if len(flags_name)>1:
-        if not (FS['flag_meanings'] == FS['flag_masks'] == 'standard'):
-            raise ValueError('flagMatrices_combine only supported if flag_meanings and flag_masks follow the "standard" definition.')
         add_bit = 0
         new_flag = xr.DataArray(dims=('rows','columns'),coords={'rows':minifile.rows.values,'columns':minifile.columns.values}).astype('uint64')
         new_flag[:] = 0
@@ -280,8 +286,11 @@ def flagMatrices_combine(minifile, FS):
             new_flag_masks = np.concatenate([new_flag_masks,2**(np.log2(flag_set_masks).astype('uint64') + add_bit)])
             new_flag_meanings = '%s %s' % (new_flag_meanings,flag_set_meanings)
             for bit0,flag in zip(flag_set_masks,flag_set_meanings.split(' ')):
-                bit = int(np.log2(bit0))
-                flagged, _ = wfc.flag_data(flag_set, [flag], flag_meanings=flag_set_meanings, flag_masks=flag_set_masks)
+                try:
+                    bit = np.uint64(np.log2(bit0))
+                except:# negative bit? e.g. SPARE in the case of NASA OBPG
+                    bit = np.uint64(0)
+                flagged, _ = wfc.flag_data(flag_set, [flag])
                 new_flag_set+= (flagged*(2**(bit+add_bit))).astype('uint64')
             new_flag[:] += new_flag_set.astype('uint64')
             add_bit += int(np.log2(np.max(flag_set_masks))+1)
