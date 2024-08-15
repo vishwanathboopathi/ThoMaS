@@ -199,15 +199,16 @@ def hyp2satBands(waveInp,spectraInp,platform,sensor,pathANC,uncFlag=False):
         # Flags to be raised if weightedAverage retrieves NaN, i.e. SRF or weight fucntion falls out of input (spectral)
         # range by more than OOBtolerance (default 5%)
         OOB = np.isnan(spectraSatBand)
-        convolution_fail = np.zeros(spectraSatBand.shape[0],dtype='int64')
+        convolution_fail = np.zeros(spectraSatBand.shape[0],dtype='uint64')
         convolution_fail_masks = []
         convolution_fail_meanings = ''
     
         for band_idx,band_wave in enumerate(satBandNominal):
-            bit = 2**band_idx
+            bit = np.uint64(2**band_idx)
             convolution_fail += bit*OOB[:,band_idx]
             convolution_fail_masks.append(bit)
             convolution_fail_meanings += 'outOfInsituRange_%s ' % band_wave
+        convolution_fail = np.uint64(convolution_fail)
         convolution_fail_meanings = convolution_fail_meanings.strip()
 
     outOfRange = np.all(np.isnan(spectraSatBand),axis=0)
@@ -648,7 +649,7 @@ def bandShifting_main(RrsBandsExact,Rrs,platform,sensor,pathANC):
         else:
 
             # bandShifting flag
-            bandShifting_fail = np.zeros((Nstations),dtype='int64')
+            bandShifting_fail = np.zeros((Nstations),dtype='uint64')
             bandShifting_fail_masks = []
             bandShifting_fail_meanings = ''
     
@@ -659,10 +660,11 @@ def bandShifting_main(RrsBandsExact,Rrs,platform,sensor,pathANC):
     
             # Satellite bands out of insitu spectral range
             for satBand,bandSatNominal in enumerate(bandsSatNominal):
-                bit = 2**(satBand+1) # First bit is QAAv6_fail
+                bit = np.uint64(2**(satBand+1)) # First bit is QAAv6_fail
+                bandShifting_fail += bit*RrsOOB[:, satBand]
                 bandShifting_fail_masks.append(bit)
                 bandShifting_fail_meanings += 'outOfInSituRange_%s ' % bandSatNominal
-                bandShifting_fail = bandShifting_fail + bit*RrsOOB[:, satBand]
+            bandShifting_fail = np.uint64(bandShifting_fail)
             bandShifting_fail_meanings = bandShifting_fail_meanings.strip()
     elif bandShifting == 'TaloneZibordiPitarch24':
 
