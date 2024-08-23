@@ -147,33 +147,33 @@ matchup statistics (see [here](README_MDB.md)).
 
 2. Clone this repo to a local directory. Open a terminal and...
 	
-	a. Set a working directory for the repo.
+    a. Set a working directory for the repo.
 	
-	```
-	mkdir ThoMaS
-	cd ThoMaS
-	```
+    ```
+    mkdir ThoMaS
+    cd ThoMaS
+    ```
 
-	b. Clone the repo
-	```
-	git clone --depth 1 https://gitlab.eumetsat.int/eumetlab/oceans/ocean-science-studies/ThoMaS.git .
-	```
+    b. Clone the repo
+    ```
+    git clone --depth 1 https://gitlab.eumetsat.int/eumetlab/oceans/ocean-science-studies/ThoMaS.git .
+    ```
    
-	NB: ``` .``` in the above command will avoid an unnecessary extra nesting of the ThoMaS code directory.
+    NB: ``` .``` in the above command will avoid an unnecessary extra nesting of the ThoMaS code directory.
 
 3. You can create the needed conda environment by using the environment.yml file given in the repository:
 	
-	```
-	conda env create -f environment.yml
-	```
+    ```
+    conda env create -f environment.yml
+    ```
 
     NB: If this step gets stuck at 'Solving Environment' try using libmamba!
 
 4. Once this is created, simply activate this environment:
 
-	```
-	conda activate thomas
-	```
+    ```
+    conda activate thomas
+    ```
 
 5. [Only if downloading products from [EUMETSAT's Data Store](https://data.eumetsat.int/)] 
 Obtain EUMETSAT's consumer key and secret.
@@ -197,7 +197,7 @@ These are fix for each user.
     "consumer_key": "sar6lgwqpcF_ArsoFc_LQan0QxEa",
     "consumer_secret": "D1g1Lx9aIqKv7HtZzyjeoeWW7s4x"}
 
-5. [Only if downloading products from [NASA's Ocean Biology Processing Group repository](https://oceancolor.gsfc.nasa.gov/)] 
+6. [Only if downloading products from [NASA's Ocean Biology Processing Group repository](https://oceancolor.gsfc.nasa.gov/)] 
 Obtain Earthdata login credentials. To do this:
     
     a. Go to [Earthdata](https://urs.earthdata.nasa.gov/). If you can login, then you already have a Earthdata user :).
@@ -216,22 +216,22 @@ Obtain Earthdata login credentials. To do this:
 
 7. [Only if interested in ingesting concurrent ancillary information from ECMWF when processing insitu data, as detailed [here](README_insitu.md)]
 Obtain ECMWF url and keys, both for "ads" and "cds" datasets:
-    
-    a. Obtain your cds url, UID, and key at: https://cds.climate.copernicus.eu/api-how-to. [Register and log in first]
 
-    b. Obtain your ads url, UID, and key at: https://ads.atmosphere.copernicus.eu/api-how-to. [Register and log in first]
+    a. Obtain your cds url, ads url and API key, please read
+    [here](https://confluence.ecmwf.int/display/CKB/Please+read%3A+CDS+and+ADS+migrating+to+new+infrastructure%3A+Common+Data+Store+%28CDS%29+Engine). 
+    NB: The cds/ads API was recently updated, including an udpate in the authentication process.
 
-    c. Store this information in a file in your HOME directory: ```~/.ecmwf_api_config.txt``` (```~``` stands for your home 
+    b. Store this information in a file in your HOME directory: ```~/.ecmwf_api_config.txt``` (```~``` stands for your home 
     directory, type ```cd``` in your terminal to go to your HOME directory), with the following structure:
     
     ```
     [cds]
     cds_url: CDS_URL
-    cds_key: YOUR_UID:YOUR_CDS_KEY
+    cds_key: YOUR_API_KEY
 
     [ads]
     ads_url: ADS_URL
-    ads_key: YOUR_UID:YOUR_ADS_KEY
+    ads_key: YOUR_API_KEY
     ```
 
     NB: This step does not currently affect any of the further processing, it is temporarily kept as a placeholder for when 
