@@ -95,7 +95,7 @@ class ConfigEditor:
         style.configure('TFrame', background='#f0f0f0')  # Match frame background
         style.configure('TLabel', background='#f0f0f0')  # Match label background
 
-        # Set background for other widget types, such as Checkbutton and Radiobutton
+        # Set background for other widget types
         style.configure('TCheckbutton', background='#f0f0f0')
         style.configure('TRadiobutton', background='#f0f0f0')
         #style.configure('TLabel', background='#f0f0f0')
