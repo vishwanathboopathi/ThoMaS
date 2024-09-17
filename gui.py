@@ -88,6 +88,18 @@ class ConfigEditor:
         style.configure('TButton', foreground='black', width=20, borderwidth=1, focusthickness=3,
                         focuscolor='none')
 
+        # Set the background color for the root window and notebook tabs
+        root.configure(background='#f0f0f0')  # Light grey
+        style.configure('TNotebook', background='#f0f0f0')  # Match notebook background
+        style.configure('TNotebook.Tab', background='#f0f0f0')  # Match tab background
+        style.configure('TFrame', background='#f0f0f0')  # Match frame background
+        style.configure('TLabel', background='#f0f0f0')  # Match label background
+
+        # Set background for other widget types
+        style.configure('TCheckbutton', background='#f0f0f0')
+        style.configure('TRadiobutton', background='#f0f0f0')
+        #style.configure('TLabel', background='#f0f0f0')
+
         #####Creating main frame################
 
         # Create a frame for the header
@@ -95,8 +107,6 @@ class ConfigEditor:
         self.header_frame.pack(side=tk.TOP, fill=tk.X, padx=0, pady=0)  # Fill horizontally
 
         self.load_header_image() # Load the header image
-
-        # Create main frame inside the master window
 
         # Create main frame inside the master window
 
@@ -124,8 +134,6 @@ class ConfigEditor:
         self.tabs = {} # Create tabs for each section
         self.entries = {}  # Initialize entries attribute
         self.load_defaults()
-
-        # print("The initial settings for the GUI are:", self.load_defaults()) #Debugging statement
 
         #Creating tabs based on config_data
         for section, options in self.config_data.items():
@@ -171,7 +179,7 @@ class ConfigEditor:
         sys.stderr = TextRedirector(self.output_text)
 
     def create_scrollable_frame(self, parent, section, options):
-        """ FUnction to create a scrollable frame within a parent container."""
+        """ Function to create a scrollable frame within a parent container."""
         # Create a container frame for the canvas and scrollbars
         container = ttk.Frame(parent)
         container.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
@@ -200,18 +208,36 @@ class ConfigEditor:
         # Populate the scrollable frame with widgets
         self.populate_tab(section, options, scrollable_frame)
 
-        # Update the scrollregion of the canvas
+        # Update the scrollbar  of the canvas when the size of the scrollable frame changes
         scrollable_frame.bind(
             "<Configure>",
-            lambda e: canvas.configure(
-                scrollregion=canvas.bbox("all")
-            )
+            lambda e: self.update_scroll_region(canvas, scrollable_frame)
         )
 
         # Configure grid row and column weights for the container to expand
         container.grid_rowconfigure(0, weight=1)
         container.grid_columnconfigure(0, weight=1)
 
+        # Bind mouse wheel scrolling to the canvas (for Windows and Mac)
+        scrollable_frame.bind("<Enter>", lambda e: self._bind_mouse_wheel(canvas))
+        scrollable_frame.bind("<Leave>", lambda e: self._unbind_mouse_wheel(canvas))
+
+    def update_scroll_region(self, canvas, scrollable_frame):
+        """ Update the scrollbar region of the canvas based on the scrollable frame size. """
+        # Get the size of the scrollable frame and update the canvas scroll region
+        canvas.configure(scrollregion=canvas.bbox("all"))
+
+    def _bind_mouse_wheel(self, canvas):
+        """ Bind mouse wheel events to the canvas for scrolling. """
+        canvas.bind_all("<MouseWheel>", lambda e: self._on_mouse_wheel(canvas, e))
+
+    def _unbind_mouse_wheel(self, canvas):
+        """ Unbind mouse wheel events when the mouse leaves the scrollable area. """
+        canvas.unbind_all("<MouseWheel>")
+
+    def _on_mouse_wheel(self, canvas, event):
+        """ Handle mouse wheel scrolling. """
+        canvas.yview_scroll(-1 * (event.delta // 120), "units")
 
 
 
@@ -842,6 +868,11 @@ class ConfigEditor:
                     steps.append("MDB")
                 self.config_data.setdefault(section, {})["workflow"] = ', '.join(steps)
                 #self.workflow_entry = self.config_data.setdefault(section, {})["workflow"]
+            elif key == 'AERONETOC_station':
+                if self.entries[(section, "AERONETOC_station")].get() == "Choose AERONET-OC station":
+                    self.config_data.setdefault(section, {})[key] = None  #simply don't save anything for this entry
+                else:
+                    self.config_data.setdefault(section, {})[key] = entry.get()
             elif key == 'satellite_path-to-SatData':
                 pathSatData = self.entries[(section, "satellite_path-to-SatData")].get()
                 # Create SatData subdirectory if pathSatData == path_output
