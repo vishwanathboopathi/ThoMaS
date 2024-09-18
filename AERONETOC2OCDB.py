@@ -141,11 +141,11 @@ def AERONETOC_SRF_Gaussian(x, mu, FWHM=10):
     SRF = SRF/np.sum(SRF,axis=0)
     return SRF
 
-def AERONETOC2OCDB(pathRaw,pathOutput,station,solarSpectrumFile,dateStart=None,dateEnd=None,dataLevel=2,BRDF_correction='noBRDF'):
+def AERONETOC2OCDB(pathNative,pathOutput,station,solarSpectrumFile,dateStart=None,dateEnd=None,dataLevel=2,BRDF_correction='noBRDF'):
     '''
     Purpose: Build the SeaBASS/OCDB-compatible AERONETOC file.
         This includes calculating Rrs from Lwn_IOP or Lwn_f/Q (depending on the inputted BRDF_correction)
-    :param pathRaw: a string, /full/path/to/the/original/AERONETOC/data
+    :param pathNative: a string, /full/path/to/the/native/AERONETOC/data
     :param pathOutput: a string, /full/path/to/the/output/OCDB-transformed/AERONETOC/data
     station
     :param solarSpectrumFile: a string, fill path to solar extraterrestrial irradiance file (e.g. Thuillier)
@@ -162,7 +162,7 @@ def AERONETOC2OCDB(pathRaw,pathOutput,station,solarSpectrumFile,dateStart=None,d
 
     # Read Original AERONETOC file.
     dataLevel,dataLevelStr = dataLevelCheck(dataLevel)
-    pathInput = os.path.join(pathRaw, 'LWN_Level%s_All_Points_V3' % dataLevelStr, 'LWN', 'LWN%s' % dataLevelStr,'ALL_POINTS')
+    pathInput = os.path.join(pathNative, 'LWN_Level%s_All_Points_V3' % dataLevelStr, 'LWN', 'LWN%s' % dataLevelStr,'ALL_POINTS')
     inputFiles = glob.glob(os.path.join(pathInput,'*_*_%s.LWN_lev%s' % (station,dataLevelStr)))
     if len(inputFiles) == 0:
         raise ValueError('Station %s missing from %s' % (station, pathInput))
@@ -351,7 +351,7 @@ def AERONETOC2OCDB_main(options):
     '''
 
     # Check required fields
-    wfc.checkrequiredFields(options, requiredFields=['AERONETOC_pathRaw','insitu_input','AERONETOC_station'],
+    wfc.checkrequiredFields(options, requiredFields=['AERONETOC_pathNative','insitu_input','AERONETOC_station'],
                                      message='Field %s should be specified in the inputted config_file.ini')
 
     # Check date format
@@ -362,10 +362,10 @@ def AERONETOC2OCDB_main(options):
     except:
         ValueError('AERONETOC_dateStart and AERONETOC_dateEnd should have format yyyy-mm-ddThh:mm:ss!')
 
-    if not options['AERONETOC_updateRaw'] and os.path.exists(options['AERONETOC_pathRaw']):
+    if not options['AERONETOC_updateNative'] and os.path.exists(options['AERONETOC_pathNative']):
         print('Not updating AERONET-OC download.')
     else:
-        downloadAERONETOC(options['AERONETOC_pathRaw'],
+        downloadAERONETOC(options['AERONETOC_pathNative'],
                      URL=options['AERONETOC_URL'],
                      dataLevel=options['AERONETOC_dataLevel'])
 
@@ -376,7 +376,7 @@ def AERONETOC2OCDB_main(options):
     if options['insitu_BRDF'] == 'not_defined':
         options['insitu_BRDF'] = 'noBRDF'
 
-    AERONETOC2OCDB(options['AERONETOC_pathRaw'],
+    AERONETOC2OCDB(options['AERONETOC_pathNative'],
                     options['insitu_input'],
                     options['AERONETOC_station'],
                     solarSpectrumFile,
