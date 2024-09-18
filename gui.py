@@ -98,7 +98,7 @@ class ConfigEditor:
         # Set background for other widget types
         style.configure('TCheckbutton', background='#f0f0f0')
         style.configure('TRadiobutton', background='#f0f0f0')
-        #style.configure('TLabel', background='#f0f0f0')
+        style.configure('TLabel', background='#f0f0f0')
 
         #####Creating main frame################
 
@@ -196,7 +196,7 @@ class ConfigEditor:
         h_scrollbar.grid(row=1, column=0, sticky='ew')
 
         # Configure the canvas to use the scrollbars
-        canvas.configure(yscrollcommand=v_scrollbar.set, xscrollcommand=h_scrollbar.set)
+        canvas.configure(yscrollcommand=v_scrollbar.set, xscrollcommand=h_scrollbar.set,background='#f0f0f0')
 
 
         # Create a frame inside the canvas to hold the widgets
@@ -238,8 +238,6 @@ class ConfigEditor:
     def _on_mouse_wheel(self, canvas, event):
         """ Handle mouse wheel scrolling. """
         canvas.yview_scroll(-1 * (event.delta // 120), "units")
-
-
 
     def load_defaults_button(self):
         """Load default settings from the default settings file."""
@@ -403,9 +401,9 @@ class ConfigEditor:
 
         self.time_tolerance_values = ['15 minutes','30 minutes','1 hour', '2 hours', 'Custom'] # For the time tolerance combobox
 
-        self.satellite_platform_options = ['S3A', 'S3B', 'Aqua', 'SuomiNPP', 'NOAA-20', 'PACE']
+        self.satellite_platform_options = ['S3A', 'S3B', 'Aqua', 'SuomiNPP', 'NOAA-20', 'PACE', 'HawkEye1']
 
-        self.satellite_source = ['EUMETSATdataStore','NASA_OBPG','Local']
+        self.satellite_source = {'Download':'online','On disk':'local'}
 
         self.edb_protocols_L2_options = ['Bailey_and_Werdell_2006','EUMETSAT_standard_L2','SVC_VIS_PP','SVC_VIS_PP_50',
                                            'SVC_VIS_PP_ANG-1','SVC_VIS_PP_AOTNIR-0.1','SVC_VIS_PP_CHL-0.1',
@@ -613,8 +611,8 @@ class ConfigEditor:
                 ttk.Button(tab, text="Browse", command=lambda e=entry: self.browse_folder(e)).grid(column=2, row=row_idx,
                                                                                                padx=5, pady=5, sticky='w')
             elif key == "satellite_source":
-                combobox = ttk.Combobox(tab, values=self.satellite_source)
-                combobox.set(value=default_value)  # Set the default value
+                combobox = ttk.Combobox(tab, values=list(self.satellite_source.keys()))
+                combobox.set(value='Download')  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
                 self.entries[(section, key)] = combobox
             elif key == "satellite_collections":
@@ -636,7 +634,7 @@ class ConfigEditor:
                                                                                                     sticky='w')
                     self.entries[(section, f"{key}_{level}")] = var
             elif key == "satellite_platforms":
-                platforms = ['S3A', 'S3B', 'Aqua', 'SuomiNPP', 'NOAA-20', 'PACE']
+                platforms = ['S3A', 'S3B', 'Aqua', 'SuomiNPP', 'NOAA-20', 'PACE', 'SeaHawk1']
                 default_platforms = default_value.split(', ') if default_value else []
                 for i, platform in enumerate(platforms):
                     var = tk.StringVar(value=platform if platform in default_platforms else "")
@@ -664,7 +662,7 @@ class ConfigEditor:
                 var = tk.StringVar(value=default_value)
                 ttk.Radiobutton(tab, text="Standard", variable=var, value="standard").grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
                 ttk.Radiobutton(tab, text="Delete after Extraction", variable=var, value="download_extract_delete").grid(column=2, row=row_idx, padx=10, pady=5, sticky='w')
-                ttk.Radiobutton(tab, text="Local", variable=var, value="local").grid(column=3, row=row_idx, padx=10, pady=5, sticky='w')
+                ttk.Radiobutton(tab, text="On disk", variable=var, value="local").grid(column=3, row=row_idx, padx=10, pady=5, sticky='w')
                 self.entries[(section, key)] = var
             elif key == "minifiles_winSize":
                 var = tk.StringVar(value=default_value)
@@ -879,6 +877,8 @@ class ConfigEditor:
                 if pathSatData == str(self.path_output_configfile_entry.get()):
                     pathSatData = os.path.join(pathSatData,'SatData')
                 self.config_data.setdefault(section, {})[key] = pathSatData
+            elif key == "satellite_source":
+                self.config_data.setdefault(section, {})[key] = self.satellite_source[self.entries[(section, key)].get()]
             elif key.startswith("satellite_platforms"):
                 platforms = []
                 S3A_value = self.entries[(section, "satellite_platforms_S3A")].get()
@@ -887,6 +887,7 @@ class ConfigEditor:
                 SuomiNPP_value = self.entries[(section, "satellite_platforms_SuomiNPP")].get()
                 NOAA_20_value = self.entries[(section, "satellite_platforms_NOAA-20")].get()
                 PACE_value = self.entries[(section, "satellite_platforms_PACE")].get()
+                SeaHawk1_value = self.entries[(section, "satellite_platforms_SeaHawk1")].get()
 
                 if S3A_value == 'S3A':
                     platforms.append("S3A")
@@ -900,6 +901,8 @@ class ConfigEditor:
                     platforms.append("NOAA-20")
                 if PACE_value == 'PACE':
                     platforms.append("PACE")
+                if SeaHawk1_value == 'SeaHawk1':
+                    platforms.append("SeaHawk1")
                 self.config_data.setdefault(section, {})["satellite_platforms"] = ', '.join(platforms)
             elif key.startswith("satellite_levels"):
                 levels = []
@@ -1030,7 +1033,6 @@ if __name__ == "__main__":
     load_icon = Image.open(icon_path)
     render = ImageTk.PhotoImage(load_icon) # Loads the EUM icon
     root.iconphoto(False, render)
-
 
     root.mainloop()
 
