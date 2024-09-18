@@ -16,10 +16,10 @@ Purpose of this script: Download hyperspectral MOBY dataset and convert to SeaBA
 Author: Juan Ignacio Gossn
 '''
 
-def downloadMOBY(pathRaw,dateStart=None,dateEnd=None,URL='https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/',MOBY_dataQuality=['Good','Questionable']):
+def downloadMOBY(pathNative,dateStart=None,dateEnd=None,URL='https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/',MOBY_dataQuality=['Good','Questionable']):
     '''
     Download MOBY hyperspectral files qith specified data quality.
-    :param pathRaw: path to the downloaded MOBY hyperspectral files, a string.
+    :param pathNative: path to the downloaded MOBY hyperspectral files, a string.
     :param dateStart: a string, format yyyy-mm-ddThh:mm:ss, no data will be downloaded before this date (default: None)
         if None, dateStart = '1978-01-01T00:00:00'
     :param dateEnd: a string, format yyyy-mm-ddThh:mm:ss, no data will be downloaded after this date (default: None)
@@ -28,7 +28,7 @@ def downloadMOBY(pathRaw,dateStart=None,dateEnd=None,URL='https://www.star.nesdi
     :param MOBY_dataQuality: data quality tags indicating the subset of MOBY submissions of interest, a list, optional. Default: ['Good','Questionable']
         e.g. if MOBY_dataQuality=['Good','Questionable'], then only submissions tagged as 'Good' or 'Questionable' will be downloaded.
     :return: (nothing)
-    MOBY raw data will be downloaded to pathRaw
+    MOBY native data will be downloaded to pathNative
     '''
 
     # dates
@@ -73,8 +73,8 @@ def downloadMOBY(pathRaw,dateStart=None,dateEnd=None,URL='https://www.star.nesdi
     # Access each submission and print the 'soup' to a file in pahOut
     u0 = 0
 
-    if not os.path.exists(pathRaw):
-        os.makedirs(pathRaw)
+    if not os.path.exists(pathNative):
+        os.makedirs(pathNative)
 
     for URL in MOBYsubmissionsURLs:
         submissionID = os.path.basename(URL)
@@ -87,7 +87,7 @@ def downloadMOBY(pathRaw,dateStart=None,dateEnd=None,URL='https://www.star.nesdi
 
         u0+=1
 
-        pathSubmission = os.path.join(pathRaw,submissionID)
+        pathSubmission = os.path.join(pathNative,submissionID)
         if os.path.exists(pathSubmission):
             print('%s already downloaded, skipping' % submissionID)
         else:
@@ -98,12 +98,12 @@ def downloadMOBY(pathRaw,dateStart=None,dateEnd=None,URL='https://www.star.nesdi
     if u0==0:
         raise ValueError('No MOBY data for the selected time range and data quality!')
 
-def MOBYrawExtractData(pathRaw,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=750,wavelengthStep=0.125,armPreferences=[21,22,1,2,27,7]):
+def MOBYnativeExtractData(pathNative,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=750,wavelengthStep=0.125,armPreferences=[21,22,1,2,27,7]):
     '''
-    This function will take the available MOBY "raw" files downloaded from the official repository of hyperspectral files
+    This function will take the available MOBY "native" files downloaded from the official repository of hyperspectral files
     and compile them into a master SeaBASS file.
 
-    :param pathRaw: A string, full path to directory containing MOBY raw files
+    :param pathNative: A string, full path to directory containing MOBY files in native format
     :param dateStart: A string, format yyyy-mm-ddThh:mm:ss
     :param dateEnd: A string, format yyyy-mm-ddThh:mm:ss
     :param wavelengthMin:  Optional, a float or integer, minimum [nm] of spectral range to be used for re-sampling into SeaBASS
@@ -128,26 +128,26 @@ def MOBYrawExtractData(pathRaw,dateStart,dateEnd,wavelengthMin=350,wavelengthMax
     :return:
     '''
 
-    # MOBY raw file detection from name pattern
+    # MOBY native file detection from name pattern
     # File name follows format: MDDD_YYMMDDHHd.txt:
     # M        = MOBY, '
     # DDD      = deployment number
     # YYMMDDHH = date as a 2 digit year, 2 digit month, 2 digit day and 2 digit GMT hour
     # d        = derived file with Kl and Lw data
-    MOBYrawFileNamePattern = '[M][0-9]{3}[_][2][0][0-9]{8}[d][\.][t][x][t]'
-    MOBYrawFiles = glob.glob(os.path.join(pathRaw,'M*_*d.txt'))
-    MOBYrawFiles = sorted([m for m in MOBYrawFiles if (re.match(MOBYrawFileNamePattern,os.path.basename(m)) is not None)])
+    MOBYnativeFileNamePattern = '[M][0-9]{3}[_][2][0][0-9]{8}[d][\.][t][x][t]'
+    MOBYnativeFiles = glob.glob(os.path.join(pathNative,'M*_*d.txt'))
+    MOBYnativeFiles = sorted([m for m in MOBYnativeFiles if (re.match(MOBYnativeFileNamePattern,os.path.basename(m)) is not None)])
 
 
     # Slice according to date
     dateStart = int(dateStart[0:4] + dateStart[5:7] + dateStart[8:10] + dateStart[11:13])
     dateEnd = int(dateEnd[0:4] + dateEnd[5:7] + dateEnd[8:10] + dateEnd[11:13])
-    dateCond = np.ones((len(MOBYrawFiles),),dtype=bool)
-    for f0,filePath in enumerate(MOBYrawFiles):
+    dateCond = np.ones((len(MOBYnativeFiles),),dtype=bool)
+    for f0,filePath in enumerate(MOBYnativeFiles):
         date = int(os.path.basename(filePath).split('_')[1][:10])
         if (date > dateEnd) or (date < dateStart):
             dateCond[f0] = False
-    MOBYrawFiles = [f for (f,d) in zip(MOBYrawFiles,dateCond) if d]
+    MOBYnativeFiles = [f for (f,d) in zip(MOBYnativeFiles,dateCond) if d]
 
     # Check armPreferences
     if type(armPreferences) == str:
@@ -161,7 +161,7 @@ def MOBYrawExtractData(pathRaw,dateStart,dateEnd,wavelengthMin=350,wavelengthMax
         raise ValueError('armPreferences must be a list with at least one element from the following list: %s, '
                          '%s provided instead' % (armPreferencesValid,armPreferences))
 
-    MOBYscanIDs = [os.path.basename(fp)[:-4] for fp in MOBYrawFiles]
+    MOBYscanIDs = [os.path.basename(fp)[:-4] for fp in MOBYnativeFiles]
 
     metadata = pd.DataFrame(index=MOBYscanIDs,
                            columns=['Lat','Lon','X-tilt','Y-tilt','ArmDir','timeStamp','status','chosenArm'])
@@ -178,38 +178,38 @@ def MOBYrawExtractData(pathRaw,dateStart,dateEnd,wavelengthMin=350,wavelengthMax
     LwResampled = pd.DataFrame(index=MOBYscanIDs,columns=wavelengthReSample)
     EdResampled = pd.DataFrame(index=MOBYscanIDs,columns=wavelengthReSample)
 
-    for pathFile in MOBYrawFiles:
+    for pathFile in MOBYnativeFiles:
         fileID = os.path.basename(pathFile)[:-4]
 
-        dataRaw = open(pathFile, "r").readlines()
-        dataRaw = [d.replace('\n','').strip() for d in dataRaw]
+        dataNative = open(pathFile, "r").readlines()
+        dataNative = [d.replace('\n','').strip() for d in dataNative]
 
         # Data sections
-        sectionSep = np.where([s == '' for s in dataRaw])[0]
-        sectionSep = np.sort(np.unique(np.concatenate((sectionSep,np.array([0,len(dataRaw)-1])))))
+        sectionSep = np.where([s == '' for s in dataNative])[0]
+        sectionSep = np.sort(np.unique(np.concatenate((sectionSep,np.array([0,len(dataNative)-1])))))
         sections = {'comments':'FhdS','metadata':'META DATA:','columnDesc':'DscS','data':'Xdat:'}
         if len(sectionSep) < len(sections):
             raise ValueError('MOBY file %s: incorrect format: Low number of sections (blank-line separated)' % fileID)
 
         for sectionName, identifier in sections.items():
             for s0, s in enumerate(sectionSep[:-1]):
-                if identifier in dataRaw[s+1]:
+                if identifier in dataNative[s+1]:
                     sections[sectionName] = [sectionSep[s0],sectionSep[s0+1]]
                     continue
             if not ((type(sections[sectionName]) == list) and (len(sections[sectionName]) ==2)):
                 raise ValueError('MOBY file %s: incorrect format: Low number of sections (blank-line separated)' % fileID)
 
         # Header comments: Read status (Good, Questionable, Bad, Bad and Cloudy)
-        comments = dataRaw[(sections['comments'][0]+1):(sections['comments'][1])]
+        comments = dataNative[(sections['comments'][0]+1):(sections['comments'][1])]
         status = ' '.join(comments).split('data were marked')[1].split(' ')[1]
 
         # Data (Lw, Ed Sfc spectra) --> constraint to spectral range (wavelengthMin,wavelengthMax)
-        data0 = [d.replace(' ','').split(',') for d in dataRaw[(sections['data'][0]+2):]]
+        data0 = [d.replace(' ','').split(',') for d in dataNative[(sections['data'][0]+2):]]
         data = pd.DataFrame(data0[1:],columns=data0[0]).replace(to_replace='',value=np.nan).astype('float64')
         data = data.loc[(data['lambda']>wavelengthMin) & (data['lambda']<wavelengthMax) & (~ np.isnan(data['lambda'])),:]
 
         # Data, column descriptions --> Replace "Ed Sfc" by corresponding Ed: e.g. "Ed1" according to columns descriptions
-        columnDesc = dataRaw[(sections['columnDesc'][0]+1):(sections['columnDesc'][1])]
+        columnDesc = dataNative[(sections['columnDesc'][0]+1):(sections['columnDesc'][1])]
         columnNewNames = []
         for c0,col in enumerate(data.columns):
             if col == 'EdSfc':
@@ -243,7 +243,7 @@ def MOBYrawExtractData(pathRaw,dateStart,dateEnd,wavelengthMin=350,wavelengthMax
 
         # Metadata: into a pd.dataframe, slight format changes, timestamp from year,month,...
         # Keep only Lw and Ed of associated arms, average associated metadata.
-        metadata0 = dataRaw[(sections['metadata'][0]+2):(sections['metadata'][1])]
+        metadata0 = dataNative[(sections['metadata'][0]+2):(sections['metadata'][1])]
         metadata0[0] = ('Magnitude    ' + metadata0[0]).replace('Arm dir','ArmDir')
         metadata0.pop(1)
         metadata0[1:] = [''.join(m.split(':')[0].replace(' ','') + m.split(':')[1]) for m in metadata0[1:]]
@@ -287,11 +287,11 @@ def MOBYrawExtractData(pathRaw,dateStart,dateEnd,wavelengthMin=350,wavelengthMax
 
     return metadata,LwResampled,EdResampled
 
-def MOBY2OCDB(pathRaw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=750,wavelengthStep=0.125,armPreferences=[21,22,1,2,27,7]):
+def MOBY2OCDB(pathNative,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=750,wavelengthStep=0.125,armPreferences=[21,22,1,2,27,7]):
     '''
     Purpose: Build the SeaBASS/OCDB-compatible MOBY file.
         This includes calculating Rrs from Lwn_IOP or Lwn_f/Q (depending on the inputted BRDF_correction)
-    :param pathRaw: a string, /full/path/to/the/original/MOBY/data
+    :param pathNative: a string, /full/path/to/the/MOBY/data in native format
     :param pathOut: a string, /full/path/to/the/output/OCDB-transformed/MOBY/data
     :param dateStart: A string, format yyyy-mm-ddThh:mm:ss
     :param dateEnd: A string, format yyyy-mm-ddThh:mm:ss
@@ -320,7 +320,7 @@ def MOBY2OCDB(pathRaw,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=
     '''
 
     # Read Original MOBY file.
-    metadata, LwResampled, EdResampled = MOBYrawExtractData(pathRaw,dateStart,dateEnd,
+    metadata, LwResampled, EdResampled = MOBYnativeExtractData(pathNative,dateStart,dateEnd,
                                                             wavelengthMin=wavelengthMin,wavelengthMax=wavelengthMax,
                                                             wavelengthStep=wavelengthStep,armPreferences=armPreferences)
 
@@ -427,7 +427,7 @@ def MOBY2OCDB_main(options):
     '''
 
     # Check required fields
-    wfc.checkrequiredFields(options, requiredFields=['MOBY_pathRaw','insitu_input'],
+    wfc.checkrequiredFields(options, requiredFields=['MOBY_pathNative','insitu_input'],
                                      message='Field %s should be specified in the inputted config_file.ini')
 
     # Check date format
@@ -438,13 +438,13 @@ def MOBY2OCDB_main(options):
     except:
         ValueError('MOBY_dateStart and MOBY_dateEnd should have format yyyy-mm-ddThh:mm:ss!')
 
-    downloadMOBY(options['MOBY_pathRaw'],
+    downloadMOBY(options['MOBY_pathNative'],
                  options['MOBY_dateStart'],
                  options['MOBY_dateEnd'],
                  URL=options['MOBY_URL'],
                  MOBY_dataQuality=options['MOBY_dataQuality'])
 
-    MOBY2OCDB(options['MOBY_pathRaw'],
+    MOBY2OCDB(options['MOBY_pathNative'],
               options['insitu_input'],
               options['MOBY_dateStart'],
               options['MOBY_dateEnd'],

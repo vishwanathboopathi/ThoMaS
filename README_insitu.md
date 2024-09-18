@@ -150,14 +150,14 @@ Please add the following section to your ```config_file.ini```:
 
 ```
 [MOBY]
-MOBY_pathRaw: /full/path/to/raw
+MOBY_pathNative: /full/path/to/native
 MOBY_dateStart: yyyy-mm-ddThh:mm:ss
 MOBY_dateEnd: yyyy-mm-ddThh:mm:ss
 ```
 
 ... where
 
-- ```MOBY_pathRaw``` indicates where you would like to store the downlodaded raw files.
+- ```MOBY_pathNative``` indicates where you would like to store the downlodaded native files.
 
 - an e.g. of ```MOBY_dateStart``` = ```2016-05-01T00:00:00``` (UTC)
 
@@ -217,13 +217,13 @@ In case you wish to produce matchups with AERONET-OC using ThoMaS, there is alre
 
 ```
 [AERONETOC]
-AERONETOC_pathRaw: /full/path/to/raw
+AERONETOC_pathNative: /full/path/to/native
 AERONETOC_station: Helsinki_Lighthouse
 ```
 
 ... where
 
-- ```AERONETOC_pathRaw``` indicates where you would like to store the downlodaded raw files.
+- ```AERONETOC_pathNative``` indicates where you would like to store the downlodaded native files.
 
 - ```AERONETOC_station``` is one of the AERONET-OC stations, named exactly as below (following
 the exact official names):
@@ -330,7 +330,7 @@ insitu_input: /full/path/to/AERONETOC_OCDB.csv
 If this file already exists, it will not run neither the AERONET-OC download nor the conversion.
 
 - NB: If the ```insitu_input``` is not provided in the ```config_file.ini``` and the insitu file does not exist, 
-ThoMaS will store the SeaBASS converted MOBY data into ```/path/to/output/<AERONET_OC_station>_OCDB.csv```.
+ThoMaS will store the SeaBASS converted MOBY data into ```/path/to/output/<AERONETOC_station>_OCDB.csv```.
 
 Additionally, in the ```[AERONETOC]``` section, you can add the following optional parameters [the defaults values are provided here]:
 

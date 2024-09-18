@@ -368,7 +368,7 @@ consistent with my insitu input and create the ```latLonTimeRanges.csv``` file a
 python /home/myName/ThoMaS/main.py -cf /home/myName/MOBY/config_file.ini
 ```
 
-### Example case 7 (see ```examples/07_full_matchup_workflow_AERONET_OC_SeaBASS```):
+### Example case 7 (see ```examples/07_full_matchup_workflow_AERONETOC_SeaBASS```):
 
 #### Case 7 summary:
 
@@ -412,7 +412,7 @@ insitu_input: home/myName/Venise/Venise_OCDB.csv
 python /home/myName/ThoMaS/main.py -cf /home/myName/Venise/config_file.ini
 ```
 
-### Example case 8 (see ```examples/08_full_matchup_workflow_AERONET_OC_from_source```):
+### Example case 8 (see ```examples/08_full_matchup_workflow_AERONETOC_from_source```):
 
 #### Case 8 summary:
 
@@ -450,7 +450,7 @@ SetID: Socheongcho
 workflow: insitu, SatData, minifiles, EDB, MDB
 
 [AERONETOC]
-AERONETOC_pathRaw: /home/myName/Socheongcho/AERONETOC_raw
+AERONETOC_pathNative: /home/myName/Socheongcho/AERONETOC_native
 AERONETOC_dateStart: 2021-03-01T00:00:00
 AERONETOC_dateEnd: 2021-04-01T00:00:00
 AERONETOC_dataLevel: 2
@@ -492,7 +492,7 @@ SetID: Casablanca_Platform
 workflow: insitu, SatData, minifiles, EDB, MDB
 
 [AERONETOC]
-AERONETOC_pathRaw: /home/myName/Casablanca_Platform/AERONET_OC_raw
+AERONETOC_pathNative: /home/myName/Casablanca_Platform/AERONETOC_native
 AERONETOC_dateStart: 2024-03-01T00:00:00
 AERONETOC_dateEnd: 2024-08-01T00:00:00
 AERONETOC_dataLevel: 1.5
