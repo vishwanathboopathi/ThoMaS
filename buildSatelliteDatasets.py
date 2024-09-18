@@ -70,10 +70,16 @@ def buildSatelliteDatasets(options):
     platforms   = wfc.splitS(options['satellite_platforms'  ])
 
     # Satellite source check
-    satellite_sources = ['EUMETSATdataStore','EUMETSATdataLake','NASA_OBPG','local','query_local_DB_vertices']
-    if not options['satellite_source'] in satellite_sources:
-        raise ValueError('satellite_source should be any of: %s. %s instead.' %
-                         (', '.join(satellite_sources),options['satellite_source']))
+    satellite_source_options = ['online','local','EUMETSATdataStore','EUMETSATdataLake','NASA_OBPG','query_local_DB_vertices']
+    if not options['satellite_source'] in satellite_source_options:
+        raise ValueError('satellite_source should be any of: %s, %s instead.' %
+                         (', '.join(satellite_source_options),options['satellite_source']))
+
+    # satellite sources to replace alias "online" in options['satellite_source']. For a given collection, the satellite
+    # source will be assigned when an existent ID is given.
+    # e.g. 'EUMETSATdataStore' will be assigned to a given collection if 'EUMETSATdataStore_IDs' is not None
+    # (this is the case for e.g. operational L2 OLCI FR data)
+    satellite_sources = ['EUMETSATdataStore','NASA_OBPG']
 
     # Check for all valid combinations of collection, resolution, and platform according to collections.csv
     for collection in collections:
@@ -85,6 +91,7 @@ def buildSatelliteDatasets(options):
                            (collectionsCatalogue['Level'] == level) & \
                            (collectionsCatalogue['Resolution'] == resolution) & \
                            (platformsCatalogue == platform).any(axis=1)
+
                     if np.sum(cond) > 1:
                         raise ValueError('The combination (collection = %s, resolution = %s, platform = %s) is multiply defined at %s'
                                       % (collection, resolution, platform, collectionsPath))
@@ -92,6 +99,18 @@ def buildSatelliteDatasets(options):
                         continue
                     else:
                         setNum += 1
+
+                    if options['satellite_source'] == 'online':
+                        source_flag = False; satellite_source = ''
+                        for source in satellite_sources:
+                            source_flag = not collectionsCatalogue.loc[cond,source + '_IDs'].isna().values[0]
+                            if source_flag:
+                                if satellite_source:
+                                    raise ValueError('Collection online source is multiply defined! Check row %i in ThoMaS/collections.csv' % (setNum+1))
+                                else:
+                                    satellite_source = source
+                    else:
+                        satellite_source = options['satellite_source']
 
                     satellite_datasets.loc[setNum,'SetID'                   ] = SetID
                     satellite_datasets.loc[setNum,'Platform'                ] = platform
@@ -101,7 +120,7 @@ def buildSatelliteDatasets(options):
                     satellite_datasets.loc[setNum,'Collection'              ] = collectionsCatalogue.loc[cond,'Collection' ].values[0]
                     satellite_datasets.loc[setNum,'Resolution'              ] = collectionsCatalogue.loc[cond,'Resolution' ].values[0]
                     satellite_datasets.loc[setNum,'path_to_latLonTimeRanges'] = os.path.join(path_output,'latLonTimeRanges.csv')
-                    satellite_datasets.loc[setNum,'path_to_SatData'         ] = '%s:%s'  % (options['satellite_source'],options['satellite_path-to-SatData'])
+                    satellite_datasets.loc[setNum,'path_to_SatData'         ] = '%s:%s'  % (satellite_source,options['satellite_path-to-SatData'])
 
     # No valid combinations of collection, resolution, platform were found!
     if setNum == -1:
