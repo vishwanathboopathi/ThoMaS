@@ -1,10 +1,10 @@
-CollectionAlias,Collection,Sensor,Level,Processor,Resolution,EUMETSATdataStore_IDs,OBPG_IDs,Platforms
+CollectionAlias,Collection,Sensor,Level,Processor,Resolution,EUMETSATdataStore_IDs,NASA_OBPG_IDs,Platforms
 operational,OL__L2M.003,OLCI,L2,IPF,FR,EO:EUM:DAT:0556;EO:EUM:DAT:0407,,S3A;S3B
 operational,OL__L2M.003,OLCI,L2,IPF,RR,EO:EUM:DAT:0557;EO:EUM:DAT:0408,,S3A;S3B
 operational,OL__L1_.002,OLCI,L1,IPF,FR,EO:EUM:DAT:0577;EO:EUM:DAT:0409,,S3A;S3B
 operational,OL__L1_.002,OLCI,L1,IPF,RR,EO:EUM:DAT:0578;EO:EUM:DAT:0410,,S3A;S3B
-reprocessed,OL__L1_.004,OLCI,L1,IPF,FR,,,S3A;S3B
-reprocessed,OL__L1_.004,OLCI,L1,IPF,RR,,,S3A;S3B
+reprocessed,OL__L1_.004,OLCI,L1,IPF,FR,EO:EUM:DAT:0885,,S3A;S3B
+reprocessed,OL__L1_.004,OLCI,L1,IPF,RR,EO:EUM:DAT:0886,,S3A;S3B
 operational,OBPG,OCI,L2,l2gen,FR,,PACE_OCI:L2,PACE
 operational,OBPG,MODIS,L2,l2gen,FR,,MODISA:L2,Aqua
 operational,OBPG,VIIRS,L2,l2gen,FR,,VIIRSN:L2,Suomi-NPP

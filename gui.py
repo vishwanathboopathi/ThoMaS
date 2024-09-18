@@ -88,6 +88,18 @@ class ConfigEditor:
         style.configure('TButton', foreground='black', width=20, borderwidth=1, focusthickness=3,
                         focuscolor='none')
 
+        # Set the background color for the root window and notebook tabs
+        root.configure(background='#f0f0f0')  # Light grey
+        style.configure('TNotebook', background='#f0f0f0')  # Match notebook background
+        style.configure('TNotebook.Tab', background='#f0f0f0')  # Match tab background
+        style.configure('TFrame', background='#f0f0f0')  # Match frame background
+        style.configure('TLabel', background='#f0f0f0')  # Match label background
+
+        # Set background for other widget types
+        style.configure('TCheckbutton', background='#f0f0f0')
+        style.configure('TRadiobutton', background='#f0f0f0')
+        style.configure('TLabel', background='#f0f0f0')
+
         #####Creating main frame################
 
         # Create a frame for the header
@@ -95,8 +107,6 @@ class ConfigEditor:
         self.header_frame.pack(side=tk.TOP, fill=tk.X, padx=0, pady=0)  # Fill horizontally
 
         self.load_header_image() # Load the header image
-
-        # Create main frame inside the master window
 
         # Create main frame inside the master window
 
@@ -124,8 +134,6 @@ class ConfigEditor:
         self.tabs = {} # Create tabs for each section
         self.entries = {}  # Initialize entries attribute
         self.load_defaults()
-
-        # print("The initial settings for the GUI are:", self.load_defaults()) #Debugging statement
 
         #Creating tabs based on config_data
         for section, options in self.config_data.items():
@@ -171,7 +179,7 @@ class ConfigEditor:
         sys.stderr = TextRedirector(self.output_text)
 
     def create_scrollable_frame(self, parent, section, options):
-        """ FUnction to create a scrollable frame within a parent container."""
+        """ Function to create a scrollable frame within a parent container."""
         # Create a container frame for the canvas and scrollbars
         container = ttk.Frame(parent)
         container.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
@@ -188,7 +196,7 @@ class ConfigEditor:
         h_scrollbar.grid(row=1, column=0, sticky='ew')
 
         # Configure the canvas to use the scrollbars
-        canvas.configure(yscrollcommand=v_scrollbar.set, xscrollcommand=h_scrollbar.set)
+        canvas.configure(yscrollcommand=v_scrollbar.set, xscrollcommand=h_scrollbar.set,background='#f0f0f0')
 
 
         # Create a frame inside the canvas to hold the widgets
@@ -200,20 +208,36 @@ class ConfigEditor:
         # Populate the scrollable frame with widgets
         self.populate_tab(section, options, scrollable_frame)
 
-        # Update the scrollregion of the canvas
+        # Update the scrollbar  of the canvas when the size of the scrollable frame changes
         scrollable_frame.bind(
             "<Configure>",
-            lambda e: canvas.configure(
-                scrollregion=canvas.bbox("all")
-            )
+            lambda e: self.update_scroll_region(canvas, scrollable_frame)
         )
 
         # Configure grid row and column weights for the container to expand
         container.grid_rowconfigure(0, weight=1)
         container.grid_columnconfigure(0, weight=1)
 
+        # Bind mouse wheel scrolling to the canvas (for Windows and Mac)
+        scrollable_frame.bind("<Enter>", lambda e: self._bind_mouse_wheel(canvas))
+        scrollable_frame.bind("<Leave>", lambda e: self._unbind_mouse_wheel(canvas))
 
+    def update_scroll_region(self, canvas, scrollable_frame):
+        """ Update the scrollbar region of the canvas based on the scrollable frame size. """
+        # Get the size of the scrollable frame and update the canvas scroll region
+        canvas.configure(scrollregion=canvas.bbox("all"))
 
+    def _bind_mouse_wheel(self, canvas):
+        """ Bind mouse wheel events to the canvas for scrolling. """
+        canvas.bind_all("<MouseWheel>", lambda e: self._on_mouse_wheel(canvas, e))
+
+    def _unbind_mouse_wheel(self, canvas):
+        """ Unbind mouse wheel events when the mouse leaves the scrollable area. """
+        canvas.unbind_all("<MouseWheel>")
+
+    def _on_mouse_wheel(self, canvas, event):
+        """ Handle mouse wheel scrolling. """
+        canvas.yview_scroll(-1 * (event.delta // 120), "units")
 
     def load_defaults_button(self):
         """Load default settings from the default settings file."""
@@ -377,9 +401,9 @@ class ConfigEditor:
 
         self.time_tolerance_values = ['15 minutes','30 minutes','1 hour', '2 hours', 'Custom'] # For the time tolerance combobox
 
-        self.satellite_platform_options = ['S3A', 'S3B', 'Aqua', 'SuomiNPP', 'NOAA-20', 'PACE']
+        self.satellite_platform_options = ['S3A', 'S3B', 'Aqua', 'SuomiNPP', 'NOAA-20', 'PACE', 'HawkEye1']
 
-        self.satellite_source = ['EUMETSATdataStore','NASA_OBPG','Local']
+        self.satellite_source = {'Download':'online','On disk':'local'}
 
         self.edb_protocols_L2_options = ['Bailey_and_Werdell_2006','EUMETSAT_standard_L2','SVC_VIS_PP','SVC_VIS_PP_50',
                                            'SVC_VIS_PP_ANG-1','SVC_VIS_PP_AOTNIR-0.1','SVC_VIS_PP_CHL-0.1',
@@ -587,8 +611,8 @@ class ConfigEditor:
                 ttk.Button(tab, text="Browse", command=lambda e=entry: self.browse_folder(e)).grid(column=2, row=row_idx,
                                                                                                padx=5, pady=5, sticky='w')
             elif key == "satellite_source":
-                combobox = ttk.Combobox(tab, values=self.satellite_source)
-                combobox.set(value=default_value)  # Set the default value
+                combobox = ttk.Combobox(tab, values=list(self.satellite_source.keys()))
+                combobox.set(value='Download')  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
                 self.entries[(section, key)] = combobox
             elif key == "satellite_collections":
@@ -610,7 +634,7 @@ class ConfigEditor:
                                                                                                     sticky='w')
                     self.entries[(section, f"{key}_{level}")] = var
             elif key == "satellite_platforms":
-                platforms = ['S3A', 'S3B', 'Aqua', 'SuomiNPP', 'NOAA-20', 'PACE']
+                platforms = ['S3A', 'S3B', 'Aqua', 'SuomiNPP', 'NOAA-20', 'PACE', 'SeaHawk1']
                 default_platforms = default_value.split(', ') if default_value else []
                 for i, platform in enumerate(platforms):
                     var = tk.StringVar(value=platform if platform in default_platforms else "")
@@ -638,7 +662,7 @@ class ConfigEditor:
                 var = tk.StringVar(value=default_value)
                 ttk.Radiobutton(tab, text="Standard", variable=var, value="standard").grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
                 ttk.Radiobutton(tab, text="Delete after Extraction", variable=var, value="download_extract_delete").grid(column=2, row=row_idx, padx=10, pady=5, sticky='w')
-                ttk.Radiobutton(tab, text="Local", variable=var, value="local").grid(column=3, row=row_idx, padx=10, pady=5, sticky='w')
+                ttk.Radiobutton(tab, text="On disk", variable=var, value="local").grid(column=3, row=row_idx, padx=10, pady=5, sticky='w')
                 self.entries[(section, key)] = var
             elif key == "minifiles_winSize":
                 var = tk.StringVar(value=default_value)
@@ -842,12 +866,19 @@ class ConfigEditor:
                     steps.append("MDB")
                 self.config_data.setdefault(section, {})["workflow"] = ', '.join(steps)
                 #self.workflow_entry = self.config_data.setdefault(section, {})["workflow"]
+            elif key == 'AERONETOC_station':
+                if self.entries[(section, "AERONETOC_station")].get() == "Choose AERONET-OC station":
+                    self.config_data.setdefault(section, {})[key] = None  #simply don't save anything for this entry
+                else:
+                    self.config_data.setdefault(section, {})[key] = entry.get()
             elif key == 'satellite_path-to-SatData':
                 pathSatData = self.entries[(section, "satellite_path-to-SatData")].get()
                 # Create SatData subdirectory if pathSatData == path_output
                 if pathSatData == str(self.path_output_configfile_entry.get()):
                     pathSatData = os.path.join(pathSatData,'SatData')
                 self.config_data.setdefault(section, {})[key] = pathSatData
+            elif key == "satellite_source":
+                self.config_data.setdefault(section, {})[key] = self.satellite_source[self.entries[(section, key)].get()]
             elif key.startswith("satellite_platforms"):
                 platforms = []
                 S3A_value = self.entries[(section, "satellite_platforms_S3A")].get()
@@ -856,6 +887,7 @@ class ConfigEditor:
                 SuomiNPP_value = self.entries[(section, "satellite_platforms_SuomiNPP")].get()
                 NOAA_20_value = self.entries[(section, "satellite_platforms_NOAA-20")].get()
                 PACE_value = self.entries[(section, "satellite_platforms_PACE")].get()
+                SeaHawk1_value = self.entries[(section, "satellite_platforms_SeaHawk1")].get()
 
                 if S3A_value == 'S3A':
                     platforms.append("S3A")
@@ -869,6 +901,8 @@ class ConfigEditor:
                     platforms.append("NOAA-20")
                 if PACE_value == 'PACE':
                     platforms.append("PACE")
+                if SeaHawk1_value == 'SeaHawk1':
+                    platforms.append("SeaHawk1")
                 self.config_data.setdefault(section, {})["satellite_platforms"] = ', '.join(platforms)
             elif key.startswith("satellite_levels"):
                 levels = []
@@ -999,7 +1033,6 @@ if __name__ == "__main__":
     load_icon = Image.open(icon_path)
     render = ImageTk.PhotoImage(load_icon) # Loads the EUM icon
     root.iconphoto(False, render)
-
 
     root.mainloop()
 
