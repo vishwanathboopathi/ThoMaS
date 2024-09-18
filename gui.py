@@ -401,7 +401,7 @@ class ConfigEditor:
 
         self.time_tolerance_values = ['15 minutes','30 minutes','1 hour', '2 hours', 'Custom'] # For the time tolerance combobox
 
-        self.satellite_platform_options = ['S3A', 'S3B', 'Aqua', 'SuomiNPP', 'NOAA-20', 'PACE', 'HawkEye1']
+        self.satellite_platform_options = ['S3A', 'S3B', 'Aqua', 'Suomi-NPP', 'NOAA-20', 'PACE', 'HawkEye1']
 
         self.satellite_source = {'Download':'online','On disk':'local'}
 
@@ -634,7 +634,7 @@ class ConfigEditor:
                                                                                                     sticky='w')
                     self.entries[(section, f"{key}_{level}")] = var
             elif key == "satellite_platforms":
-                platforms = ['S3A', 'S3B', 'Aqua', 'SuomiNPP', 'NOAA-20', 'PACE', 'SeaHawk1']
+                platforms = ['S3A', 'S3B', 'Aqua', 'Suomi-NPP', 'NOAA-20', 'PACE', 'SeaHawk1']
                 default_platforms = default_value.split(', ') if default_value else []
                 for i, platform in enumerate(platforms):
                     var = tk.StringVar(value=platform if platform in default_platforms else "")
@@ -886,7 +886,7 @@ class ConfigEditor:
                 S3A_value = self.entries[(section, "satellite_platforms_S3A")].get()
                 S3B_value = self.entries[(section, "satellite_platforms_S3B")].get()
                 Aqua_value = self.entries[(section, "satellite_platforms_Aqua")].get()
-                SuomiNPP_value = self.entries[(section, "satellite_platforms_SuomiNPP")].get()
+                Suomi_NPP_value = self.entries[(section, "satellite_platforms_Suomi-NPP")].get()
                 NOAA_20_value = self.entries[(section, "satellite_platforms_NOAA-20")].get()
                 PACE_value = self.entries[(section, "satellite_platforms_PACE")].get()
                 SeaHawk1_value = self.entries[(section, "satellite_platforms_SeaHawk1")].get()
@@ -897,8 +897,8 @@ class ConfigEditor:
                     platforms.append("S3B")
                 if Aqua_value == 'Aqua':
                     platforms.append("Aqua")
-                if SuomiNPP_value == 'SuomiNPP':
-                    platforms.append("SuomiNPP")
+                if Suomi_NPP_value == 'Suomi-NPP':
+                    platforms.append("Suomi-NPP")
                 if NOAA_20_value == 'NOAA-20':
                     platforms.append("NOAA-20")
                 if PACE_value == 'PACE':
