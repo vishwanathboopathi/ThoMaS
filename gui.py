@@ -40,7 +40,7 @@ class ConfigEditor:
         self.config_data = {
             "global": {"path_output": "", "SetID": ""},
             "workflow":{"workflow": ""},
-            "insitu": {"insitu_input": "", "insitu_satelliteTimeToleranceSeconds": "", "insitu_getAncillary": "", "insitu_BRDF": "","insitu_data2OCDBfile": "", "AERONETOC_pathRaw": "", "AERONETOC_dateStart": "", "AERONETOC_dateEnd": "","AERONETOC_dataLevel": "","AERONETOC_station": ""},
+            "insitu": {"insitu_input": "", "insitu_satelliteTimeToleranceSeconds": "", "insitu_getAncillary": "", "insitu_BRDF": "","insitu_data2OCDBfile": "", "AERONETOC_pathNative": "", "AERONETOC_dateStart": "", "AERONETOC_dateEnd": "","AERONETOC_dataLevel": "","AERONETOC_station": ""},
             "satellite": {"satellite_path-to-SatData": "","satellite_source": "","satellite_collections":"",  "satellite_platforms": "","satellite_levels": "", "satellite_resolutions": "", "satellite_BRDF": "", "satellite_download_option": ""},
             "minifiles": {"minifiles_winSize": ""},
             "EDB": {"EDB_protocols_L1": "","EDB_protocols_L2": "", "EDB_winSizes": ""},
@@ -58,7 +58,7 @@ class ConfigEditor:
             "insitu_getAncillary": "Get Ancillary (ECMWF)",
             "insitu_BRDF": "BRDF Correction",
             "insitu_data2OCDBfile": "Online Source",
-            "AERONETOC_pathRaw": "Store AERONET-OC in native format at",
+            "AERONETOC_pathNative": "Store AERONET-OC in native format at",
             "AERONETOC_dateStart": "AERONET-OC Start Date (e.g. 2024-01-01T00:00:00)",
             "AERONETOC_dateEnd": "AERONET-OC End Date (e.g. 2024-02-01T12:00:00)",
             "AERONETOC_dataLevel": "AERONET-OC Data Level",
@@ -367,7 +367,7 @@ class ConfigEditor:
             state = 'disabled' if choice == 'None' else 'normal'
 
             # Enable or disable relevant widgets based on the selection
-            for key in ['AERONETOC_pathRaw', 'AERONETOC_dateStart', 'AERONETOC_dateEnd','AERONETOC_station','AERONETOC_dataLevel_graying']:
+            for key in ['AERONETOC_pathNative', 'AERONETOC_dateStart', 'AERONETOC_dateEnd','AERONETOC_station','AERONETOC_dataLevel_graying']:
                 widget = self.entries.get(('insitu', key))
                 if widget:
                     if isinstance(widget, (ttk.Entry, ttk.Combobox)):
@@ -545,7 +545,7 @@ class ConfigEditor:
                 # self.v.trace_add('write', self.select_aeronetoc)
 
 
-            elif key == 'AERONETOC_pathRaw':
+            elif key == 'AERONETOC_pathNative':
                 var = tk.StringVar(value=default_value)
                 entry = ttk.Entry(tab, width=40, textvariable=var,state='disabled')
                 entry.insert(0, default_value)
@@ -557,7 +557,7 @@ class ConfigEditor:
                 browse_button.grid(column=2, row=row_idx, padx=5, pady=5, sticky="w")
 
                 # Store both Entry and Button in self.entries
-                #self.entries[(section, 'AERONETOC_pathRaw')] = (entry, browse_button)
+                #self.entries[(section, 'AERONETOC_pathNative')] = (entry, browse_button)
                 self.entries[(section, key)] = entry
 
             elif key == 'AERONETOC_dateStart':
@@ -866,6 +866,8 @@ class ConfigEditor:
                     steps.append("MDB")
                 self.config_data.setdefault(section, {})["workflow"] = ', '.join(steps)
                 #self.workflow_entry = self.config_data.setdefault(section, {})["workflow"]
+            elif key == 'AERONETOC_pathNative':
+                self.config_data.setdefault(section, {})[key] = os.path.join(entry.get(),'AERONET_OC_native')
             elif key == 'AERONETOC_station':
                 if self.entries[(section, "AERONETOC_station")].get() == "Choose AERONET-OC station":
                     self.config_data.setdefault(section, {})[key] = None  #simply don't save anything for this entry
