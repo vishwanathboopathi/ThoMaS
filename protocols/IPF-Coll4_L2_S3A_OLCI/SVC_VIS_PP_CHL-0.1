@@ -1,0 +1,25 @@
+[pixel-by-pixel-screening]
+global_flags-exclude: sza>70, oza>56, !(WATER|INLAND_WATER), CLOUD, CLOUD_AMBIGUOUS, CLOUD_MARGIN, INVALID, COSMETIC, SATURATED, SUSPECT, HISOLZEN, MEGLINT, HIGHGLINT, SNOW_ICE, WHITECAPS, ANNOT_ABSO_D, ANNOT_MIXR1, ANNOT_TAU06
+Rrs_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8
+chl_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, CHLOR_A_FAIL
+tsm_flags-exclude: OCNN_FAIL
+par_flags-exclude: PAR_FAIL
+Kd_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, KD_FAIL
+anw_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, IOP_LSD_FAIL
+bbp_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, IOP_LSD_FAIL
+aphy_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, IOP_LSD_FAIL
+acdm_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, IOP_LSD_FAIL
+acdom_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, IOP_LSD_FAIL
+RetDiff_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, IOP_LSD_FAIL
+bbpSlope_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, IOP_LSD_FAIL
+OWC_flags-exclude: central_pixel, AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, IOP_LSD_FAIL
+global_outliers: above_mean_1.5_std, below_mean_1.5_std
+
+[stats]
+global_stats: mean, median, std, cv, N, N_flagged, N_outliers
+global_stats_central: median
+global_stats_dispersion: std
+global_stats_percentual-dispersion: cv
+
+[macropixel-screening]
+macropixel-screening: Rrs:flag_free_fraction<1, Rrs:cv{412.5}>15, Rrs:cv{442.5}>15, Rrs:cv{490.0}>15, Rrs:cv{510.0}>15, Rrs:cv{560.0}>15, chl:median>0.1, aot:median{865.0}>0.15
