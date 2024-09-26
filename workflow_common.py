@@ -257,7 +257,7 @@ def config2options(path_to_config, sections=False, import_defaults=False, overwr
 
     # Overwrite_options
     if overwrite_options:
-        overwrite_large = ['SatData', 'minifiles']
+        overwrite_large = ['SeaBASS', 'SatData', 'minifiles']
         overwrite_small = ['searches', 'SatDataLists', 'minifilesLists', 'IDB', 'EDB', 'MDB', 'PNG']
         if not options['overwrite']:
             overwrite_list = []
