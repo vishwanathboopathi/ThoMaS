@@ -257,13 +257,13 @@ def config2options(path_to_config, sections=False, import_defaults=False, overwr
 
     # Overwrite_options
     if overwrite_options:
-        overwrite_large = ['searches', 'SatData', 'minifiles']
-        overwrite_small = ['SeaBASS', 'lists', 'IDB', 'EDB', 'MDB', 'PNG']
+        overwrite_large = ['SatData', 'minifiles']
+        overwrite_small = ['searches', 'SatDataLists', 'minifilesLists', 'IDB', 'EDB', 'MDB', 'PNG']
         if not options['overwrite']:
             overwrite_list = []
-        elif (options['overwrite'] == True) or (options['overwrite'] == 'all'):
+        elif options.get('overwrite') == 'all':
             overwrite_list = overwrite_large + overwrite_small
-        elif options['overwrite'] == 'all_except_SatData_minifiles':
+        elif options.get('overwrite') == 'all_except_SatData_minifiles':
             overwrite_list = overwrite_small
         else:
             try:
@@ -273,10 +273,12 @@ def config2options(path_to_config, sections=False, import_defaults=False, overwr
                 raise ValueError('Invalid option "overwrite: %s" in config_file.ini' % options['overwrite'])
 
         for ov in overwrite_small + overwrite_large:
-            if ov in overwrite_list:
-                options['overwrite_%s' % ov] = True
-            else:
-                options['overwrite_%s' % ov] = False
+            ov_option = 'overwrite_%s' % ov
+            if ov_option not in options:
+                if ov in overwrite_list:
+                    options[ov_option] = True
+                else:
+                    options[ov_option] = False
 
     # Get the keys of the dictionary sorted alphabetically
     sorted_keys = sorted(options.keys(), key=lambda x: x.lower())
