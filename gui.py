@@ -424,7 +424,7 @@ class ConfigEditor:
 
         self.mdb_time_interpolation_options = ['noTimeInterp','insitu2satellite_NN', 'satellite2insitu_NN']
 
-        self.mdb_protocol_options = ['EUMETSAT_IOP_L2','EUMETSAT_standard_L2', 'None']
+        self.mdb_protocol_options = ['EUMETSAT_standard_L2', 'None']
 
         self.aeronetoc_station_options = ['AAOT','Abu_Al_Bukhoosh','ARIAKE_TOWER','Bahia_Blanca',
                                           'Banana_River','Bari_Waterfront', 'Blyth_NOAH',

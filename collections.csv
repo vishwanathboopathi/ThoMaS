@@ -13,5 +13,5 @@ operational,OBPG,HawkEye,L2,l2gen,FR,,HawkEye:L2,SeaHawk1
 operational,GEOL1,SEVIRI,L1,IPF-GEO,FR,,,MSG1;MSG2;MSG3;MSG4
 Coll3-IOP,OL__L2M.003-IOP,OLCI,L2,IPF-IOP,FR,,,S3A;S3B
 Coll3-IOP,OL__L2M.003-IOP,OLCI,L2,IPF-IOP,RR,,,S3A;S3B
-Collection4_non_operational,OL__L2M.004,OLCI,L2,IPF-Coll4,FR,,,S3A;S3B
-Collection4_non_operational,OL__L2M.004,OLCI,L2,IPF-COll4,RR,,,S3A;S3B
+future_operational,OL__L2M.004,OLCI,L2,IPF-Coll4,FR,,,S3A;S3B
+future_operational,OL__L2M.004,OLCI,L2,IPF-COll4,RR,,,S3A;S3B
