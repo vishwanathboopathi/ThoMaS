@@ -1028,10 +1028,11 @@ def center_window(window, window_width, window_height, offset_x=0, offset_y=0):
 
 if __name__ == "__main__":
     root = tk.Tk()
+    root.option_add("*Font", "Helvetica 10")
     center_window(root, 1000, 600)
 
     app = ConfigEditor(root)
-    icon_path = os.path.join(path_CODE_HOME,'EUMETSAT_Logo_GlobeBrandMark_WhiteonBlue.jpg')
+    icon_path = os.path.join(path_CODE_HOME,'EUMETSAT_logo.png')
     load_icon = Image.open(icon_path)
     render = ImageTk.PhotoImage(load_icon) # Loads the EUM icon
     root.iconphoto(False, render)
