@@ -578,10 +578,13 @@ def latLonTime2SatData_batch(options):
 
         # Write SatDataList
         print('Writing SatDataList for set %s to: %s' % (SatDataSetID,path_to_SatDataList))
-        with open(path_to_SatDataList, mode='wt', encoding='utf-8') as myfile:
-            myfile.write('\n'.join(SatDataList))
 
-        latLonTimeRanges[s0].to_csv(path_to_SatDataList_llt,index=False)
+        if not os.path.exists(path_to_SatDataList):
+            with open(path_to_SatDataList, mode='wt', encoding='utf-8') as myfile:
+                myfile.write('\n'.join(SatDataList))
+
+        if not os.path.exists(path_to_SatDataList_llt):
+            latLonTimeRanges[s0].to_csv(path_to_SatDataList_llt,index=False)
 
     return prod_catalogue
 

@@ -113,4 +113,5 @@ if __name__ == "__main__":
     if args.config_file:
         ThoMaS_main(args.config_file)
     else:
+        subprocess.run(['python', os.path.join(os.path.dirname(__file__),'credentials.py')])
         subprocess.run(['python', os.path.join(os.path.dirname(__file__),'gui.py')])
