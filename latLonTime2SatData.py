@@ -447,8 +447,12 @@ def latLonTime2SatData_batch(options):
         FS = wfc.fileStruct(setInfo, options)
 
         path_to_SatDataList = os.path.join(path_to_SatDataLists,'SatDataList_%s.txt' % SatDataSetID)
-        SatDataList_exists = wfc.exists_remove_file(path_to_SatDataList, options['overwrite_lists'] or options['overwrite_SatData'])
-        if SatDataList_exists:
+        SatDataList_exists = wfc.exists_remove_file(path_to_SatDataList, options['overwrite_SatDataLists'] or options['overwrite_SatData'])
+
+        path_to_SatDataList_llt = os.path.join(path_to_SatDataLists,'SatDataList_%s_latLonTimeRanges.csv' % SatDataSetID)
+        SatDataList_llt_exists = wfc.exists_remove_file(path_to_SatDataList_llt, options['overwrite_SatDataLists'] or options['overwrite_SatData'])
+
+        if SatDataList_exists and SatDataList_llt_exists:
             continue
 
         # Dealt with Lat/lon/time ranges - according to how they are defined in satellite_datasets.csv
@@ -574,11 +578,13 @@ def latLonTime2SatData_batch(options):
 
         # Write SatDataList
         print('Writing SatDataList for set %s to: %s' % (SatDataSetID,path_to_SatDataList))
-        with open(path_to_SatDataList, mode='wt', encoding='utf-8') as myfile:
-            myfile.write('\n'.join(SatDataList))
 
-        path_to_SatDataList_llt = os.path.join(path_to_SatDataLists,'SatDataList_%s_latLonTimeRanges.csv' % SatDataSetID)
-        latLonTimeRanges[s0].to_csv(path_to_SatDataList_llt,index=False)
+        if not os.path.exists(path_to_SatDataList):
+            with open(path_to_SatDataList, mode='wt', encoding='utf-8') as myfile:
+                myfile.write('\n'.join(SatDataList))
+
+        if not os.path.exists(path_to_SatDataList_llt):
+            latLonTimeRanges[s0].to_csv(path_to_SatDataList_llt,index=False)
 
     return prod_catalogue
 

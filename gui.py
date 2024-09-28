@@ -9,6 +9,9 @@ import main
 import json
 import threading #To prevent window freezing when ThoMas runs
 
+path_CODE_HOME = os.path.dirname(__file__)
+saved_settings_file = os.path.join(path_CODE_HOME, 'saved_settings.json')
+
 class TextRedirector:
     """The TextRedirector class is used to redirect output to a text widget in a Tkinter GUI."""
     def __init__(self, text_widget):
@@ -241,7 +244,7 @@ class ConfigEditor:
 
     def load_defaults_button(self):
         """Load default settings from the default settings file."""
-        self.default_settings = self.load_default_settings('config_defaults.json')
+        self.default_settings = self.load_default_settings(os.path.join(path_CODE_HOME,'config_defaults.json'))
         # If there was no create_scrollable_frame this would work
         # Repopulate the tabs with the default settings
         # for section, options in self.config_data.items():
@@ -257,8 +260,6 @@ class ConfigEditor:
 
     def load_defaults(self):
         """Load default settings from the saved config file if available, otherwise from the default settings file."""
-        saved_settings_file = 'saved_settings.json'
-
         with open(saved_settings_file, 'r') as file:
             saved_settings = json.load(file)
             config_path = saved_settings.get('path_to_saved_config_file', '')
@@ -266,7 +267,7 @@ class ConfigEditor:
             if config_path and os.path.exists(config_path):
                 self.default_settings = self.load_config_file(config_path)
             else:
-                self.default_settings = self.load_default_settings('config_defaults.json')
+                self.default_settings = self.load_default_settings(os.path.join(path_CODE_HOME,'config_defaults.json'))
         # If there was no create_scrollable_frame this would work
         # Repopulate the tabs with default settings
         # for section, options in self.config_data.items():
@@ -325,7 +326,7 @@ class ConfigEditor:
         if the image can't be loaded, an error message is shown."""
         try:
             # Load the image
-            self.header_image = Image.open("ThoMaS_header_image.png")
+            self.header_image = Image.open(os.path.join(path_CODE_HOME,"ThoMaS_header_image.png"))
 
             # Create a label for the image
             self.header_label = ttk.Label(self.header_frame)
@@ -423,7 +424,7 @@ class ConfigEditor:
 
         self.mdb_time_interpolation_options = ['noTimeInterp','insitu2satellite_NN', 'satellite2insitu_NN']
 
-        self.mdb_protocol_options = ['EUMETSAT_IOP_L2','EUMETSAT_standard_L2', 'None']
+        self.mdb_protocol_options = ['EUMETSAT_standard_L2', 'None']
 
         self.aeronetoc_station_options = ['AAOT','Abu_Al_Bukhoosh','ARIAKE_TOWER','Bahia_Blanca',
                                           'Banana_River','Bari_Waterfront', 'Blyth_NOAH',
@@ -804,7 +805,6 @@ class ConfigEditor:
 
     def update_saved_settings(self, config_path):
         """Update the saved_settings.json file with the new config file path."""
-        saved_settings_file = 'saved_settings.json'
         saved_settings = {}
         if os.path.exists(saved_settings_file):
             try:
@@ -1028,10 +1028,11 @@ def center_window(window, window_width, window_height, offset_x=0, offset_y=0):
 
 if __name__ == "__main__":
     root = tk.Tk()
+    root.option_add("*Font", "Helvetica 10")
     center_window(root, 1000, 600)
 
     app = ConfigEditor(root)
-    icon_path = "EUMETSAT_Logo_GlobeBrandMark_WhiteonBlue.jpg"
+    icon_path = os.path.join(path_CODE_HOME,'EUMETSAT_logo.png')
     load_icon = Image.open(icon_path)
     render = ImageTk.PhotoImage(load_icon) # Loads the EUM icon
     root.iconphoto(False, render)
