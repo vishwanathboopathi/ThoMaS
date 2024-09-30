@@ -41,7 +41,7 @@ class ConfigEditor:
         self.main = main.ThoMaS_main
 
         self.config_data = {
-            "global": {"path_output": "", "SetID": ""},
+            "global": {"path_output": "", "SetID": "", "overwrite":""},
             "workflow":{"workflow": ""},
             "insitu": {"insitu_input": "", "insitu_satelliteTimeToleranceSeconds": "", "insitu_getAncillary": "", "insitu_BRDF": "","insitu_data2OCDBfile": "", "AERONETOC_pathNative": "", "AERONETOC_dateStart": "", "AERONETOC_dateEnd": "","AERONETOC_dataLevel": "","AERONETOC_station": ""},
             "satellite": {"satellite_path-to-SatData": "","satellite_source": "","satellite_collections":"",  "satellite_platforms": "","satellite_levels": "", "satellite_resolutions": "", "satellite_BRDF": "", "satellite_download_option": ""},
@@ -51,11 +51,13 @@ class ConfigEditor:
         }
         self.path_output_configfile_entry = None  #Initialize instance variable for path_output_configfile entry
         self.setID_configfile_entry = None
+        self.overwrite_entry = None
         self.workflow_entry = None # Initialize instance variable for ThoMaS steps
         # User-friendly labels
         self.labels = {
             "path_output": "Select folder where the results will be stored",
             "SetID": "Name of the match-up set",
+            "overwrite": "Replace outputs except satellite products and minifiles",
             "insitu_input": "Input SeaBASS file (leave BLANK if online source selected)",
             "insitu_satelliteTimeToleranceSeconds": "Satellite Time Tolerance",
             "insitu_getAncillary": "Get Ancillary (ECMWF)",
@@ -478,6 +480,11 @@ class ConfigEditor:
                                                                                                    sticky='w')
                     self.entries[(section, f"{key}_{work_step}")] = var
 
+            elif key == 'overwrite':
+                var = tk.StringVar(value=default_value)
+                ttk.Checkbutton(tab, text="", variable =var, onvalue ="all_except_SatData_minifiles", offvalue="False").grid(column=1,row=row_idx,sticky="w")
+                self.entries[(section, key)] = var
+
             elif key == "insitu_input":
                 entry = ttk.Entry(tab, width=40, state='readonly')  # Set the default value
                 entry.grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
@@ -787,6 +794,7 @@ class ConfigEditor:
         self.update_config_data_from_entries()
         current_directory = self.path_output_configfile_entry.get()  # Get the file path from the entry
         setid_entry = self.entries[('global', 'SetID')].get() # Get the SetID from the entry
+        overwrite_entry = self.entries[('global', 'overwrite')].get()
         workflow_entry = self.config_data.setdefault("workflow", {})["workflow"] # Get the workflow entry (ThoMaS step)
         if not current_directory:
             messagebox.showerror("Error", "No output directory specified, please select folder!")
