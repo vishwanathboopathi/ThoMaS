@@ -832,32 +832,35 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform):
         MDB_out['insitu_status'] = M
 
     #  'insitu_arm', 'insitu_comment',
-    if 'insitu_comment' in MDB_in:
-        M0 = MDB_in['insitu_comment'].copy()
-        M1 = np.zeros(np.shape(M0),dtype=np.float64)
-        for m0,m in enumerate(M0.values):
-            M1[m0] = float(m.split(': ')[1])
-        M0[:] = 0
-        M0 = M0.astype(np.float64)
-        M0[:] = M1
-        M = insitu_transform(insitu_old_shape, M0,fill=9.969210e+36)
-        M.attrs['units'] = '-'
-        M.attrs['long_name'] = 'MOBY arms used: 1 = LuTop-LuMid, 2 = LuTop-LuBot, 7 = LuMid-LuBot'
-        MDB_out['insitu_arm'] = M
-
-        #  'insitu_process_status',????????????????????????????]
-        M0 = MDB_in['insitu_comment'].copy()
-        M1 = np.zeros(np.shape(M0),dtype=np.float64)
-        for m0,m in enumerate(M0.values):
-            M1[m0] = 1 # Discuss with Constant...
-        M0[:] = 0
-        M0 = M0.astype(np.float64)
-        M0[:] = M1
-        M = insitu_transform(insitu_old_shape, M0,fill=9.969210e+36)
-        M.attrs['units'] = '-'
-        M.attrs['long_name'] = 'MOBY data reprocessing status: pre (0) or post (1) deployment calibration'
-
-        MDB_out['insitu_process_status'] = M
+    try:
+        if 'insitu_comment' in MDB_in:
+            M0 = MDB_in['insitu_comment'].copy()
+            M1 = np.zeros(np.shape(M0),dtype=np.float64)
+            for m0,m in enumerate(M0.values):
+                M1[m0] = float(m.split(': ')[1])
+            M0[:] = 0
+            M0 = M0.astype(np.float64)
+            M0[:] = M1
+            M = insitu_transform(insitu_old_shape, M0,fill=9.969210e+36)
+            M.attrs['units'] = '-'
+            M.attrs['long_name'] = 'MOBY arms used: 1 = LuTop-LuMid, 2 = LuTop-LuBot, 7 = LuMid-LuBot'
+            MDB_out['insitu_arm'] = M
+    
+            #  'insitu_process_status',????????????????????????????]
+            M0 = MDB_in['insitu_comment'].copy()
+            M1 = np.zeros(np.shape(M0),dtype=np.float64)
+            for m0,m in enumerate(M0.values):
+                M1[m0] = 1 # Discuss with Constant...
+            M0[:] = 0
+            M0 = M0.astype(np.float64)
+            M0[:] = M1
+            M = insitu_transform(insitu_old_shape, M0,fill=9.969210e+36)
+            M.attrs['units'] = '-'
+            M.attrs['long_name'] = 'MOBY data reprocessing status: pre (0) or post (1) deployment calibration'
+    
+            MDB_out['insitu_process_status'] = M
+    except:
+        pass
 
     MDB_out = MDB_out.drop('satellite_id',dim=None)
     MDB_out = MDB_out.drop('rows',dim=None)
