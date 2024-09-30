@@ -259,7 +259,7 @@ def flagMatrices_combine(minifile, FS):
     flags_name = wfc.splitS(FS['flags_name'])
     for flags_name_set in flags_name:
         if flags_name_set not in minifile:
-            raise ValueError('flag variable %s not found in minifile. Please check input in SatData_minifiles_config' % flag)
+            raise ValueError('flag variable %s not found in minifile. Please check input in SatData_minifiles_config' % flags_name_set)
 
         if FS.get('flag_meanings') != 'standard':
             minifile[flags_name_set].flag_meanings = FS['flag_meanings_%s' % flags_name_set]

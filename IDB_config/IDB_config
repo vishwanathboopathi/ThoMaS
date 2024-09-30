@@ -937,6 +937,7 @@ sensor_azimuth_threshMax: 360
 [SenZ]
 SenZ_long_name: Angle between nadir and Lu and (for above-water radiometry) between zenith and Lsky.
 senz_alias: SenZ
+nadir_alias: SenZ
 SenZ_units: degrees
 SenZ_description: The angle between i) vector pointing from base of measuring sensor to target and ii) vector pointing from base of measuring sensor to nadir.
 SenZ_convert_name: oza

@@ -1,6 +1,6 @@
 # Examples
 
-### Example case 1 (see ```examples/01_only_satellite_downloads_EUMETSATdataStore```)
+### Example case 1 (see ```examples/01_only_satellite_downloads```)
 
 #### Case 1 summary: 
 
@@ -14,13 +14,12 @@ Run ThoMaS for:
 
 #### Case 1 description:
 
-1. I want to download Sen-3 data from the outer Gironde estuary at location (45.6N, 1.6W), where I deployed an 
-in situ instrument measuring continuously during the first 5 days of September 2021.
+1. I want to download Sen-3/OLCI and Aqua/MODIS data from the outer Gironde
+estuary at location (45.6N, 1.6W), where I deployed an in situ instrument
+measuring continuously during the first 5 days of September 2021.
 
-2. I want data from both S3A and S3B, and both L1 and L2 of the current operational collection. Only full resolution (FR).
-NB: The names of the L1 and L2 operational "collections" for Sen3 are ```OL__L2M.003``` and ```OL__L1_.002```, respectively.
-You don't need to know this names, if collection not specified, ThoMaS will assume I am interested in the operational collections.
-See the complete list of currently supported satellite "collections" under ```collections.csv```.
+2. I want data from both S3A and S3B, and both L1 and L2 of the current 
+operational collection. Only full resolution (FR).
 
 3. I just want to obtain the S3 files (SatData), I am not interested in obtaining minifiles and 
 I have my own scripts to compute the statistics of the extractions and the comparison with insitu.
@@ -57,10 +56,10 @@ workflow: SatData
 
 [satellite]
 satellite_path-to-SatData: /home/myName/Gironde/SatData
-satellite_source: EUMETSATdataStore
+satellite_source: online
 satellite_collections: operational
 satellite_levels: L1, L2
-satellite_platforms: S3A, S3B
+satellite_platforms: S3A, S3B, Aqua
 satellite_resolutions: FR
 ```
 
@@ -70,7 +69,7 @@ satellite_resolutions: FR
 python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
 ```
 
-### Example case 2 (see ```examples/02_satellite_download_extraction_statistics_NASA_OBPG```):
+### Example case 2 (see ```examples/02_satellite_download_extraction_statistics```):
 
 #### Case 2 summary: 
 
@@ -82,22 +81,20 @@ Run ThoMaS for:
 
 - Satellite extractions + minifiles + extraction statistics
 
-- OBPG Aqua L2 products
+- EUMETSAT OLCI and OBPG Aqua L2 products
 
 - Run in mode "download_extract_delete" to save disk space
 
 #### Case 2 description:
 
-1. I want to repeat the run from case 1 but I am now interested in running the code for Aqua/MODIS 
-(obtaining the matching data from OB.DAAC - OBPG, read [here](README.md/#running-the-code)).
-
-2. I am short in disck space, so I want to run ThoMaS in download mode "download_extract_delete", as described 
+1. I want to repeat the run from case 1, but I am short in disck space, so I 
+want to run ThoMaS in download mode "download_extract_delete", as described 
 [here](README_SatData.md)
 
 3. I want to obtain the statistics of the extractions with this code. I am no longer interested in L1.
 
-4. In particular, I want to test [EUMETSAT's standard](protocols/l2gen_L2_Aqua_MODIS/EUMETSAT_standard_L2) protocol
- and [Bailey and Werdell 2006](protocols/l2gen_L2_Aqua_MODIS/Bailey_and_Werdell_2006) protocol,
+4. In particular, I want to test [EUMETSAT's standard](protocols/IPF_L2_S3A_OLCI/EUMETSAT_standard_L2) protocol
+ and [Bailey and Werdell 2006](protocols/IPF_L2_S3A_OLCI/Bailey_and_Werdell_2006) protocol,
 and I want to test several window sizes: 3x3, 5x5, 7x7.
 
 **Solution**
@@ -116,9 +113,9 @@ workflow: SatData, minifiles, EDB
 
 [satellite]
 satellite_path-to-SatData: /home/myName/Gironde/SatData
-satellite_source: NASA_OBPG
+satellite_source: online
 satellite_download_option: download_extract_delete
-satellite_platforms: Aqua
+satellite_platforms: S3A, S3B, Aqua
 satellite_resolutions: FR
 
 [minifiles]
@@ -290,7 +287,7 @@ Run ThoMaS for:
 #### Case 6 description:
 
 1. I have prepared a set of hyperspectral Rrs insitu measurements from [MOBY](https://mlml.sjsu.edu/moby/)
- in SeaBASS format not corrected for BRDF effects. It is stored under ```/examples/example6/MOBY/MOBY_OCDB.csv```.
+ in SeaBASS format not corrected for BRDF effects. It is stored under ```/examples/example6/MOBY/MOBY_OCDB.sb```.
  
 2. I wish to get matchups between this MOBY subset and S3A/OLCI standard FR Level 2 SatData, 
 
@@ -332,14 +329,14 @@ SetID: MOBY
 workflow: insitu, SatData, minifiles, EDB, MDB
 
 [insitu]
-insitu_input: home/myName/MOBY/MOBY_OCDB.csv
+insitu_input: home/myName/MOBY/MOBY_OCDB.sb
 insitu_satelliteTimeToleranceSeconds: 3600
 insitu_getAncillary: False
 insitu_BRDF: M02
 
 [satellite]
 satellite_path-to-SatData: /home/myName/MOBY/SatData
-satellite_source: EUMETSATdataStore
+satellite_source: online
 satellite_platforms: S3A
 satellite_resolutions: FR
 satellite_BRDF: M02
@@ -401,7 +398,7 @@ SetID: Venise
 workflow: insitu, SatData, minifiles, EDB, MDB
 
 [insitu]
-insitu_input: home/myName/Venise/Venise_OCDB.csv
+insitu_input: home/myName/Venise/Venise_OCDB.sb
 
 ...
 ```
@@ -458,7 +455,7 @@ AERONETOC_station: Socheongcho
 
 [insitu]
 insitu_data2OCDBfile: AERONETOC
-insitu_input: /home/myName/Socheongcho/Socheongcho_OCDB.csv
+insitu_input: /home/myName/Socheongcho/Socheongcho_OCDB.sb
 insitu_satelliteTimeToleranceSeconds: 3600
 insitu_getAncillary: False
 insitu_BRDF: M02
@@ -507,7 +504,7 @@ insitu_BRDF: M02
 
 [satellite]
 satellite_path-to-SatData: /home/myName/Casablanca_Platform/SatData
-satellite_source: NASA_OBPG
+satellite_source: online
 satellite_platforms: PACE, NOAA-20
 satellite_resolutions: FR
 satellite_BRDF: M02
