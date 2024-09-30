@@ -54,11 +54,11 @@ def ThoMaS_main(config_file):
             if not options.get('insitu_input'):
                 if options.get('insitu_data2OCDBfile') == 'AERONETOC':
                     if options.get('AERONETOC_station') and (options.get('AERONETOC_station') != 'Choose AERONET-OC station'):
-                        options['insitu_input'] = os.path.join(options['path_output'],'%s_OCDB.csv' % options['AERONETOC_station'])
+                        options['insitu_input'] = os.path.join(options['path_output'],'%s_OCDB.sb' % options['AERONETOC_station'])
                     else:
                         raise ValueError('If no insitu input file is specified and AERONET-OC option is selected, then an AERONET-OC station should be selected!')
                 elif options.get('insitu_data2OCDBfile') == 'MOBY':
-                    options['insitu_input'] = os.path.join(options['path_output'],'MOBY_OCDB.csv')
+                    options['insitu_input'] = os.path.join(options['path_output'],'MOBY_OCDB.sb')
                 else:
                     raise ValueError('An insitu input file available on disk should be selected')
 
