@@ -185,6 +185,6 @@ for credentialsID, specs in credentialsSpec.items():
                          specs['credentials_filename'],
                          credentialsID)
         else:
-            print("Popup not shown due to saved settings.")
+            print("%s: Credentials pop-up window not shown, obeying ThoMaS/saved_settings.json." % credentialsID)
     else:
-        print("Credentials File for %s already stored." % credentialsID)
+        print("%s: Credentials JSON file already available at: %s" % (credentialsID,credentialsFile))
