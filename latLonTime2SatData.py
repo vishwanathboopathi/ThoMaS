@@ -107,11 +107,14 @@ def download_SatData(download_specs):
         # Use standard request: similar to what is done in getOC, but (maybe over-?) simplified
         with requests.Session() as s:
             # modify header to hide requests query and mimic web browser
-            request = s.get(online_repositories['NASA_OBPG']['search_url'][platformSet] + download_specs['product'],
+            s.auth = (download_specs['username'], download_specs['password'])
+            r1 = s.request('get', online_repositories['NASA_OBPG']['search_url'][platformSet] + download_specs['product'])
+            request = s.get(r1.url,
                             auth=(download_specs['username'], download_specs['password']),
                             stream=True,
                             timeout=900,
                             headers=online_repositories['NASA_OBPG']['headers'])
+
             # If empty header then download was unsuccessful
             if request.headers.get('Content-Length') is None:
                 print('Issue with download of image %s (empty request header), skipping' % download_specs['product'])
