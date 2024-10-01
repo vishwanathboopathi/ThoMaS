@@ -1,6 +1,6 @@
 {
-  "overwrite": "False",
-  "workflow": "",
+  "overwrite": "all_except_SatData_minifiles",
+  "workflow": "insitu, SatData, minifiles, EDB, MDB",
   "AERONETOC_URL": "https://aeronet.gsfc.nasa.gov/data_push/V3/LWN/LWN_Level%%s_All_Points_V3.tar.gz",
   "AERONETOC_pathNative": "",
   "AERONETOC_dateStart": "None",
@@ -32,11 +32,11 @@
   "minifiles_winSize": "7",
   "EDB_winSizes": "3",
   "EDB_protocols_L1":"noOutliers_noScreening",
-  "EDB_protocols_L2": "EUMETSAT_standard_L2_IOP",
+  "EDB_protocols_L2": "EUMETSAT_standard_L2",
   "MDB_time-interpolation": "noTimeInterp",
   "MDB_stats_MonteCarlo": "1",
   "MDB_stats_plots": "False",
-  "MDB_stats_protocol": "None",
+  "MDB_stats_protocol": "EUMETSAT_standard_L2",
   "MDB_old_format": "False",
   "MDB_old_format_RH": "False"
 }
