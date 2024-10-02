@@ -1,5 +1,5 @@
 [MDB_stats_singleBand]
-Rrs_singleBand: N, slope, intercept, R2, MdD, MdAD, MdPD, MdAPD
+Rrs_singleBand: N, slope, intercept, R2, MdD, MdAD, MdPD, MdAPD, MCFk1, MCFk2, MCFk3
 aot_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
 ang_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
 chl_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
