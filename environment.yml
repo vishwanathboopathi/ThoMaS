@@ -11,7 +11,7 @@ dependencies:
   - conda-forge::cdsapi
   - conda-forge::matplotlib
   - conda-forge::netcdf4
-  - conda-forge::numpy
+  - conda-forge::numpy=2.0.1
   - conda-forge::pandas
   - conda-forge::scipy
   - conda-forge::xarray
