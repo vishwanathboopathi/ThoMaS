@@ -1,18 +1,18 @@
 [MDB_stats_singleBand]
-Rrs_singleBand: N, slope, intercept, R2, MdD, MdAD, MdPD, MdAPD, MCFk1, MCFk2, MCFk3
-aot_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
-ang_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
-chl_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
-tsm_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
-par_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
-anw_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
-Kd_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
-bbp_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
-aphy_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
-acdm_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
-acdom_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
-RetDiff_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
-bbpSlope_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
+Rrs_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, MdD, MdAD, MdPD, MdAPD, MCFk1, MCFk2, MCFk3
+aot_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdPD, MdAPD
+ang_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdPD, MdAPD
+chl_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdPD, MdAPD
+tsm_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdPD, MdAPD
+par_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdPD, MdAPD
+anw_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdPD, MdAPD
+Kd_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdPD, MdAPD
+bbp_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdPD, MdAPD
+aphy_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdPD, MdAPD
+acdm_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdPD, MdAPD
+acdom_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdPD, MdAPD
+RetDiff_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdPD, MdAPD
+bbpSlope_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdPD, MdAPD
 OWC_singleBand: N
 highlight_singleBand: MdPD
 
