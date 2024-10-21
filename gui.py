@@ -47,7 +47,7 @@ class ConfigEditor:
             "satellite": {"satellite_path-to-SatData": "","satellite_source": "","satellite_collections":"",  "satellite_platforms": "","satellite_levels": "", "satellite_resolutions": "", "satellite_BRDF": "", "satellite_download_option": ""},
             "minifiles": {"minifiles_winSize": ""},
             "EDB": {"EDB_protocols_L1": "","EDB_protocols_L2": "", "EDB_winSizes": ""},
-            "MDB": {"MDB_time-interpolation": "","MDB_stats_MonteCarlo": "", "MDB_stats_plots": "", "MDB_stats_protocol": ""}
+            "MDB": {"MDB_time-interpolation": "","MDB_stats_MonteCarlo": "", "MDB_stats_plots": "", "MDB_matchup_by_matchup_plots": "", "MDB_stats_protocol": ""}
         }
         self.path_output_configfile_entry = None  #Initialize instance variable for path_output_configfile entry
         self.setID_configfile_entry = None
@@ -84,6 +84,7 @@ class ConfigEditor:
             "MDB_time-interpolation": "Satellite-insitu Time Interpolation",
             "MDB_stats_MonteCarlo": "Propagate uncertainties w/ M. Carlo (1: NO, 100: YES)",
             "MDB_stats_plots": "Match-up Statistics and Plots",
+            "MDB_matchup_by_matchup_plots": "Individual Match-up Plots",
             "MDB_stats_protocol": "Match-up Recommended Statistics"
         }
 
@@ -159,7 +160,6 @@ class ConfigEditor:
 
         # Disable or enable the options for the AERONET-OC
         self.select_aeronetoc()
-
 
         # Add a label to show the status of ThoMaS message
         self.status_label = ttk.Label(self.master, text="",relief="sunken", anchor="w", foreground="black")
@@ -391,6 +391,16 @@ class ConfigEditor:
                 else:
                     print(f"Widget for key ('insitu', '{key}') not found in self.entries")
 
+    # Disable the matchup-by-matchup plots raddiobutton
+    def select_MbyM_plots_disable(self):
+        self.entries[('MDB', 'MDB_matchup_by_matchup_plots')].set('False')
+        self.MbyM_yes.config(state='disabled')
+        self.MbyM_no.config(state='disabled')
+
+    # Enable the matchup-by-matchup plots raddiobutton
+    def select_MbyM_plots_enable(self):
+        self.MbyM_yes.config(state='normal')
+        self.MbyM_no.config(state='normal')
 
     def populate_tab(self, section, options, tab):
         """This function populates a given tab with widgets based on the provided section and options.
@@ -716,10 +726,16 @@ class ConfigEditor:
                 self.entries[(section, key)] = combobox
             elif key == "MDB_stats_plots":
                 var = tk.StringVar(value=default_value)
-                ttk.Radiobutton(tab, text="Yes", variable=var, value="True").grid(column=1, row=row_idx,
-                                                                               padx=10, pady=5, sticky='w')
-                ttk.Radiobutton(tab, text="No", variable=var,
-                                value="False").grid(column=2, row=row_idx, padx=10, pady=5)
+                ttk.Radiobutton(tab, text="Yes", variable=var, value="True", command=self.select_MbyM_plots_enable).grid(column=1, row=row_idx,padx=10, pady=5, sticky='w')
+                ttk.Radiobutton(tab, text="No", variable=var,value="False", command=self.select_MbyM_plots_disable).grid(column=2, row=row_idx, padx=10, pady=5)
+                self.entries[(section, key)] = var
+            elif key == "MDB_matchup_by_matchup_plots":
+                var = tk.StringVar(value=default_value)
+                initial_state = 'disabled' if self.entries[('MDB', 'MDB_stats_plots')].get() == 'False' else 'normal'
+                self.MbyM_yes = ttk.Radiobutton(tab, text="Yes", variable=var, value="True", state=initial_state)
+                self.MbyM_yes.grid(column=1, row=row_idx,padx=10, pady=5, sticky='w')
+                self.MbyM_no = ttk.Radiobutton(tab, text="No", variable=var, value="False", state=initial_state)
+                self.MbyM_no.grid(column=2, row=row_idx, padx=10, pady=5)
                 self.entries[(section, key)] = var
             elif key == "MDB_stats_MonteCarlo":
                 entry = ttk.Entry(tab, width=40,validate="key", validatecommand=(self.validate_command, '%P'))

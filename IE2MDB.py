@@ -1487,6 +1487,7 @@ def MDB_plot_batch(options):
     '''
 
     MDB_stats_plots = options['MDB_stats_plots']
+    MDB_matchup_by_matchup_plots = options['MDB_matchup_by_matchup_plots']
 
     if not MDB_stats_plots:
         return
@@ -1501,7 +1502,9 @@ def MDB_plot_batch(options):
 
         MDB_plot_nonSpectral_main(MDBfile, options)
         MDB_plot_spectral_main(MDBfile, options)
-        MDB_plot_RGB_main(MDBfile,options)
+
+        if MDB_matchup_by_matchup_plots:
+            MDB_plot_RGB_main(MDBfile,options)
 
 def MDB_main(options):
     '''
