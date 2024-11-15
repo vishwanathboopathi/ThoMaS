@@ -651,23 +651,29 @@ def SatData2minifiles_batch(options, prod_catalogue):
 
     :return: (nothing)
     '''
-    satellite_datasets = pd.read_csv(os.path.join(options['path_output'],'satellite_datasets.csv'),header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
     path_to_SatDataLists   = os.path.join(options['path_output'],'SatDataLists')
+
+    # Create minifilesLists directory if non-existent
     path_to_minifilesLists = os.path.join(options['path_output'],'minifilesLists')
-
-    minifilesLists_exists = wfc.exists_remove_file(path_to_minifilesLists, options['overwrite_minifilesLists'] or options['overwrite_minifiles'])
-
-    if not minifilesLists_exists:
+    if not os.path.exists(path_to_minifilesLists):
         os.mkdir(path_to_minifilesLists)
 
+    # Create minifiles directory if non-existent
+    pathOut = os.path.join(options['path_output'],'minifiles')
+    if not os.path.exists(pathOut):
+        os.makedirs(pathOut)
+
+    # Run for all satellite datasets
+    satellite_datasets = pd.read_csv(os.path.join(options['path_output'],'satellite_datasets.csv'),header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
     for _,setInfo in satellite_datasets.iterrows():
         FS = wfc.fileStruct(setInfo,options)
 
-        pathOut = os.path.join(options['path_output'],'minifiles')
-        if not os.path.exists(pathOut):
-            os.makedirs(pathOut)
-
         SatDataSetID = wfc.setInfo2setID(setInfo)
+
+        # MinifileLists: Overwrite only if "list file" exists and either overwrite_minifilesLists or overwrite_minifiles are ON
+        for mfList in ['outOfSceneLog','errorSceneLog','minifilesList']:
+            mfListFile = os.path.join(path_to_minifilesLists, '%s_%s.txt' % (mfList,SatDataSetID))
+            _ = wfc.exists_remove_file(mfListFile, options['overwrite_minifilesLists'] or options['overwrite_minifiles'])
 
         path_to_SatDataList = os.path.join(path_to_SatDataLists,'SatDataList_%s.txt' % SatDataSetID)
 
