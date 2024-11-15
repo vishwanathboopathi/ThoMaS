@@ -750,6 +750,8 @@ def SatData2minifiles_batch(options, prod_catalogue):
                 except:
                     print('Problem processing minifile %s' % minifile)
                     wfc.append2listlog(path_to_minifilesLists, 'errorSceneLog_%s.txt' % SatDataSetID, minifile)
+                    if os.path.exists(minifile):
+                        os.remove(minifile)
                     continue
 
                 if options['satellite_download_option'] == 'download_extract_delete':
