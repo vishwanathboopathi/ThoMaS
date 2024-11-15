@@ -65,6 +65,7 @@ def ThoMaS_main(config_file):
             import insitu2latLonTime as I2L
             print('\nStep insitu\nCreating IDB (in situ database) netcdf file and calculating timeRanges and satellite '
                   'datasets from input SeaBASS/OCDB file (in situ)')
+
             try:
                 I2L.insitu2latLonTimeRanges_batch(options)
             except Exception as e:
@@ -91,6 +92,12 @@ def ThoMaS_main(config_file):
             IE2M.MDB_main(options)
 
         print('\nRun "%s" finished\n' % SetID)
+
+    # Merge MDBs
+    if ('MDB' in workflow) and (len(options_batch) > 1):
+        import MDB_merge
+        print('\nRunning MDB merger\n')
+        MDB_merge.MDB_merge_main(options_batch)
 
     print('\nThoMaS finished!')
 

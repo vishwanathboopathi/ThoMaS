@@ -4,11 +4,9 @@ import argparse
 import numpy as np
 import pandas as pd
 import datetime
-import glob
 import os
 import matplotlib
 import matplotlib.pyplot as plt
-# from datetime import datetime
 
 matplotlib.rc('xtick', labelsize=20)
 matplotlib.rc('ytick', labelsize=20)
@@ -370,27 +368,40 @@ def MDB2CSV(MDBfile):
             f.write('%s,%s\n' % (key,str(val)))
         f.write('%s,%s\n' % ('flags_macropixel', MDB['satellite_flags_macropixel'].flag_meanings.replace(' ',',')))
         f.write('%s,%s\n' % ('flags_macropixel_bits',','.join([str(b) for b in MDB['satellite_flags_macropixel'].flag_masks])))
-        f.write('\n\nSTATISTICS: BAND PER BAND\n\n')
     f.close()
 
-    # MDB main statistics to pandas dataframe: single band statistics
-    df_single = pd.DataFrame(index=MDB.products_singleBand,columns=MDB.statistics_singleBand)
-    df_single.index.name = 'Product'
-    df_single[:] = MDB['matchup_statistics_singleBand'].values
-    df_single = df_single.drop(columns=['spectral'],errors='ignore')
+    if 'SetID' in MDB:
+        SetIDs = list(set(MDB['SetID'].values))
+    else:
+        SetIDs = []
 
-    df_single.to_csv(pathOut,mode='a')
+    statsSets = [''] + ['_' + s for s in SetIDs]
 
-    # MDB main statistics to pandas dataframe: spectral statistics (e.g. Spectral Angle Mapper)
-    with open(pathOut, 'a') as f:
-        f.write('\n\nSTATISTICS: SPECTRAL\n\n')
-    f.close()
+    for statsSet in statsSets:
+        statsSetLabel = '' if not statsSet else ' (%s)' % statsSet[1:]
 
-    df_spectral = pd.DataFrame(index=MDB.products_spectral,columns=MDB.statistics_spectral)
-    df_spectral.index.name = 'Product'
-    df_spectral[:] = MDB['matchup_statistics_spectral'].values
+        with open(pathOut, 'a') as f:
+            f.write('\n\nSTATISTICS: BAND PER BAND%s\n\n' % statsSetLabel)
+        f.close()
 
-    df_spectral.to_csv(pathOut,mode='a')
+        # MDB main statistics to pandas dataframe: single band statistics
+        df_single = pd.DataFrame(index=MDB['products_singleBand' + statsSet],columns=MDB['statistics_singleBand' + statsSet])
+        df_single.index.name = 'Product'
+        df_single[:] = MDB['matchup_statistics_singleBand' + statsSet].values
+        df_single = df_single.drop(columns=['spectral'],errors='ignore')
+
+        df_single.to_csv(pathOut,mode='a')
+
+        # MDB main statistics to pandas dataframe: spectral statistics (e.g. Spectral Angle Mapper)
+        with open(pathOut, 'a') as f:
+            f.write('\n\nSTATISTICS: SPECTRAL%s\n\n' % statsSetLabel)
+        f.close()
+
+        df_spectral = pd.DataFrame(index=MDB['products_spectral' + statsSet],columns=MDB['statistics_spectral' + statsSet])
+        df_spectral.index.name = 'Product'
+        df_spectral[:] = MDB['matchup_statistics_spectral' + statsSet].values
+
+        df_spectral.to_csv(pathOut,mode='a')
 
     # MDB all valid matchup pairs
     with open(pathOut, 'a') as f:
@@ -791,25 +802,37 @@ def MDB_plot_nonSpectral_main(MDBfile,options):
                 print('No matching data for band %s, product %s' % (band,prod))
                 continue
 
+            # Groups
+            try:
+                SetIDs = list(set(MDB['SetID'].values))
+                notNansSetID = MDB['SetID'][notNans]
+            except:
+                SetIDs = [MDB.attrs['satellite_SetID']]
+                notNansSetID = 0*MDB.matchup_id[notNans] + SetIDs[0]
+
+            specColors = [wave2rgb(w) for w in np.linspace(400, 700, len(SetIDs))]
+
             xMin, xMax = MDBplotRange(prod,insitu_prod_values, satell_prod_values, options, prod_logscale=prod_logscale)
 
             fig = plt.figure(figsize=(10, 10), dpi=300)
 
-            plt.errorbar(insitu_prod_values, satell_prod_values,
-                     xerr=insitu_prod_values_unc,
-                     yerr=satell_prod_values_unc, fmt="or",
-                     markersize=3,
-                     linewidth=1,
-                     color='r',
-                     label='Spectra')
+            for s0,SetID in enumerate(SetIDs):
+                plt.errorbar(insitu_prod_values[notNansSetID==SetID], satell_prod_values[notNansSetID==SetID],
+                         xerr=insitu_prod_values_unc[notNansSetID==SetID],
+                         yerr=satell_prod_values_unc[notNansSetID==SetID], fmt="or",
+                         markersize=3,
+                         linewidth=1,
+                         alpha=0.3,
+                         color=specColors[s0],
+                         label=SetID)
 
-            plt.plot(np.array([xMin,xMax]),np.array([xMin,xMax]),'--k',linewidth=1)
+            plt.plot(np.array([xMin,xMax]),np.array([xMin,xMax]),'-k',linewidth=1)
             if prod in prod_logscale:
                 linearFitGrid = np.logspace(np.log10(xMin), np.log10(xMax),num=50)
             else:
                 linearFitGrid = np.array([xMin, xMax])
-            plt.plot(linearFitGrid, slope * linearFitGrid + intercept   , '--g', linewidth=1,label='Linear fit (Least Squares)')
-            plt.plot(linearFitGrid, slope_TS * linearFitGrid + intercept_TS, '--b', linewidth=1,label='Linear fit (Theil-Sen)')
+            plt.plot(linearFitGrid, slope * linearFitGrid + intercept   , '--k', linewidth=1,label='Linear fit (Least Squares)')
+            plt.plot(linearFitGrid, slope_TS * linearFitGrid + intercept_TS, '-.k', linewidth=1,label='Linear fit (Theil-Sen)')
 
             for ds,statistic in enumerate(statsNonSpectral):
                 value = prod_stats.sel({'statistics_singleBand':statistic}).values
@@ -902,7 +925,6 @@ def MDB_plot_spectral_main(MDBfile,options):
 
         plotTitle = '_'.join(os.path.basename(MDBfile).split('_')[1:])[:-3]
         pathPlot0 = os.path.join(options['path_output'],'MDB', '%s_AllBands_1_Spectra_%s.png' % (prod,plotTitle))
-        pathPlot1 = os.path.join(options['path_output'],'MDB', '%s_AllBands_2_Scatter_%s.png' % (prod,plotTitle))
 
         statsSpectral = wfc.splitS(statsOptions['%s_spectral' % prod])
 
@@ -955,17 +977,29 @@ def MDB_plot_spectral_main(MDBfile,options):
             print('No matching data for product %s' % (prod))
             continue
 
+        try:
+            SetIDs = list(set(MDB['SetID'].values))
+            notNansSetID = MDB['SetID'][notNans]
+        except:
+            SetIDs = [MDB.attrs['satellite_SetID']]
+            notNansSetID = 0*MDB.matchup_id[notNans] + SetIDs[0]
+
         yMin, yMax = MDBplotRange(prod, insitu_prod_values, satell_prod_values, options)
 
         Nspec = insitu_prod_values.shape[0]
-        specColors = [wave2rgb(w) for w in np.linspace(400,700,Nspec)]
-
-        # Order spectra according to values in chi2 band (560 nm for Rrs in EUMETSAT matchup protocols)
-        try:
-            waveSort = int(np.where(commonBands[prod] == float(statsOptions['%s_bandChi2' % prod]))[0])
-            specIdxs = insitu_prod_values[:, waveSort].argsort()
-        except:
+        specColors = [wave2rgb(w) for w in np.linspace(400, 700, Nspec)]
+        if len(SetIDs) == 1:
+            # Order spectra according to values in chi2 band (560 nm for Rrs in EUMETSAT matchup protocols)
+            try:
+                waveSort = int(np.where(commonBands[prod] == float(statsOptions['%s_bandChi2' % prod]))[0])
+                specIdxs = insitu_prod_values[:, waveSort].argsort()
+            except:
+                specIdxs = range(Nspec)
+        else:
+            specColorsIDs = {SetID:s0 for s0,SetID in enumerate(SetIDs)}
+            specColors0 = [wave2rgb(w) for w in np.linspace(400, 700, len(SetIDs))]
             specIdxs = range(Nspec)
+            specColors = [specColors0[specColorsIDs[notNansSetID.values[s0]]] for s0 in range(Nspec)]
 
         # 0: Spectral plots: all insitu and all satellite
         plotNum = 0
@@ -973,6 +1007,7 @@ def MDB_plot_spectral_main(MDBfile,options):
             plotNum += 1
             pathPlot0Source = pathPlot0.replace('_1_Spectra','_1_Spectra_%i_%s' % (plotNum,source))
 
+            # If exists and overwrite_PNG: False, then skip
             pathPlot0Source_exists = wfc.exists_remove_file(pathPlot0Source, options['overwrite_PNG'])
             if pathPlot0Source_exists:
                 continue
@@ -1000,19 +1035,35 @@ def MDB_plot_spectral_main(MDBfile,options):
             for s0,specIdx in enumerate(specIdxs):
                 if source == 'insitu':
                     spec    = insitu_prod_values[specIdx, :]
-                    specUnc = insitu_prod_values_unc[specIdx,:]
                 elif source == 'satellite':
                     spec    = satell_prod_values[specIdx, :]
-                    specUnc = satell_prod_values_unc[specIdx, :]
                 elif source == 'difference':
                     spec    = satell_prod_values[specIdx, :]     - insitu_prod_values[specIdx, :]
-                    specUnc = np.sqrt(satell_prod_values_unc[specIdx, :]**2 + insitu_prod_values_unc[specIdx, :]**2)
                 notNansBandsSpec = ~ np.isnan(spec)
 
-                plt.plot(commonBands[prod][notNansBandsSpec], spec[notNansBandsSpec], color=specColors[s0])
+                plt.plot(commonBands[prod][notNansBandsSpec], spec[notNansBandsSpec], color=specColors[s0],lw=0.5,alpha=0.3)
 
-            plt.plot(plt.xlim(), np.array([0, 0]), '--k')
-            plt.plot(np.nan,np.nan,'-ok',label=label)
+            # Plot Mean and Std
+            if source == 'insitu':
+                specMean = np.nanmean(insitu_prod_values,axis=0)
+                specStd = np.nanstd(insitu_prod_values,axis=0)
+            elif source == 'satellite':
+                specMean = np.nanmean(satell_prod_values,axis=0)
+                specStd = np.nanstd(satell_prod_values,axis=0)
+            elif source == 'difference':
+                specMean = np.nanmean(satell_prod_values - insitu_prod_values,axis=0)
+                specStd = np.nanstd(satell_prod_values - insitu_prod_values,axis=0)
+
+            plt.plot(commonBands[prod][notNansBandsSpec], specMean[notNansBandsSpec],'-k',label=label + ': Mean',lw=3)
+            plt.plot(commonBands[prod][notNansBandsSpec], specMean[notNansBandsSpec]+specStd[notNansBandsSpec],'--k',label=label + ': Mean '+r'$\pm$'+' Std',lw=2)
+            plt.plot(commonBands[prod][notNansBandsSpec], specMean[notNansBandsSpec]-specStd[notNansBandsSpec],'--k',lw=2)
+
+            plt.plot(plt.xlim(), np.array([0, 0]), '--', color=(0.5,0.5,0.5))
+            if len(SetIDs) == 1:
+                plt.plot(np.nan,np.nan,'-ok',label=label)
+            else:
+                for SetID in SetIDs:
+                    plt.plot(np.nan, np.nan, '-o',c=specColors0[specColorsIDs[SetID]], label=SetID)
 
             for ds,statistic in enumerate(statsSpectral):
                 value = prod_stats.sel({'statistics_spectral':statistic}).values
@@ -1051,6 +1102,13 @@ def MDB_plot_spectral_main(MDBfile,options):
             plt.close('all')
 
         # 1: Scatter of spectral products
+
+        # If exists and overwrite_PNG: False, then skip
+        pathPlot1 = os.path.join(options['path_output'],'MDB', '%s_AllBands_2_Scatter_%s.png' % (prod,plotTitle))
+        pathPlot1_exists = wfc.exists_remove_file(pathPlot1, options['overwrite_PNG'])
+        if pathPlot1_exists:
+            continue
+
         print('Creating MDB plot: %s' % pathPlot1)
 
         # Plot only for reduced number of bands (mainly for the PACE case)
@@ -1494,9 +1552,7 @@ def MDB_plot_batch(options):
 
     print('\nCreating MDB (matchup data base) plots')
 
-    pathMDB = os.path.join(options['path_output'],'MDB')
-
-    MDBfiles = glob.glob(os.path.join(pathMDB,'MDB_*.nc'))
+    MDBfiles = wfc.listxDBfiles(options,'MDB')
 
     for MDBfile in MDBfiles:
 
