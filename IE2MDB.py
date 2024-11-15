@@ -141,6 +141,7 @@ def MDBtemporalInterpolation(MDB,options):
 
     # Time interpolation
     interpOption = options['MDB_time-interpolation']
+    MDB.attrs['MDB_time_interpolation'] = interpOption
 
     if interpOption == 'noTimeInterp':
         return MDB
@@ -193,7 +194,6 @@ def MDBtemporalInterpolation(MDB,options):
     else:
         raise ValueError('interpMethod %s not yet implemented!' % interpMethod)
 
-    MDB.attrs['MDB_time_interpolation'] = interpOption
     return MDB
 
 def MDBstatistics(MDB,options):
@@ -628,57 +628,75 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     if options['MDB_stats_plots']:
         MDB2CSV(MDBfile)
 
-    # Create old-formatted MDB
-    if options['MDB_old_format']:
-
-        import MDB_old_format.MDB2MDB_old as MDB_old
-
-        RHflag = options['MDB_old_format_RH']
-
-        path_output = options['path_output']
-        setID = options['SetID']
-
-        level    = MDB.attrs['satellite_Level']
-        platform = MDB.attrs['satellite_Platform']
-        sensor   = MDB.attrs['satellite_Sensor']
-
-        pathAncillary = os.path.join(path_output, 'RH_ancillary')
-        inputFile = MDBfile
-        outputFile = os.path.join(path_output,'MDB','MDB_%s_%s_%s_%s.nc' % (platform,sensor,level,setID))
-
-        MDB_old.MDBnew2old_and_RH(inputFile, outputFile, pathAncillary, platform, level=level, RHflag=RHflag)
-
+    # Preventively delete MDB variable
     del MDB
+
+def MDBold_build(MDBfile,options):
+
+    # Get necessary options
+    RHflag = options['MDB_old_format_RH']
+    timeDiff2Zero = options['MDB_old_format_timeDiff2Zero']
+
+    path_output = options['path_output']
+    setID = options['SetID']
+
+    # Open MDB in ThoMaS format to get attributes...
+    MDB = xr.open_dataset(MDBfile, engine='netcdf4')
+
+    if MDB.attrs['satellite_protocol'] != 'noOutliers_noScreening':
+        print('MBD: conversion to old format only valid for protocol noOutliers_noScreening, skipping')
+        return
+
+    if MDB.attrs.get('MDB_time_interpolation') != 'noTimeInterp':
+        print('!!!WARNING!!! MDB: conversion to old format will be skipped because '
+              'MDB_time-interpolation is not set to "noTimeInterp".')
+        return
+
+    level    = MDB.attrs['satellite_Level']
+    platform = MDB.attrs['satellite_Platform']
+    sensor   = MDB.attrs['satellite_Sensor']
+    # Preventively delete MDB variable
+    del MDB
+
+    pathAncillary = os.path.join(path_output, 'RH_ancillary')
+
+    MDBoldFile = os.path.join(path_output,'MDB','MDB_%s_%s_%s_%s.nc' % (platform,sensor,level,setID))
+
+    # Check if MDBoldFile exists
+    MDBoldFile_exists = wfc.exists_remove_file(MDBoldFile, options['overwrite_MDB'])
+
+    if not MDBoldFile_exists:
+        import MDB_old_format.MDB2MDB_old as MDB_old
+        print('Creating MDB file (old-format): %s' % MDBoldFile)
+        MDB_old.MDBnew2old_and_RH(MDBfile, MDBoldFile, pathAncillary, platform, level=level, RHflag=RHflag, timeDiff2Zero=timeDiff2Zero)
 
 def MDB_batch(options):
     '''
-    MDB batch processin
+    MDB batch processing
     :param options: dictionary, containing the info of the config file.
     :return: (nothing)
     Executes MDB_build several times... (several MDB created)
     '''
 
-    pathIDB = os.path.join(options['path_output'],'IDB')
-    pathEDB = os.path.join(options['path_output'],'EDB')
-
-    insitu_SetID = options['SetID']
-
     pathMDB = os.path.join(options['path_output'],'MDB')
     if not os.path.exists(pathMDB):
         os.makedirs(pathMDB)
 
-    IDBfiles = glob.glob(os.path.join(pathIDB,'IDB*%s.nc' % insitu_SetID))
-    EDBfiles = glob.glob(os.path.join(pathEDB,'EDB*%s.nc' % insitu_SetID))
+    IDBfile = wfc.listxDBfiles(options,'IDB')[0]
+    EDBfiles = wfc.listxDBfiles(options,'EDB')
 
-    for IDBfile in IDBfiles:
-        for EDBfile in EDBfiles:
-            MDBfile = os.path.join(pathMDB,os.path.basename(EDBfile).replace('EDB','MDB'))
-            MDBfile_exists = wfc.exists_remove_file(MDBfile, options['overwrite_MDB'])
-            if MDBfile_exists:
-                continue
+    for EDBfile in EDBfiles:
+        MDBfile = os.path.join(pathMDB,os.path.basename(EDBfile).replace('EDB','MDB'))
 
+        MDBfile_exists = wfc.exists_remove_file(MDBfile, options['overwrite_MDB'])
+
+        if not MDBfile_exists:
             print('Creating MDB file: %s!' % MDBfile)
             MDB_build(IDBfile, EDBfile, MDBfile, options)
+
+        # Create old-formatted MDB
+        if options['MDB_old_format'] and os.path.exists(MDBfile):
+            MDBold_build(MDBfile,options)
 
 def MDB_plot_nonSpectral_main(MDBfile,options):
     '''

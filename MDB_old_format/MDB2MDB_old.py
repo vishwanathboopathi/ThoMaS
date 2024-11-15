@@ -342,7 +342,7 @@ def MDB_RH_at_all_pressure_levels(MDB,pathAncillary):
     MDB['satellite_humidity'] = MDB_rh
     return MDB
 
-def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform):
+def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=False):
     '''
     Main function to convert new- to old-format L1 MDB.
 
@@ -367,9 +367,10 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform):
 
         MDB_in['insitu_process_status'] = xr.DataArray(status,dims=('matchup_id'))
 
-    # Re-shape satellite products:
+    # 0. Re-shape satellite products:
     # Define satellite_id as before (sat_ids, integers)
     #   and select matchup_ids not repeating sat_id (mu_ids_sel)
+    # sat_ids = !!!a given EXTRACTION and not a given PDU!!!
     mu_ids = MDB_in['matchup_id'].values
     mu_ids_sel = []
     sat_ids = []
@@ -658,6 +659,11 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform):
     insitu_old_shape = insitu_old_shape.astype(str)
     insitu_old_shape[:] = ''
 
+    # If requested, Set time difference to 0
+    # NB Used if fictional in situ timestamps where used just to produce an MDB format, like SPG for SVC gains
+    if timeDiff2Zero:
+        MDB_in['time_difference'] = 0 * np.abs(MDB_in['time_difference'])
+
     # Identify which insitu correspond to which sat id and order in increasing temporal difference..
     mu_ids = MDB_in['matchup_id']
     for s0,s in enumerate(sat_ids):
@@ -666,7 +672,6 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform):
         mu0 = times_0.sortby(times_0).matchup_id.values
         for m0,m in enumerate(mu0):
             insitu_old_shape[s0,m0] = m
-
 
     # 19. 'insitu_time', 'insitu_acquisition_time',
     M0 = MDB_in['insitu_acquisition_time'].copy()
@@ -681,6 +686,8 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform):
     M.attrs['units'] = 'Seconds since 1970-1-1'
     M.attrs['long_name'] = 'Observation MOBY time'
     MDB_out['insitu_time'] = M
+
+
     # 20. 'time_difference' from 'time_difference'
     M0 = -(10**-9)*MDB_in['time_difference'].astype(np.float64)
     M = insitu_transform(insitu_old_shape, M0,fill=9.969210e+36)
@@ -881,7 +888,7 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform):
 
     return MDB_out
 
-def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform):
+def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False):
     '''
         Main function to convert new- to old-format L2 MDB.
 
@@ -907,7 +914,10 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform):
 
         MDB_in['insitu_process_status'] = xr.DataArray(status,dims=('matchup_id'))
 
-    # 0. Re-shape satellite products: Define satellite_id as before
+    # 0. Re-shape satellite products:
+    # Define satellite_id as before (sat_ids, integers)
+    #   and select matchup_ids not repeating sat_id (mu_ids_sel)
+    # sat_ids = !!!a given EXTRACTION and not a given PDU!!!
     mu_ids = MDB_in['matchup_id'].values
     mu_ids_sel = []
     sat_ids = []
@@ -1031,7 +1041,7 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform):
     MDB_out['satellite_PAR'] = M
 
     # 4.6. 'satellite_A865' from 'satellite_ang'
-    M = MDB_in['satellite_ang'].sel({'matchup_id': mu_ids_sel}).drop_vars('satellite_ang_bands')
+    M = MDB_in['satellite_ang'].sel({'matchup_id': mu_ids_sel}).isel({'satellite_ang_bands':0})
     M = M.astype(np.float64)
     M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns'})
     M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
@@ -1041,7 +1051,7 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform):
     MDB_out['satellite_A865'] = M
 
     # 4.7. 'satellite_T865' from 'satellite_aot'
-    M = MDB_in['satellite_aot'].sel({'matchup_id': mu_ids_sel}).drop_vars('satellite_aot_bands')
+    M = MDB_in['satellite_aot'].sel({'matchup_id': mu_ids_sel}).isel({'satellite_aot_bands':0})
     M = M.astype(np.float64)
     M = M.rename({'matchup_id': 'satellite_id', 'satellite_rows': 'rows', 'satellite_columns': 'columns'})
     M = M.assign_coords({'satellite_id': ('satellite_id', sat_ids)})
@@ -1296,7 +1306,12 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform):
     insitu_vars = insitu_vars.astype(str)
     insitu_vars[:] = ''
 
+    # If requested, Set time difference to 0
+    # NB Used if fictional in situ timestamps where used just to produce an MDB format, like SPG for SVC gains
+    if timeDiff2Zero:
+        MDB_in['time_difference'] = 0 * np.abs(MDB_in['time_difference'])
 
+    #
     mu_ids = MDB_in['matchup_id']
     for s0,s in enumerate(sat_ids):
         mu0 = [mu for mu in mu_ids.values if (mu.split('_')[1] == 'S%04d' % s)]
@@ -1304,7 +1319,6 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform):
         mu0 = times_0.sortby(times_0).matchup_id.values
         for m0,m in enumerate(mu0):
             insitu_vars[s0,m0] = m
-
 
     # 18. 'insitu_time', 'insitu_acquisition_time',
 
@@ -1522,7 +1536,7 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform):
 
     return MDB_out
 
-def MDBnew2old_and_RH(inputFile,outputFile,pathAncillary,platform,level='L2',RHflag=False):
+def MDBnew2old_and_RH(inputFile,outputFile,pathAncillary,platform,level='L2',RHflag=False,timeDiff2Zero=False):
     '''
     Convert MDB new to old and add RH profiles
 
@@ -1539,15 +1553,30 @@ def MDBnew2old_and_RH(inputFile,outputFile,pathAncillary,platform,level='L2',RHf
 
     # MDB new format to old
     if level == 'L1':
-        MDB = MDB2MDB_old_format_main_L1(inputFile,outputFile,platform)
+        MDB = MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=timeDiff2Zero)
     elif level == 'L2':
-        MDB = MDB2MDB_old_format_main_L2(inputFile,outputFile,platform)
+        MDB = MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=timeDiff2Zero)
     else:
         raise ValueError('Level should be either L1 or L2.')
 
     # Add RH profile
     if RHflag:
         MDB = MDB_RH_at_all_pressure_levels(MDB,pathAncillary)
+
+    # Drop insitu_id dimension, only keep first
+    MDB = MDB.sel({'insitu_id': [0]})
+
+    # Drop if PDU is repeated... (different wrt
+    satellite_ids = list(MDB['satellite_id'].values)
+    keep_ids = np.ones(np.shape(satellite_ids),dtype=bool)
+    for s,sat in enumerate(satellite_ids):
+        pdu = MDB['satellite_PDU'].values[s]
+        time_differences = np.abs(MDB['time_difference'][MDB['satellite_PDU']==pdu].values)
+        if len(time_differences) > 1:
+            if np.abs(MDB['time_difference'].values[s]) > np.min(time_differences):
+                keep_ids[s] = False
+    MDB = MDB.isel({'satellite_id':keep_ids})
+
 
     # Save MDB to netCDF4 - outputFile
     MDB.to_netcdf(outputFile,unlimited_dims='satellite_id',mode='w')
