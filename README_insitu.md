@@ -54,15 +54,16 @@ insitu_satelliteTimeToleranceSeconds: 3600
 
 ... where
 
- - ```insitu_input``` indicates the full path where your SeaBASS/OCDB insitu file is stored in your local system.
+- ```insitu_input``` indicates the full path where your SeaBASS/OCDB insitu file is stored in your local system.
+  - NB: in case you are using a format converter (e.g. [MOBY converter](README_insitu.md/#moby-converter)) 
+     ```insitu_input``` will indicate the output of this converter.
+  - If you intend to merge several SeaBASS files into a single run, simply enumerate them using ', ' (COMMA+SPACE) and 
+  ThoMaS will attempt to merge them into a unique IDB file - see [example 10](README_examples.md/#case-10-summary).
  
-     - NB: in case you are using a format converter (e.g. [MOBY converter](README_insitu.md/#moby-converter)) 
- ```insitu_input``` will indicate the output of this converter.
+- ```insitu_satelliteTimeToleranceSeconds``` indicates the maximum time tolerance between insitu and satellite time stamps.
  
- - ```insitu_satelliteTimeToleranceSeconds``` indicates the maximum time tolerance between insitu and satellite time stamps.
- 
-    - typical is a maximum time window of 1 hour (=3600 as in the example), as recommended in the 
-     [EUMETSAT Matchup Protocols](https://www.eumetsat.int/media/44087).
+   - typical is a maximum time window of 1 hour (=3600 as in the example) or 3 hours (=10800), as recommended in the 
+    [EUMETSAT Matchup Protocols](https://www.eumetsat.int/media/44087).
 
 ### insitu section in config file: optional inputs
 

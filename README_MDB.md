@@ -24,12 +24,12 @@ steps [IDB](README_insitu.md) and [EDB](README_EDB.md) and
    
    - Spectral plots of performance metrics (e.g. MAD).
 
-## MDBsection in config file
+## MDB section in config file
 
 If you wish to process MDB data with ThoMaS, your ```config_file.ini``` should contain an ```MDB``` section, although 
 there are no mandatory inputs for this section.
 
-### MDBsection in config file: optional inputs
+### MDB section in config file: optional inputs
 
 ```
 [MDB]
@@ -77,9 +77,14 @@ as tsm, the list of product names is [here](README_EDB.md/#definition-of-some-st
     - If not specified, the plot range will be determined as **[Xmin - 10%(Xmax-Xmin); Xmax + 10%(Xmax-Xmin)]**,
     where **Xmin** is the minimum of that product at that band for the combined insitu+satellite set. 
 
+## Step MDB: merging several runs
+
+- Please see optional parameters related to ThoMaS batch runs and merging MDB results of different sets in
+[example 11](README_examples.md/#case-11-summary).
+
 ## Step MDB: expected inputs
 
-To execute step ```MDB```, [step ```IDB```](README_IDB.md) and [```EDB```](README_EDB.md) should have been run first.
+To execute step ```MDB```, [step ```IDB```](README_IDB.md) and [step ```EDB```](README_EDB.md) should have been run first.
 The following inputs are required:
 
 - An "IDB" directory under ```path_output``` containing:
@@ -209,32 +214,32 @@ You can create your own MDB statistics protocol following this same format.
 
 Some definitions:
 
-Name         | Description
----          | ---
-N            | Number of valid insitu/satellite pairs
-Nbands       | Number of insitu-satellite matched bands
-slope        | Slope of linear regression (Scipy Least-Squares)
-intercept    | Intercept of linear regression (Scipy Least-Squares)
-R2           | R2 of linear regression (Scipy Least-Squares)
-slope_TS     | Slope of linear regression (Theil-Sen)
-intercept_TS | Intercept of linear regression (Theil-Sen)
-MdD          | Median Deviation
-MdAD         | Median Absolute Deviation
-MdPD         | Median Percentual Deviation
-MdAPD        | Median Absolute Percentual Deviation
-LogMdD       | Log Median Deviation
-LogMdAD      | Log Median Deviation
-MCFk1        | Metrologically-Compatible fraction (k=1)
-MCFk2        | Metrologically-Compatible fraction (k=2)
-MCFk3        | Metrologically-Compatible fraction (k=3)
-MD           | Mean Deviation
-MAD          | Mean Absolute Deviation
-MPD          | Mean Percentual Deviation
-MAPD         | Mean Absolute Percentual Deviation
-LogMD        | Log Mean Deviation
-LogMAD       | Log Mean Deviation
-SAM          | Spectral Angle Mapper
-chi2         | Chi-squared
-bandChi2     | Band where chi-squared is normalised
+| Name          | Description                                           |
+|---------------|-------------------------------------------------------|
+ | N             | Number of valid insitu/satellite pairs                |
+ | Nbands        | Number of insitu-satellite matched bands              |
+ | slope         | Slope of linear regression (Scipy Least-Squares)      |
+ | intercept     | Intercept of linear regression (Scipy Least-Squares)  |
+ | R2            | R2 of linear regression (Scipy Least-Squares)         |
+ | slope_TS      | Slope of linear regression (Theil-Sen)                |
+ | intercept_TS  | Intercept of linear regression (Theil-Sen)            |
+ | MdD           | Median Deviation                                      |
+ | MdAD          | Median Absolute Deviation                             |
+ | MdPD          | Median Percentual Deviation                           |
+ | MdAPD         | Median Absolute Percentual Deviation                  |
+ | LogMdD        | Log Median Deviation                                  |
+ | LogMdAD       | Log Median Deviation                                  |
+ | MCFk1         | Metrologically-Compatible fraction (k=1)              |
+ | MCFk2         | Metrologically-Compatible fraction (k=2)              |
+ | MCFk3         | Metrologically-Compatible fraction (k=3)              |
+ | MD            | Mean Deviation                                        |
+ | MAD           | Mean Absolute Deviation                               |
+ | MPD           | Mean Percentual Deviation                             |
+ | MAPD          | Mean Absolute Percentual Deviation                    |
+ | LogMD         | Log Mean Deviation                                    |
+ | LogMAD        | Log Mean Deviation                                    |
+ | SAM           | Spectral Angle Mapper                                 |
+ | chi2          | Chi-squared                                           |
+ | bandChi2      | Band where chi-squared is normalised                  |
 
 See [EUMETSAT matchup protocol](https://www.eumetsat.int/media/44087), section 5, for more information.
