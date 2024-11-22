@@ -141,7 +141,7 @@ def AERONETOC_SRF_Gaussian(x, mu, FWHM=10):
     SRF = SRF/np.sum(SRF,axis=0)
     return SRF
 
-def AERONETOC2OCDB(pathNative,pathOutput,station,solarSpectrumFile,dateStart=None,dateEnd=None,dataLevel=2,BRDF_correction='noBRDF'):
+def AERONETOC2OCDB(pathNative,pathOutput,station,solarSpectrumFile,dateStart,dateEnd,dataLevel=2,BRDF_correction='noBRDF'):
     '''
     Purpose: Build the SeaBASS/OCDB-compatible AERONETOC file.
         This includes calculating Rrs from Lwn_IOP or Lwn_f/Q (depending on the inputted BRDF_correction)
@@ -149,10 +149,8 @@ def AERONETOC2OCDB(pathNative,pathOutput,station,solarSpectrumFile,dateStart=Non
     :param pathOutput: a string, /full/path/to/the/output/OCDB-transformed/AERONETOC/data
     station
     :param solarSpectrumFile: a string, fill path to solar extraterrestrial irradiance file (e.g. Thuillier)
-    :param dateStart: a string, format yyyy-mm-ddThh:mm:dd, data before this time won't be stored in SeaBASS file that will be used as input to step IDB (default: None)
-        if None, dateStart = '1978-01-01T00:00:00'
-    :param dateEnd: a string, format yyyy-mm-ddThh:mm:dd, data after this time won't be stored in SeaBASS file that will be used as input to step IDB (default: None)
-        if None, dateEnd = utc.now
+    :param dateStart: a string, format yyyy-mm-ddThh:mm:dd, data before this time won't be stored in SeaBASS file that will be used as input to step IDB
+    :param dateEnd: a string, format yyyy-mm-ddThh:mm:dd, data after this time won't be stored in SeaBASS file that will be used as input to step IDB
     :param dataLevel: a float, quality level (default: 2)
     :param BRDF_correction: a string, a tag indicating the BRDF correction (default: 'noBRDF', other options: 'M02', 'L11')
     :return:
@@ -183,11 +181,6 @@ def AERONETOC2OCDB(pathNative,pathOutput,station,solarSpectrumFile,dateStart=Non
                              + AERONETOC_original['Date(dd-mm-yyyy)'].str[3:5 ] + '-'
                              + AERONETOC_original['Date(dd-mm-yyyy)'].str[0:2 ] + 'T'
                              + AERONETOC_original['Time(hh:mm:ss)'].str[:])
-
-    if dateStart is None:
-        dateStart = '1978-01-01T00:00:00'
-    if dateEnd is None:
-        dateEnd = str(datetime.datetime.utcnow()).replace(' ', 'T')
 
     timeStampFilter = ((timeStamp >= pd.Timestamp(dateStart)) & (timeStamp <= pd.Timestamp(dateEnd)))
 
@@ -354,13 +347,19 @@ def AERONETOC2OCDB_main(options):
     wfc.checkrequiredFields(options, requiredFields=['AERONETOC_pathNative','insitu_input','AERONETOC_station'],
                                      message='Field %s should be specified in the inputted config_file.ini')
 
+    # Assign time range if not specified
+    if options['AERONETOC_dateStart'] is None:
+        options['AERONETOC_dateStart'] = '1978-01-01T00:00:00'
+    if options['AERONETOC_dateEnd'] is None:
+        options['AERONETOC_dateEnd'] = str(datetime.datetime.utcnow()).replace(' ', 'T')
+
     # Check date format
     datePattern = '[0-9]{4}[-][0-9]{2}[-][0-9]{2}[T][0-9]{2}[:][0-9]{2}[:][0-9]{2}'
     try:
         assert(re.match(datePattern, options['AERONETOC_dateStart']) is not None)
         assert(re.match(datePattern, options['AERONETOC_dateEnd']) is not None)
     except:
-        ValueError('AERONETOC_dateStart and AERONETOC_dateEnd should have format yyyy-mm-ddThh:mm:ss!')
+        raise ValueError('AERONETOC_dateStart and AERONETOC_dateEnd should have format yyyy-mm-ddThh:mm:ss!')
 
     if not options['AERONETOC_updateNative'] and os.path.exists(options['AERONETOC_pathNative']):
         print('Not updating AERONET-OC download.')
@@ -380,8 +379,8 @@ def AERONETOC2OCDB_main(options):
                     options['insitu_input'],
                     options['AERONETOC_station'],
                     solarSpectrumFile,
-                    dateStart=options['AERONETOC_dateStart'],
-                    dateEnd=options['AERONETOC_dateEnd'],
+                    options['AERONETOC_dateStart'],
+                    options['AERONETOC_dateEnd'],
                     dataLevel=options['AERONETOC_dataLevel'],
                     BRDF_correction=options['insitu_BRDF'])
 

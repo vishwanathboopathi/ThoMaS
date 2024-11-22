@@ -51,20 +51,20 @@ We recommend that you install the latest [Anaconda Python distribution](https://
 
 ## Dependencies
 
-|item|version|licence|package info|
-|---|---|---|---|
-|BeautifulSoup|4.12.0|MIT|https://anaconda.org/conda-forge/beautifulsoup4|
-|cdsapi|0.1.6|Apache-2.0|https://anaconda.org/conda-forge/cdsapi|
-|ephem|4.1.3|MIT|https://pypi.org/project/ephem/|
-|eumdac|2.2.2|MIT|https://anaconda.org/eumetsat/eumdac|
-|matplotlib|3.7.2|PSF-based|https://anaconda.org/conda-forge/matplotlib|
-|netcdf4|1.5.8|MIT|https://anaconda.org/conda-forge/netcdf4|
-|numpy|1.23.0|BSD-3-Clause|https://anaconda.org/conda-forge/numpy|
-|pandas|2.1.1|BSD-3-Clause|https://anaconda.org/conda-forge/pandas|
-|python|3.9|PSF|https://docs.python.org/3/license.html|
-|scipy|1.8.1|BSD-3-Clause|https://anaconda.org/conda-forge/scipy|
-|xarray|2022.3.0|Apache-2.0|https://anaconda.org/conda-forge/xarray|
-|jupyter|1.0.0|Unspecified|https://anaconda.org/anaconda/jupyter|
+| item          | version  | licence      | package info                                    |
+|---------------|----------|--------------|-------------------------------------------------|
+| BeautifulSoup | 4.12.0   | MIT          | https://anaconda.org/conda-forge/beautifulsoup4 |
+| cdsapi        | 0.1.6    | Apache-2.0   | https://anaconda.org/conda-forge/cdsapi         |
+| ephem         | 4.1.3    | MIT          | https://pypi.org/project/ephem/                 |
+| eumdac        | 2.2.2    | MIT          | https://anaconda.org/eumetsat/eumdac            |
+| matplotlib    | 3.7.2    | PSF-based    | https://anaconda.org/conda-forge/matplotlib     |
+| netcdf4       | 1.5.8    | MIT          | https://anaconda.org/conda-forge/netcdf4        |
+| numpy         | 1.23.0   | BSD-3-Clause | https://anaconda.org/conda-forge/numpy          |
+| pandas        | 2.1.1    | BSD-3-Clause | https://anaconda.org/conda-forge/pandas         |
+| python        | 3.9      | PSF          | https://docs.python.org/3/license.html          |
+| scipy         | 1.8.1    | BSD-3-Clause | https://anaconda.org/conda-forge/scipy          |
+| xarray        | 2022.3.0 | Apache-2.0   | https://anaconda.org/conda-forge/xarray         |
+| jupyter       | 1.0.0    | Unspecified  | https://anaconda.org/anaconda/jupyter           |
 
 ## ThoMaS: Training tutorial
 
@@ -245,16 +245,16 @@ the mandatory sections ```[global]``` and ```[workflow]```:
     [global]
     path_output: /full/path/to/output_dir
     SetID: Your_set_name
-    
+    overwrite: all_except_SatData_minfiles
+
     [workflow]
     workflow: insitu, SatData, minifiles, EDB, MDB
     ```
 
     ... where
-         
-     - ```workflow``` is a list of strings separated by ', ' (COMMA+SPACE) indicating which steps you intend to perform.
-    
-    In this example all the possible steps supported in ThoMaS are listed in the ```workflow```.
+
+    - ```workflow``` is a list of strings separated by ', ' (COMMA+SPACE) indicating which steps you intend to perform. this example all the possible steps supported in ThoMaS are listed in the ```workflow```.
+    - ```overwrite: all_except_SatData_minfiles``` determines that all ThoMaS outputs will be overwritten except for SatData and minifiles if a run is repeated in the same ```path_output``` as a previous one.
 
 9. Optional: if ingesting insitu data into your ThoMaS run (alternatively, you may be interested in getting only satellite 
 extractions and statistics at queried lat-lon/time windows), add an ```[insitu]``` section to your ```config_file.ini``` 
@@ -306,3 +306,8 @@ Run the GUI with the following command:
 ```
 (thomas) python /path/to/ThoMaS/main.py
 ```
+
+## ThoMaS: configure batch runs for several insitu sources using different match-up configurations
+
+Please see how to build a batch configuration file (not GUI supported) and how to obtain statistics by merging match-up
+results of different sets in [example 11](README_examples.md/#case-11-summary).

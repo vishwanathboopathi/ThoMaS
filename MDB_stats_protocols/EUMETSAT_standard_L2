@@ -15,6 +15,7 @@ RetDiff_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, Log
 bbpSlope_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdPD, MdAPD
 OWC_singleBand: N
 highlight_singleBand: MdPD
+MDB_logscale: tsm, chl
 
 [MDB_stats_spectral]
 Rrs_spectral: N, Nbands, SAM, chi2

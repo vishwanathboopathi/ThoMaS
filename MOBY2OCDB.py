@@ -16,27 +16,18 @@ Purpose of this script: Download hyperspectral MOBY dataset and convert to SeaBA
 Author: Juan Ignacio Gossn
 '''
 
-def downloadMOBY(pathNative,dateStart=None,dateEnd=None,URL='https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/',MOBY_dataQuality=['Good','Questionable']):
+def downloadMOBY(pathNative,dateStart,dateEnd,URL='https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/',MOBY_dataQuality=['Good','Questionable']):
     '''
     Download MOBY hyperspectral files qith specified data quality.
     :param pathNative: path to the downloaded MOBY hyperspectral files, a string.
-    :param dateStart: a string, format yyyy-mm-ddThh:mm:ss, no data will be downloaded before this date (default: None)
-        if None, dateStart = '1978-01-01T00:00:00'
-    :param dateEnd: a string, format yyyy-mm-ddThh:mm:ss, no data will be downloaded after this date (default: None)
-        if None, dateEnd = utc.now
+    :param dateStart: a string, format yyyy-mm-ddThh:mm:ss, no data will be downloaded before this date
+    :param dateEnd: a string, format yyyy-mm-ddThh:mm:ss, no data will be downloaded after this date
     :param URL: MOBY URL, a string. optional. Default: 'https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/'
     :param MOBY_dataQuality: data quality tags indicating the subset of MOBY submissions of interest, a list, optional. Default: ['Good','Questionable']
         e.g. if MOBY_dataQuality=['Good','Questionable'], then only submissions tagged as 'Good' or 'Questionable' will be downloaded.
     :return: (nothing)
     MOBY native data will be downloaded to pathNative
     '''
-
-    # dates
-    if dateStart is None:
-        dateStart = '1978-01-01T00:00:00'
-    if dateEnd is None:
-        dateEnd = str(datetime.datetime.utcnow()).replace(' ', 'T')
-
     # read URL and parse it using html parser
     MOBYspectralListing = BeautifulSoup(urlopen(URL).read(), "html.parser")
 
@@ -430,13 +421,19 @@ def MOBY2OCDB_main(options):
     wfc.checkrequiredFields(options, requiredFields=['MOBY_pathNative','insitu_input'],
                                      message='Field %s should be specified in the inputted config_file.ini')
 
+    # Assign time range if not specified
+    if options['MOBY_dateStart'] is None:
+        options['MOBY_dateStart'] = '1978-01-01T00:00:00'
+    if options['MOBY_dateEnd'] is None:
+        options['MOBY_dateEnd'] = str(datetime.datetime.utcnow()).replace(' ', 'T')
+
     # Check date format
     datePattern = '[0-9]{4}[-][0-9]{2}[-][0-9]{2}[T][0-9]{2}[:][0-9]{2}[:][0-9]{2}'
     try:
         assert(re.match(datePattern, options['MOBY_dateStart']) is not None)
         assert(re.match(datePattern, options['MOBY_dateEnd']) is not None)
     except:
-        ValueError('MOBY_dateStart and MOBY_dateEnd should have format yyyy-mm-ddThh:mm:ss!')
+        raise ValueError('MOBY_dateStart and MOBY_dateEnd should have format yyyy-mm-ddThh:mm:ss!')
 
     downloadMOBY(options['MOBY_pathNative'],
                  options['MOBY_dateStart'],
