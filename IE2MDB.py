@@ -507,24 +507,34 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     MU_cond_lon  = np.abs(np.subtract.outer(IDB.lon.values,EDB.query_lon.values)) < 0.00001
 
     try:
-        time_IDB = np.array([pd.Timestamp(t) for t in IDB.acquisition_time.values.flatten()])
-        time_EDB = np.array([pd.Timestamp(t) for t in EDB.acquisition_time.values.flatten()])
+        time_IDB_start = np.array([pd.Timestamp(t) for t in IDB.time_start.values.flatten()])
+        time_IDB_stop  = np.array([pd.Timestamp(t) for t in IDB.time_stop.values.flatten()])
+        time_EDB       = np.array([pd.Timestamp(t) for t in EDB.acquisition_time.values.flatten()])
     except:
-        time_IDB = np.array([pd.Timestamp(t.item()) for t in IDB.acquisition_time.values.flatten()])
-        time_EDB = np.array([pd.Timestamp(t.item()) for t in EDB.acquisition_time.values.flatten()])
+        time_IDB_start = np.array([pd.Timestamp(t.item()) for t in IDB.time_start.values.flatten()])
+        time_IDB_stop  = np.array([pd.Timestamp(t.item()) for t in IDB.time_stop.values.flatten()])
+        time_EDB       = np.array([pd.Timestamp(t.item()) for t in EDB.acquisition_time.values.flatten()])
 
-    MU_cond_time = np.abs(np.subtract.outer(time_IDB,time_EDB)) < datetime.timedelta(seconds=int(options['insitu_satelliteTimeToleranceSeconds']))
+    # Check pairs where IDB time start < EDB time < IDB time stop
+    MU_cond_time = (np.subtract.outer(time_IDB_start,time_EDB) < datetime.timedelta(seconds=int(0))) & (np.subtract.outer(time_IDB_stop,time_EDB) > datetime.timedelta(seconds=int(0)))
 
-    MU_cond = MU_cond_lat & MU_cond_lon & MU_cond_time
+    # Find indices where all conditions are met
+    MU = np.argwhere(MU_cond_lat & MU_cond_lon & MU_cond_time)
 
-    MU = np.argwhere(MU_cond)
-
+    # If nothing found, return
     if len(MU) == 0:
         print('No matchups found! Skipping...')
         return
 
     # Define matchup index according to selected IDB (e.g. I0001, I0003,..) and EDB (e.g. S0005, S0005,..) indices
     MU_index = [('I%04d_S%04d' % (MU[mu,0]+1,MU[mu,1]+1)) for mu in range(MU.shape[0])]
+
+    # Check if all the time windows defined in IDB are coincident and replace insitu_satelliteTimeToleranceSeconds for consistency:
+    delta_T = np.array([int(np.round(t.total_seconds())) for t in ((time_IDB_stop - time_IDB_start) / 2)])
+    if np.all(np.isclose(delta_T, delta_T[0])):
+        options['insitu_satelliteTimeToleranceSeconds'] = delta_T[0]
+    else:
+        options['insitu_satelliteTimeToleranceSeconds'] = 'changing'
 
     ## IDB: xarray BUG
     for variable in list(IDB.variables.keys()):
