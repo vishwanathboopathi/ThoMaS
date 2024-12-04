@@ -453,7 +453,7 @@ def SatData_dir(path_to_SatData):
     if path_to_SatData == 'query_local_DB_vertices':
         source = 'query_local_DB_vertices'
     else:
-        path_to_SatData0 = path_to_SatData.split(':')
+        path_to_SatData0 = path_to_SatData.split(':::')
         if len(path_to_SatData0) == 2:
             source, path_to_SatData = path_to_SatData0
         else:
