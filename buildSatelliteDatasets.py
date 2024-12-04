@@ -120,7 +120,7 @@ def buildSatelliteDatasets(options):
                     satellite_datasets.loc[setNum,'Collection'              ] = collectionsCatalogue.loc[cond,'Collection' ].values[0]
                     satellite_datasets.loc[setNum,'Resolution'              ] = collectionsCatalogue.loc[cond,'Resolution' ].values[0]
                     satellite_datasets.loc[setNum,'path_to_latLonTimeRanges'] = os.path.join(path_output,'latLonTimeRanges.csv')
-                    satellite_datasets.loc[setNum,'path_to_SatData'         ] = '%s:%s'  % (satellite_source,options['satellite_path-to-SatData'])
+                    satellite_datasets.loc[setNum,'path_to_SatData'         ] = '%s:::%s'  % (satellite_source,options['satellite_path-to-SatData'])
 
     # No valid combinations of collection, resolution, platform were found!
     if setNum == -1:

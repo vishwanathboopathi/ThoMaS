@@ -492,7 +492,7 @@ def latLonTime2SatData_batch(options):
             online_repository = online_repositories[online_dataset]
 
             online_search_error = 'If choosing the %s option, then path_to_SatData must be written as ' \
-                                  '%s:/full/path/to/SatData' % (online_dataset,online_dataset)
+                                  '%s:::/full/path/to/SatData' % (online_dataset,online_dataset)
 
             # Read catalogue of already-performed searches (not to repeat them!)
             pathSearches = os.path.join(options['path_output'],online_repository['searchLog'])
@@ -504,7 +504,7 @@ def latLonTime2SatData_batch(options):
 
             # Extract path_to_SatData from setInfo
             try:
-                path_to_SatData = ':'.join(setInfo['path_to_SatData'].split(':')[1:])
+                path_to_SatData = ':::'.join(setInfo['path_to_SatData'].split(':::')[1:])
                 assert(len(path_to_SatData)>0)
             except:
                 raise ValueError(online_search_error)
