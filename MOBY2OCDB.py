@@ -410,9 +410,10 @@ def MOBY2OCDB(pathNative,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelengthM
     # Append dataframe to pathMOBYoutput
     MOBY_OCDB.to_csv(pathOut, mode='a',header=False,index=False)
 
-def MOBY2OCDB_main(options):
+def MOBY2OCDB_main(insitu_input,options):
     '''
     Purpose: Download MOBY data and convert to SeaBASS/OCDB format/
+    :param insitu_input: a string, /full/path/to/SeaBASS_file.sb
     :param options: dictionary, containing the info of the config file.
     :return:
     '''
@@ -442,7 +443,7 @@ def MOBY2OCDB_main(options):
                  MOBY_dataQuality=options['MOBY_dataQuality'])
 
     MOBY2OCDB(options['MOBY_pathNative'],
-              options['insitu_input'],
+              insitu_input,
               options['MOBY_dateStart'],
               options['MOBY_dateEnd'],
               wavelengthMin=options['MOBY_wavelengthMin'],
@@ -467,4 +468,4 @@ if __name__== '__main__':
 
     options = wfc.config2options(args.config_file, import_defaults=True, overwrite_options=True)
 
-    MOBY2OCDB_main(options)
+    MOBY2OCDB_main(insitu_input,options)
