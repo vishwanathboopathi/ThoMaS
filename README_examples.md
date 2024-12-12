@@ -739,7 +739,7 @@ MDB_merge_path: /home/myName/Merged_AERONETOC/MDB_merged
 AERONETOC_station: Casablanca_Platform
 AERONETOC_dateStart: 02-04-2019T00:00:00
 AERONETOC_dateEnd: 15-04-2021T23:59:59
-AERONETOC_dataQuality: 1.5
+AERONETOC_dataLevel: 1.5
 insitu_input: Casablanca_Platform.sb
 MDB_merge_group: Oligotrophic_Mesotrophic
 
@@ -749,7 +749,7 @@ MDB_merge_group: Oligotrophic_Mesotrophic
 AERONETOC_station: AAOT
 AERONETOC_dateStart: 04-10-2017T00:00:00
 AERONETOC_dateEnd: 15-09-2020T23:59:59
-AERONETOC_dataQuality: 2.0
+AERONETOC_dataLevel: 2.0
 insitu_input: AAOT.sb
 MDB_merge_group: Optically_Complex
 
@@ -757,7 +757,7 @@ MDB_merge_group: Optically_Complex
 AERONETOC_station: Gloria
 AERONETOC_dateStart: 16-03-2018T00:00:00
 AERONETOC_dateEnd: 06-08-2019T23:59:59
-AERONETOC_dataQuality: 2.0
+AERONETOC_dataLevel: 2.0
 insitu_input: Gloria.sb
 MDB_merge_group: Optically_Complex
 
@@ -765,7 +765,7 @@ MDB_merge_group: Optically_Complex
 AERONETOC_station: Galata_Platform
 AERONETOC_dateStart: 10-11-2018T00:00:00
 AERONETOC_dateEnd: 21-10-2020T23:59:59
-AERONETOC_dataQuality: 2.0
+AERONETOC_dataLevel: 2.0
 insitu_input: Galata_Platform.sb
 MDB_merge_group: Optically_Complex
 
@@ -773,7 +773,7 @@ MDB_merge_group: Optically_Complex
 AERONETOC_station: Section-7_Platform
 AERONETOC_dateStart: 27-08-2019T00:00:00
 AERONETOC_dateEnd: 15-03-2021T23:59:59
-AERONETOC_dataQuality: 1.5
+AERONETOC_dataLevel: 1.5
 insitu_input: Section-7_Platform.sb
 MDB_merge_group: Optically_Complex
 
@@ -783,7 +783,7 @@ MDB_merge_group: Optically_Complex
 AERONETOC_station: Gustav_Dalen_Tower
 AERONETOC_dateStart: 04-05-2018T00:00:00
 AERONETOC_dateEnd: 11-09-2020T23:59:59
-AERONETOC_dataQuality: 2.0
+AERONETOC_dataLevel: 2.0
 insitu_input: Gustav_Dalen_Tower.sb
 MDB_merge_group: CDOM_dominated
 
@@ -791,7 +791,7 @@ MDB_merge_group: CDOM_dominated
 AERONETOC_station: Helsinki_Lighthouse
 AERONETOC_dateStart: 18-06-2019T00:00:00
 AERONETOC_dateEnd: 04-09-2019T23:59:59
-AERONETOC_dataQuality: 2.0
+AERONETOC_dataLevel: 2.0
 insitu_input: Helsinki_Lighthouse.sb
 MDB_merge_group: CDOM_dominated
 
@@ -799,7 +799,7 @@ MDB_merge_group: CDOM_dominated
 AERONETOC_station: Irbe_Lighthouse
 AERONETOC_dateStart: 24-07-2018T00:00:00
 AERONETOC_dateEnd: 20-07-2020T23:59:59
-AERONETOC_dataQuality: 2.0
+AERONETOC_dataLevel: 2.0
 insitu_input: Irbe_Lighthouse.sb
 MDB_merge_group: CDOM_dominated
 ```
