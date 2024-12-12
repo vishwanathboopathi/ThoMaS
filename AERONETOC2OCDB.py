@@ -114,32 +114,74 @@ def AERONETOC2OCDBspectral(AERONETOC_original,AERONETOC_OCDB,AERONETOC_OCDB_unit
 
     return AERONETOC_OCDB,AERONETOC_OCDB_units
 
-def AERONETOC_SRF_Gaussian(x, mu, FWHM=10):
+def AERONETOC_Rrs(F0, Lwn, exact_wavelengths, FWHM=10, initial_chunk_size=2500):
     '''
-    Purpose: Calculate SRF of each AERONETOC band (done by broadcasting to minimize processing time) at the wavelengths
-    in which the extraatmospheric irradiances are reported. This SRF satisfies:
+    Purpose: Calculate Rrs. For this first, SRF is calculated of each AERONETOC band (done by broadcasting to minimize
+    processing time) at the wavelengths in which the extra-atmospheric irradiances are reported. This SRF satisfies:
+
         i)   Gaussian shape within [-5*sigma; 5*sigma]. Sigma obtained from inputted FWHM (Full Width at Half Maximum).
         ii)  Null value outside [-5*sigma; 5*sigma].
-        iii) Mean value: 'Exact wavelength' (reported in the AERONETOC data files).
-        iv)  FWHM = 10 nm (pers.comm Giuseppe Zibordi, AERONETOC PI).
+        iii) Mean value: 'Exact wavelength' (reported in the AERONET-OC data files).
+        iv)  FWHM = 10 nm (pers.comm Giuseppe Zibordi, AERONET-OC PI).
         v)   It's normalised to 1 -> sum_i(SRF)=1. (lambda_i= query wavelength, i=1,...,Q)
 
-    :param x: a np.array (Qx1), Q = number of query wavelengths.
-    :param mu: a np.array (MxN), M=number of entries/stations, N=Number of nominal wavelengths. x contains the "exact
-        wavelengths" of the channels, which typically drift slightly from the nominal wavelengths.
-    :param FWHM: a float, optional (default = 10 nm)
+    Then calculate Rrs = Lwn/F0. Both SRF and Rrs are calculated in chunks to avoid memory issues
+    (the size of the chunks is set by initial_chunk_size)
+
+    :param F0: Extra-atmospheric irradiance LUT, a pd.DataFrame, given at Q wavelengths.
+    :param Lwn: Normalised water leaving radiances, a pd.DataFrame, dimensions (MxN), M=number of entries/stations,
+        N=Number of nominal wavelengths.
+    :param exact_wavelengths: a np.array (MxN). exact_wavelengths contains the "exact wavelengths" of the channels,
+        which typically drift slightly from the nominal wavelengths.
+    :param FWHM: a float, optional (default = 10 [nm])
+    :param initial_chunk_size: an integer, optional (default = 500), initial size of chunks to process.
     :return:
-    SRF: a np.array (MxNxQ), with the values taken by the different SRF corresponding to the MxN exact central wwavelengths,
-        at each of the Q query wavelengths.
+    Rrs: a np.array (MxN), Rrs at the MxN exact central wavelengths.
     '''
-    sigma = FWHM/np.sqrt(8*np.log(2)) # sigma <--> FWHM Equivalence for Gaussian distributions
-    subt_exp = np.subtract.outer(x, mu)
-    cond = (subt_exp>5*sigma) | (subt_exp<-5*sigma)
-    SRF = np.zeros(shape=np.shape(subt_exp))
-    SRF[ cond] = 0
-    SRF[~cond] = np.exp(-np.power(subt_exp[~cond], 2.) / (2 * np.power(sigma, 2.)))
-    SRF = SRF/np.sum(SRF,axis=0)
-    return SRF
+
+    # Read F0 LUT
+    F0_LUT_wavelengths = F0['Wavelength[nm]'].values
+    F0_LUT = F0['F0[mW.cm-2.um]'].values[:, None, None]
+
+    # Obtain Gaussian sigma from FWHM
+    sigma = FWHM / np.sqrt(8 * np.log(2))  # sigma <--> FWHM equivalence for Gaussian distributions
+    M, N = exact_wavelengths.shape
+
+    # Initialize output
+    Rrs = 0 * Lwn
+
+    # Initialise chunk parameters
+    chunk_size = initial_chunk_size
+    start_idx = 0
+
+    # Loop through (size-changing) chunks
+    while start_idx < M:
+        print(start_idx)
+        end_idx = min(start_idx + chunk_size, M)
+        try:
+            # Process a chunk of exact_wavelengths
+            exact_wavelengths_chunk = exact_wavelengths[start_idx:end_idx, :]
+            subt_exp = np.subtract.outer(F0_LUT_wavelengths, exact_wavelengths_chunk)
+            cond = (subt_exp > 5 * sigma) | (subt_exp < -5 * sigma)
+            SRF_chunk = np.zeros(shape=np.shape(subt_exp))
+            SRF_chunk[~cond] = np.exp(-np.power(subt_exp[~cond], 2.) / (2 * np.power(sigma, 2.)))
+            SRF_chunk = SRF_chunk / np.sum(SRF_chunk, axis=0)  # Normalize to 1
+
+            F0_chunk = np.sum(SRF_chunk * F0_LUT, axis=0)
+
+            Rrs_chunk = (Lwn.iloc[start_idx:end_idx]/ F0_chunk)
+
+            Rrs.iloc[start_idx:end_idx,:] = Rrs_chunk
+
+            start_idx = end_idx  # Move to the next chunk
+        except MemoryError:
+            # Reduce chunk size if memory issues occur
+            chunk_size = max(1, chunk_size // 2)
+            print('Reducing chunk size to %s to avoid memory issues.' % chunk_size)
+            if chunk_size == 1:
+                raise MemoryError('AERONET-OC SRF: Insufficient memory to process even a single row.')
+
+    return Rrs
 
 def AERONETOC2OCDB(pathNative,pathOutput,station,solarSpectrumFile,dateStart,dateEnd,dataLevel=2,BRDF_correction='noBRDF'):
     '''
@@ -264,20 +306,19 @@ def AERONETOC2OCDB(pathNative,pathOutput,station,solarSpectrumFile,dateStart,dat
     F0 = F0.rename(columns={'F0[mW.m-2.nm]':'F0[mW.cm-2.um]'})
     F0['F0[mW.cm-2.um]'] = F0['F0[mW.cm-2.um]']/10
 
-    # Obtain SRF for each "exact wavelength" (FWHM=10nm: Giuseppe Zibordi, pers. comm.)
-    AERONETOC_SRF = AERONETOC_SRF_Gaussian(F0['Wavelength[nm]'].values, waveExact.values, FWHM=10)
-    F0_AERONETOC = np.sum(AERONETOC_SRF * F0['F0[mW.cm-2.um]'].values[:, None, None],axis=0)
-
     # Obtain Rrs = Lwnex/F0_AERONETOC
     if BRDF_correction == 'noBRDF':
-        LwMagnitude = 'Lwn'
+        LwnString = 'Lwn'
     elif BRDF_correction in ['M02','L11']:
-        LwMagnitude = 'Lwnex'
+        LwnString = 'Lwnex'
     else:
         raise ValueError('Script still does not support BRDF_correction: %s' % BRDF_correction)
 
-    Rrs = (AERONETOC_OCDB[[col for col in AERONETOC_OCDB.columns if col.startswith(LwMagnitude)]] / F0_AERONETOC).rename(
-            columns={(LwMagnitude + wave): ('Rrs' + wave) for wave in waveNominal})
+    # columns in dataframe already renamed to Rrs
+    Lwn = AERONETOC_OCDB[[col for col in AERONETOC_OCDB.columns if col.startswith(LwnString)]].rename(columns={(LwnString + wave): ('Rrs' + wave) for wave in waveNominal})
+
+    # Obtain SRF for each "exact wavelength" (FWHM=10nm: Giuseppe Zibordi, pers. comm.)
+    Rrs = AERONETOC_Rrs(F0, Lwn, waveExact.values, FWHM=10)
 
     # Add to data frame
     AERONETOC_OCDB = pd.concat([AERONETOC_OCDB,Rrs],axis=1)
@@ -336,9 +377,10 @@ def AERONETOC2OCDB(pathNative,pathOutput,station,solarSpectrumFile,dateStart,dat
     # Append dataframe to pathOutput
     AERONETOC_OCDB.to_csv(pathOutput, mode='a',header=False,index=False)
 
-def AERONETOC2OCDB_main(options):
+def AERONETOC2OCDB_main(insitu_input,options):
     '''
     Download AERONET-OC data from official URL and convert to SeaBASS/OCDB format.
+    :param insitu_input: a string, /full/path/to/SeaBASS_file.sb
     :param options: dictionary, containing the info of the config file.
     :return:
     '''
@@ -372,17 +414,21 @@ def AERONETOC2OCDB_main(options):
     if not os.path.exists(solarSpectrumFile):
         raise ValueError('Check inputted "AERONETOC_F0" in config_file.ini: File %s does not exist!')
 
-    if options['insitu_BRDF'] == 'not_defined':
-        options['insitu_BRDF'] = 'noBRDF'
+    # Extract only non-BRDF-corrected Lwn from native AERONET file (BRDF correction will be applied later in IDB)
+    BRDF_correction = 'noBRDF'
+
+    # Old way (before having the BRDF module)
+    # if options['insitu_BRDF'] == 'not_defined':
+    #     options['insitu_BRDF'] = 'noBRDF'
 
     AERONETOC2OCDB(options['AERONETOC_pathNative'],
-                    options['insitu_input'],
+                    insitu_input,
                     options['AERONETOC_station'],
                     solarSpectrumFile,
                     options['AERONETOC_dateStart'],
                     options['AERONETOC_dateEnd'],
                     dataLevel=options['AERONETOC_dataLevel'],
-                    BRDF_correction=options['insitu_BRDF'])
+                    BRDF_correction=BRDF_correction)
 
 if __name__== '__main__':
 
@@ -402,4 +448,4 @@ if __name__== '__main__':
 
     options = wfc.config2options(args.config_file, import_defaults=True, overwrite_options=True)
 
-    AERONETOC2OCDB_main(options)
+    AERONETOC2OCDB_main(insitu_input,options)

@@ -40,10 +40,10 @@ def insitu_data2OCDBfile(insitu_input,options):
     if options['insitu_data2OCDBfile'] == 'AERONETOC':
         print('Downloading AERONET-OC data from %s and converting to OCDB/SeaBASS format!' % (
             options['AERONETOC_URL'].replace('%%s',options['AERONETOC_dataLevel'].replace('.',''))))
-        AERONETOC2OCDB.AERONETOC2OCDB_main(options)
+        AERONETOC2OCDB.AERONETOC2OCDB_main(insitu_input,options)
     elif options['insitu_data2OCDBfile'] == 'MOBY':
         print('Downloading MOBY data from %s and converting to OCDB/SeaBASS format!' % options['MOBY_URL'])
-        MOBY2OCDB.MOBY2OCDB_main(options)
+        MOBY2OCDB.MOBY2OCDB_main(insitu_input,options)
     else:
         raise ValueError('Insitu file converter option %s not implemented yet!' % options['insitu_data2OCDBfile'])
     return
