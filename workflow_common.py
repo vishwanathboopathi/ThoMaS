@@ -54,9 +54,58 @@ def checkrequiredFields(inputDict, requiredFields=[], message='Mandatory field %
 
     return
 
+# def list_files_in_directory3(directory):
+#     '''
+#     List all files in directory, including those in subdirectories, using os.scandir.
+#     '''
+#     def scan_dir(dir_path):
+#         with os.scandir(dir_path) as it:
+#             for entry in it:
+#                 if entry.is_dir(follow_symlinks=False):
+#                     yield from scan_dir(entry.path)
+#                 elif entry.is_file():
+#                     yield entry.path
+#
+#     # Collect all yielded paths into a list
+#     return list(scan_dir(directory))
+
+def get_dirs_with_only_files(directory,result=list()):
+    '''
+    Get a list of full paths to subdirectories containing only files and no further subdirectories.
+    Will not list master directory (path_to_SatData)
+
+    :param directory: /full/path/to/query/directory
+    :param result: a list, containing the accumulated results (this is a recursive function).
+    '''
+
+    # os.scandir: supposedly more efficient than os.walk
+    with os.scandir(directory) as entries:
+        for entry in entries:
+            # Only subdirectories will be potentially listed...
+            if entry.is_dir(follow_symlinks=False):
+                subdir_path = entry.path
+                try:
+                    # If everything inside subdir_path is a file, then list, otherwise skip.
+                    with os.scandir(subdir_path) as sub_entries:
+                        has_only_files = True
+                        # Check if everything inside is just files
+                        for sub_entry in sub_entries:
+                            if sub_entry.is_dir(follow_symlinks=False):  # Contains a subdirectory
+                                has_only_files = False
+                                break
+                        # If everything inside is just files, then list, else check in contained sub-directories
+                        if has_only_files:
+                            result.append(subdir_path)
+                        else:
+                            result = get_dirs_with_only_files(subdir_path, result=result)
+                except:
+                    pass
+    return result
+
+
 def list_files_in_directory(directory):
     '''
-    List all files in directory including those in saubdirectories
+    List all files in directory including those in sub-directories
     '''
     file_list = []
     for root, _, files in os.walk(directory):
@@ -460,73 +509,6 @@ def SatData_dir(path_to_SatData):
             raise ValueError('Function not supported for path_to_SatData option: %s' % (path_to_SatData))
 
     return source, path_to_SatData
-
-def imgSeries(time_start, time_stop, setInfo, FS):
-    '''
-    Purpose of this function: Obtain which is the SatData/minifile dataset according to the specifications in setInfo
-
-    :param time_start: a string, format yyyy-mm-ddThh:mm:ss, indicating the start of the queried period.
-    :param time_stop: a string, format yyyy-mm-ddThh:mm:ss, indicating the stop of the queried period.
-    :param setInfo: a dictionary, containing the info on the set (a row in satellite_datasets.csv)
-    :param FS: a dictionary, containing info on SatData and minifile file structure.
-    :return:
-    imgList, a list of images compatible with the queried lat/lon time frame.
-    '''
-
-    # Define "img" tag according to product_stage
-    imgTag    = FS['SatData_name_format']
-
-    _, path_to_SatData = SatData_dir(setInfo['path_to_SatData'])
-
-    if path_to_SatData == 'query_local_DB_vertices':
-        raise ValueError('Function does not support option "query_local_DB_vertices".')
-
-    imgPaths0 = list_files_in_directory(path_to_SatData)
-
-    # mainDir: In which level is the main directory of SatData...
-    mainDir = {}
-    mainDir['multiple_netcdf'] = -2
-    mainDir['single_netcdf'] = -1
-
-    if FS['SatData_format'] not in mainDir:
-        raise ValueError('Please include %s in mainDir (dict)' % FS['SatData_format'])
-
-    imgPaths1 = list(set([os.path.sep.join(f.split(os.path.sep)[:mainDir[FS['SatData_format']]]) for f in imgPaths0]))
-
-    imgPaths = []
-    for path in imgPaths1:
-        imgPath0 = glob.glob(os.path.join(path, imgTag))
-        imgPaths += imgPath0
-
-    imgList = []
-    for imgPath in imgPaths:
-        img = os.path.basename(imgPath)
-        status = True
-        # Check properties in name
-        if 'SatData_name_check' in FS.keys():
-            checks = splitS(FS['SatData_name_check'])
-            for check in checks:
-                try:
-                    property = check.split('_')[0]
-                    start = int(check.split('_')[1].split(':')[0])
-                    end = int(check.split('_')[1].split(':')[1])
-                    if not setInfo[property] == img[start:end]:
-                        status = False
-                        break
-                except:
-                    raise ValueError('Check SatData_name_check entry in SatData_minifiles_config/%s_%s_%s_%s' % (setInfo['Processor'],
-                                                                                                                 setInfo['Level'],
-                                                                                                                 setInfo['Platform'],
-                                                                                                                 setInfo['Sensor']))
-        # Check time of product lies between time_start and time_stop:
-        imgTime = dateUTC(img, FS, product_stage='SatData')
-        status = status and (pd.to_datetime(imgTime) > pd.to_datetime(time_start)) and (pd.to_datetime(imgTime) < pd.to_datetime(time_stop))
-
-        # If any of the checks fail, drop file, else keep it
-        if status:
-            imgList += [imgPath]
-
-    return imgList
 
 def fileStruct(setInfo,options):
     '''
