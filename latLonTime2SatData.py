@@ -16,6 +16,7 @@ from time import sleep
 
 import workflow_common as wfc
 import eumdac
+import glob
 
 '''
 Purpose of this script: Creates a list of SatData from where minifiles (extractions) will be created.
@@ -563,14 +564,86 @@ def latLonTime2SatData_batch(options):
             searches.to_csv(pathSearches,index=False)
 
         elif setInfo['path_to_SatData'].startswith('local'):
+
+            # Build list of candidate images (before time check)
+
+            # Get path to be queried from satellite_datasets.csv
+            _, path_to_SatData = wfc.SatData_dir(setInfo['path_to_SatData'])
+
+            # imgTag: how the name of the file should look like
+            imgTag = FS['SatData_name_format']
+
+            imgPaths_checked_tags = []
+
+            # if single netcdf (e.g. MODIS standard OBPG product) then list files.
+            # TODO: test this case with MODIS and VIIRS data!
+            if FS['SatData_format'] == 'single_netcdf':
+                imgPaths0 = wfc.list_files_in_directory(path_to_SatData)
+                # Keep corresponding paths
+                imgPaths1 = list(set([os.path.sep.join(f.split(os.path.sep)[:-1]) for f in imgPaths0]))
+                # Check imgTags
+                for path in imgPaths1:
+                    imgPaths_checked_tags0 = glob.glob(os.path.join(path, imgTag))
+                    imgPaths_checked_tags += imgPaths_checked_tags0
+
+            # else list only sub-directories containing just files (e.g. OLCI standard EUM product)
+            elif FS['SatData_format'] == 'multiple_netcdf':
+                imgPaths = wfc.get_dirs_with_only_files(path_to_SatData)
+                # Check imgTags
+                for ip in imgPaths:
+                    img = os.path.basename(ip)
+                    if glob.fnmatch.fnmatch(img, imgTag):
+                        imgPaths_checked_tags.append(ip)
+
+            # Check for properties in the file name detailed in the corresponding SatData_minifiles_config file:
+            imgPaths_checked = []
+
+            for imgPath in imgPaths_checked_tags:
+                img = os.path.basename(imgPath)
+                status = True
+                # Check properties in name
+                if 'SatData_name_check' in FS.keys():
+                    checks = wfc.splitS(FS['SatData_name_check'])
+                    for check in checks:
+                        try:
+                            property = check.split('_')[0]
+                            start = int(check.split('_')[1].split(':')[0])
+                            end = int(check.split('_')[1].split(':')[1])
+                            if not setInfo[property] == img[start:end]:
+                                status = False
+                                break
+                        except:
+                            raise ValueError('Check SatData_name_check entry in SatData_minifiles_config/%s_%s_%s_%s' % (
+                            setInfo['Processor'],
+                            setInfo['Level'],
+                            setInfo['Platform'],
+                            setInfo['Sensor']))
+
+                # if any of above checks failed, then status is set to False and the file or dir is removed.
+                if not status:
+                    continue
+
+                if status:
+                    imgPaths_checked += [imgPath]
+
+            # Check for time window, assign a time stamp for each image.
             SatDataList = []
+            imgTimes = np.zeros((len(imgPaths_checked),), dtype= pd._libs.tslibs.timestamps.Timestamp)
+            for i0, img in enumerate(imgPaths_checked):
+                imgTimes[i0] = pd.to_datetime(wfc.dateUTC(os.path.basename(img), FS, product_stage='SatData'))
+
+            # Iterate over each insitu station / queried lat lon time.
             for l0, llt in latLonTimeRanges[s0].iterrows():
-                SatDatas_timeRange = wfc.imgSeries(llt['time_start'], llt['time_stop'], setInfo, FS)
+                within_range = (imgTimes > pd.to_datetime(llt['time_start'])) & (imgTimes < pd.to_datetime(llt['time_stop']))
+                SatDatas_timeRange = np.array(imgPaths_checked)[within_range].tolist()
                 SatDataList += SatDatas_timeRange
                 latLonTimeRanges[s0].loc[l0,SatDataSetID] = ';'.join([os.path.basename(SatData) for SatData in SatDatas_timeRange])
+
+            # No SatData found
             if len(SatDataList) == 0:
                 setInfoStr = ', '.join(['%s "%s"' % (k,v) for k,v in setInfo.items()])
                 print('No SatData found locally for ' + setInfoStr)
+
         elif setInfo['path_to_SatData'] == 'query_local_DB_vertices:query_local_DB_vertices':
             # Option only valid at EUMETSAT's offline infrastructure
             import latLonTime2SatData_vertices as l2s_vert
@@ -590,19 +663,6 @@ def latLonTime2SatData_batch(options):
             latLonTimeRanges[s0].to_csv(path_to_SatDataList_llt,index=False)
 
     return prod_catalogue
-
-
-# PDUfile = '/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/SatData/S3A_OL_1_EFR____20201221T201729_20201221T202029_20201223T004228_0180_066_242_2520_MAR_O_NT_002.SEN3/'
-# manifest2vertices(PDUfile)
-
-# import matplotlib.pyplot as plt
-# pathOut = '/tcenas/home/gossn/vertices'
-# fig = plt.figure(figsize=(10, 10), dpi=300)
-# plt.scatter(lats,lons,s=5,c='r')
-# plt.scatter(vertices[:,0],vertices[:,1],s=5,c='b')
-# # plt.show()
-# plt.savefig(os.path.join(pathOut, 'vertices_%s.png' % os.path.basename(PDU)[:31]), bbox_inches='tight',dpi=fig.dpi)
-# plt.close('all')
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Obtain a list of SatData according to specifications.")

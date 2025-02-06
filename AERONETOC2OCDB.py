@@ -156,7 +156,6 @@ def AERONETOC_Rrs(F0, Lwn, exact_wavelengths, FWHM=10, initial_chunk_size=2500):
 
     # Loop through (size-changing) chunks
     while start_idx < M:
-        print(start_idx)
         end_idx = min(start_idx + chunk_size, M)
         try:
             # Process a chunk of exact_wavelengths
@@ -324,6 +323,23 @@ def AERONETOC2OCDB(pathNative,pathOutput,station,solarSpectrumFile,dateStart,dat
     AERONETOC_OCDB = pd.concat([AERONETOC_OCDB,Rrs],axis=1)
     AERONETOC_OCDB_units.update({col:'1/sr' for col in Rrs.columns})
 
+    # Rrs uncertainties (according to Cazzaniga and Zibordi 2023, assuming negligible uncertainty contribution from F0)
+    try:
+        # Read Cazzaniga and Zibordi 2023 uncertainty coefficients.
+        CazzanigaZibordiCoeffs = wfc.config2options(os.path.join(os.path.dirname(__file__), 'ANC', 'AERONETOC_uncertainty.ini'), sections=False)
+        CazzanigaZibordiSlope = float(CazzanigaZibordiCoeffs['AERONETOC_uncertainty_slope_%s' % BRDF_correction])
+        CazzanigaZibordiInter = float(CazzanigaZibordiCoeffs['AERONETOC_uncertainty_inter_%s' % BRDF_correction])
+
+        # TODO Clip to non-negative Lwn (a patch)
+        LwnUnc = CazzanigaZibordiSlope*np.abs(Lwn) + CazzanigaZibordiInter
+        RrsUnc = AERONETOC_Rrs(F0, LwnUnc, waveExact.values, FWHM=10)
+
+        RrsUnc = RrsUnc.rename(columns={c:c+'_unc' for c in Rrs.columns})
+
+        AERONETOC_OCDB = pd.concat([AERONETOC_OCDB,RrsUnc],axis=1)
+        AERONETOC_OCDB_units.update({col:'1/sr' for col in RrsUnc.columns})
+    except:
+        print('AERONET-OC: Issue calculating uncertainty coefficients missing for BRDF scheme "%s", skipping...' % BRDF_correction)
 
     # AERONETOC HEADER: Hard-coded following the expected format of the AERONETOC input file.
 

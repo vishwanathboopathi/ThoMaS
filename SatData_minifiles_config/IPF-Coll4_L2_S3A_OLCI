@@ -1,5 +1,5 @@
 [SatData]
-SatData_name_format: S3A_OL_2_W?R____????????T??????_????????T??????_????????T??????_*.SEN3
+SatData_name_format: S3A_OL_2_W?R____????????T??????_????????T??????_????????T??????_*_004.SEN3
 SatData_name_check: Resolution_10:12
 SatData_name_time: %%Y%%m%%dT%%H%%M%%S, 16:31
 SatData_format: multiple_netcdf
@@ -9,7 +9,7 @@ SatData_expected-files: Oa01_reflectance.nc, Oa02_reflectance.nc, Oa03_reflectan
 SatData_BRDF: O23
 
 [minfiles]
-minifiles_name_format: S3A_OL_2_W?R____????????T??????_????????T??????_????????T??????_*.SEN3.?????????????_*x*.nc
+minifiles_name_format: S3A_OL_2_W?R____????????T??????_????????T??????_????????T??????_*_004.SEN3.?????????????_*x*.nc
 minifiles_name_check: Resolution_10:12
 minifiles_name_time: %%Y%%m%%dT%%H%%M%%S, 16:31
 minifiles_except-files: tie_geo_coordinates.nc, xfdumanifest.xml, ol_ipf_processing.log, Job_Order.xml
@@ -22,8 +22,8 @@ minifiles_centre: basename:_-5
 minifiles_source-attribute-list: absolute_orbit_number, ac_subsampling_factor, al_subsampling_factor, history, netCDF_version, product_name, references, resolution, source, start_time, stop_time
 
 [products]
-products_spectral: Rrs, aot, ang
-products_nonSpectral: chl, tsm, par
+products_spectral: Rrs, aot, ang, Kd, bbp, aphy, acdm, acdom
+products_nonSpectral: chl, tsm, par, fluorescence, OWC
 products_ancillary: lat, lon, alt, sza, oza, saa, oaa, wind, sea_level_pressure, atmospheric_temperature_profile, total_columnar_water_vapour, Oz, humidity, reference_pressure_level, detector_index, lambda0, FWHM, solar_flux, flags
 
 [bands]
@@ -31,11 +31,11 @@ bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0, 673.5, 681.25, 70
 Rrs_bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0, 673.75, 681.25, 708.75, 753.75, 778.75, 865.0, 885.0, 1020.0
 aot_bands: 865.0
 ang_bands: 865.0
-anw_bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0
+anw_bands: 442.5
 Kd_bands: 490.0
-bbp_bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0
-aphy_bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0
-acdm_bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0
+bbp_bands: 442.5
+aphy_bands: 442.5
+acdm_bands: 442.5
 acdom_bands: 442.5
 
 [RGB]
@@ -196,14 +196,7 @@ solar_flux_units: mW.m-2.nm-1
 solar_flux_standard-name: In-band solar irradiance, seasonally corrected
 
 [anw]
-anw_400.0_name: anw_400
-anw_412.5_name: anw_412
 anw_442.5_name: anw_443
-anw_490.0_name: anw_490
-anw_510.0_name: anw_510
-anw_560.0_name: anw_560
-anw_620.0_name: anw_620
-anw_665.0_name: anw_665
 anw_scale: log-10
 anw_units: m-1
 anw_standard-name: (Loisel et al 2018) Non water absorption coefficient
@@ -215,40 +208,19 @@ Kd_units: m-1
 Kd_standard-name: Diffuse attenuation coefficient for downwelling plane irradiance
 
 [bbp]
-bbp_400.0_name: bbp_400
-bbp_412.5_name: bbp_412
 bbp_442.5_name: bbp_443
-bbp_490.0_name: bbp_490
-bbp_510.0_name: bbp_510
-bbp_560.0_name: bbp_560
-bbp_620.0_name: bbp_620
-bbp_665.0_name: bbp_665
 bbp_scale: log-10
 bbp_units: m-1
 bbp_standard-name: (Loisel et al 2018) Particulate back-scattering coefficient
 
 [aphy]
-aphy_400.0_name: aphy_400
-aphy_412.5_name: aphy_412
 aphy_442.5_name: aphy_443
-aphy_490.0_name: aphy_490
-aphy_510.0_name: aphy_510
-aphy_560.0_name: aphy_560
-aphy_620.0_name: aphy_620
-aphy_665.0_name: aphy_665
 aphy_scale: log-10
 aphy_units: m-1
 aphy_standard-name: (Zhang et al modified) Phytoplankton absorption coefficient
 
 [acdm]
-acdm_400.0_name: acdm_400
-acdm_412.5_name: acdm_412
 acdm_442.5_name: acdm_443
-acdm_490.0_name: acdm_490
-acdm_510.0_name: acdm_510
-acdm_560.0_name: acdm_560
-acdm_620.0_name: acdm_620
-acdm_665.0_name: acdm_665
 acdm_scale: log-10
 acdm_units: m-1
 acdm_standard-name: (Zhang et al modified) CDM absorption coefficient
@@ -264,11 +236,11 @@ RetDiff_name: RetDiff
 RetDiff_units: %%
 RetDiff_standard-name: Absolute percentage of difference between measured Rrs and Rrs reconstructed from bbp and atot
 
-[bbpSlope]
-bbpSlope_name: gamma
-bbpSlope_scale: log-10
-bbpSlope_units: nm-1
-bbpSlope_standard-name: (Loisel et al 2018) bbp spectral slope
+[bbp_gamma]
+bbp_gamma_name: gamma
+bbp_gamma_scale: log-10
+bbp_gamma_units: nm-1
+bbp_gamma_standard-name: (Loisel et al 2018) bbp spectral slope
 
 [OWC]
 OWC_name: Class

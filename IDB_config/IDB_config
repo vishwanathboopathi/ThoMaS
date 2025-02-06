@@ -4,7 +4,6 @@ fields_ECMWF: 10m_u_component_of_wind, 10m_u_component_of_wind_unc, 10m_v_compon
 fields_body_mandatory: date, lat, lon, time
 fields_header_mandatory: investigators, affiliations, contact, experiment, cruise
 fields_suffixes: _qa, _quality, _unc, _sd
-fields_convolution_bandShifting: Rrs
 
 [suffixes]
 
@@ -30,7 +29,7 @@ _sd_dtype: keep
 [fields_specifications]
 
 [a]
-a_long_name: Total absorption coefficient (aw + ap + ag).
+a_long_name: Total absorption coefficient (aw + adt + aphy + ag).
 a_units: 1/m
 a_description:
 a_convert_units: m-1
@@ -62,20 +61,22 @@ associated_file_types_description: Please contact SeaBASS staff before using thi
 associated_file_types_dtype: str
 
 [adg]
-adg_long_name: Absorption coefficient of non-algal detritus + Gelbstoff (ad + ag).
+adg_long_name: Absorption coefficient of non-algal detritus + Gelbstoff (adt + ag = adg).
 adg_units: 1/m
 adg_description:
+adg_convert_name: acdm
 adg_convert_units: m-1
 adg_convert_units_factor: 1
-adg_dtype: float64
+acdm_dtype: float64
 
 [ag]
 ag_long_name: Absorption coefficient of Gelbstoff (CDOM).
 ag_units: 1/m
 ag_description:
+ag_convert_name: acdom
 ag_convert_units: m-1
 ag_convert_units_factor: 1
-ag_dtype: float64
+acdom_dtype: float64
 
 [Allo]
 Allo_long_name: HPLC Alloxanthin.
@@ -113,6 +114,16 @@ Anth_convert_units: mg.m-3
 Anth_convert_units_factor: 1
 Anth_dtype: float64
 
+[agp]
+anw_long_name: Absorption coefficient of non-water constituents (agp = ag + ad + aph).
+anw_units: 1/m
+anw_description:
+anw_convert_units: m-1
+anw_convert_units_factor: 1
+agp_convert_name: anw
+anw_dtype: float64
+anw_threshMin: 0
+
 [AOT]
 AOT_long_name: Aerosol Optical Thickness.
 AOT_units: unitless
@@ -128,6 +139,9 @@ aph_description:
 aph_convert_units: m-1
 aph_convert_units_factor: 1
 aph_dtype: float64
+aph_convert_name: aphy
+aphy_dtype: float64
+aphy_threshMin: 0
 
 [Asta]
 Asta_long_name: HPLC Astaxanthin.
@@ -147,12 +161,20 @@ bb_convert_units_factor: 1
 bb_dtype: float64
 
 [bbp]
-bbp_long_name: Backscattering coefficient of particles.
+bbp_long_name: Back-scattering coefficient of particles.
 bbp_units: 1/m
 bbp_description:
 bbp_convert_units: m-1
 bbp_convert_units_factor: 1
 bbp_dtype: float64
+
+[bbp_gamma]
+bbp_gamma_long_name: Spectral slope of back-scattering coefficient of particles.
+bbp_gamma_units: unitless
+bbp_gamma_description:
+bbp_gamma_convert_units: nm-1
+bbp_gamma_convert_units_factor: 1
+bbp_gamma_dtype: float64
 
 [Beta-car]
 Beta-car_long_name: HPLC Beta-Carotene.
@@ -575,6 +597,15 @@ investigators_long_name: Name(s) of investigators.
 investigators_units: none
 investigators_description: Full name of the contributor(s) of the data file. Principal investigator is listed first. Format: Name_Surname.
 investigators_dtype: str
+
+[Kd]
+Kd_long_name: Diffuse attenuation coefficient of Ed.
+Kd_units: 1/m
+Kd_description:
+Kd_convert_units: m-1
+Kd_convert_units_factor: 1
+Kd_dtype: float64
+Kd_threshMin: 0
 
 [lat]
 lat_long_name: Latitude of in situ measurement.

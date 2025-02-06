@@ -412,7 +412,6 @@ def minifiles2EDB_main(options):
         minifilesList0 = os.path.join(path_to_minifilesLists, '_'.join(['minifilesList', platform, sensor, level, processor, coll, res, setID]) + '.txt')
         try:
             minifilesList = sorted([minifile.replace('\n', '') for minifile in open(minifilesList0, 'r').readlines()])
-            minifilesList.remove('')
         except:
             minifilesList = []
 

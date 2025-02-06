@@ -29,7 +29,7 @@ authors:
 
         Reference: Mélin, F. and Sclep, G. (2015). Band shifting for ocean color multi-spectral reflectance data. Opt. Exp., 23: 2262-2279.
     
-        Converted to Python with some tweaks (e.g. dWave tolerance threshold, bandShifting_fail flag, etc.) by Juan Gossn.
+        Converted to Python with some tweaks (e.g. dWave tolerance threshold, spectralMatch_fail flag, etc.) by Juan Gossn.
 
     - Band shifting method (multi2hyper): See Talone, Zibordi and Pitarch Portero 2024
         
@@ -563,34 +563,36 @@ def multi2hyper(input_wl, input_rrs, output_wl, RrsREF, params, n_spectra=3):
     # Calculate output RRS
     return mean_reference_rrs_out * output_to_reference_ratio
 
-def bandShifting_main(RrsBandsExact,Rrs,platform,sensor,pathANC):
+def spectralMatch_main(RrsBandsExact,Rrs,RrsUnc,platform,sensor,pathANC):
     '''
     Apply band shifting correction factors
 
     :param RrsBandsExact: a numpy array, reported input bands for Rrs (dim L)
     :param Rrs: a numpy array, inputted Rrs (dim NxL)
+    :param RrsUnc: a numpy array, inputted Rrs_unc (dim NxL)
     :param platform: a string, a platform tag (e.g. S3A)
     :param sensor: a string, a sensor tag (e.g. OLCI)
     :param pathANC: a string, /full/path/to/ANC
     :return:
     bandsSatNominal: a numpy array, nominal wavelengths of satellite (given by platform/sensor)
     RrsMatched: a numpy array, band-shifted Rrs (dim NxL)
+    RrsUncMatched: a numpy array, band-shifted Rrs_unc (dim NxL)
     desc: a string, describing the band shifting procedure applied.
-    bandShifting_fail: a np.array (dim N), flag-to-bit mapping:
+    spectralMatch_fail: a np.array (dim N), flag-to-bit mapping:
         e.g. of band-shifting_fail flags:
             1) QAAv6_fail,
             2) sat band out of insitu range
-    bandShifting_fail_masks: bits associated to each flag
-    bandShifting_fail_meanings: meanings associated to each flag
+    spectralMatch_fail_masks: bits associated to each flag
+    spectralMatch_fail_meanings: meanings associated to each flag
     '''
 
     bandsSatNominal, bandsSatMean = SRF2satBandMean(platform, sensor, pathANC)
 
-    params = wfc.config2options(os.path.join(pathANC, 'bandShifting.ini'), sections=False)
+    params = wfc.config2options(os.path.join(pathANC, 'spectralMatch.ini'), sections=False)
 
-    bandShifting = params.get('bandShiftMethod_%s_%s' % (platform, sensor))
+    spectralMatch = params.get('spectralMatchMethod_%s_%s' % (platform, sensor))
 
-    if bandShifting == 'MelinSclep15':
+    if spectralMatch == 'MelinSclep15':
         agRef,aphRef,bbpRef,lambdaRef,S,eta,QAAv6_fail = QAAv6(RrsBandsExact,Rrs,params,pathANC)
         RrsModelledInp,RrsModelledOut = IOPlambdaRef2RrsInpOut(RrsBandsExact,bandsSatMean,agRef,aphRef,bbpRef,lambdaRef,S,eta,params,pathANC)
 
@@ -611,6 +613,13 @@ def bandShifting_main(RrsBandsExact,Rrs,platform,sensor,pathANC):
         NsatBands = match.shape[1]
 
         RrsMatched = np.empty((Nstations,NsatBands)); RrsMatched[:] = np.nan
+
+        # Initialise uncertainty (TBD F. Melin)
+        if RrsUnc is not None:
+            RrsUncMatched = np.empty((Nstations, NsatBands)); RrsUncMatched[:] = np.nan
+        else:
+            RrsUncMatched = None
+
         RrsOOB = np.zeros((Nstations,NsatBands),dtype=bool)
 
         # cond0: bands closer than 'deltaBandsThresh0' to other band
@@ -621,64 +630,145 @@ def bandShifting_main(RrsBandsExact,Rrs,platform,sensor,pathANC):
         # Loop instead of giant matrix operation to avoid large memory allocation crash!
         for station in range(Nstations):
             for satBand in range(NsatBands):
-                bandShiftingFactorAllBands = np.divide.outer(RrsModelledOut[station,satBand], RrsModelledInp[station,:])
+                spectralMatchFactorAllBands = np.divide.outer(RrsModelledOut[station,satBand], RrsModelledInp[station,:])
                 # Set band-shifting factors to 1 if QAAv6 failed (only when not-NaN...)
                 if QAAv6_fail[station]:
-                    bandShiftingFactorAllBands[~np.isnan(bandShiftingFactorAllBands)] = 1
+                    spectralMatchFactorAllBands[~np.isnan(spectralMatchFactorAllBands)] = 1
                 x0 = bandsSatMean[satBand].astype('float64')
                 xp0 = RrsBandsExact[station,cond0[station,satBand,:]].astype('float64')
-                fp0 = bandShiftingFactorAllBands[cond0[station,satBand,:]].astype('float64') * Rrs[station,cond0[station,satBand,:]]
+                fp0 = spectralMatchFactorAllBands[cond0[station,satBand,:]].astype('float64') * Rrs[station,cond0[station,satBand,:]]
+
                 try:
                     RrsMatched[station,satBand] = np.interp(x0,xp0,fp0)
                 except:
                     try:
                         xp1 = RrsBandsExact[station, cond1[station, satBand, :]].astype('float64')
-                        fp1 = bandShiftingFactorAllBands[cond1[station, satBand, :]].astype('float64') * Rrs[station,cond1[station,satBand,:]]
+                        fp1 = spectralMatchFactorAllBands[cond1[station, satBand, :]].astype('float64') * Rrs[station,cond1[station,satBand,:]]
                         RrsMatched[station,satBand] = np.interp(x0,xp1,fp1)
                     except:
                         RrsMatched[station, satBand] = np.nan
                         RrsOOB[station, satBand] = True
 
+                # Uncertainties: Use same coefficients to spectrally match unc... Questionable, TBD F. Melin
+                if RrsUnc is not None:
+                    fp0_unc = spectralMatchFactorAllBands[cond0[station, satBand, :]].astype('float64') * RrsUnc[station, cond0[station, satBand, :]]
+
+                    try:
+                        RrsUncMatched[station, satBand] = np.interp(x0, xp0, fp0_unc)
+                    except:
+                        try:
+                            fp1_unc = spectralMatchFactorAllBands[cond1[station, satBand, :]].astype('float64') * RrsUnc[station, cond1[station, satBand, :]]
+                            RrsUncMatched[station, satBand] = np.interp(x0, xp1, fp1_unc)
+                        except:
+                            RrsUncMatched[station, satBand] = np.nan
+
 
         desc = 'band-shifted using Melin & Sclep 2015 approach'
 
         if len(bandsSatNominal) >= 64:
-            bandShifting_fail = None
-            bandShifting_fail_masks = None
-            bandShifting_fail_meanings = None
+            spectralMatch_fail = None
+            spectralMatch_fail_masks = None
+            spectralMatch_fail_meanings = None
         else:
 
-            # bandShifting flag
-            bandShifting_fail = np.zeros((Nstations),dtype='uint64')
-            bandShifting_fail_masks = []
-            bandShifting_fail_meanings = ''
+            # spectralMatch flag
+            spectralMatch_fail = np.zeros((Nstations),dtype='uint64')
+            spectralMatch_fail_masks = []
+            spectralMatch_fail_meanings = ''
     
             # QAAv6_fail
-            bandShifting_fail_masks.append(1)
-            bandShifting_fail_meanings += 'QAAv6_fail '
-            bandShifting_fail = bandShifting_fail + QAAv6_fail
+            spectralMatch_fail_masks.append(1)
+            spectralMatch_fail_meanings += 'QAAv6_fail '
+            spectralMatch_fail = spectralMatch_fail + QAAv6_fail
     
             # Satellite bands out of insitu spectral range
             for satBand,bandSatNominal in enumerate(bandsSatNominal):
                 bit = np.uint64(2**(satBand+1)) # First bit is QAAv6_fail
-                bandShifting_fail += bit*RrsOOB[:, satBand]
-                bandShifting_fail_masks.append(bit)
-                bandShifting_fail_meanings += 'outOfInSituRange_%s ' % bandSatNominal
-            bandShifting_fail = np.uint64(bandShifting_fail)
-            bandShifting_fail_meanings = bandShifting_fail_meanings.strip()
-    elif bandShifting == 'TaloneZibordiPitarch24':
+                spectralMatch_fail += bit*RrsOOB[:, satBand]
+                spectralMatch_fail_masks.append(bit)
+                spectralMatch_fail_meanings += 'outOfInSituRange_%s ' % bandSatNominal
+            spectralMatch_fail = np.uint64(spectralMatch_fail)
+            spectralMatch_fail_meanings = spectralMatch_fail_meanings.strip()
+    elif spectralMatch == 'TaloneZibordiPitarch24':
 
         RrsREF = read_reference_dataset(pathANC)
         RrsMatched = multi2hyper(RrsBandsExact, Rrs, bandsSatMean, RrsREF, params, n_spectra=3)
+        RrsUncMatched = None # TBD
 
-        desc = 'band-shifted using Talone, Zibordi, and Pitarch 2024 approach'
-        bandShifting_fail = None
-        bandShifting_fail_masks = None
-        bandShifting_fail_meanings = None
+        desc = 'spectral reconstruction using Talone, Zibordi, and Pitarch 2024 approach'
+        spectralMatch_fail = None
+        spectralMatch_fail_masks = None
+        spectralMatch_fail_meanings = None
     else:
         raise ValueError('Band shifting not supported for %s/%s!' % (platform,sensor))
 
-    return bandsSatNominal, RrsMatched, desc, bandShifting_fail, bandShifting_fail_masks, bandShifting_fail_meanings
+    return bandsSatNominal, RrsMatched, RrsUncMatched, desc, spectralMatch_fail, spectralMatch_fail_masks, spectralMatch_fail_meanings
+
+def match_to_closest_band(bandsNominalUnmatched,quantityUnmatched,quantityUncUnmatched,platform,sensor,pathANC, tolerance_nm=5):
+    '''
+    Apply band shifting correction factors
+
+    :param bandsNominalUnmatched: a numpy array, reported input bands for quantityUnmatched (dim L)
+    :param quantityUnmatched: a numpy array, inputted quantity in un-matched bands (dim NxL)
+    :param quantityUncUnmatched: a numpy array, inputted uncertainty of quantity in un-matched bands (dim NxL)
+    :param platform: a string, a platform tag (e.g. S3A)
+    :param sensor: a string, a sensor tag (e.g. OLCI)
+    :param pathANC: a string, /full/path/to/ANC
+    :param tolerance_nm: a float, the maximum allowed difference in [nm] between measured bands and remote-sensor bands, default=5 [nm]
+    :return:
+    bandsSatNominal: a numpy array, nominal wavelengths of satellite (given by platform/sensor) (dim M)
+    quantityMatched: a numpy array, quantity in matched bands (dim NxM)
+    quantityUncMatched: a numpy array, uncertainty of quantity in matched bands (dim NxM)
+    desc: a string, describing the spectral matching procedure applied.
+    '''
+
+    Nstations = np.shape(quantityUnmatched)[0]
+
+    bandsSatNominal, bandsSatMean = SRF2satBandMean(platform, sensor, pathANC)
+
+    bandsSatMean = bandsSatMean.flatten()
+
+    quantityMatched = np.full((Nstations,len(bandsSatNominal)), np.nan)
+
+    if quantityUncUnmatched is not None:
+        quantityUncMatched = np.full((Nstations,len(bandsSatNominal)), np.nan)
+    else:
+        quantityUncMatched = None
+
+    if len(bandsSatNominal) >= 64:
+        spectralMatch_fail = None
+        spectralMatch_fail_masks = None
+        spectralMatch_fail_meanings = None
+    else:
+        # spectralMatch flag
+        spectralMatch_fail = np.zeros((Nstations), dtype='uint64')
+        spectralMatch_fail_masks = []
+        spectralMatch_fail_meanings = ''
+
+    for b0, bandSatMean, bandSatNominal in zip(range(Nstations), bandsSatMean, bandsSatNominal):
+
+        bit = np.uint64(2 ** (b0))
+        spectralMatch_fail_masks.append(bit)
+        spectralMatch_fail_meanings += 'outOfInSituRange_%s ' % bandSatNominal
+
+        abs_diff = np.abs(bandsNominalUnmatched - bandSatMean)
+        closest_band = np.argmin(abs_diff)
+        if abs_diff[closest_band] <= tolerance_nm:
+            quantityMatched[:,b0] = quantityUnmatched[:,closest_band]
+            if quantityUncUnmatched is not None:
+                quantityUncMatched[:, b0] = quantityUncUnmatched[:, closest_band]
+        else:
+            if spectralMatch_fail is not None:
+                # Satellite bands out of insitu spectral range
+                spectralMatch_fail = spectralMatch_fail + bit
+
+    if spectralMatch_fail is not None:
+        spectralMatch_fail = np.uint64(spectralMatch_fail)
+        spectralMatch_fail_meanings = spectralMatch_fail_meanings.strip()
+
+    desc = 'spectrally matched (closest band, <%s nm)' % tolerance_nm
+
+    return bandsSatNominal, quantityMatched, quantityUncMatched, desc, spectralMatch_fail, spectralMatch_fail_masks, spectralMatch_fail_meanings
 
 #######################################################################################################################
 
@@ -718,9 +808,8 @@ def insitu2satellite_spectralMatching_main(DB,options):
         if '%s_unc' % quantity in DB:
             quantityUncUnmatched = DB['%s_unc' % quantity].values
             long_name_unc = DB['%s_unc' % quantity].attrs['long_name']
-            uncReported = True
         else:
-            uncReported = False
+            quantityUncUnmatched = None
 
         # iterate over platforms/sensors
         for satSet,satVal in satellite_datasets.iterrows():
@@ -729,24 +818,27 @@ def insitu2satellite_spectralMatching_main(DB,options):
 
             if type == 'hyperspectral':
 
-                bandsSatNominal, quantityMatched, desc, specMatchFail, specMatchFail_masks, specMatchFail_meanings = hyp2satBands(bandsNominalUnmatched, quantityUnmatched, platform, sensor, pathANC)
+                bandsSatNominal, quantityMatched, desc, specMatch_fail, specMatch_fail_masks, specMatch_fail_meanings = hyp2satBands(bandsNominalUnmatched, quantityUnmatched, platform, sensor, pathANC)
 
                 # Propagate uncertainty
-                if uncReported:
+                if quantityUncUnmatched is not None:
                     _, quantityUncMatched, descUnc, _, _, _ = hyp2satBands(bandsNominalUnmatched, quantityUncUnmatched, platform, sensor, pathANC, uncFlag=True)
             elif type == 'multispectral' and quantity == 'Rrs':
                 # --> quantityUnmatched = Rrs
-
-                # Propagation of uncertainty through band-shifting not developed so far...
-                descUnc = None
 
                 if 'Exact_Wavelength' in DB:
                     RrsBandsExact = DB['Exact_Wavelength'].values
                 else:
                     RrsBandsExact = bandsNominalUnmatched * np.ones(np.shape(DB[quantity].values))
 
-                bandsSatNominal, quantityMatched, desc, specMatchFail, specMatchFail_masks, specMatchFail_meanings = bandShifting_main(RrsBandsExact, quantityUnmatched, platform,sensor, pathANC)
+                bandsSatNominal, quantityMatched, quantityUncMatched, desc, specMatch_fail, specMatch_fail_masks, specMatch_fail_meanings = spectralMatch_main(RrsBandsExact, quantityUnmatched, quantityUncUnmatched, platform,sensor, pathANC)
 
+                if quantityUncMatched is not None:
+                    # Propagation of uncertainty through band-shifting not developed so far...
+                    descUnc = 'Uncertainties: %s (experimental, to be verified!)' % desc
+
+            elif type == 'multispectral' and quantity in ['bbp', 'gamma', 'anw', 'acdm', 'acdom', 'aph', 'Kd']:
+                bandsSatNominal, quantityMatched, quantityUncMatched, desc, specMatch_fail, specMatch_fail_masks, specMatch_fail_meanings = match_to_closest_band(bandsNominalUnmatched, quantityUnmatched, quantityUncUnmatched, platform, sensor, pathANC)
             else:
                 print('Spectral matching not supported for %s %s, skipping...' % (type,quantity))
                 desc = None
@@ -766,7 +858,7 @@ def insitu2satellite_spectralMatching_main(DB,options):
             DB[quantitySat].attrs['units']     = units
             DB[quantitySat].attrs['long_name'] = '%s (%s to %s/%s bands)' % (long_name, desc,platform,sensor)
 
-            if uncReported and descUnc:
+            if quantityUncMatched is not None:
                 # Writing spectrally-matched uncertainty of 'quantity' to DB
                 # NB: It is assumed that uncertainties are reported in the same spectral bands as the measurand
                 #     and that they are absolute - same units as original measurand or "quantity" - concomitant with
@@ -781,13 +873,13 @@ def insitu2satellite_spectralMatching_main(DB,options):
                 DB[quantityUncSat].attrs['units'] = units
                 DB[quantityUncSat].attrs['long_name'] = '%s (%s to %s/%s bands)' % (long_name_unc, descUnc, platform, sensor)
 
-            if not specMatchFail is None:
+            if specMatch_fail is not None:
                 # Spectral matching fail flag
-                DB['%s_spectralMatchingFail' % quantitySat] = xr.DataArray(specMatchFail,
+                DB['%s_spectralMatchingFail' % quantitySat] = xr.DataArray(specMatch_fail,
                                                           dims=('stations'),
                                                           coords={'stations': DB.stations.values}).astype('uint64')
-                DB['%s_spectralMatchingFail' % quantitySat].attrs['flags_masks'] = specMatchFail_masks
-                DB['%s_spectralMatchingFail' % quantitySat].attrs['flags_meanings'] = specMatchFail_meanings
+                DB['%s_spectralMatchingFail' % quantitySat].attrs['flags_masks'] = specMatch_fail_masks
+                DB['%s_spectralMatchingFail' % quantitySat].attrs['flags_meanings'] = specMatch_fail_meanings
 
     # Obtaining Rrs from Ed and Lwex (or Lw) - in case these are explicitly reported. This follows recommendation by
     # Burggraaff 2020
@@ -815,14 +907,14 @@ def insitu2satellite_spectralMatching_main(DB,options):
             DB[RrsSat].attrs['units'] = 'sr-1'
             DB[RrsSat].attrs['long_name'] = 'Remote-sensing reflectance (spectrally-matched to %s/%s bands)' % (platform,sensor)
 
-            if not specMatchFail is None:
+            if not specMatch_fail is None:
                 # Rrs: spectral matching flag: all bits that are ON in LwXSat_spectralMatchingFail OR EdSat_spectralMatchingFail
-                RrsSpecMatchFail = DB[LwXSat + '_spectralMatchingFail'].values | DB[LwXSat + '_spectralMatchingFail'].values
-                DB['Rrs_spectralMatchingFail'] = xr.DataArray(RrsSpecMatchFail,
+                RrsSpecMatch_fail = DB[LwXSat + '_spectralMatchingFail'].values | DB[LwXSat + '_spectralMatchingFail'].values
+                DB['Rrs_spectralMatchingFail'] = xr.DataArray(RrsSpecMatch_fail,
                                                               dims=('stations'),
                                                               coords={'stations': DB.stations.values}).astype('uint64')
-                DB['Rrs_spectralMatchingFail'].attrs['flags_masks'] = specMatchFail_masks
-                DB['Rrs_spectralMatchingFail'].attrs['flags_meanings'] = specMatchFail_meanings
+                DB['Rrs_spectralMatchingFail'].attrs['flags_masks'] = specMatch_fail_masks
+                DB['Rrs_spectralMatchingFail'].attrs['flags_meanings'] = specMatch_fail_meanings
 
             # Uncertainty (assuming no correlation between Ed and Lw...)
             RrsUncSat = 'Rrs_unc_%s_%s' % (platform, sensor)
