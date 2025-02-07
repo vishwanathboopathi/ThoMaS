@@ -415,6 +415,9 @@ def minifiles2EDB_main(options):
         except:
             minifilesList = []
 
+        # Remove empty lines if existent
+        minifilesList = [m for m in minifilesList if m != '']
+
         if len(minifilesList) == 0:
             print('No minifiles available for set "%s", platform "%s", sensor "%s", level "%s", processor "%s", '
                   'collection "%s", resolution "%s", skipping...' % (setID, platform, sensor, level, processor, coll, res))
