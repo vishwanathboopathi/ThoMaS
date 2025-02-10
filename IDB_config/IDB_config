@@ -115,11 +115,11 @@ Anth_convert_units_factor: 1
 Anth_dtype: float64
 
 [agp]
-anw_long_name: Absorption coefficient of non-water constituents (agp = ag + ad + aph).
-anw_units: 1/m
-anw_description:
-anw_convert_units: m-1
-anw_convert_units_factor: 1
+agp_long_name: Absorption coefficient of non-water constituents (agp = ag + ad + aph).
+agp_units: 1/m
+agp_description:
+agp_convert_units: m-1
+agp_convert_units_factor: 1
 agp_convert_name: anw
 anw_dtype: float64
 anw_threshMin: 0
