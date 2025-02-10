@@ -306,9 +306,13 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF):
         elif 'sza_pyephem' in IDB:
             I['sza'] = IDB['sza_pyephem']
         else:
-            raise ValueError('sza (solar zenith angle) must be defined in IDB to apply BRDF correction. '
-                             'If this is not specified in input SeaBASS/OCDB file (SeaBASS variable SZA), please indicate'
-                             ' insitu_getAncillary: True in your config_file.ini file.')
+            print('SZA not reported in SeaBASS file and required for BRDF correction. Computing it with ephem Python module...')
+            I['sza'] = 0 * IDB['lat']
+            for station in I.stations:
+                sel_station = {'stations': station}
+                I['sza'].loc[sel_station], _, _, _ = wfc.solarPosition(IDB['lat'             ].loc[sel_station].values.item(),
+                                                                       IDB['lon'             ].loc[sel_station].values.item(),
+                                                                       IDB['acquisition_time'].loc[sel_station].values.item())
 
         # Relative azimuth angle
         # SeaBASS' relaz [-180;180] convention:
@@ -336,8 +340,8 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF):
             else:
                 raise ValueError('saa (solar azimuth angle) must be defined in IDB to apply BRDF correction if relative azimuth angle '
                                  'not provided in SeaBASS file (SeaBASS variable RelAz). '
-                                 'If saa is not specified in input SeaBASS/OCDB file (SeaBASS variable SAZ),'
-                                 ' please indicate insitu_getAncillary: True in your config_file.ini file.')
+                                 'If saa is not specified in input SeaBASS/OCDB file (SeaBASS variable SAZ) '
+                                 'BRDF correction cannot be performed. Please select insitu_BRDF: noBRDF')
             raa = saa-oaa
             raa = np.abs(raa) # symmetry
             raa[raa>180] = 360 - raa[raa>180] # Take supplementary angle when above 180
@@ -346,8 +350,7 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF):
         else:
             raise ValueError('Either raa (relative) or oaa (observing) azimuth angle '
                              'must be defined in IDB for BRDF correction. If not supplied in input SeaBASS/OCDB file, '
-                             '(SeaBASS variables RelAz and ?, resp.) please remove insitu_BRDF from config_file.ini '
-                             'or select insitu_BRDF: noBRDF')
+                             '(SeaBASS variable RelAz) BRDF correction cannot be performed. Please select insitu_BRDF: noBRDF')
 
         # Surface wind speed
         if 'wind' in IDB.variables:
