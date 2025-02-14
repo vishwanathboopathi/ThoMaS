@@ -370,9 +370,10 @@ def MDB2CSV(MDBfile):
         f.write('%s,%s\n' % ('flags_macropixel_bits',','.join([str(b) for b in MDB['satellite_flags_macropixel'].flag_masks])))
     f.close()
 
-    if 'SetID' in MDB:
-        SetIDs = list(set(MDB['SetID'].values))
-    else:
+    SetIDs = list(set(MDB['SetID'].values))
+
+    # If only one set, then just take global statistics...
+    if len(SetIDs) == 1:
         SetIDs = []
 
     statsSets = [''] + ['_' + s for s in SetIDs]
@@ -627,6 +628,10 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     # Add MDB statistics
     MDB = MDBstatistics(MDB,options)
 
+    # Add SetID as variable if missing (not the case for merged MDBs)
+    if 'SetID' not in MDB:
+        MDB['SetID'] = 0 * MDB.matchup_id.astype(object) + [MDB.attrs['satellite_SetID']][0]
+
     # Store into netCDF4
     try:
         MDB.to_netcdf(path=MDBfile,mode='w',engine='netcdf4')
@@ -749,6 +754,8 @@ def MDB_plot_nonSpectral_main(MDBfile,options):
     satell_platform = MDB.satellite_Platform
     satell_sensor   = MDB.satellite_Sensor
 
+    SetIDs = list(set(MDB['SetID'].values))
+
     for prod in spectral + nonSpectral:
         if prod in nonSpectral:
             insitu_prod = 'insitu_%s' % (prod)
@@ -831,12 +838,7 @@ def MDB_plot_nonSpectral_main(MDBfile,options):
                 continue
 
             # Groups
-            try:
-                SetIDs = list(set(MDB['SetID'].values))
-                notNansSetID = MDB['SetID'][notNans]
-            except:
-                SetIDs = [MDB.attrs['satellite_SetID']]
-                notNansSetID = 0*MDB.matchup_id[notNans] + SetIDs[0]
+            notNansSetID = MDB['SetID'][notNans]
 
             specColors = [wave2rgb(w) for w in np.linspace(400, 700, len(SetIDs))]
 
@@ -949,6 +951,8 @@ def MDB_plot_spectral_main(MDBfile,options):
 
     satell_insitu_spec = {'satellite': 'Satellite','insitu': 'In Situ', 'difference': 'diff: Satellite - In Situ'}
 
+    SetIDs = list(set(MDB['SetID'].values))
+
     for prod in spectral:
 
         plotTitle = '_'.join(os.path.basename(MDBfile).split('_')[1:])[:-3]
@@ -1005,12 +1009,7 @@ def MDB_plot_spectral_main(MDBfile,options):
             print('No matching data for product %s' % (prod))
             continue
 
-        try:
-            SetIDs = list(set(MDB['SetID'].values))
-            notNansSetID = MDB['SetID'][notNans]
-        except:
-            SetIDs = [MDB.attrs['satellite_SetID']]
-            notNansSetID = 0*MDB.matchup_id[notNans] + SetIDs[0]
+        notNansSetID = MDB['SetID'][notNans]
 
         yMin, yMax = MDBplotRange(prod, insitu_prod_values, satell_prod_values, options)
 
