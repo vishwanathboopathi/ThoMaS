@@ -32,18 +32,19 @@ def get_unitsString(prod):
         pass
     return unitsString
 
-def MDBplotRange(prod,insitu_prod_values, satell_prod_values, options, prod_logscale=''):
+def MDBplotRange(prod, options, insitu_prod_values=None, satell_prod_values=None, prod_logscale=''):
     '''
     Determine axis range.
     If specified in options (e.g. MDB_plots_Rrs_range: 0, 0.1) then axis will span [0; 0.1]
     else axis will span [min-D; max+D], where D = 0.1*(max-min)
     :param prod: a string, the name of the product
-    :param insitu_prod_values: a numpy array, the insitu values
-    :param satell_prod_values: a numpy array, the satellite values, same size as insitu_prod_values
     :param options: dictionary, containing the info of the config file.
+    :param insitu_prod_values: a numpy array, the insitu values (default=None)
+    :param satell_prod_values: a numpy array, the satellite values, same size as insitu_prod_values (default=None)
+    :param prod_logscale: a string
     :return:
-    xMin, a float, the minimum of the axis
-    xMax, a float, the maximum of the axis
+    xMin, a float, the minimum of the axis (or None)
+    xMax, a float, the maximum of the axis (or None)
     '''
     if ('MDB_plots_%s_range' % prod in options):
         xRange = options['MDB_plots_%s_range' % prod]
@@ -53,23 +54,26 @@ def MDBplotRange(prod,insitu_prod_values, satell_prod_values, options, prod_logs
         except:
             raise ValueError('MDB_plots_%s_range in config_file.ini should be an ascending pair of numbers,'
                              ' separated by COMMA+SPACE, e.g. "0, 0.1", "%s" provided instead' % (prod, xRange))
-    else:
+    elif (insitu_prod_values is not None) and (satell_prod_values is not None):
         xMin = np.nanmin([np.nanmin(insitu_prod_values), np.nanmin(satell_prod_values)])
         xMax = np.nanmax([np.nanmax(insitu_prod_values), np.nanmax(satell_prod_values)])
 
-    if np.isnan(xMin) or np.isnan(xMax):
-        pass
-    elif prod not in prod_logscale:
-        # Stretch the range linearly by +/- 10%
-        xMin = xMin - 0.1 * (xMax - xMin)
-        xMax = xMax + 0.1 * (xMax - xMin)
+        if np.isnan(xMin) or np.isnan(xMax):
+            pass
+        elif prod not in prod_logscale:
+            # Stretch the range linearly by +/- 10%
+            xMin = xMin - 0.1 * (xMax - xMin)
+            xMax = xMax + 0.1 * (xMax - xMin)
+        else:
+            # Avoid negatives when plotting log-scale
+            xMin = np.max([xMin,10**-4])
+            xMax = np.max([xMax,10**-3]) # Give it a minimum range...
+            # Stretch the range logarithmically
+            xMin = xMin / (10 ** (0.1 * np.log10(xMax / xMin)))
+            xMax = xMax * (10 ** (0.1 * np.log10(xMax / xMin)))
     else:
-        # Avoid negatives when plotting log-scale
-        xMin = np.max([xMin,10**-4])
-        xMax = np.max([xMax,10**-3]) # Give it a minimum range...
-        # Stretch the range logarithmically
-        xMin = xMin / (10 ** (0.1 * np.log10(xMax / xMin)))
-        xMax = xMax * (10 ** (0.1 * np.log10(xMax / xMin)))
+        xMin = None
+        xMax = None
 
     return xMin,xMax
 
@@ -842,7 +846,7 @@ def MDB_plot_nonSpectral_main(MDBfile,options):
 
             specColors = [wave2rgb(w) for w in np.linspace(400, 700, len(SetIDs))]
 
-            xMin, xMax = MDBplotRange(prod,insitu_prod_values, satell_prod_values, options, prod_logscale=prod_logscale)
+            xMin, xMax = MDBplotRange(prod, options, insitu_prod_values=insitu_prod_values, satell_prod_values=satell_prod_values, prod_logscale=prod_logscale)
 
             fig = plt.figure(figsize=(10, 10), dpi=300)
 
@@ -850,8 +854,8 @@ def MDB_plot_nonSpectral_main(MDBfile,options):
                 plt.errorbar(insitu_prod_values[notNansSetID==SetID], satell_prod_values[notNansSetID==SetID],
                          xerr=insitu_prod_values_unc[notNansSetID==SetID],
                          yerr=satell_prod_values_unc[notNansSetID==SetID], fmt="or",
-                         markersize=3,
-                         linewidth=1,
+                         markersize=5,
+                         linewidth=2,
                          alpha=0.3,
                          color=specColors[s0],
                          label=SetID)
@@ -899,7 +903,7 @@ def MDB_plot_nonSpectral_main(MDBfile,options):
             plt.ylabel('Satellite %s [%s]' % (prod_band,units),fontsize=20)
             plt.xlabel('In situ %s [%s]'   % (prod_band,units),fontsize=20)
 
-            plt.legend()
+            plt.legend(fontsize=15)
 
             plt.savefig(pathPlot, bbox_inches='tight',dpi=fig.dpi)
             plt.close('all')
@@ -977,6 +981,11 @@ def MDB_plot_spectral_main(MDBfile,options):
 
         commonBands[prod] = np.intersect1d(MDB[insitu_bands], MDB[satell_bands])
 
+        # Do not plot if only 1 band in common between insitu and satellite
+        if len(commonBands[prod]) <2:
+            print('%s: Skipping spectral plots (less than two bands available)' % prod)
+            continue
+
         insitu_sel = {insitu_bands: commonBands[prod]}
         satell_sel = {satell_bands: commonBands[prod]}
 
@@ -1011,7 +1020,7 @@ def MDB_plot_spectral_main(MDBfile,options):
 
         notNansSetID = MDB['SetID'][notNans]
 
-        yMin, yMax = MDBplotRange(prod, insitu_prod_values, satell_prod_values, options)
+        yMin, yMax = MDBplotRange(prod, options, insitu_prod_values=insitu_prod_values, satell_prod_values=satell_prod_values)
 
         Nspec = insitu_prod_values.shape[0]
         specColors = [wave2rgb(w) for w in np.linspace(400, 700, Nspec)]
@@ -1072,17 +1081,17 @@ def MDB_plot_spectral_main(MDBfile,options):
 
             # Plot Mean and Std
             if source == 'insitu':
-                specMean = np.nanmean(insitu_prod_values,axis=0)
+                specMean = np.nanmedian(insitu_prod_values,axis=0)
                 specStd = np.nanstd(insitu_prod_values,axis=0)
             elif source == 'satellite':
-                specMean = np.nanmean(satell_prod_values,axis=0)
+                specMean = np.nanmedian(satell_prod_values,axis=0)
                 specStd = np.nanstd(satell_prod_values,axis=0)
             elif source == 'difference':
-                specMean = np.nanmean(satell_prod_values - insitu_prod_values,axis=0)
+                specMean = np.nanmedian(satell_prod_values - insitu_prod_values,axis=0)
                 specStd = np.nanstd(satell_prod_values - insitu_prod_values,axis=0)
 
-            plt.plot(commonBands[prod][notNansBandsSpec], specMean[notNansBandsSpec],'-k',label=label + ': Mean',lw=3)
-            plt.plot(commonBands[prod][notNansBandsSpec], specMean[notNansBandsSpec]+specStd[notNansBandsSpec],'--k',label=label + ': Mean '+r'$\pm$'+' Std',lw=2)
+            plt.plot(commonBands[prod][notNansBandsSpec], specMean[notNansBandsSpec],'-k',label=label + ': Median',lw=3)
+            plt.plot(commonBands[prod][notNansBandsSpec], specMean[notNansBandsSpec]+specStd[notNansBandsSpec],'--k',label=label + ': Median '+r'$\pm$'+' Std',lw=2)
             plt.plot(commonBands[prod][notNansBandsSpec], specMean[notNansBandsSpec]-specStd[notNansBandsSpec],'--k',lw=2)
 
             plt.plot(plt.xlim(), np.array([0, 0]), '--', color=(0.5,0.5,0.5))
@@ -1154,14 +1163,14 @@ def MDB_plot_spectral_main(MDBfile,options):
             plt.errorbar(insitu_prod_values[:,b], satell_prod_values[:,b],
                          xerr=insitu_prod_values_unc[:,b],
                          yerr=satell_prod_values_unc[:,b], fmt="or",
-                         markersize=3,
-                         linewidth=1,
+                         markersize=5,
+                         linewidth=2,
                          color=np.array([R,G,B]),
                          label=str(band))
 
-        plt.legend(fontsize=12)
+        plt.legend(fontsize=14)
 
-        xMin, xMax = MDBplotRange(prod, insitu_prod_values, satell_prod_values, options)
+        xMin, xMax = MDBplotRange(prod, options, insitu_prod_values=insitu_prod_values, satell_prod_values=satell_prod_values)
 
         plt.xlim(xMin, xMax)
         plt.ylim(xMin, xMax)
@@ -1231,10 +1240,12 @@ def MDB_plot_spectral_main(MDBfile,options):
                 y = MDB['matchup_statistics_singleBand'].sel({'products_singleBand':prod_bands,'statistics_singleBand':stat}).values
                 plt.plot(commonBands[prod],y,c=col,label=stat)
 
+            yMin, yMax = MDBplotRange('%s_%s' % (prod, plotType), options)
+            plt.ylim(yMin, yMax)
+
             if 'Deviations' in plotType:
                 plt.plot(plt.xlim(),np.array([0,0]),'--k')
             if 'Metrologically_Compatible_Fraction' in plotType:
-                plt.ylim(-0.05,1.05)
                 plt.plot(plt.xlim(),np.array([0,0]),'--k')
                 plt.plot(plt.xlim(),np.array([1,1]),'--k')
 

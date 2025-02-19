@@ -42,5 +42,6 @@
   "MDB_old_format_RH": "False",
   "MDB_old_format_timeDiff2Zero": "False",
   "MDB_merge_path": "None",
-  "MDB_merge_group": "None"
+  "MDB_merge_group": "None",
+  "MDB_plots_Rrs_Metrologically_Compatible_Fraction_range": "-0.05, 1.05"
 }
