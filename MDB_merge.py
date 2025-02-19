@@ -23,7 +23,7 @@ def MDB_adapt_to_group(MDBfile,SetID):
     MDB = xr.open_dataset(MDBfile, engine='netcdf4')
 
     # Define SetID variable
-    MDB['SetID'] = 0*MDB['insitu_stations'] + SetID
+    MDB['SetID'] = 0*MDB['insitu_stations'].astype(object) + SetID
 
     # Change matchup ids to contain the SetID tag
     MDB['matchup_id'] = SetID + '_' + MDB['matchup_id']
@@ -81,7 +81,9 @@ def MDB_merge_main(options_batch):
 
     # Define groups according to 'MDB_merge_group' option define under each [SetID:###] section (default: None, not defined)
     # Iterate on SetIDs defined in the batch run.
-    for SetID, options in options_batch.items():
+    for SetID in sorted(options_batch.keys()):
+
+        options = options_batch[SetID]
 
         # if SetID not belonging to any group, skip
         groupID = options['MDB_merge_group']
@@ -140,9 +142,9 @@ def MDB_merge_main(options_batch):
     options['MDB_matchup_by_matchup_plots'] = False
 
     # Merge MDBs for each identified group
-    for groupID in MDBgroupFiles.keys():
+    for groupID in sorted(MDBgroupFiles.keys()):
         options['SetID'] = groupID
-        for MDBgroupFileName in MDBgroupFiles[groupID].keys():
+        for MDBgroupFileName in sorted(MDBgroupFiles[groupID].keys()):
 
             # Skip merge if file already exists
             MDBgroupFile = os.path.join(options['path_output'],'MDB',MDBgroupFileName)
@@ -170,12 +172,12 @@ def MDB_merge_main(options_batch):
             MDB.attrs = wfc.DB_general_attributes(MDB.attrs)
             attrs = list(MDB.attrs.keys())
 
-            # Delete insitu- and MDB-specific
+            # Delete insitu- and MDB-specific attributes
             for attr in attrs:
                 if attr.startswith('insitu_') or attr.startswith('MDB_'):
                     del MDB.attrs[attr]
-            MDB.attrs['satellite_products_spectral']    = ', '.join([str(s) for s in MDB.products_spectral.values])
-            MDB.attrs['satellite_products_nonSpectral'] = ', '.join([str(s) for s in MDB.products_singleBand.values if not '_'.join(s.split('_')[:-1]) in MDB.products_spectral.values])
+
+            # Save to netCDF
             MDB.to_netcdf(path=MDBgroupFile, mode='w', engine='netcdf4')
 
             # CSV containing set-by-set and group statistics
@@ -183,9 +185,9 @@ def MDB_merge_main(options_batch):
 
     # MDB: Merged plots
     # Plots scatter points and scatter spectra are coloured according to the different sets composing the merged MDB.
-    for groupID in MDBgroupFiles.keys():
+    for groupID in sorted(MDBgroupFiles.keys()):
         options['SetID'] = groupID
-        for MDBgroupFileName in MDBgroupFiles[groupID].keys():
+        for MDBgroupFileName in sorted(MDBgroupFiles[groupID].keys()):
 
             MDBgroupFile = os.path.join(options['path_output'],'MDB',MDBgroupFileName)
 

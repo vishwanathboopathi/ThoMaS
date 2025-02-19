@@ -30,7 +30,9 @@ def ThoMaS_main(config_file):
     # Check if config is a batch config file
     options_batch = wfc.options2batch(options0)
 
-    for SetID, options in options_batch.items():
+    for SetID in sorted(options_batch.keys()):
+
+        options = options_batch[SetID]
 
         print('\nRunning %s\n' % SetID)
         # Check workflow options
