@@ -14,4 +14,6 @@ operational,GEOL1,SEVIRI,L1,IPF-GEO,FR,,,MSG1;MSG2;MSG3;MSG4
 Coll3-IOP,OL__L2M.003-IOP,OLCI,L2,IPF-IOP,FR,,,S3A;S3B
 Coll3-IOP,OL__L2M.003-IOP,OLCI,L2,IPF-IOP,RR,,,S3A;S3B
 future_operational,OL__L2M.004,OLCI,L2,IPF-Coll4,FR,,,S3A;S3B
-future_operational,OL__L2M.004,OLCI,L2,IPF-COll4,RR,,,S3A;S3B
+future_operational,OL__L2M.004,OLCI,L2,IPF-Coll4,RR,,,S3A;S3B
+alternative_products,OL__L2M.004Alt,OLCI,L2,IPF-Coll4Alt,FR,,,S3A;S3B
+alternative_products,OL__L2M.004Alt,OLCI,L2,IPF-Coll4Alt,RR,,,S3A;S3B

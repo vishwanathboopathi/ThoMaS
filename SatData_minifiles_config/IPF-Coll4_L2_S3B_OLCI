@@ -237,13 +237,13 @@ RetDiff_units: %%
 RetDiff_standard-name: Absolute percentage of difference between measured Rrs and Rrs reconstructed from bbp and atot
 
 [bbp_gamma]
-bbp_gamma_name: gamma
+bbp_gamma_name: bbp_slope
 bbp_gamma_scale: log-10
-bbp_gamma_units: nm-1
+bbp_gamma_units: unitless
 bbp_gamma_standard-name: (Loisel et al 2018) bbp spectral slope
 
 [OWC]
-OWC_name: Class
+OWC_name: OWC
 OWC_units: unitless
 OWC_standard-name: Optical Water Classes. Spectral OCR classification (Vantrepotte et al RSE 2012)
 

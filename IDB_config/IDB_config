@@ -133,7 +133,7 @@ aot_dtype: float64
 aot_threshMin: 0
 
 [aph]
-aph_long_name: Absorption coefficient of phytaplaknton.
+aph_long_name: Absorption coefficient of phytoplankton.
 aph_units: 1/m
 aph_description:
 aph_convert_units: m-1
@@ -172,8 +172,6 @@ bbp_dtype: float64
 bbp_gamma_long_name: Spectral slope of back-scattering coefficient of particles.
 bbp_gamma_units: unitless
 bbp_gamma_description:
-bbp_gamma_convert_units: nm-1
-bbp_gamma_convert_units_factor: 1
 bbp_gamma_dtype: float64
 
 [Beta-car]

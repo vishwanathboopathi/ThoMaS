@@ -837,7 +837,7 @@ def insitu2satellite_spectralMatching_main(DB,options):
                     # Propagation of uncertainty through band-shifting not developed so far...
                     descUnc = 'Uncertainties: %s (experimental, to be verified!)' % desc
 
-            elif type == 'multispectral' and quantity in ['bbp', 'gamma', 'anw', 'acdm', 'acdom', 'aph', 'Kd']:
+            elif type == 'multispectral' and quantity in ['bbp', 'anw', 'acdm', 'acdom', 'aphy', 'Kd']:
                 bandsSatNominal, quantityMatched, quantityUncMatched, desc, specMatch_fail, specMatch_fail_masks, specMatch_fail_meanings = match_to_closest_band(bandsNominalUnmatched, quantityUnmatched, quantityUncUnmatched, platform, sensor, pathANC)
             else:
                 print('Spectral matching not supported for %s %s, skipping...' % (type,quantity))
