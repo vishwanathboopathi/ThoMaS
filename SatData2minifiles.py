@@ -142,7 +142,7 @@ def longitudeAntiGreenwichRedefine(lon,lonTie):
 def sliceTie2minifileWindow(SatData, lat, lon, dimCrop, setInfo, FS):
     '''
     Purpose of this function:
-    If specified in FS (file structure) dictionary (FS['minifiles_apply_tie-point-regridding'] = True), then perform
+    If specified in FS (file structure) dictionary (FS['minifiles_apply_tie-point-regridding'] = IPF), then perform
     slicing of latTie and lonTie rasters (latitude and longitude given in tie-point space) to full grid in the horizontal
     extension of the minifile. Also specify how to slice products whose horizontal dimensions are in tie-point space.
     For standard OLCI L2, these are Solar/Viewing Zenith/Azimuth Angles, etc..
@@ -151,7 +151,7 @@ def sliceTie2minifileWindow(SatData, lat, lon, dimCrop, setInfo, FS):
     interpolation time in the regridding process over products originally defined in tie-point space.
 
     NB: Only supported for SatData comming from S3x/OLCI-IPF-L2 [x = A,B,C,D].
-    NB: Only executed if FS['minifiles_apply_tie-point-regridding'] = True (FS: dictionary, specifying File Structure
+    NB: Only executed if FS['minifiles_apply_tie-point-regridding'] = IPF (FS: dictionary, specifying File Structure
         of the input SatData, depending on platform, sensor, processor and level).
 
     :param SatData: string, complete path to SatData file/directory.
@@ -168,78 +168,74 @@ def sliceTie2minifileWindow(SatData, lat, lon, dimCrop, setInfo, FS):
     Processor = setInfo['Processor']
     Sensor    = setInfo['Sensor']
 
-    if FS['minifiles_apply_tie-point-regridding']:
-        if (Processor.split('-')[0] == 'IPF') and (Sensor == 'OLCI'):
-            coordTie = Dataset(os.path.join(SatData, 'tie_geo_coordinates.nc'), 'r', format='NETCDF4')
-            latTie = coordTie['latitude'][:, :]
-            lonTie = coordTie['longitude'][:, :]
+    if FS.get('minifiles_apply_tie-point-regridding') == 'IPF':
+        coordTie = Dataset(os.path.join(SatData, 'tie_geo_coordinates.nc'), 'r', format='NETCDF4')
+        latTie = coordTie['latitude'][:, :]
+        lonTie = coordTie['longitude'][:, :]
 
-            # Re-define to Anti Greenwich convention in case PDU crosses Anti-Greenwich line before longitue @ Tie slicing.
-            lon,lonTie = longitudeAntiGreenwichRedefine(lon,lonTie)
+        # Re-define to Anti Greenwich convention in case PDU crosses Anti-Greenwich line before longitue @ Tie slicing.
+        lon,lonTie = longitudeAntiGreenwichRedefine(lon,lonTie)
 
-            # Use max of subsampling factor for tie grid slicing
-            ac_subsampling_factor = coordTie.ac_subsampling_factor
-            al_subsampling_factor = coordTie.al_subsampling_factor
-            maxFactor = np.max([al_subsampling_factor,ac_subsampling_factor])
+        # Use max of subsampling factor for tie grid slicing
+        ac_subsampling_factor = coordTie.ac_subsampling_factor
+        al_subsampling_factor = coordTie.al_subsampling_factor
+        maxFactor = np.max([al_subsampling_factor,ac_subsampling_factor])
 
-            coordTie.close()
+        coordTie.close()
 
-            # Get lat and lon ranges within macropixel
-            latMin = np.min(lat.ravel())
-            latMax = np.max(lat.ravel())
-            lonMin = np.min(lon.ravel())
-            lonMax = np.max(lon.ravel())
+        # Get lat and lon ranges within macropixel
+        latMin = np.min(lat.ravel())
+        latMax = np.max(lat.ravel())
+        lonMin = np.min(lon.ravel())
+        lonMax = np.max(lon.ravel())
 
-            # bi linear interpolation in lat-lon space will fail in the poles...
-            if np.abs(latMax) > 89.5:
-                raise ValueError('ThoMaS still not implemented for close-to-Pole matchups!')
+        # bi linear interpolation in lat-lon space will fail in the poles...
+        if np.abs(latMax) > 89.5:
+            raise ValueError('ThoMaS still not implemented for close-to-Pole matchups!')
 
-            # Effective winSize (to avoid underestimating dLat or dLon when pixels are "repeated")
-            winSize = np.shape(lat)[0]
-            for geo in [lat,lon]:
-                for ax in range(2):
-                    _, counts0 = np.unique(geo, axis=ax, return_counts=True)
-                    winSize = np.max([np.min([winSize,len(counts0)]),1])
+        # Effective winSize (to avoid underestimating dLat or dLon when pixels are "repeated")
+        winSize = np.shape(lat)[0]
+        for geo in [lat,lon]:
+            for ax in range(2):
+                _, counts0 = np.unique(geo, axis=ax, return_counts=True)
+                winSize = np.max([np.min([winSize,len(counts0)]),1])
 
-            # Define "tolerance" dLat and dLon to perform the tie grid slicing
-            dLat = 1.5*(latMax - latMin)*maxFactor/winSize
-            dLon = 1.5*(lonMax - lonMin)*maxFactor/winSize
+        # Define "tolerance" dLat and dLon to perform the tie grid slicing
+        dLat = 1.5*(latMax - latMin)*maxFactor/winSize
+        dLon = 1.5*(lonMax - lonMin)*maxFactor/winSize
 
-            selectTie = (latTie <= latMax + dLat) & (latTie >= latMin - dLat) & (lonTie <= lonMax + dLon) & (lonTie >= lonMin - dLon)
-            dimCrop['tie_rows'   ] = [np.min(np.where(np.any(selectTie,axis=1))),np.max(np.where(np.any(selectTie,axis=1))) + 1]
-            dimCrop['tie_columns'] = [np.min(np.where(np.any(selectTie,axis=0))),np.max(np.where(np.any(selectTie,axis=0))) + 1]
+        selectTie = (latTie <= latMax + dLat) & (latTie >= latMin - dLat) & (lonTie <= lonMax + dLon) & (lonTie >= lonMin - dLon)
+        dimCrop['tie_rows'   ] = [np.min(np.where(np.any(selectTie,axis=1))),np.max(np.where(np.any(selectTie,axis=1))) + 1]
+        dimCrop['tie_columns'] = [np.min(np.where(np.any(selectTie,axis=0))),np.max(np.where(np.any(selectTie,axis=0))) + 1]
 
-            # TEST
-            # import matplotlib
-            # import matplotlib.pyplot as plt
-            #
-            # # matplotlib.use('TkAgg')
-            # latTieSliced = latTie[dimCrop['tie_rows'][0]:dimCrop['tie_rows'][1],dimCrop['tie_columns'][0]:dimCrop['tie_columns'][1]]
-            # lonTieSliced = lonTie[dimCrop['tie_rows'][0]:dimCrop['tie_rows'][1],dimCrop['tie_columns'][0]:dimCrop['tie_columns'][1]]
-            #
-            # plt.scatter(lonTie.ravel(),latTie.ravel(),s=2,c='m')
-            # plt.scatter(lonTieSliced.ravel(),latTieSliced.ravel(),s=1,c='g')
-            # plt.scatter(lon.ravel(),lat.ravel(),s=3,c='k')
-            # plt.axhline(latMax + dLat,color='b',linestyle='--')
-            # plt.axhline(latMin - dLat,color='b',linestyle='--')
-            # plt.axvline(lonMax + dLon,color='b',linestyle='--')
-            # plt.axvline(lonMin - dLon,color='b',linestyle='--')
-            # # plt.xlim(12,13)
-            # # plt.ylim(44.8,45.8)
-            # plt.show()
+        # TEST
+        # import matplotlib
+        # import matplotlib.pyplot as plt
+        #
+        # # matplotlib.use('TkAgg')
+        # latTieSliced = latTie[dimCrop['tie_rows'][0]:dimCrop['tie_rows'][1],dimCrop['tie_columns'][0]:dimCrop['tie_columns'][1]]
+        # lonTieSliced = lonTie[dimCrop['tie_rows'][0]:dimCrop['tie_rows'][1],dimCrop['tie_columns'][0]:dimCrop['tie_columns'][1]]
+        #
+        # plt.scatter(lonTie.ravel(),latTie.ravel(),s=2,c='m')
+        # plt.scatter(lonTieSliced.ravel(),latTieSliced.ravel(),s=1,c='g')
+        # plt.scatter(lon.ravel(),lat.ravel(),s=3,c='k')
+        # plt.axhline(latMax + dLat,color='b',linestyle='--')
+        # plt.axhline(latMin - dLat,color='b',linestyle='--')
+        # plt.axvline(lonMax + dLon,color='b',linestyle='--')
+        # plt.axvline(lonMin - dLon,color='b',linestyle='--')
+        # # plt.xlim(12,13)
+        # # plt.ylim(44.8,45.8)
+        # plt.show()
 
-            latTie = latTie[dimCrop['tie_rows'][0]:dimCrop['tie_rows'][1],dimCrop['tie_columns'][0]:dimCrop['tie_columns'][1]]
-            lonTie = lonTie[dimCrop['tie_rows'][0]:dimCrop['tie_rows'][1],dimCrop['tie_columns'][0]:dimCrop['tie_columns'][1]]
-
-        else:
-            raise ValueError('Not implemented for %s and %s' % (Processor, Sensor))
+        latTie = latTie[dimCrop['tie_rows'][0]:dimCrop['tie_rows'][1],dimCrop['tie_columns'][0]:dimCrop['tie_columns'][1]]
+        lonTie = lonTie[dimCrop['tie_rows'][0]:dimCrop['tie_rows'][1],dimCrop['tie_columns'][0]:dimCrop['tie_columns'][1]]
     else:
         latTie = None
         lonTie = None
 
     return latTie, lonTie, lon, dimCrop
 
-def regridTie2Full(SatDataNcfile,variable,varRaster,lat,lon,latTie,lonTie,setInfo,FS,options,margin):
+def regridTie2Full(SatDataNcfile,variable,varRaster,lat,lon,latTie,lonTie,FS,options,margin):
     '''
     Purpose of this function:
     Perform bilinear interpolation over variables defined in tie_grid points, otherwise, simply slice.
@@ -253,7 +249,6 @@ def regridTie2Full(SatDataNcfile,variable,varRaster,lat,lon,latTie,lonTie,setInf
     :param lon: NxN numpy.array (N=minifiles_winSize), longitude in minifile window, in full grid.
     :param latTie: N_TIExM_TIE numpy.array, latitude  in tie-point space (prev. sliced, see sliceTie2minifileWindow)
     :param lonTie: N_TIExM_TIE numpy.array, longitude in tie-point space (prev. sliced, see sliceTie2minifileWindow)
-    :param setInfo: dictionary, containing info (e.g. Processor, Sensor) on the input set of SatData.
     :param FS: dictionary, containing info on SatData and minifile file structure.
     :param options: dictionary, containing the info of the config file.
     :param margin: an integer, an extra margin is taken to guarantee good interpolation to tie grid
@@ -261,38 +256,31 @@ def regridTie2Full(SatDataNcfile,variable,varRaster,lat,lon,latTie,lonTie,setInf
         varRaster_regridded: NxMxZ numpy.array, variable values regridded to full-grid space (within minifile window).
     '''
 
-
-    Processor = setInfo['Processor']
-    Sensor    = setInfo['Sensor']
-
-    if FS['minifiles_apply_tie-point-regridding']:
+    if FS.get('minifiles_apply_tie-point-regridding') == 'IPF':
         minifiles_winSize = int(options['minifiles_winSize'])
-        if (Processor.split('-')[0] == 'IPF') and (Sensor == 'OLCI'):
-            if ('tie_rows' in variable.dimensions) and ('tie_columns' in variable.dimensions) and os.path.basename(SatDataNcfile).startswith('tie_'):
+        if ('tie_rows' in variable.dimensions) and ('tie_columns' in variable.dimensions) and os.path.basename(SatDataNcfile).startswith('tie_'):
 
-                # Re-define to Anti Greenwich convention in case PDU crosses Anti-Greenwich line before performing bi-linear interpolation
-                lon,lonTie = longitudeAntiGreenwichRedefine(lon,lonTie)
+            # Re-define to Anti Greenwich convention in case PDU crosses Anti-Greenwich line before performing bi-linear interpolation
+            lon,lonTie = longitudeAntiGreenwichRedefine(lon,lonTie)
 
-                if len(np.shape(varRaster))>2: # 3D variable (e.g. winds, tie_meteo.nc)
-                    Z = np.shape(varRaster)[2]
-                    varRaster_regridded = np.ma.zeros((minifiles_winSize+2*margin, minifiles_winSize+2*margin, Z))
-                    for z in range(Z):
-                        varRaster_interp = griddata(np.transpose((latTie.ravel(), lonTie.ravel())), varRaster[:,:,z].ravel(),
-                                           np.transpose((lat.ravel()   , lon.ravel())   ), method='linear')
-                        varRaster_regridded[:,:,z] = np.reshape(varRaster_interp, np.shape(lat))
-                else:
-                    varRaster_interp = griddata(np.transpose((latTie.ravel(), lonTie.ravel())), varRaster.ravel(),
-                                                np.transpose((lat.ravel()   , lon.ravel()   )), method='linear')
-                    varRaster_regridded = np.reshape(varRaster_interp, np.shape(lat))
-
-                    if np.any(np.isnan(varRaster_regridded.flatten())) and not np.any(np.isnan(varRaster.flatten())):
-                        raise ValueError('Problem with tie-point regridding.'
-                                         '\nProduct=%s, Variable=%s\nAbort!' % (os.path.basename(SatDataNcfile),variable))
-
+            if len(np.shape(varRaster))>2: # 3D variable (e.g. winds, tie_meteo.nc)
+                Z = np.shape(varRaster)[2]
+                varRaster_regridded = np.ma.zeros((minifiles_winSize+2*margin, minifiles_winSize+2*margin, Z))
+                for z in range(Z):
+                    varRaster_interp = griddata(np.transpose((latTie.ravel(), lonTie.ravel())), varRaster[:,:,z].ravel(),
+                                       np.transpose((lat.ravel()   , lon.ravel())   ), method='linear')
+                    varRaster_regridded[:,:,z] = np.reshape(varRaster_interp, np.shape(lat))
             else:
-                varRaster_regridded = varRaster.copy()
+                varRaster_interp = griddata(np.transpose((latTie.ravel(), lonTie.ravel())), varRaster.ravel(),
+                                            np.transpose((lat.ravel()   , lon.ravel()   )), method='linear')
+                varRaster_regridded = np.reshape(varRaster_interp, np.shape(lat))
+
+                if np.any(np.isnan(varRaster_regridded.flatten())) and not np.any(np.isnan(varRaster.flatten())):
+                    raise ValueError('Problem with tie-point regridding.'
+                                     '\nProduct=%s, Variable=%s\nAbort!' % (os.path.basename(SatDataNcfile),variable))
+
         else:
-            raise ValueError('Not implemented for %s and %s' % (Processor, Sensor))
+            varRaster_regridded = varRaster.copy()
     else:
         varRaster_regridded = varRaster.copy()
     return varRaster_regridded
@@ -565,7 +553,7 @@ def SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, F
                 # plt.show()
 
                 varRaster = varRaster[tuple(slices)] # if slices not modified during above for loop, varRaster_regridded remains the same
-                varRaster_regridded = regridTie2Full(SatDataNcfile,variable,varRaster,lat,lon,latTie,lonTie,setInfo, FS, options, margin)
+                varRaster_regridded = regridTie2Full(SatDataNcfile,variable,varRaster,lat,lon,latTie,lonTie,FS, options, margin)
 
                 # Crop edge to recover the original size of the window:
                 indx = [slice(None)] * MF[nameDst][:].ndim
