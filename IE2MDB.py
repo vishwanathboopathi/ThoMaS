@@ -820,7 +820,7 @@ def MDB_plot_nonSpectral_main(MDBfile,options):
             insitu_prod_values = MDB[insitu_prod].sel(insitu_sel).values
             satell_prod_values = MDB[satell_prod].sel(satell_sel).values
 
-            if 'insitu_%s_unc' % prod in MDB:
+            if insitu_prod_unc in MDB:
                 insitu_prod_values_unc = MDB[insitu_prod_unc].sel(insitu_sel).values
             else:
                 insitu_prod_values_unc = np.full(np.shape(insitu_prod_values),np.nan)
@@ -994,7 +994,7 @@ def MDB_plot_spectral_main(MDBfile,options):
         insitu_prod_values = MDB[insitu_prod].sel(insitu_sel).values
         satell_prod_values = MDB[satell_prod].sel(satell_sel).values
 
-        if 'insitu_%s_unc' % prod in MDB:
+        if insitu_prod_unc in MDB:
             insitu_prod_values_unc = MDB[insitu_prod_unc].sel(insitu_sel).values
         else:
             insitu_prod_values_unc = np.full(np.shape(insitu_prod_values),np.nan)
@@ -1157,8 +1157,8 @@ def MDB_plot_spectral_main(MDBfile,options):
 
         fig = plt.figure(figsize=(10, 10), dpi=300)
 
-        for b,band in enumerate(commonBandsReduced[prod]):
-
+        for band in commonBandsReduced[prod]:
+            b = np.where(commonBands[prod] == band)[0].item()
             R,G,B = wave2rgb(band)
             plt.errorbar(insitu_prod_values[:,b], satell_prod_values[:,b],
                          xerr=insitu_prod_values_unc[:,b],
