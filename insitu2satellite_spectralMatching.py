@@ -691,16 +691,44 @@ def spectralMatch_main(RrsBandsExact,Rrs,RrsUnc,platform,sensor,pathANC):
             spectralMatch_fail_meanings = spectralMatch_fail_meanings.strip()
     elif spectralMatch == 'TaloneZibordiPitarch24':
 
+        print('Computing spectral reconstruction method from Talone, Zibordi and Pitarch')
+
         RrsREF = read_reference_dataset(pathANC)
-        RrsMatched = multi2hyper(RrsBandsExact, Rrs, bandsSatMean, RrsREF, params, n_spectra=3)
-        RrsUncMatched = None # TBD
+
+        if RrsUnc is None:
+            MC = 1
+            RrsUncMatched = None
+        elif np.shape(Rrs) == np.shape(RrsUnc):
+            MC = 30
+            print('In situ uncertainties propagated through spectral match scheme via simple Monte Carlo approach')
+        else:
+            raise ValueError('Rrs and RrsUnc should have the same shape!')
+
+        RrsMatched_sampled = np.zeros((np.shape(Rrs)[0],len(bandsSatMean),MC))
+
+        for mc in range(MC):
+            print('In situ uncertainties: Monte Carlo iteration: %s out of %s)' % (mc,MC))
+            # if MC is 1, then don't consider uncertainties...
+            if MC == 1:
+                Rrs_sampled = Rrs
+            else:
+                # Sample Rrs values with uncertainty
+                Rrs_sampled = np.random.normal(Rrs, RrsUnc)
+
+
+            RrsMatched_sampled[...,mc] = multi2hyper(RrsBandsExact, Rrs_sampled, bandsSatMean, RrsREF, params, n_spectra=3)
+
+        RrsMatched = np.nanmean(RrsMatched_sampled,axis=-1)
+        if MC > 1:
+            RrsUncMatched = np.nanstd(RrsMatched_sampled,axis=-1)
+
 
         desc = 'spectral reconstruction using Talone, Zibordi, and Pitarch 2024 approach'
         spectralMatch_fail = None
         spectralMatch_fail_masks = None
         spectralMatch_fail_meanings = None
     else:
-        raise ValueError('Band shifting not supported for %s/%s!' % (platform,sensor))
+        raise ValueError('Spectral matching not supported for %s/%s!' % (platform,sensor))
 
     return bandsSatNominal, RrsMatched, RrsUncMatched, desc, spectralMatch_fail, spectralMatch_fail_masks, spectralMatch_fail_meanings
 
