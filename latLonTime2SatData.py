@@ -576,24 +576,14 @@ def latLonTime2SatData_batch(options):
             imgPaths_checked_tags = []
 
             # if single netcdf (e.g. MODIS standard OBPG product) then list files.
-            # TODO: test this case with MODIS and VIIRS data!
             if FS['SatData_format'] == 'single_netcdf':
-                imgPaths0 = wfc.list_files_in_directory(path_to_SatData)
-                # Keep corresponding paths
-                imgPaths1 = list(set([os.path.sep.join(f.split(os.path.sep)[:-1]) for f in imgPaths0]))
-                # Check imgTags
-                for path in imgPaths1:
-                    imgPaths_checked_tags0 = glob.glob(os.path.join(path, imgTag))
-                    imgPaths_checked_tags += imgPaths_checked_tags0
-
+                imgPaths = wfc.list_files_in_directory(path_to_SatData)
             # else list only sub-directories containing just files (e.g. OLCI standard EUM product)
             elif FS['SatData_format'] == 'multiple_netcdf':
                 imgPaths = wfc.get_dirs_with_only_files(path_to_SatData)
-                # Check imgTags
-                for ip in imgPaths:
-                    img = os.path.basename(ip)
-                    if glob.fnmatch.fnmatch(img, imgTag):
-                        imgPaths_checked_tags.append(ip)
+
+            # Check imgTags
+            imgPaths_checked_tags = [imgPath for imgPath in imgPaths if glob.fnmatch.fnmatch(os.path.basename(imgPath), imgTag)]
 
             # Check for properties in the file name detailed in the corresponding SatData_minifiles_config file:
             imgPaths_checked = []

@@ -54,21 +54,6 @@ def checkrequiredFields(inputDict, requiredFields=[], message='Mandatory field %
 
     return
 
-# def list_files_in_directory3(directory):
-#     '''
-#     List all files in directory, including those in subdirectories, using os.scandir.
-#     '''
-#     def scan_dir(dir_path):
-#         with os.scandir(dir_path) as it:
-#             for entry in it:
-#                 if entry.is_dir(follow_symlinks=False):
-#                     yield from scan_dir(entry.path)
-#                 elif entry.is_file():
-#                     yield entry.path
-#
-#     # Collect all yielded paths into a list
-#     return list(scan_dir(directory))
-
 def get_dirs_with_only_files(directory,result=list()):
     '''
     Get a list of full paths to subdirectories containing only files and no further subdirectories.
