@@ -22,6 +22,10 @@ def MDB_adapt_to_group(MDBfile,SetID):
     # Read input MDBfile
     MDB = xr.open_dataset(MDBfile, engine='netcdf4')
 
+    # Fix xarray bug
+    for variable in list(MDB.variables.keys()):
+        spare = MDB[variable].values
+
     # Define SetID variable
     MDB['SetID'] = 0*MDB['insitu_stations'].astype(object) + SetID
 
@@ -155,6 +159,14 @@ def MDB_merge_main(options_batch):
 
             # Merge list of MDBs, e.g. [MDB1,MDB2,MDB3]
             MDB = xr.merge(MDBgroupFiles[groupID][MDBgroupFileName])
+
+            # xarray: solve dtype issues:
+            varList = []
+            for mdb in MDBgroupFiles[groupID][MDBgroupFileName]:
+                for mdb_var in mdb.variables.keys():
+                    if mdb_var not in varList:
+                        MDB[mdb_var] = MDB[mdb_var].astype(mdb[mdb_var].dtype)
+                        varList.append(mdb_var)
 
             # Fix issues with mixture of arrays and strings (bug produced when merging)
             for v in list(MDB.variables.keys()):
