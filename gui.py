@@ -680,7 +680,7 @@ class ConfigEditor:
                 var = tk.StringVar(value=default_value)
                 ttk.Radiobutton(tab, text="Standard", variable=var, value="standard").grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
                 ttk.Radiobutton(tab, text="Delete after Extraction", variable=var, value="download_extract_delete").grid(column=2, row=row_idx, padx=10, pady=5, sticky='w')
-                ttk.Radiobutton(tab, text="On disk", variable=var, value="local").grid(column=3, row=row_idx, padx=10, pady=5, sticky='w')
+                ttk.Radiobutton(tab, text="Only list matching images", variable=var, value="list_only").grid(column=3, row=row_idx, padx=10, pady=5, sticky='w')
                 self.entries[(section, key)] = var
             elif key == "minifiles_winSize":
                 var = tk.StringVar(value=default_value)

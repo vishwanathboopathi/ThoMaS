@@ -210,9 +210,9 @@ def download_SatDataList_prod_catalogue(SatDataList,lat,lon,prod_catalogue,downl
     param download_specs: a dictionary, with specifications to populate the product_catalogue
     param download_option: a string
         - 'standard' --> products are downloaded in batch in step SatData
-        - 'local' --> products are only listed from local repository
         - 'download_extract_delete' --> products are catalogud in prod_catalogue and only downloaded in step 'minifiles'
             - once all minifiles associated to a given product (list of lat-lons) are extracted then product is deleted.
+        - 'list_only' --> products are only listed, not downloaded
 
     returns:
     SatDataList --> updated accordingly (only if download does't fail)
@@ -230,8 +230,8 @@ def download_SatDataList_prod_catalogue(SatDataList,lat,lon,prod_catalogue,downl
                 prod_catalogue[download_specs['product']]['lat_lon'] = []
             prod_catalogue[download_specs['product']]['lat_lon'] += [(float(lat), float(lon))]
 
-        elif download_option not in ['standard','local']:
-            raise ValueError('satellite_download_option should be "standard", "local" or "download_extract_delete", %s instead' % download_option)
+        elif download_option not in ['standard','list_only']:
+            raise ValueError('satellite_download_option should be "standard", "list_only" or "download_extract_delete", %s instead' % download_option)
     if status:
         SatDataList += [download_specs['image_path']]
 
@@ -275,7 +275,7 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
         else: None
     :param download_option: a string (optional, default: 'standard'),
         if 'standard' download and list products
-        if 'local', just list available SatData according to search.
+        if 'list_only', just list retrieved matching SatData.
         if 'download_extract_delete', list available SatData according to search and generate "prod_catalogue" dictionary
             necessary to download-extract-delete in the step "minifiles".
     :return:
@@ -430,9 +430,9 @@ def latLonTime2SatData_batch(options):
 
     # Check consistency between download_option and satellite_source
     if options['satellite_source'] == 'local':
-        if options['satellite_download_option'] != 'local':
-            print('satellite_download_option changed to "local", because satellite_source: "local"')
-        options['satellite_download_option'] = 'local'
+        if options['satellite_download_option'] != 'list_only':
+            print('satellite_download_option changed to "list_only", because satellite_source: "local"')
+        options['satellite_download_option'] = 'list_only'
 
     # Initialize prod_catalogue
     download_option = options['satellite_download_option']

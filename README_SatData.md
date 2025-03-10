@@ -60,8 +60,10 @@ satellite_source: EUMETSATdataStore
         - ```download_extract_delete```: SatData will be downloaded only immediately before extraction needs to be 
         performed, and  immediately after all necessary extractions are obtained from a given SatData, SatData will be
          deleted. User will keep only the extractions (also called ```minifiles```, read [here](README_minifiles.md)).
+
+        - ```list_only```: matching SatData will be listed but not downloaded.
         
-        - if ```satellite_source: local```, ```satellite_download_option``` becomes dummy and will be set to ```local```.
+        - if ```satellite_source: local```, ```satellite_download_option``` becomes dummy and will be set to ```list_only```.
     
     - ```satellite_collections```: an identifier of the processing baseline of the products.
     
