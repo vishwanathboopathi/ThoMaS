@@ -14,6 +14,7 @@ import pandas as pd
 import ephem
 import json
 from time import sleep
+from itertools import combinations
 # import pysolar.solar as pysol --> GPL license, not belonging to BSD
 
 import ThoMaS_statistics as thomstat
@@ -222,6 +223,129 @@ def read_satellite_datasets(path_to_satellite_datasets):
 
     return satellite_datasets
 
+def get_collection_pairs(satellite_datasets, SetID):
+    '''
+    Get list of comparable collection pairs. "Comparable" here means
+        - same platform e.g. S3A
+        - same sensor e.g. OLCI
+        - same resolution e.g. FR
+
+    param satellite_datasets: a dictionary, containing the info from satellite_datasets.csv
+    param SetID: a string, the name of the set.
+
+    Returns:
+        comparable_pais, a list of tuples of size (2,1) with all pairs of comparable collections according to satellite_datasets.
+    '''
+
+    # Find the available platforms, sensors, and resolutions in satellite_datasets
+    platforms   = satellite_datasets['Platform'  ].unique()
+    sensors     = satellite_datasets['Sensor'    ].unique()
+    resolutions = satellite_datasets['Resolution'].unique()
+
+    # Initialize output
+    comparable_pais = []
+
+    # Find matching pairs for each combination of platform, sensor and resolution.
+    for platform in platforms:
+        for sensor in sensors:
+            for resolution in resolutions:
+                matching_datasets = satellite_datasets[((satellite_datasets['SetID'     ] == SetID     ) &
+                                                        (satellite_datasets['Platform'  ] == platform  ) &
+                                                        (satellite_datasets['Sensor'    ] == sensor    ) &
+                                                        (satellite_datasets['Resolution'] == resolution))]
+
+                matching_datasets_index = matching_datasets.index.tolist()
+
+                comparable_pais = comparable_pais + [(matching_datasets.loc[i], matching_datasets.loc[j]) for i, j in list(combinations(matching_datasets_index, 2))]
+
+    return comparable_pais
+
+def compare_collection_list(comparable_pais,options,step='SatData'):
+    '''
+    Given a pair of satellite collections (e.g. "OL__L2M.003" and "OL__L2M.004", see ThoMaS/collections.csv), compare the
+    listed available products (either "SatDataLists" or "minifilesLists") and
+
+    param comparable_pais: a list of tuples size (2,1) with all comparable pairs of collections (output of get_collection_pairs)
+    param options: a dict, with the config options of the ThoMaS run
+    param step: a string, either 'SatData' or 'minifiles' (default 'SatData')
+
+    return: (nothing)
+    Saves lists into .txt files in the given lists directory showing which products are in a given collection and not in other.
+
+    e.g.
+        For the case of a comparison between SatData of S3A/OLCI Collection 3 (L2_IPF_OL__L2M.003) vs. 4 (L2_IPF_OL__L2M.004) for SetID='Gironde',
+
+        The original lists of SatData in each set and for each collection will be read:
+            SatDataList_COMPARE_S3A_OLCI_FR_Gironde__IN__L2_IPF_OL__L2M.003.txt
+            SatDataList_COMPARE_S3A_OLCI_FR_Gironde__IN__L2_IPF_OL__L2M.004.txt
+
+        And two extra lists will be produced:
+            SatDataList_COMPARE_S3A_OLCI_FR_Gironde__IN__L2_IPF_OL__L2M.003_________________notIN__L2_IPF_OL__L2M.004_________________.txt
+            SatDataList_COMPARE_S3A_OLCI_FR_Gironde__IN__L2_IPF_OL__L2M.004_________________notIN__L2_IPF_OL__L2M.003_________________.txt
+
+        - If the two original lists have the same images (same acquisition times), then the COMPARE lists will be empty.
+    '''
+
+    path_output=os.path.join(options['path_output'],'%sLists' % step)
+
+    # Loop for collection pairs
+    for setsInfo in comparable_pais:
+
+        # Initialise dictionary that will contain key info on both sets
+        dataset_products = {}
+
+        # setsInfo = the info of both collections within the pair
+        for setInfo in setsInfo:
+            datasetID = '%s_%s_%s_%s_%s_%s_%s' % (setInfo['Platform'], setInfo['Sensor'], setInfo['Level'], setInfo['Processor'], setInfo['Collection'], setInfo['Resolution'], setInfo['SetID'])
+            dataset_products[datasetID] = {'setInfo':setInfo}
+
+            path_list = os.path.join(path_output,'%sList_%s.txt' % (step,datasetID))
+            list_exists = exists_remove_file(path_list, False)
+
+            if list_exists:
+                dataset_products[datasetID]['products'] = [prod.replace('\n', '') for prod in open(path_list, 'r').readlines()]
+            else:
+                dataset_products[datasetID]['products'] = []
+
+            FS = fileStruct(setInfo,options)
+            dataset_products[datasetID]['acq_times'] = [dateUTC(os.path.basename(prod),FS,product_stage=step) for prod in dataset_products[datasetID]['products'] if len(prod)>1]
+
+        # Loop for both permutations in the pair: "prods in A not in B" and "prods in B not in A"
+        datasetA, datasetB = dataset_products.values()
+        for datasetPerm in [(datasetA, datasetB),(datasetB, datasetA)]:
+
+            dataset1 = datasetPerm[0]
+            dataset2 = datasetPerm[1]
+
+            prod_in_1_not_in_2 = [os.path.basename(prod) for (prod, t) in zip(dataset1['products'],dataset1['acq_times']) if t not in dataset2['acq_times']]
+
+            dataset1Tag = '%s_%s_%s' % (dataset1['setInfo']['Level'], dataset1['setInfo']['Processor'], dataset1['setInfo']['Collection'])
+            dataset2Tag = '%s_%s_%s' % (dataset2['setInfo']['Level'], dataset2['setInfo']['Processor'], dataset2['setInfo']['Collection'])
+
+            dataset1Tag = dataset1Tag + (35-len(dataset1Tag))*'_'
+            dataset2Tag = dataset2Tag + (35-len(dataset2Tag))*'_'
+
+            # Define tag of the list
+            fileTag_in_1_not_in_2 = 'COMPARE_%s_%s_%s_%s__IN__%s__notIN__%s' % (dataset1['setInfo']['Platform'],
+                                                                                dataset1['setInfo']['Sensor'],
+                                                                                dataset1['setInfo']['Resolution'],
+                                                                                dataset1['setInfo']['SetID'],
+                                                                                dataset1Tag, dataset2Tag)
+
+            # Define absolute path of the list
+            path_in_1_not_in_2 = os.path.join(path_output,'%sList_%s.txt' % (step,fileTag_in_1_not_in_2))
+
+            # Always remove if already existing
+            exists_in_1_not_in_2 = exists_remove_file(path_in_1_not_in_2, True)
+
+            # Save the list to file
+            if not exists_in_1_not_in_2:
+                with open(path_in_1_not_in_2, mode='wt', encoding='utf-8') as myfile:
+                    myfile.write('\n'.join(prod_in_1_not_in_2))
+
+    return
+
+
 def config2options(path_to_config, sections=False, import_defaults=False, overwrite_options=False):
     '''
     Purpose of this function: Parse config_file.ini (located in path_to_config) to a dictionary (options)
@@ -233,7 +357,7 @@ def config2options(path_to_config, sections=False, import_defaults=False, overwr
         overwrite flag can be set to any of these: SatData, minifiles, SeaBASS, searches, lists, IDB, EDB, MDB, PNG
         special options:
             'all' --> overwrite all of the above listed.
-            'all_except_SatData_minifiles' (config default) --> overwrite everythin except SatData and minifiles.
+            'all_except_SatData_minifiles' (config default) --> overwrite everything except SatData and minifiles.
     :return:
     options, a dictionary (containing all the options defined in config_file.ini).
     sections_list, a list (containing all the names of the sections in config_file.ini)

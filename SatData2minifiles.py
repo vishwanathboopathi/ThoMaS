@@ -760,6 +760,11 @@ def SatData2minifiles_batch(options, prod_catalogue):
                 if (not outOfScene) and (not errorScene) and (not inListScene):
                     wfc.append2listlog(path_to_minifilesLists, 'minifilesList_%s.txt' % SatDataSetID, minifile)
 
+    # Compare minifilesLists according to comparable collections in satellite_datasets
+    if options['compare_collections']:
+        comparable_pais = wfc.get_collection_pairs(satellite_datasets, options['SetID'])
+        wfc.compare_collection_list(comparable_pais, options, step='minifiles')
+
     # Once all extractions performed, delete product_catalogue (it may contain username and password ...)
     if options['satellite_download_option'] == 'download_extract_delete':
         del prod_catalogue

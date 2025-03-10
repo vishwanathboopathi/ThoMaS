@@ -652,6 +652,11 @@ def latLonTime2SatData_batch(options):
         if not os.path.exists(path_to_SatDataList_llt):
             latLonTimeRanges[s0].to_csv(path_to_SatDataList_llt,index=False)
 
+    # Compare SatDataLists according to comparable collections in satellite_datasets
+    if options['compare_collections']:
+        comparable_pais = wfc.get_collection_pairs(satellite_datasets, options['SetID'])
+        wfc.compare_collection_list(comparable_pais, options, step='SatData')
+
     return prod_catalogue
 
 if __name__ == '__main__':
