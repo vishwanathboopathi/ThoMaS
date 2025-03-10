@@ -15,6 +15,7 @@ import ephem
 import json
 from time import sleep
 from itertools import combinations
+from collections import OrderedDict
 # import pysolar.solar as pysol --> GPL license, not belonging to BSD
 
 import ThoMaS_statistics as thomstat
@@ -725,6 +726,41 @@ def flag_data(flags,flags_we_want,ignore_flag_missing=False):
 
     return flag_mask, flag_info
 
+def flag2file_name(flag_name):
+    '''
+    Alter flag name so that issuer are not raised when flag name needs to be used as part of a file name (e.g. quality flag plots)
+
+    param: flag_name, a string, the name of a flag.
+        e.g. flag_name = '!(WATER|INLAND_WATER)'
+
+    return:
+        flag_name_modified: a string, now compatible with a file name in any OS.
+        e.g. flag_name_modified = 'not(WATER_or_INLAND_WATER)'
+    '''
+
+    # Those things in flag names that should be replaced to avoid issues in file names
+    flag_replace = OrderedDict({
+        '&': '_and_',
+        '|': '_or_',
+        '>=': '_greater_or_equal_',
+        '>': '_greater_',
+        '<=': '_lower_or_equal_',
+        '<': '_lower_',
+        '!=': '_not_equal_',
+        '!': 'not',
+        '=': '_equal_',
+        '+': '_plus_',
+        '-': '_minus_',
+        '*': '_times_',
+        '/': '_over_'})
+
+    # Loop over ordered dictionary to replace these characters.
+    flag_name_modified = flag_name
+    for o, r in flag_replace.items():
+        flag_name_modified = flag_name_modified.replace(o, r)
+
+    return flag_name_modified
+
 def DB_general_attributes(D):
     '''
     Purpose: Add general attributes (institution, contact, creation time) to attributes dictionary
@@ -734,7 +770,7 @@ def DB_general_attributes(D):
     '''
 
     D['institution'] = 'European Agency for the Exploitation of Meteorological Satellites (EUMETSAT)'
-    D['contact'] = 'Juan Ignacio Gossn, ops@eumetsat.int'
+    D['contact'] = 'Juan Ignacio Gossn, JuanIgnacio.Gossn@eumetsat.int'
     D['creation_time'] = str(datetime.datetime.utcnow()).replace(' ', 'T')
 
     return D

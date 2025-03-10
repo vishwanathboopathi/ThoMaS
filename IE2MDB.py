@@ -17,7 +17,6 @@ Create MDB files and MDB plots
 Authors: Juan Ignacio Gossn (EUMETSAT), Eleni Kalogeraki (EUMETSAT)
 '''
 
-
 def get_unitsString(prod):
     '''
     Get units string, in the form ' [units]', e.g. 'Rrs [sr-1]'.
@@ -757,6 +756,160 @@ def MDB_batch(options):
         # Create old-formatted MDB
         if options['MDB_old_format'] and os.path.exists(MDBfile):
             MDBold_build(MDBfile,options)
+
+def MDB_plot_quality_flags_main(MDBfile, options):
+    '''
+    Plot satellite quality flags occurrence in MDB
+    '''
+
+    # Open MDB file
+    MDB = xr.open_dataset(MDBfile, engine='netcdf4')
+
+    # Extract necessary specs from MDB
+    winSize = MDB.attrs['satellite_winSize']
+    prods = wfc.splitS(MDB.attrs['satellite_products_spectral']) + wfc.splitS(MDB.attrs['satellite_products_nonSpectral'])
+
+    # Initialise flag list and list of flags according to products
+    flags_list = []
+    flags_prod = {}
+
+    # Iterate over products to get list of flags
+    for prod in prods:
+        flags_prod[prod] = [flag for flag in MDB['satellite_%s_flags' % prod].flag_meanings.split(' ') if
+                            flag not in flags_list]
+        flags_list = flags_list + flags_prod[prod]
+
+    # Initialise flag stats
+    flags_stats = np.zeros((len(flags_list), winSize ** 2 + 1))
+
+    plotTitle = '_'.join(os.path.basename(MDBfile).split('_')[1:])[:-3]
+
+    # Number of matchups (including those that are invalid)
+    N = len(MDB.matchup_id)
+
+    # Plot flag prevalence for each flag considered by the extraction protocol (considering all products)
+    fNum = -1
+    for prod, flags in flags_prod.items():
+        flagsRaster = MDB['satellite_%s_flags' % prod]
+        flags_bitmap = {flag: bit for flag, bit in zip(flagsRaster.flag_meanings.split(' '), flagsRaster.flag_masks)}
+        for flag in flags:
+            fNum += 1
+
+            pathPlot = os.path.join(options['path_output'], 'MDB', 'flags_%s_%s.png' % (wfc.flag2file_name(flag), plotTitle))
+
+            pathPlot_exists = wfc.exists_remove_file(pathPlot, options['overwrite_PNG'])
+
+            if pathPlot_exists:
+                continue
+
+            flagRaster = flagsRaster & flags_bitmap[flag] > 0
+
+            num_pix_flagged = np.sum(flagRaster, axis=(1, 2)).values
+
+            print('Creating MDB plot: %s' % pathPlot)
+
+            fig = plt.figure(figsize=(10, 10), dpi=300)
+            flags_stats[fNum, :], edges, bars = plt.hist(num_pix_flagged, bins=np.arange(-0.5, winSize ** 2 + 1.5, 1),
+                                                         histtype='barstacked', color='b')
+            plt.bar_label(bars, fontsize=20)
+            plt.plot(np.nan, np.nan, '-b', label=flag)
+            plt.xlim(edges[0], edges[-1])
+            plt.legend(fontsize=20)
+            plt.ylim(0, N * 1.1)
+            plt.title(plotTitle, fontsize=20)
+            plt.ylabel('Occurrences (N=%s)' % (N,), fontsize=20)
+            plt.xlabel('Number of flagged pixels within macropixel', fontsize=20)
+            plt.savefig(pathPlot, bbox_inches='tight', dpi=fig.dpi)
+            plt.close('all')
+
+    # Plot overall prevalence of flags (all plotted together)
+    pathPlot = os.path.join(options['path_output'], 'MDB', 'flags_0_Overall_%s.png' % (plotTitle))
+
+    pathPlot_exists = wfc.exists_remove_file(pathPlot, options['overwrite_PNG'])
+    if not pathPlot_exists:
+        print('Creating MDB plot: %s' % pathPlot)
+
+        colors = np.zeros((winSize ** 2 + 1, 3))
+        colors[:, 0] = np.linspace(0, 1, winSize ** 2 + 1)
+        colors[:, 1] = np.flip(colors[:, 0])
+
+        # Plot stacked bar chart
+        fig, ax = plt.subplots(figsize=(10, 10), dpi=300)
+        bottom = np.zeros(len(flags_list))  # Start stacking from zero
+
+        # Label in plot (only shown at endpoints)
+        for pix in range(winSize ** 2 + 1):
+            if (pix == 0) or (pix == winSize ** 2):
+                labelStr = '%s flagged pixels' % pix
+            else:
+                labelStr = '_'
+            ax.bar(flags_list, flags_stats[:, pix], label=labelStr, color=colors[pix, :], bottom=bottom)
+            bottom += flags_stats[:, pix]  # Stack bars
+
+        # Formatting
+        ax.set_ylabel('Occurrences (N=%s)' % (N,), fontsize=20)
+        ax.set_ylim(0, N * 1.1)
+        ax.legend(title='Nr. of flagged pixels', fontsize=20)
+        plt.ylim(0, N * 1.1)
+        plt.title(plotTitle, fontsize=20)
+        plt.xticks(rotation=90, fontsize=12)
+        plt.savefig(pathPlot, bbox_inches='tight', dpi=fig.dpi)
+        plt.close('all')
+
+    # Macropixels flags: Pie chart
+    pathPlot = os.path.join(options['path_output'], 'MDB', 'flags_1_macropixel_screening_%s.png' % (plotTitle))
+
+    pathPlot_exists = wfc.exists_remove_file(pathPlot, options['overwrite_PNG'])
+    if not pathPlot_exists:
+        print('Creating MDB plot: %s' % pathPlot)
+        flags_macropixel_final = {}
+
+        flags_macropixel = MDB['satellite_flags_macropixel'].values.copy()
+        flags_macropixel_mask = MDB['satellite_flags_macropixel'].flag_masks
+        if isinstance(flags_macropixel_mask, (int, float, np.integer, np.floating)):
+            flags_macropixel_mask = np.array([flags_macropixel_mask])
+        flags_macropixel_bitmap = {flag: bit for flag, bit in
+                                   zip(MDB['satellite_flags_macropixel'].flag_meanings.split(' '),
+                                       flags_macropixel_mask)}
+
+        for flag, bit in flags_macropixel_bitmap.items():
+            cond = flags_macropixel & bit > 0
+            flags_macropixel_final[flag] = np.sum(cond)
+            flags_macropixel[cond] = 0
+
+        valid = MDB['satellite_flags_macropixel'] == 0
+
+        # independent from above...
+        if 'flags_time_interp' in MDB:
+            flags_time_interp = MDB['flags_time_interp'].values.copy()
+            flags_time_interp_mask = MDB['flags_time_interp'].flag_masks
+            if isinstance(flags_time_interp_mask, (int, float, np.integer, np.floating)):
+                flags_time_interp_mask = np.array([flags_time_interp_mask])
+            flags_time_interp_bitmap = {flag: bit for flag, bit in
+                                        zip(MDB['flags_time_interp'].flag_meanings.split(' '), flags_time_interp_mask)}
+
+            for flag, bit in flags_time_interp_bitmap.items():
+                cond = flags_time_interp & bit > 0
+                flags_macropixel_final[flag] = np.sum(cond)
+                flags_macropixel[cond] = 0
+
+            valid = (valid) & (MDB['flags_time_interp'] == 0)
+
+        flags_macropixel_final['Valid'] = np.sum(valid.values)
+
+        flags_macropixel_final = {k: v for k, v in flags_macropixel_final.items() if v != 0}
+
+        labels, sizes = zip(*flags_macropixel_final.items())
+
+        labels = ['%s\n%s out of %s' % (l, s, N) for l, s in zip(labels, sizes)]
+
+        fig, ax = plt.subplots(figsize=(10, 10), dpi=300)
+        ax.pie(sizes, labels=labels, autopct='%1.1f%%', textprops={'fontsize': 20})
+        plt.title(plotTitle, fontsize=20)
+        plt.savefig(pathPlot, bbox_inches='tight', dpi=fig.dpi)
+        plt.close('all')
+
+    return
 
 def MDB_plot_nonSpectral_main(MDBfile,options):
     '''
@@ -1641,6 +1794,7 @@ def MDB_plot_batch(options):
 
     for MDBfile in MDBfiles:
 
+        MDB_plot_quality_flags_main(MDBfile, options)
         MDB_plot_nonSpectral_main(MDBfile, options)
         MDB_plot_spectral_main(MDBfile, options)
 
