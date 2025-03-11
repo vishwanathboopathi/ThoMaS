@@ -143,7 +143,7 @@ e.g.
 		:satellite_tsm_flags-exclude = "OCNN_FAIL" ;
 		:satellite_par_flags-exclude = "PAR_FAIL" ;
 		:satellite_global_outliers = "above_mean_1.5_std, below_mean_1.5_std" ;
-		:satellite_global_stats = "mean, median, std, cv, N, N_flagged, N_outliers" ;
+		:satellite_global_stats = "mean, median, std, cv, N_flagged, N_outliers" ;
 		:satellite_global_stats_central = "median" ;
 		:satellite_global_stats_dispersion = "std" ;
 		:satellite_global_stats_percentual-dispersion = "cv" ;

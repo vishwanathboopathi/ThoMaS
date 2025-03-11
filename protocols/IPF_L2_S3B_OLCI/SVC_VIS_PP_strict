@@ -4,7 +4,7 @@ chl_flags-exclude: OC4ME_FAIL
 global_outliers: above_mean_1.5_std, below_mean_1.5_std
 
 [stats]
-global_stats: mean, median, std, cv, N, N_flagged, N_outliers
+global_stats: mean, median, std, cv, N_flagged, N_outliers
 global_stats_central: median
 global_stats_dispersion: std
 global_stats_percentual-dispersion: cv

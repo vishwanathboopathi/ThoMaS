@@ -596,8 +596,10 @@ def minifiles2EDB_main(options):
 
                 # Set flags and outliers as uint64
                 for da in EDB.keys():
-                    if ('flags' in da) or ('outliers' in da) or ('N' in da.split('_')):
+                    if ('flags' in da):
                         EDB[da] = EDB[da].astype('uint64')
+                    elif ('outliers' in da) or ('N' in da.split('_')):
+                        EDB[da] = EDB[da].astype('uint16')
 
                 # Set string variables
                 EDB['acquisition_time'] = EDB['acquisition_time'].astype('<U32')
@@ -856,8 +858,7 @@ def minifiles2EDB_main(options):
                 EDB['flags_macropixel'].attrs['flag_meanings'] = ' '.join(macro_cond)
 
                 # 9) Store EDB in netcdf4
-
-                EDB.to_netcdf(path=EDBfile,mode='w',engine='netcdf4')
+                wfc.store_netcdf(EDB, EDBfile)
 
                 EDB2CSV(EDBfile)
 

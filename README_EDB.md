@@ -175,7 +175,7 @@ will retrieve...
 :tsm_flags-exclude = "OCNN_FAIL" ;
 :par_flags-exclude = "PAR_FAIL" ;
 :global_outliers = "above_mean_1.5_std, below_mean_1.5_std" ;
-:global_stats = "mean, median, std, cv, N, N_flagged, N_outliers" ;
+:global_stats = "mean, median, std, cv, N_flagged, N_outliers" ;
 :global_stats_central = "median" ;
 :global_stats_dispersion = "std" ;
 :global_stats_percentual-dispersion = "cv" ;
@@ -258,7 +258,7 @@ global_outliers: above_mean_1.5_std, below_mean_1.5_std
 --> "global" means it applies to all products. If left empty, no outliers are detected.
 
 [stats]
-global_stats: mean, median, std, cv, N, N_flagged, N_outliers
+global_stats: mean, median, std, cv, N_flagged, N_outliers
 --> These stats will be computed over all the products mentioned in the products section
 global_stats_central: median
 global_stats_dispersion: std

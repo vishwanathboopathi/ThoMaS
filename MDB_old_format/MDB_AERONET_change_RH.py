@@ -313,7 +313,7 @@ def changeRHvalues(path0,pathAncillary,pressure_levels):
         MDB = MDB_RH(MDB,pressure_levels,pathAncillary,process_Str)
 
         # Store it under a new name with corresponding suffix e.g. RH975
-        MDB.to_netcdf(MDBfile[:-3] + '_RH_profile.nc',mode='w')
+        wfc.store_netcdf(MDB,MDBfile[:-3] + '_RH_profile.nc')
 
 if __name__ == "__main__":
 

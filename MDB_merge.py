@@ -190,7 +190,7 @@ def MDB_merge_main(options_batch):
                     del MDB.attrs[attr]
 
             # Save to netCDF
-            MDB.to_netcdf(path=MDBgroupFile, mode='w', engine='netcdf4')
+            wfc.store_netcdf(MDB,MDBgroupFile)
 
             # CSV containing set-by-set and group statistics
             IE2MDB.MDB2CSV(MDBgroupFile)

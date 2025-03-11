@@ -626,7 +626,7 @@ def old2new_and_RH(path0,pathAncillary):
 
         MDB = MDB_RH_at_all_pressure_levels(MDB,pathAncillary)
 
-        MDB.to_netcdf(outputDir,mode='w')
+        wfc.store_netcdf(MDB,outputDir)
 
         # fig = plt.figure(figsize=(10, 10), dpi=300)
 

@@ -817,7 +817,7 @@ def insitu2latLonTimeRanges_batch(options):
 
     # Save outputs
     latLonTime.to_csv(os.path.join(options['path_output'],'latLonTimeRanges.csv'))
-    IDB.to_netcdf(path=IDBfile,mode='w',engine='netcdf4')
+    wfc.store_netcdf(IDB,IDBfile)
 
     return
 

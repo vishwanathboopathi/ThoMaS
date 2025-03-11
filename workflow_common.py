@@ -793,6 +793,19 @@ def reshuffleDatasetVariables(DB):
     DB = DB[variables]
     return DB
 
+def store_netcdf(xDB, xDBfile):
+    '''
+    Store netCDF with compression options
+    param xDB, an xr.Dataset, to be stored under...
+    param xDBfile, a string, /full/path/to/the/netCDF
+    '''
+
+    global_encoding = {'zlib': True,'complevel': 5, 'shuffle': True}
+    encoding = {var: {**global_encoding, **{'dtype': xDB[var].dtype}} for var in xDB.variables}
+
+    xDB.to_netcdf(path=xDBfile,mode='w',engine='netcdf4', encoding=encoding)
+    return
+
 def timeStamp2yrMnthDayHrMinSec(timeStamp):
     '''
     Purpose: gets year, month, day and hour from time stamp in the format yyyy-mm-ddThh:MM:ss
