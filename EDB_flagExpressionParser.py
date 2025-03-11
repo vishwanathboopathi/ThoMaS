@@ -324,7 +324,7 @@ def evaluate_flag_or_product(flagProdStr,EDB,inputType='EDB'):
                 else:
                     if prod in ops_special:
                         values = ops_special[prod](winSize=EDB.attrs['EDB_winSize'],
-                                                   product_flags=EDB['flags'].values)
+                                                   product_flags=wfc.flag_data(EDB['flags'],(EDB['flags'].flag_meanings).split(' '))[0])
                     else:
                         raise ValueError('%s should be either an operational flag, a product or a "special flag" '
                                          '(e.g. "flag_free_fraction", "Ilori_2019_central")! '
@@ -337,7 +337,7 @@ def evaluate_flag_or_product(flagProdStr,EDB,inputType='EDB'):
                 raise ValueError('Unable to read %s and/or extract the stats in stage "final"' % '_'.join(prod_stat))
         else:
             values = ops_special[prod_stat[-1]](winSize=EDB.attrs['EDB_winSize'],
-                                            product_flags=EDB['%s_flags' % prod].values)
+                                            product_flags=wfc.flag_data(EDB['flags_protocol'],(EDB[prod].flags_protocol).split(' '))[0])
     else:
         raise ValueError('Invalid expression %s, check flag definition!' % flagProdStr)
 

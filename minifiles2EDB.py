@@ -24,12 +24,6 @@ author: Juan Ignacio Gossn (EUMETSAT)
 # List of relevant statistical measures over macropixels.
 stats_main_0 = ['central', 'dispersion', 'percentual-dispersion'] # e.g. mean, standard deviation and CV.
 
-# Statistics of the products in the macropixel, according to stages:
-#   1) BFOR (Before Flag and Outlier Removal)
-#   2) BOR (Before Outlier Removal)
-#   3) final
-stats_stages = ['final','BOR','BFOR']
-
 ########### AUXILIARY FUNCTIONS ###########
 
 def replace_str_index(text,index,replacement):
@@ -396,6 +390,17 @@ def minifiles2EDB_main(options):
     satellite_datasets = pd.read_csv(path_satellite_datasets,header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
     EDB_winSizes = [int(w) for w in wfc.splitS(options['EDB_winSizes'])]
 
+    EDB_coordinates = {}
+
+    # Statistics of the products in the macropixel, according to stages:
+    #   1) BFOR (Before Flag and Outlier Removal)
+    #   2) BOR (Before Outlier Removal)
+    #   3) final
+    EDB_coordinates['stats_stages'] = wfc.splitS(options['EDB_stats_stages'])
+
+    if 'final' not in EDB_coordinates['stats_stages']:
+        raise ValueError('Statistics stage "final" (after flag and outlier removal in mandatory - please include it in "EDB_stats_stages" in config_file)')
+
     # Loop over the different satellite_datasets (entries or rows of the satellite_datasets file).
     for _,setInfo in satellite_datasets.iterrows():
 
@@ -406,6 +411,11 @@ def minifiles2EDB_main(options):
         coll      = setInfo['Collection']
         res       = setInfo['Resolution']
         setID     = setInfo['SetID']
+
+        wfc.checkrequiredFields(options, requiredFields=['EDB_protocols_%s' % level],
+                                message="if running step 'EDB' for level " + level + " products, then %s should be "
+                                                                                     "specified in config_file.ini.")
+        EDB_protocols = wfc.splitS(options['EDB_protocols_%s' % level])
 
         # Load list of matching minifiles
         path_to_minifilesLists = os.path.join(options['path_output'], 'minifilesLists')
@@ -432,15 +442,6 @@ def minifiles2EDB_main(options):
 
         products = spectral + nonSpectral + ancillary
 
-        wfc.checkrequiredFields(options, requiredFields=['EDB_protocols_%s' % level],
-                                message="if running step 'EDB' for level " + level + " products, then %s should be "
-                                                                                     "specified in config_file.ini.")
-
-        EDB_protocols = wfc.splitS(options['EDB_protocols_%s' % level])
-
-        EDB_coordinates = {}
-        EDB_coordinates['stats_stages'] = stats_stages
-
         # Loop over the extraction protocols specified in config file (associated to the correpsonding product level
         # defined for the current set, setInfo['Level'])
         for EDB_protocol in EDB_protocols:
@@ -454,10 +455,10 @@ def minifiles2EDB_main(options):
             # rows: length = window size
             # columns: length = window size
             # prod_bands: length = # of bands for the product (specified in the extraction protocol file, see CODE_HOME/protocols)
-            # stats_stages: length = 3 = BFOR(Before Flag and Outlier Removal) + BOR(Before Outlier Removal) + final
+            # stats_stages: max. length = 3 = BFOR (Before Flag and Outlier Removal) + BOR (Before Outlier Removal) + final
 
             # Macropixel screening criteria
-            macro_cond = wfc.splitS(EPS['macropixel-screening'])
+            macro_cond = [flag.replace(' ','') for flag in wfc.splitS(EPS['macropixel-screening'])]
 
             # stats_main: specifying which statistic is selected as the
             # i)   central               value (typically the mean                     of the valid pixels),
@@ -571,15 +572,19 @@ def minifiles2EDB_main(options):
                         stats_prod = prod_specs(EPS, prod, 'stats', mandatory=False)
                         for stat in stats_prod:
                             data_arrays_dims['%s_%s' % (prod,stat)] = ['extractions', 'stats_stages']
-                        data_arrays_dims['%s_flags'    % prod] = ['extractions', 'rows', 'columns']
-                        data_arrays_dims['%s_outliers' % prod] = ['extractions', 'rows', 'columns']
+                        if options['EDB_keep_outliers']:
+                            data_arrays_dims['%s_outliers' % prod] = ['extractions', 'rows', 'columns']
                         if prod in spectral:
                             data_arrays_dims[prod].append('%s_bands' % prod)
-                            data_arrays_dims['%s_outliers' % prod].append('%s_bands' % prod)
+                            if options['EDB_keep_outliers']:
+                                data_arrays_dims['%s_outliers' % prod].append('%s_bands' % prod)
                             for stat in stats_prod:
                                 data_arrays_dims['%s_%s' % (prod, stat)].append('%s_bands' % prod)
                     elif (prod in ancillary) and (prod + '_special-dimensions' not in FS):
                         data_arrays_dims['centroid_%s' % prod] = ['extractions']
+
+                # Flags according to extraction protocol
+                data_arrays_dims['flags_protocol'] = ['extractions', 'rows', 'columns']
 
                 # Initialize the data arrays in EDB according to the dimensions specified above
                 for da,dims in data_arrays_dims.items():
@@ -672,6 +677,7 @@ def minifiles2EDB_main(options):
                                       'extraction ID: %s\n'
                                       'product: %s' % (extrID, prod))
                                 EDB[prod].loc[{'extractions': extrID}] = np.nan
+                        # Add masks and meanings as attributes
                         if prod == 'flags' and not flag_prod_attrs:
                             EDB['flags'].attrs['flag_meanings'] = minifile[FS['flags_name']].flag_meanings
                             EDB['flags'].attrs['flag_masks'] = minifile[FS['flags_name']].flag_masks
@@ -745,37 +751,48 @@ def minifiles2EDB_main(options):
                 ##################### END BRDF #####################
 
                 # 6) FLAGS! PIXEL BY PIXEL
-                for prod in spectral + nonSpectral:
-                    flags_prod = prod_specs(EPS, prod, 'flags-exclude', mandatory=False)
-                    EDB['%s_flags' % prod].attrs['flag_meanings'] = ''
-                    EDB['%s_flags' % prod].attrs['flag_masks'] = []
+                EDB['flags_protocol'].attrs['flag_meanings'] = ''
+                EDB['flags_protocol'].attrs['flag_masks'] = []
 
-                    for bit, flag in enumerate(flags_prod):
-                        flagged = fep.solve_flag_expression(flag, EDB,expected_size=(len(extractions),EDB_winSize,EDB_winSize))
-                        EDB['%s_flags' % prod].attrs['flag_meanings'] += ' %s' % flag
-                        EDB['%s_flags' % prod].attrs['flag_masks'] += [2 ** bit]
-                        EDB['%s_flags' % prod][:] += ((2 ** bit) * flagged).astype('uint64')
-                    # Supress first space from flag meanings
-                    EDB['%s_flags' % prod].attrs['flag_meanings'] = EDB['%s_flags' % prod].attrs['flag_meanings'].strip()
+                # List with all protocol flags
+                flags_protocol = []
+                for prod in spectral + nonSpectral:
+                    # Read flag from extraction protocol, remove spaces
+                    flags_protocol_prod = [flag.replace(' ','') for flag in prod_specs(EPS, prod, 'flags-exclude', mandatory=False)]
+                    # Report them in attributes under each product
+                    EDB[prod].attrs['flags_protocol'] = ' '.join(flags_protocol_prod)
+                    # Add product-specific flags yet not present in the overall list of flags
+                    flags_protocol = flags_protocol + [flag for flag in flags_protocol_prod if flag not in flags_protocol]
+
+                # Build flags_protocol map
+                for bit, flag in enumerate(flags_protocol):
+                    flagged = fep.solve_flag_expression(flag, EDB,expected_size=(len(extractions),EDB_winSize,EDB_winSize))
+                    bit0 = np.uint64(2 ** bit)
+                    EDB['flags_protocol'].attrs['flag_masks'] += [bit0]
+                    EDB['flags_protocol'][:] += (bit0 * flagged).astype('uint64')
+                # Flag meanings
+                EDB['flags_protocol'].attrs['flag_meanings'] = ' '.join(flags_protocol)
 
                 # 7) OUTLIERS AND STATS
-                for stage in stats_stages:
+                for stage in EDB_coordinates['stats_stages']:
                     for prod in spectral + nonSpectral:
                         unitsFlag = True
                         stats_set   = prod_specs(EPS, prod, 'stats'   , mandatory=False, overtake_global=True)
                         outlierCond = prod_specs(EPS, prod, 'outliers', mandatory=False, overtake_global=True)
 
-                        mask = EDB['%s_flags' % prod].values > 0
+                        mask,_ = wfc.flag_data(EDB['flags_protocol'],EDB[prod].attrs['flags_protocol'].split(' '))
 
                         if stage == 'final':
                             maskInp = mask
                             outlierInp = outlierCond
-                        if stage == 'BOR':
+                        elif stage == 'BOR':
                             maskInp = mask
                             outlierInp = None
-                        if stage == 'BFOR':
+                        elif stage == 'BFOR':
                             maskInp = False
                             outlierInp = None
+                        else:
+                            raise ValueError('"%s" is not a valid EDB_stats_stage. Value can be "BFOR", "BOR", or "final". Check config_ini.' % stage)
 
                         if prod in spectral:
                             bands = EDB[prod]['%s_bands' % prod].values
@@ -804,11 +821,10 @@ def minifiles2EDB_main(options):
                                                                    outliercond=outlierInp,
                                                                    ignore_nan=True)
 
-                            # Patch for the case of one extraction
-                            if len(extractions) == 1:
-                                _ = _[0,...]
-
-                            if stage == 'final':
+                            if options['EDB_keep_outliers'] and stage == 'final':
+                                # Patch for the case of one extraction
+                                if len(extractions) == 1:
+                                    _ = _[0, ...]
                                 EDB['%s_outliers' % prod].loc[extraction_slice] = _
 
                             for stat in stats_set:
@@ -832,12 +848,12 @@ def minifiles2EDB_main(options):
 
                 for bit,flag in enumerate(macro_cond):
                     flagged = fep.solve_flag_expression(flag,EDB,expected_size=(len(extractions),))
-                    EDB['flags_macropixel'].attrs['flag_meanings'] += ' %s' % flag.replace(' ','')
-                    EDB['flags_macropixel'].attrs['flag_masks'] += [2 ** bit]
-                    EDB['flags_macropixel'][:] += ((2 ** bit) * flagged).astype('uint64')
+                    bit0 = np.uint64(2 ** bit)
+                    EDB['flags_macropixel'].attrs['flag_masks'] += [bit0]
+                    EDB['flags_macropixel'][:] += (bit0 * flagged).astype('uint64')
 
-                # Supress first space from flag meanings string
-                EDB['flags_macropixel'].attrs['flag_meanings'] = EDB['flags_macropixel'].attrs['flag_meanings'].strip()
+                # Flag meanings
+                EDB['flags_macropixel'].attrs['flag_meanings'] = ' '.join(macro_cond)
 
                 # 9) Store EDB in netcdf4
 
