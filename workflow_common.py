@@ -202,12 +202,13 @@ def splitS(string):
 
     return a
 
-def exists_remove_file(file,overwrite_flag):
+def exists_remove_file(file,overwrite_flag,verbose=True):
     '''
     Purpose: If overwrite_flag=True, attempt to delete file/directory. Skip if error raised (most likely: permission issue)
     Then check whether file exists
     :param file, a string, '/full/path/to/file' or directory.
     :param overwrite_flag, a Boolean. If True, overwrite.
+    :param verbose, a Boolean. If True print statements.
     return:
     exists_flag, a Boolean. If True file exists.
     '''
@@ -223,17 +224,19 @@ def exists_remove_file(file,overwrite_flag):
                     os.remove(file)
             except:
                 k+=1
-                print('Retrying k=%s' % k)
+                if verbose:
+                    print('Retrying k=%s' % k)
                 sleep(10)
             else:
                 delete_status = True
 
-        if not delete_status:
+        if verbose and not delete_status:
             print('Cannot remove "%s". Check permissions.' % file)
 
     # If file exists (NB: after potential removal as above - triggered for the case overwrite=True), skip the process
     if os.path.exists(file):
-        print('Already exists!: %s' % file)
+        if verbose:
+            print('Already exists!: %s' % file)
         exists_flag = True
     else:
         exists_flag = False
@@ -350,7 +353,7 @@ def compare_collection_list(comparable_pais,options,step='SatData'):
             dataset_products[datasetID] = {'setInfo':setInfo}
 
             path_list = os.path.join(path_output,'%sList_%s.txt' % (step,datasetID))
-            list_exists = exists_remove_file(path_list, False)
+            list_exists = exists_remove_file(path_list, False,verbose=False)
 
             if list_exists:
                 dataset_products[datasetID]['products'] = [prod.replace('\n', '') for prod in open(path_list, 'r').readlines()]
@@ -386,7 +389,7 @@ def compare_collection_list(comparable_pais,options,step='SatData'):
             path_in_1_not_in_2 = os.path.join(path_output,'%sList_%s.txt' % (step,fileTag_in_1_not_in_2))
 
             # Always remove if already existing
-            exists_in_1_not_in_2 = exists_remove_file(path_in_1_not_in_2, True)
+            exists_in_1_not_in_2 = exists_remove_file(path_in_1_not_in_2, True,verbose=False)
 
             # Save the list to file
             if not exists_in_1_not_in_2:

@@ -395,7 +395,7 @@ def SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, F
     except:
         raise ValueError('minifiles_winSize should be an odd number, not %i' % minifiles_winSize)
 
-    minifile_exists = wfc.exists_remove_file(minifile, options['overwrite_minifiles'])
+    minifile_exists = wfc.exists_remove_file(minifile, options['overwrite_minifiles'],verbose=False)
 
     # Do not execute if minifile already exists
     if minifile_exists:
@@ -661,7 +661,7 @@ def SatData2minifiles_batch(options, prod_catalogue):
         # MinifileLists: Overwrite only if "list file" exists and either overwrite_minifilesLists or overwrite_minifiles are ON
         for mfList in ['outOfSceneLog','errorSceneLog','minifilesList']:
             mfListFile = os.path.join(path_to_minifilesLists, '%s_%s.txt' % (mfList,SatDataSetID))
-            _ = wfc.exists_remove_file(mfListFile, options['overwrite_minifilesLists'] or options['overwrite_minifiles'])
+            _ = wfc.exists_remove_file(mfListFile, options['overwrite_minifilesLists'] or options['overwrite_minifiles'],verbose=False)
 
         path_to_SatDataList = os.path.join(path_to_SatDataLists,'SatDataList_%s.txt' % SatDataSetID)
 
@@ -746,7 +746,7 @@ def SatData2minifiles_batch(options, prod_catalogue):
                     # If all necessary extractions were done for a given SatDaa, delete
                     # NB: Sometimes deletion is achieved imperfectly, e.g. "device busy"...
                     if not prod_catalogue[SatDataFile]['lat_lon']:
-                        remaining = wfc.exists_remove_file(SatData, True)
+                        remaining = wfc.exists_remove_file(SatData, True,verbose=False)
                         if not remaining:
                             print('%s: Successfully deleted.' % SatDataFile)
                         else:

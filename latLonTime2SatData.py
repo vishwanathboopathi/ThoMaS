@@ -218,7 +218,7 @@ def download_SatDataList_prod_catalogue(SatDataList,lat,lon,prod_catalogue,downl
     SatDataList --> updated accordingly (only if download does't fail)
     prod_catalogue --> updated according to online search retrieval
     '''
-    image_exists = wfc.exists_remove_file(download_specs['image_path'], False)
+    image_exists = wfc.exists_remove_file(download_specs['image_path'], False,verbose=False)
     if download_option == 'standard' and not image_exists:
         status = download_SatData(download_specs)
     else:
@@ -511,7 +511,7 @@ def latLonTime2SatData_batch(options):
                 raise ValueError(online_search_error)
 
             # If overwrite_SatData = True, remove the WHOLE SatData directory
-            path_to_SatData_exists = wfc.exists_remove_file(path_to_SatData, overwrite_flag)
+            path_to_SatData_exists = wfc.exists_remove_file(path_to_SatData, overwrite_flag,verbose=False)
 
             # If non-existent, create SatData output directory (at path_to_SatData)
             if not path_to_SatData_exists:
