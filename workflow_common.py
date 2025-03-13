@@ -89,7 +89,6 @@ def get_dirs_with_only_files(directory,result=list()):
                     pass
     return result
 
-
 def list_files_in_directory(directory):
     '''
     List all files in directory including those in sub-directories
@@ -99,6 +98,50 @@ def list_files_in_directory(directory):
         for file in files:
             file_list.append(os.path.join(root, file))
     return file_list
+
+def check_image_names(imgPaths, setInfo, FS, product_stage='SatData'):
+    '''
+    Check whether the images provided in imgPaths have names compatible with the given "setInfo" and file structure "FS".
+    param imgPaths: a list of strings, each potentially satisfying being an image name following the specifications provided at "setInfo" and "FS"
+    param product_stage: a string, either 'SatData' or 'minifiles' (default is 'SatData').
+    return:
+    imgPaths_checked: a list of strings, a subset of imgPaths satisfying the criteria as above.
+    '''
+
+    # imgTag: how the name of the file should look like
+    imgTag = FS['%s_name_format' % product_stage]
+
+    # Check imgTags
+    imgPaths_checked_tags = [imgPath for imgPath in imgPaths if glob.fnmatch.fnmatch(os.path.basename(imgPath), imgTag)]
+
+    # Check for properties in the file name detailed in the corresponding SatData_minifiles_config file:
+    imgPaths_checked = []
+
+    for imgPath in imgPaths_checked_tags:
+        img = os.path.basename(imgPath)
+        status = True
+        # Check properties in name
+        checks = splitS(FS.get('%s_namse_check' % product_stage))
+        for check in checks:
+            try:
+                property = check.split('_')[0]
+                start = int(check.split('_')[1].split(':')[0])
+                end = int(check.split('_')[1].split(':')[1])
+                if not setInfo[property] == img[start:end]:
+                    status = False
+                    break
+            except:
+                raise ValueError('Check "%s_name_check" entry in SatData_minifiles_config/%s_%s_%s_%s' % (
+                product_stage,
+                setInfo['Processor'],
+                setInfo['Level'],
+                setInfo['Platform'],
+                setInfo['Sensor']))
+
+        if status:
+            imgPaths_checked += [imgPath]
+
+    return imgPaths_checked
 
 def listlog(pathFile,logfileName,fileName):
     '''
@@ -148,9 +191,15 @@ def splitS(string):
     :param string:
     :return: a, a list
     '''
+
+    if string is None:
+        string = ''
+
     a = string.split(', ')
+
     if a == ['']:
         a = []
+
     return a
 
 def exists_remove_file(file,overwrite_flag):
@@ -570,29 +619,35 @@ def extractionSuffix2latLonWinSize(extractionID):
 
     return latIS, lonIS, timeStamp
 
-def dateUTC(img,FS,product_stage='minifiles'):
+def dateUTC(img,FS,product_stage='SatData'):
     '''
     Purpose of this function: return date string, extracted from SatData/minifile name
     :param img: a string, minifile basename (not full path)
     :param FS: dictionary, containing info on SatData and minifile file structure.
-    :param product_stage: a string, either 'minifiles' or 'SatData' (default is 'minifiles').
+    :param product_stage: a string, either 'SatData' or 'minifiles' (default is 'SatData').
     :return:
         dateUTC: a string, containing the date. format: yyyy-mm-dd hh:mm:ss
     '''
+
+    # Read image time from FS
+    # FS['<<product_stage>>_name_time'] has the format 'timeformat1, stringStart1:stringEnd1, timeformat2, stringStart2:stringEnd2, ...'
+    # e.g. for OLCI standard filenames: '%Y%m%dT%H%M%S 16:31 %Y%m%dT%H%M%S 32:47'
+    #       e.g. for the case 'S3A_OL_2_WFR____20160603T081405_20160603T081605_20210706T102334_0119_005_021______MAR_R_NT_003.SEN3'
+    #       Acquisition time will be taken as the average of 20160603T081405 (string position 16:31) and 20160603T081605 (string position 32:47)
     try:
+        # timeFormat0 read as a list, e.g. for OLCI ['%Y%m%dT%H%M%S', '16:31', '%Y%m%dT%H%M%S', '32:47']
         timeFormat0 = splitS(FS['%s_name_time' % product_stage])
-        assert (len(timeFormat0) >= 2)
-        timeFormat = timeFormat0[0]
-        timeImg = ''
-        for timeStr in timeFormat0[1:]:
-            assert (len(timeStr.split(':')) == 2)
-            start = int(timeStr.split(':')[0])
-            end = int(timeStr.split(':')[1])
-            timeImg += img[start:end]
-        dateUTC = str(datetime.datetime.strptime(timeImg, timeFormat))
+        # Check sanity
+        assert((len(timeFormat0) % 2 == 0) & (len(timeFormat0) >= 2))
+        # Transform to list of dictionaries, e.g. for OLCI [{'format': '%Y%m%dT%H%M%S', 'start': 16, 'end': 31}, {'format': '%Y%m%dT%H%M%S', 'start': 32, 'end': 47}]
+        timeFormat0 = [{'format':format, 'start':int(ts.split(':')[0]), 'end':int(ts.split(':')[1])} for (n, format, ts) in zip(range(len(timeFormat0[::2])), timeFormat0[::2],timeFormat0[1::2])]
+        # Transform to np.array of timestamps, e.g. np.array([1464941645.0, 1464941765.0])
+        timeFormat0 = np.array([datetime.datetime.strptime(img[t['start']:t['end']], t['format']).timestamp() for t in timeFormat0])
+
+        dateUTC = str(datetime.datetime.fromtimestamp(np.mean(timeFormat0)))
     except:
         raise ValueError(
-            'Check %s_name_time entry in config file' % (product_stage))
+            'Check "%s_name_time" entry in corresponding SatData/minifiles config file or image name "%s"' % (product_stage,img))
 
     return dateUTC
 

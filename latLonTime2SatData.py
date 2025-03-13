@@ -570,11 +570,6 @@ def latLonTime2SatData_batch(options):
             # Get path to be queried from satellite_datasets.csv
             _, path_to_SatData = wfc.SatData_dir(setInfo['path_to_SatData'])
 
-            # imgTag: how the name of the file should look like
-            imgTag = FS['SatData_name_format']
-
-            imgPaths_checked_tags = []
-
             # if single netcdf (e.g. MODIS standard OBPG product) then list files.
             if FS['SatData_format'] == 'single_netcdf':
                 imgPaths = wfc.list_files_in_directory(path_to_SatData)
@@ -582,39 +577,7 @@ def latLonTime2SatData_batch(options):
             elif FS['SatData_format'] == 'multiple_netcdf':
                 imgPaths = wfc.get_dirs_with_only_files(path_to_SatData)
 
-            # Check imgTags
-            imgPaths_checked_tags = [imgPath for imgPath in imgPaths if glob.fnmatch.fnmatch(os.path.basename(imgPath), imgTag)]
-
-            # Check for properties in the file name detailed in the corresponding SatData_minifiles_config file:
-            imgPaths_checked = []
-
-            for imgPath in imgPaths_checked_tags:
-                img = os.path.basename(imgPath)
-                status = True
-                # Check properties in name
-                if 'SatData_name_check' in FS.keys():
-                    checks = wfc.splitS(FS['SatData_name_check'])
-                    for check in checks:
-                        try:
-                            property = check.split('_')[0]
-                            start = int(check.split('_')[1].split(':')[0])
-                            end = int(check.split('_')[1].split(':')[1])
-                            if not setInfo[property] == img[start:end]:
-                                status = False
-                                break
-                        except:
-                            raise ValueError('Check SatData_name_check entry in SatData_minifiles_config/%s_%s_%s_%s' % (
-                            setInfo['Processor'],
-                            setInfo['Level'],
-                            setInfo['Platform'],
-                            setInfo['Sensor']))
-
-                # if any of above checks failed, then status is set to False and the file or dir is removed.
-                if not status:
-                    continue
-
-                if status:
-                    imgPaths_checked += [imgPath]
+            imgPaths_checked = wfc.check_image_names(imgPaths, setInfo, FS)
 
             # Check for time window, assign a time stamp for each image.
             SatDataList = []
