@@ -574,9 +574,7 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
         EDB_latLonTime[:, 2] = np.array([datetime.datetime.strptime(t.item(), "%Y-%m-%dT%H:%M:%S").timestamp() for t in EDB.acquisition_time.values])
 
     # Define lat-lon-time thresholds
-    thresholds = np.array([options["compare_collections_lat_thresh"],
-                           options["compare_collections_lon_thresh"],
-                           IDB.attrs['insitu_satelliteTimeToleranceSeconds']])
+    thresholds = np.array([float(options["compare_collections_lat_thresh"]),float(options["compare_collections_lon_thresh"]),float(IDB.attrs['insitu_satelliteTimeToleranceSeconds'])])
 
     # Get matching pairs
     MU = wfc.get_matching_pairs(IDB_latLonTime, EDB_latLonTime, thresholds, unique=False)
