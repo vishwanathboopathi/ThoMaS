@@ -547,24 +547,39 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     IDB = xr.open_dataset(IDBfile, engine='netcdf4')
     EDB = xr.open_dataset(EDBfile, engine='netcdf4')
 
-    # Check matching pairs in lat/lon/time
-    MU_cond_lat  = np.abs(np.subtract.outer(IDB.lat.values,EDB.query_lat.values)) < 0.00001
-    MU_cond_lon  = np.abs(np.subtract.outer(IDB.lon.values,EDB.query_lon.values)) < 0.00001
+    ## IDB: xarray BUG
+    for variable in list(IDB.variables.keys()):
+        spare = IDB[variable].values
 
+    ## EDB: xarray BUG
+    for variable in list(EDB.variables.keys()):
+        spare = EDB[variable].values
+
+    # Get IDB lat/lon/time into array of size (N_IDB,3)
+    IDB_latLonTime = np.zeros((len(IDB.stations),3))
+    IDB_latLonTime[:,0] = IDB.lat.values
+    IDB_latLonTime[:,1] = IDB.lon.values
     try:
-        time_IDB_start = np.array([pd.Timestamp(t) for t in IDB.time_start.values.flatten()])
-        time_IDB_stop  = np.array([pd.Timestamp(t) for t in IDB.time_stop.values.flatten()])
-        time_EDB       = np.array([pd.Timestamp(t) for t in EDB.acquisition_time.values.flatten()])
+        IDB_latLonTime[:,2] = np.array([datetime.datetime.strptime(t       , "%Y-%m-%dT%H:%M:%S").timestamp() for t in IDB.acquisition_time.values])
     except:
-        time_IDB_start = np.array([pd.Timestamp(t.item()) for t in IDB.time_start.values.flatten()])
-        time_IDB_stop  = np.array([pd.Timestamp(t.item()) for t in IDB.time_stop.values.flatten()])
-        time_EDB       = np.array([pd.Timestamp(t.item()) for t in EDB.acquisition_time.values.flatten()])
+        IDB_latLonTime[:,2] = np.array([datetime.datetime.strptime(t.item(), "%Y-%m-%dT%H:%M:%S").timestamp() for t in IDB.acquisition_time.values])
 
-    # Check pairs where IDB time start < EDB time < IDB time stop
-    MU_cond_time = (np.subtract.outer(time_IDB_start,time_EDB) < datetime.timedelta(seconds=int(0))) & (np.subtract.outer(time_IDB_stop,time_EDB) > datetime.timedelta(seconds=int(0)))
+    # Get EDB lat/lon/time into array of size (N_EDB,3)
+    EDB_latLonTime = np.zeros((len(EDB.extractions),3))
+    EDB_latLonTime[:,0] = EDB.query_lat.values
+    EDB_latLonTime[:,1] = EDB.query_lon.values
+    try:
+        EDB_latLonTime[:, 2] = np.array([datetime.datetime.strptime(t, "%Y-%m-%dT%H:%M:%S").timestamp() for t in EDB.acquisition_time.values])
+    except:
+        EDB_latLonTime[:, 2] = np.array([datetime.datetime.strptime(t.item(), "%Y-%m-%dT%H:%M:%S").timestamp() for t in EDB.acquisition_time.values])
 
-    # Find indices where all conditions are met
-    MU = np.argwhere(MU_cond_lat & MU_cond_lon & MU_cond_time)
+    # Define lat-lon-time thresholds
+    thresholds = np.array([options["compare_collections_lat_thresh"],
+                           options["compare_collections_lon_thresh"],
+                           IDB.attrs['insitu_satelliteTimeToleranceSeconds']])
+
+    # Get matching pairs
+    MU = wfc.get_matching_pairs(IDB_latLonTime, EDB_latLonTime, thresholds, unique=False)
 
     # If nothing found, return
     if len(MU) == 0:
@@ -573,17 +588,6 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
 
     # Define matchup index according to selected IDB (e.g. I0001, I0003,..) and EDB (e.g. S0005, S0005,..) indices
     MU_index = [('I%04d_S%04d' % (MU[mu,0]+1,MU[mu,1]+1)) for mu in range(MU.shape[0])]
-
-    # Check if all the time windows defined in IDB are coincident and replace insitu_satelliteTimeToleranceSeconds for consistency:
-    delta_T = np.array([int(np.round(t.total_seconds())) for t in ((time_IDB_stop - time_IDB_start) / 2)])
-    if np.all(np.isclose(delta_T, delta_T[0])):
-        options['insitu_satelliteTimeToleranceSeconds'] = delta_T[0]
-    else:
-        options['insitu_satelliteTimeToleranceSeconds'] = 'changing'
-
-    ## IDB: xarray BUG
-    for variable in list(IDB.variables.keys()):
-        spare = IDB[variable].values
 
     ## Slice IDB according to found matching stations
     # Here: isel is used to avoid issues with repeated station names!
@@ -599,10 +603,6 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
 
     except_attrs = ['description','institution','contact','creation_time']
     IDB.attrs = {('insitu_%s' % key): val for key, val in IDB.attrs.items() if key not in except_attrs}
-
-    ## EDB: xarray BUG
-    for variable in list(EDB.variables.keys()):
-        spare = EDB[variable].values
 
     ## Slice EDB according to found matching extractions
     EDB = EDB.sel({'extractions':EDB.extractions[MU[:,1]]})
@@ -1794,7 +1794,7 @@ def MDB_plot_batch(options):
 
     for MDBfile in MDBfiles:
 
-        MDB_plot_quality_flags_main(MDBfile, options)
+        # MDB_plot_quality_flags_main(MDBfile, options)
         MDB_plot_nonSpectral_main(MDBfile, options)
         MDB_plot_spectral_main(MDBfile, options)
 

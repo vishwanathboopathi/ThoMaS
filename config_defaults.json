@@ -1,6 +1,9 @@
 {
   "overwrite": "all_except_SatData_minifiles",
-  "compare_collections": "True",
+  "compare_collections": "False",
+  "compare_collections_lat_thresh":  "0.00001",
+  "compare_collections_lon_thresh":  "0.00001",
+  "compare_collections_time_thresh": "61",
   "workflow": "insitu, SatData, minifiles, EDB, MDB",
   "AERONETOC_URL": "https://aeronet.gsfc.nasa.gov/data_push/V3/LWN/LWN_Level%%s_All_Points_V3.tar.gz",
   "AERONETOC_pathNative": "",

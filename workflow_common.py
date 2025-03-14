@@ -14,7 +14,7 @@ import pandas as pd
 import ephem
 import json
 from time import sleep
-from itertools import combinations
+from itertools import combinations, product
 from collections import OrderedDict
 # import pysolar.solar as pysol --> GPL license, not belonging to BSD
 
@@ -276,6 +276,84 @@ def read_satellite_datasets(path_to_satellite_datasets):
 
     return satellite_datasets
 
+def get_matching_pairs(A, B, thresholds, unique=True):
+    """
+    Find pairs of matching M-tuples between two sets A and B within given thresholds (per dimension)
+
+    param A: np.array, size (N_A,M)
+    param B: np.array, size (N_B,M)
+    param thresholds : np.array, size (M,1), threshold to be applied in each dimension.
+    param unique: Boolean, if True do not repeat M-tuples within A and B, only keep the closest (Euclidean norm)
+        e.g. Let A_1 match both B_1 and B_12 within the thresholds, being 5 and 2 the Euclidean distance to B_1 and to B_12, resp.
+            - then keep only the pair (A_1, B_12)
+
+    Returns:
+    pairs_idx: np.array of tuples, size (N_pairs, 2), each tuple representing the pair of indices of each matching A and B M-tuples.
+
+    Example 2-D
+    A = np.array([[1, 2],
+                  [5, 6],
+                  [8, 8],
+                  [10, 12]])
+
+    B = np.array([[1.5, 2.2],
+                  [6, 5.5],
+                  [7.5, 7.5],
+                  [11, 11],
+                  [10.05,13],
+                  [10.05,12]])
+    thresholds = np.array([1, 2])
+
+    Example 1-D
+    A = np.array([1, 5, 8, 10,1])
+    B = np.array([1.5, 6.0, 7.5, 11.0])
+    thresholds = np.array([0.5])
+    """
+
+    # If either empty, return empty
+    if A.shape[0] == 0 or B.shape[0] == 0:
+        return np.array([])
+
+
+    # Initialised the output
+    pairs_idx = []
+
+    # Store thos tuples that were already used
+    used_A = set()
+    used_B = set()
+
+    # Store all valid pairs of M-tuples within the thresholds
+    all_pairs = []
+    for a, b in product(range(A.shape[0]), range(B.shape[0])):
+        diff = np.abs(A[a] - B[b])  # Element-wise difference
+        if np.all(diff < thresholds):  # Check if all dimensions are within threshold
+            if unique:
+                dist = np.linalg.norm(diff)  # Compute Euclidean distance (optional)
+            else:
+                dist = None
+            all_pairs.append((a, b, dist))
+
+    if unique:
+        # Sort pairs by Euclidean distance (or sum of absolute differences)
+        all_pairs.sort(key=lambda x: x[2])
+
+    # Assign elements uniquely
+    for a, b, _ in all_pairs:
+        if a not in used_A and b not in used_B:
+            pairs_idx.append((a, b))  # Store actual points, not indices
+            if unique:
+                used_A.add(a)
+                used_B.add(b)
+
+    # Transform to np.array of tuples
+    pairs_idx = np.array(pairs_idx)
+
+    # Sort them according to ascending A index
+    pairs_idx = pairs_idx[pairs_idx[:, 0].argsort()]
+
+    return pairs_idx
+
+
 def get_collection_pairs(satellite_datasets, SetID):
     '''
     Get list of comparable collection pairs. "Comparable" here means
@@ -343,7 +421,6 @@ def compare_collection_list(comparable_pais,options,step='SatData'):
 
     # Loop for collection pairs
     for setsInfo in comparable_pais:
-
         # Initialise dictionary that will contain key info on both sets
         dataset_products = {}
 
@@ -356,25 +433,53 @@ def compare_collection_list(comparable_pais,options,step='SatData'):
             list_exists = exists_remove_file(path_list, False,verbose=False)
 
             if list_exists:
-                dataset_products[datasetID]['products'] = [prod.replace('\n', '') for prod in open(path_list, 'r').readlines()]
+                dataset_products[datasetID]['products'] = [prod.replace('\n', '') for prod in open(path_list, 'r').readlines() if len(prod)>len('\n')]
             else:
                 dataset_products[datasetID]['products'] = []
 
+            # Initialise lat-lon-time array
+            dataset_products[datasetID]['llt'] = np.zeros((len(dataset_products[datasetID]['products']), 3))
+
+            # If minifiles, then consider extraction location for the comparison
+            if step == 'minifiles':
+                dataset_products[datasetID]['llt'][:,0] = np.array([[minifileSuffix2latLonWinSize(os.path.basename(prod))[0] for prod in dataset_products[datasetID]['products'] if len(prod) > 1]])
+                dataset_products[datasetID]['llt'][:,1] = np.array([[minifileSuffix2latLonWinSize(os.path.basename(prod))[1] for prod in dataset_products[datasetID]['products'] if len(prod) > 1]])
+
             FS = fileStruct(setInfo,options)
-            dataset_products[datasetID]['acq_times'] = [dateUTC(os.path.basename(prod),FS,product_stage=step) for prod in dataset_products[datasetID]['products'] if len(prod)>1]
+            dataset_products[datasetID]['llt'][:,2] = np.array([[dateUTC(os.path.basename(prod),FS,product_stage=step,outputType='timeStamp') for prod in dataset_products[datasetID]['products']]])
+
 
         # Loop for both permutations in the pair: "prods in A not in B" and "prods in B not in A"
         datasetA, datasetB = dataset_products.values()
+
+        # Get the lat-lon-time thresholds from the options.
+        thresholds = np.array([float(options["compare_collections_lat_thresh" ]),
+                               float(options["compare_collections_lon_thresh" ]),
+                               float(options["compare_collections_time_thresh"])])
+
+        # Get matching pairs...
+        matching_pairs = get_matching_pairs(datasetA['llt'], datasetB['llt'], thresholds, unique = True)
+        if matching_pairs.size == 0:
+            datasetA['matching'] = []; datasetB['matching'] = []
+        else:
+            datasetA['matching'] = matching_pairs[:,0]
+            datasetB['matching'] = matching_pairs[:,1]
+
+        # Produce comparison lists "in A not in B" and "in B not in A"
         for datasetPerm in [(datasetA, datasetB),(datasetB, datasetA)]:
 
+            # Define datasets 1 and 2 based on the two permutations of A and B.
             dataset1 = datasetPerm[0]
             dataset2 = datasetPerm[1]
 
-            prod_in_1_not_in_2 = [os.path.basename(prod) for (prod, t) in zip(dataset1['products'],dataset1['acq_times']) if t not in dataset2['acq_times']]
+            # List products in dataset1 and not in B
+            prod_in_1_not_in_2 = [os.path.basename(prod) for (p0, prod) in enumerate(dataset1['products']) if p0 not in dataset1['matching']]
 
+            # Define the tags to create the comparison list name
             dataset1Tag = '%s_%s_%s' % (dataset1['setInfo']['Level'], dataset1['setInfo']['Processor'], dataset1['setInfo']['Collection'])
             dataset2Tag = '%s_%s_%s' % (dataset2['setInfo']['Level'], dataset2['setInfo']['Processor'], dataset2['setInfo']['Collection'])
 
+            # Keep some underscores to make the comparison lists easier to read ...
             dataset1Tag = dataset1Tag + (35-len(dataset1Tag))*'_'
             dataset2Tag = dataset2Tag + (35-len(dataset2Tag))*'_'
 
@@ -388,7 +493,7 @@ def compare_collection_list(comparable_pais,options,step='SatData'):
             # Define absolute path of the list
             path_in_1_not_in_2 = os.path.join(path_output,'%sList_%s.txt' % (step,fileTag_in_1_not_in_2))
 
-            # Always remove if already existing
+            # Always replace if already existing
             exists_in_1_not_in_2 = exists_remove_file(path_in_1_not_in_2, True,verbose=False)
 
             # Save the list to file
@@ -622,12 +727,16 @@ def extractionSuffix2latLonWinSize(extractionID):
 
     return latIS, lonIS, timeStamp
 
-def dateUTC(img,FS,product_stage='SatData'):
+def dateUTC(img,FS,product_stage='SatData',outputType='string'):
     '''
     Purpose of this function: return date string, extracted from SatData/minifile name
     :param img: a string, minifile basename (not full path)
     :param FS: dictionary, containing info on SatData and minifile file structure.
     :param product_stage: a string, either 'SatData' or 'minifiles' (default is 'SatData').
+    :param outputType: a string
+        if 'string' output string
+        if 'timeStamp' output datetime.datetime.timestamp
+        if 'datetime' output datetime.datetime
     :return:
         dateUTC: a string, containing the date. format: yyyy-mm-dd hh:mm:ss
     '''
@@ -644,10 +753,22 @@ def dateUTC(img,FS,product_stage='SatData'):
         assert((len(timeFormat0) % 2 == 0) & (len(timeFormat0) >= 2))
         # Transform to list of dictionaries, e.g. for OLCI [{'format': '%Y%m%dT%H%M%S', 'start': 16, 'end': 31}, {'format': '%Y%m%dT%H%M%S', 'start': 32, 'end': 47}]
         timeFormat0 = [{'format':format, 'start':int(ts.split(':')[0]), 'end':int(ts.split(':')[1])} for (n, format, ts) in zip(range(len(timeFormat0[::2])), timeFormat0[::2],timeFormat0[1::2])]
-        # Transform to np.array of timestamps, e.g. np.array([1464941645.0, 1464941765.0])
-        timeFormat0 = np.array([datetime.datetime.strptime(img[t['start']:t['end']], t['format']).timestamp() for t in timeFormat0])
 
-        dateUTC = str(datetime.datetime.fromtimestamp(np.mean(timeFormat0)))
+        # Transform to np.array of timestamps, e.g. np.array([1464941645.0, 1464941765.0])
+        dateUTC0 = np.array([datetime.datetime.strptime(img[t['start']:t['end']], t['format']).timestamp() for t in timeFormat0])
+        # Average, to the closest second
+        dateUTC0 = np.round(np.mean(dateUTC0))
+
+        # Various output formats accroding to outputType selected
+        if outputType == 'timeStamp':
+            dateUTC = dateUTC0
+        elif outputType == 'datetime':
+            dateUTC = datetime.datetime.fromtimestamp(dateUTC0)
+        elif outputType == 'string':
+            dateUTC = str(datetime.datetime.fromtimestamp(dateUTC0))
+        else:
+            raise ValueError('Invalid "outputType"')
+
     except:
         raise ValueError(
             'Check "%s_name_time" entry in corresponding SatData/minifiles config file or image name "%s"' % (product_stage,img))

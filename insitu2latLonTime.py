@@ -644,6 +644,9 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
     else:
         ancillaryStr = '.'
 
+    # Drop time_start and time_stop
+    insitu_data = insitu_data.drop(columns=['time_start','time_stop'])
+
     # Concatenate insitu_data and ancillary
     if options['insitu_getAncillary']:
         IDB_DF       = pd.concat([insitu_data,ancillary_allStations], axis=1)
@@ -718,6 +721,7 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
         insitu_BRDF = options['insitu_BRDF']
 
     IDB.attrs['BRDF'] = insitu_BRDF
+    IDB.attrs['insitu_satelliteTimeToleranceSeconds'] = toleranceTime
 
     # If a BRDF correction is desired (config_file), check whether it's already applied (SeaBASS header) or not.
     # If already applied, skip. If another BRDF scheme other than the desired one already applied, ERROR!

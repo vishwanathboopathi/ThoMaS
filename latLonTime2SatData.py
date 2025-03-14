@@ -612,6 +612,11 @@ def latLonTime2SatData_batch(options):
             with open(path_to_SatDataList, mode='wt', encoding='utf-8') as myfile:
                 myfile.write('\n'.join(SatDataList))
 
+        # Raise error if any image is "repeated"!
+        times_SatDataList = set([wfc.dateUTC(os.path.basename(img), FS, product_stage='SatData') for img in SatDataList])
+        if len(times_SatDataList) < len(SatDataList):
+            print('WARNING, CRITICAL: Repeated images in "%s"!' % path_to_SatDataList)
+
         if not os.path.exists(path_to_SatDataList_llt):
             latLonTimeRanges[s0].to_csv(path_to_SatDataList_llt,index=False)
 
