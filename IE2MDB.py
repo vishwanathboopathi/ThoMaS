@@ -7,6 +7,7 @@ import datetime
 import os
 import matplotlib
 import matplotlib.pyplot as plt
+from collections import OrderedDict
 
 matplotlib.rc('xtick', labelsize=20)
 matplotlib.rc('ytick', labelsize=20)
@@ -765,60 +766,52 @@ def MDB_plot_quality_flags_main(MDBfile, options):
 
     # Extract necessary specs from MDB
     winSize = MDB.attrs['satellite_winSize']
+    N = len(MDB.matchup_id)
+
+    # Read flag raster and bitmap
+    flagsRaster = MDB['satellite_flags_protocol']
+    flags_bitmap = OrderedDict({flag: bit for flag, bit in zip(flagsRaster.flag_meanings.split(' '), flagsRaster.flag_masks)})
+    flags_list = list(flags_bitmap.keys())
+
+    # Check which flags applied to which product
     prods = wfc.splitS(MDB.attrs['satellite_products_spectral']) + wfc.splitS(MDB.attrs['satellite_products_nonSpectral'])
-
-    # Initialise flag list and list of flags according to products
-    flags_list = []
-    flags_prod = {}
-
-    # Iterate over products to get list of flags
-    for prod in prods:
-        flags_prod[prod] = [flag for flag in MDB['satellite_%s_flags' % prod].flag_meanings.split(' ') if
-                            flag not in flags_list]
-        flags_list = flags_list + flags_prod[prod]
+    flags_prod = OrderedDict({flag: ', '.join([prod for prod in prods if flag in MDB['satellite_%s' % prod].flags_protocol.split(' ')]) for flag in flags_bitmap.keys()})
 
     # Initialise flag stats
-    flags_stats = np.zeros((len(flags_list), winSize ** 2 + 1))
+    flags_stats = np.zeros((len(flags_bitmap), winSize ** 2 + 1))
 
+    # Plot title
     plotTitle = '_'.join(os.path.basename(MDBfile).split('_')[1:])[:-3]
-
-    # Number of matchups (including those that are invalid)
-    N = len(MDB.matchup_id)
 
     # Plot flag prevalence for each flag considered by the extraction protocol (considering all products)
     fNum = -1
-    for prod, flags in flags_prod.items():
-        flagsRaster = MDB['satellite_%s_flags' % prod]
-        flags_bitmap = {flag: bit for flag, bit in zip(flagsRaster.flag_meanings.split(' '), flagsRaster.flag_masks)}
-        for flag in flags:
-            fNum += 1
+    for flag, prods in flags_prod.items():
+        fNum += 1
 
-            pathPlot = os.path.join(options['path_output'], 'MDB', 'flags_%s_%s.png' % (wfc.flag2file_name(flag), plotTitle))
+        pathPlot = os.path.join(options['path_output'], 'MDB', 'flags_%s_%s.png' % (wfc.flag2file_name(flag), plotTitle))
 
-            pathPlot_exists = wfc.exists_remove_file(pathPlot, options['overwrite_PNG'])
+        pathPlot_exists = wfc.exists_remove_file(pathPlot, options['overwrite_PNG'])
 
-            if pathPlot_exists:
-                continue
+        if pathPlot_exists:
+            continue
 
-            flagRaster = flagsRaster & flags_bitmap[flag] > 0
+        num_pix_flagged = np.sum(flagsRaster & flags_bitmap[flag] > 0, axis=(1, 2)).values
 
-            num_pix_flagged = np.sum(flagRaster, axis=(1, 2)).values
+        print('Creating MDB plot: %s' % pathPlot)
 
-            print('Creating MDB plot: %s' % pathPlot)
-
-            fig = plt.figure(figsize=(10, 10), dpi=300)
-            flags_stats[fNum, :], edges, bars = plt.hist(num_pix_flagged, bins=np.arange(-0.5, winSize ** 2 + 1.5, 1),
-                                                         histtype='barstacked', color='b')
-            plt.bar_label(bars, fontsize=20)
-            plt.plot(np.nan, np.nan, '-b', label=flag)
-            plt.xlim(edges[0], edges[-1])
-            plt.legend(fontsize=20)
-            plt.ylim(0, N * 1.1)
-            plt.title(plotTitle, fontsize=20)
-            plt.ylabel('Occurrences (N=%s)' % (N,), fontsize=20)
-            plt.xlabel('Number of flagged pixels within macropixel', fontsize=20)
-            plt.savefig(pathPlot, bbox_inches='tight', dpi=fig.dpi)
-            plt.close('all')
+        fig = plt.figure(figsize=(10, 10), dpi=300)
+        flags_stats[fNum, :], edges, bars = plt.hist(num_pix_flagged, bins=np.arange(-0.5, winSize ** 2 + 1.5, 1),
+                                                     histtype='barstacked', color='b')
+        plt.bar_label(bars, fontsize=20)
+        plt.plot(np.nan, np.nan, '-b', label=flag)
+        plt.xlim(edges[0], edges[-1])
+        plt.legend(fontsize=20)
+        plt.ylim(0, N * 1.1)
+        plt.title('%s\nApplied to: %s' % (plotTitle,prods), fontsize=20)
+        plt.ylabel('Occurrences (N=%s)' % (N,), fontsize=20)
+        plt.xlabel('Number of flagged pixels within macropixel', fontsize=20)
+        plt.savefig(pathPlot, bbox_inches='tight', dpi=fig.dpi)
+        plt.close('all')
 
     # Plot overall prevalence of flags (all plotted together)
     pathPlot = os.path.join(options['path_output'], 'MDB', 'flags_0_Overall_%s.png' % (plotTitle))
@@ -1792,7 +1785,7 @@ def MDB_plot_batch(options):
 
     for MDBfile in MDBfiles:
 
-        # MDB_plot_quality_flags_main(MDBfile, options)
+        MDB_plot_quality_flags_main(MDBfile, options)
         MDB_plot_nonSpectral_main(MDBfile, options)
         MDB_plot_spectral_main(MDBfile, options)
 
