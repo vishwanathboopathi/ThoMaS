@@ -414,7 +414,7 @@ def compare_collection_list(comparable_pais,options,step='SatData'):
             SatDataList_COMPARE_S3A_OLCI_FR_Gironde__IN__L2_IPF_OL__L2M.003_________________notIN__L2_IPF_OL__L2M.004_________________.txt
             SatDataList_COMPARE_S3A_OLCI_FR_Gironde__IN__L2_IPF_OL__L2M.004_________________notIN__L2_IPF_OL__L2M.003_________________.txt
 
-        - If the two original lists have the same images (same acquisition times), then the COMPARE lists will be empty.
+        - If the two original lists have the "same" images (in the sense of "get_matching_pairs"), then the COMPARE lists will be empty.
     '''
 
     path_output=os.path.join(options['path_output'],'%sLists' % step)

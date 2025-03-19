@@ -20,7 +20,7 @@ def MDB_adapt_to_group(MDBfile,SetID):
     '''
 
     # Read input MDBfile
-    MDB = xr.open_dataset(MDBfile, engine='netcdf4')
+    MDB = xr.open_dataset(MDBfile, engine='netcdf4', decode_times=False, decode_timedelta=False)
 
     # Fix xarray bug
     for variable in list(MDB.variables.keys()):
@@ -30,7 +30,8 @@ def MDB_adapt_to_group(MDBfile,SetID):
     MDB['SetID'] = 0*MDB['insitu_stations'].astype(object) + SetID
 
     # Change matchup ids to contain the SetID tag
-    MDB['matchup_id'] = SetID + '_' + MDB['matchup_id']
+    MDB['matchup_id'    ] = SetID + '_' + MDB['matchup_id'    ]
+    MDB['matchup_id_all'] = SetID + '_' + MDB['matchup_id_all']
 
     # Change statistics variables and coordinates to contain the SetID tag
     for var in ['matchup_statistics_singleBand','products_singleBand','statistics_singleBand',
@@ -203,5 +204,6 @@ def MDB_merge_main(options_batch):
 
             MDBgroupFile = os.path.join(options['path_output'],'MDB',MDBgroupFileName)
 
+            IE2MDB.MDB_plot_quality_flags_main(MDBgroupFile,options)
             IE2MDB.MDB_plot_nonSpectral_main(MDBgroupFile,options)
             IE2MDB.MDB_plot_spectral_main(MDBgroupFile,options)

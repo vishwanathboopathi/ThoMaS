@@ -150,11 +150,13 @@ def MDBtemporalInterpolation(MDB,options):
     if interpOption == 'noTimeInterp':
         return MDB
 
+    # Extract method and query nodes from "interpOption"
     interpOptionParse = interpOption.split('_')
-    interpMethodValid = ['NN']
     interpMethod = interpOptionParse[-1]
     timeQueryNodes = interpOption.split('_')[0].split('2')
 
+    # Check validity of the inputted "interpOption" first
+    interpMethodValid = ['NN']
     interpOptionErrorMessage = 'MDB_time-interpolation in config_file.ini must be a string of the form "x2y_interpMethod" or "noTimeInterp"'
 
     if len(interpOptionParse) != 2 or len(timeQueryNodes) != 2:
@@ -169,22 +171,16 @@ def MDBtemporalInterpolation(MDB,options):
     timeQueries, timeNodes = timeQueryNodes
 
     # Determine node index
-    if timeNodes == 'insitu':
-        nodeIndex = 0
-    elif timeNodes == 'satellite':
-        nodeIndex = 1
+    nodeIndex = 0 if timeNodes == 'insitu' else 1
 
-    # Discard invalid nodes before time interpolation.
-    # 'invalid nodes': where flag_macropixel is ON
-    # NB: this will change the size of MDB differently according to satellite_flags_macropixel!
-    # So L1 MDB may differ from L2 MDB
-    MDBinterp = MDB.sel({'matchup_id':MDB['satellite_flags_macropixel'] == 0})
-
+    # Perform interpolation
     if interpMethod == 'NN':
         # Select the available 'nodes' in the MDB:
-        #   nodes = the available extractions in the case interpMethod = 'insitu2satellite',
-        #   nodes = the available insitu stations in the case interpMethod = 'satellite2insitu'
-        nodes = sorted(list(set([mu.split('_')[nodeIndex] for mu in MDBinterp['matchup_id'].values])))
+        # case interpMethod = 'insitu2satellite', then
+        #   nodes = the available satellite extractions
+        # case interpMethod = 'satellite2insitu', then
+        #   nodes = the available insitu stations
+        nodes = sorted(list(set([mu.split('_')[nodeIndex] for mu in MDB['matchup_id'].values])))
         # Only keep the NNs (nearest neighbors).
         NNs = []
         for node in nodes:
@@ -195,31 +191,21 @@ def MDBtemporalInterpolation(MDB,options):
 
             NNs = NNs + nodeNN
 
-        # Define interpolation flags
-        MDB['flags_time_interp'] = 0*MDB['satellite_flags_macropixel'] + 1
-        MDB['flags_time_interp'].loc[{'matchup_id': NNs}] = 0
-        MDB['flags_time_interp'].loc[{'matchup_id': MDB['satellite_flags_macropixel'] != 0}] = 0
-        MDB['flags_time_interp'].attrs['flag_masks'] = np.array([1])
-        MDB['flags_time_interp'].attrs['flag_meanings'] = 'time_interp_not_NN'
+        # Identify those matchup ids that will be flagged as "not NN"
+        notNNs = [mu for mu in MDB['matchup_id'].values if mu not in NNs]
 
-        ## Mask stats of products if macropixel was flagged according to 'flags_time_interp'
-        productsStats = []
-        globalStats = wfc.splitS(MDB.satellite_global_stats)
-        spectral    = wfc.splitS(MDB.satellite_products_spectral)
-        nonSpectral = wfc.splitS(MDB.satellite_products_nonSpectral)
+        # Keep only NNs in MDB (except satellite lat/lon/time and satellite flags)
+        MDB = MDB.sel({'matchup_id':NNs})
 
-        for prod in spectral + nonSpectral:
-            prodStats = MDB.attrs.get('satellite_%s_stats' % prod)
-            if prodStats is not None:
-                prodStats = wfc.splitS(MDB.attrs.get('satellite_%s_stats' % prod))
-            else:
-                prodStats = globalStats.copy()
+        # Define interpolation flags, determine bit as twice the greatest that's already present in "satellite_flags_macropixel"
+        flags_last_bit = MDB['satellite_flags_macropixel'].flag_masks[-1]
+        new_bit = np.uint64(flags_last_bit * 2)
 
-            # Do not mask number of pixels
-            prodStats = [st for st in prodStats if st not in ['N', 'N_flagged', 'N_outliers']]
-            productsStats = productsStats + ['satellite_%s_%s' % (prod,stat) for stat in prodStats]
+        # Add interpolation flag to the macropixel flags.
+        MDB['satellite_flags_macropixel'].loc[{'matchup_id_all':notNNs}] +=  new_bit
+        MDB['satellite_flags_macropixel'].attrs['flag_meanings'] = MDB['satellite_flags_macropixel'].attrs['flag_meanings'] + ' time_interp_not_NN'
+        MDB['satellite_flags_macropixel'].attrs['flag_masks']    = np.append(MDB['satellite_flags_macropixel'].attrs['flag_masks'], new_bit)
 
-            MDB[productsStats].loc[{'matchup_id':MDB['flags_time_interp']!=0}] = np.nan
     else:
         raise ValueError('interpMethod %s not yet implemented!' % interpMethod)
 
@@ -379,16 +365,18 @@ def MDB2CSV(MDBfile):
     # Creates an MDB CSV file (only statistics stored, more detailed information is only kept in MDB netCDF4 file).
     '''
 
-    # Read MDB file
-    try:
-        MDB = xr.open_dataset(MDBfile,engine='netcdf4')
-    except:
-        pass
+    # Read MDB file.NB: .load() is there to avoid issues with loading in memory
+    MDB = xr.open_dataset(MDBfile,engine='netcdf4')
+    MDB = MDB.load()
 
     # Set output
     pathOut = '.'.join(MDBfile.split('.')[:-1] + ['csv'])
 
     print('Creating MDB CSV: %s' % pathOut)
+
+    # Screen for valid matchups
+    matchup_valid = MDB['matchup_id_all'].sel({'matchup_id_all': MDB['satellite_flags_macropixel'] == 0}).values.tolist()
+    MDB = MDB.sel({'matchup_id_all': matchup_valid}).sortby(['matchup_id_all', 'matchup_id'])
 
     # Write general attributes as header
     with open(pathOut, 'w') as f:
@@ -403,23 +391,18 @@ def MDB2CSV(MDBfile):
         f.write('%s,%s\n' % ('flags_macropixel', MDB['satellite_flags_macropixel'].flag_meanings.replace(' ',',')))
         f.write('%s,%s\n' % ('flags_macropixel_bits',','.join([str(b) for b in mask])))
 
-        # flags_interp: Write down flag masks and meanings
-        if 'flags_time_interp' in MDB:
-            mask = MDB['flags_time_interp'].flag_masks
-            if isinstance(mask, (int, float, np.integer, np.floating)):
-                mask = np.array([mask])
-            f.write('%s,%s\n' % ('flags_time_interp', MDB['flags_time_interp'].flag_meanings.replace(' ', ',')))
-            f.write('%s,%s\n' % ('flags_time_interp_bits', ','.join([str(b) for b in mask])))
     f.close()
 
-    SetIDs = list(set(MDB['SetID'].values))
-
+    # Statistics of MDB sets
     # If only one set, then just take global statistics...
+    SetIDs = sorted(list(set(MDB['SetID'].values)))
     if len(SetIDs) == 1:
         SetIDs = []
 
+    # Global + set-specific statistics
     statsSets = [''] + ['_' + s for s in SetIDs]
 
+    # Write down all statistics
     for statsSet in statsSets:
         statsSetLabel = '' if not statsSet else ' (%s)' % statsSet[1:]
 
@@ -451,10 +434,11 @@ def MDB2CSV(MDBfile):
         f.write('\n\nDATA\n\n')
     f.close()
 
+    # Dataframe to store the individual (valid) matchup results
     df = pd.DataFrame(index=MDB.matchup_id)
     df.index.name = 'Matchup ID'
 
-    # Store main ancillary
+    # Store main ancillary/spatial/temporal information
     df['insitu_stations']         = MDB['insitu_stations'].values
     df['satellite_SatData_name'] = MDB['satellite_SatData_name'].values
 
@@ -473,17 +457,18 @@ def MDB2CSV(MDBfile):
             except:
                 pass
 
+    # This should be always 0 if only valid matchups are kept...
     df['satellite_flags_macropixel'] = MDB['satellite_flags_macropixel'].values
 
-    if 'flags_time_interp' in MDB:
-        df['flags_time_interp'] = MDB['flags_time_interp'].values
-
+    # Insitu variables first
     insitu0 = [m for m in MDB.variables if m.startswith('insitu') and m not in MDB.coords and m not in df.columns]
 
+    # Get the spectral bands corresponding to the platform and sensor corresponding to the given MDB
     platform = MDB.attrs['satellite_Platform']
     sensor = MDB.attrs['satellite_Sensor']
     platSen = '%s_%s' % (platform, sensor)
 
+    # Get in situ
     insitu = []
     for prod in insitu0:
         # Suppress insitu spectral data that is not reported in the corresponding satellite bands...
@@ -504,7 +489,7 @@ def MDB2CSV(MDBfile):
             # Do not store if variable is indexed by coords other than matchup_id or bands
             pass
 
-    # Store only products central, dispersion and percentual-dispersion in its final status (stats_stage='final')
+    # Store only products central, dispersion and percentual-dispersion
     satellite = wfc.splitS(MDB.attrs['satellite_products_spectral']) + wfc.splitS(MDB.attrs['satellite_products_nonSpectral'])
     for prod in satellite:
         for stat0 in ['central','dispersion','percentual-dispersion']:
@@ -523,6 +508,7 @@ def MDB2CSV(MDBfile):
                 for band in bands:
                     df['satellite_%s_%s_%s%s' % (prod, band, stat, unitsString)] = val0.sel({'satellite_%s_bands' % prod: band}).values
 
+    # Append dataframe to CSV file
     df.to_csv(pathOut, mode='a'); del df
 
     return
@@ -588,16 +574,14 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     # Define matchup index according to selected IDB (e.g. I0001, I0003,..) and EDB (e.g. S0005, S0005,..) indices
     MU_index = [('I%04d_S%04d' % (MU[mu,0]+1,MU[mu,1]+1)) for mu in range(MU.shape[0])]
 
-    ## Slice IDB according to found matching stations
-    # Here: isel is used to avoid issues with repeated station names!
+    ## Slice IDB according to found matching stations, here isel is used to avoid issues with repeated station names!
     IDB = IDB.isel({'stations':MU[:,0]})
 
+    # Rename IDB variables before merging with EDB to form MDB file
     IDB['insitu_stations'] = IDB.stations
     IDB = IDB.rename({'stations':'matchup_id'})
     IDB = IDB.assign_coords(matchup_id=MU_index)
-
     IDB_rename = {var: 'insitu_' + var for var in IDB.variables if (var != 'matchup_id' and not var.startswith('insitu_'))}
-
     IDB = IDB.rename(IDB_rename)
 
     except_attrs = ['description','institution','contact','creation_time']
@@ -606,36 +590,19 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     ## Slice EDB according to found matching extractions
     EDB = EDB.sel({'extractions':EDB.extractions[MU[:,1]]})
 
-    ## Mask stats of products if macropixel was flagged
-    productsStats = []
-    globalStats = wfc.splitS(EDB.global_stats)
-    spectral    = wfc.splitS(EDB.products_spectral)
-    nonSpectral = wfc.splitS(EDB.products_nonSpectral)
-    for prod in spectral + nonSpectral:
-        if prod + '_stats' in EDB.attrs:
-            prodStats = wfc.splitS(EDB.attrs[prod + '_stats'])
-        else:
-            prodStats = globalStats.copy()
-        # Remove number of pixels "stats"
-        prodStats = [st for st in prodStats if st not in ['N', 'N_flagged', 'N_outliers']]
-        productsStats = productsStats + ['%s_%s' % (prod,stat) for stat in prodStats]
-
-        EDB[productsStats].loc[{'extractions':EDB['flags_macropixel']!=0}] = np.nan
-
     # Select 'final' stage at EDB (after mask and outlier removal)
     EDB = EDB.sel({'stats_stages': 'final'})
     EDB = EDB.drop('stats_stages')
     EDB.attrs['stats_stages'] = 'final'
 
-
+    # Rename EDB variables before merging with IDB to form MDB file
     EDB['satellite_extractions'] = EDB.extractions
     EDB = EDB.rename({'extractions':'matchup_id'})
     EDB = EDB.assign_coords(matchup_id=MU_index)
-
     EDB_rename = {var: 'satellite_' + var for var in EDB.variables if (var != 'matchup_id' and not var.startswith('satellite_'))}
-
     EDB = EDB.rename(EDB_rename)
 
+    # Redefine some global EDB attributes
     winSize  = EDB.attrs['EDB_winSize']
     protocol = EDB.attrs['EDB_protocol']
     EDB.attrs = {('satellite_%s' % key): val for key, val in EDB.attrs.items() if (not key.startswith('EDB') and (key not in except_attrs))}
@@ -643,32 +610,45 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     EDB.attrs['satellite_protocol'] = protocol
     EDB.attrs['insitu_satelliteTimeToleranceSeconds'] = options['insitu_satelliteTimeToleranceSeconds']
 
+    # Shrink EDB to only valid matchups except for geo-coordinates, acquisition time, and flags.
+    for var in ['satellite_centroid_lat', 'satellite_centroid_lon', 'satellite_centroid_alt','satellite_acquisition_time', 'satellite_flags_protocol', 'satellite_flags_macropixel']:
+        # Rename the coordinate for the selected variable
+        EDB[var] = EDB[var].rename({'matchup_id': 'matchup_id_all'})
+
+    # Slice IDB and EDB to only valid matchups before merging.
+    matchups_valid = EDB['matchup_id_all'].where(EDB['satellite_flags_macropixel'] == 0, drop=True).values.tolist()
+    IDB = IDB.sel({'matchup_id': matchups_valid})
+    EDB = EDB.sel({'matchup_id': matchups_valid})
+
     # Merge IDB and EDB into MDB
     MDB = MDB.merge(IDB.merge(EDB, combine_attrs='no_conflicts'),combine_attrs='no_conflicts')
+    MDB  = MDB.sortby(['matchup_id_all', 'matchup_id'])
 
-    # Compute time difference
+    # Compute time difference TODO: Check whether order is properly kept after satellite_acquisition_time!
+    insitu_times = MDB.insitu_acquisition_time.values.flatten()
+    satellite_times = MDB.satellite_acquisition_time.sel({'matchup_id_all': MDB['satellite_flags_macropixel'] == 0}).values.flatten()
     try:
-        time_difference = np.array([pd.Timestamp(t) for t in MDB.insitu_acquisition_time.values.flatten()]) - np.array([pd.Timestamp(t) for t in MDB.satellite_acquisition_time.values.flatten()])
+        time_difference = np.array([pd.Timestamp(t) for t in insitu_times]) - np.array([pd.Timestamp(t) for t in satellite_times])
     except:
-        time_difference = np.array([pd.Timestamp(t.item()) for t in MDB.insitu_acquisition_time.values.flatten()]) - np.array([pd.Timestamp(t.item()) for t in MDB.satellite_acquisition_time.values.flatten()])
-    time_difference = np.array([t.total_seconds() for t in time_difference])
+        time_difference = np.array([pd.Timestamp(t.item()) for t in insitu_times]) - np.array([pd.Timestamp(t.item()) for t in satellite_times])
 
+    time_difference = np.array([t.total_seconds() for t in time_difference])
     MDB['time_difference'] = xr.DataArray(time_difference, dims='matchup_id', coords={'matchup_id':MDB.matchup_id})
     MDB['time_difference'].attrs['long_name'] = 'Time difference between insitu and satellite acquisitions (Positive: in situ before satellite).'
     MDB['time_difference'].attrs['units'] = 'seconds'
 
+    # Close IDB and EDB and delete variables
     IDB.close(); EDB.close(); del IDB; del EDB
 
     # Perform time interpolation
     MDB = MDBtemporalInterpolation(MDB,options)
 
-    # Before interpolation, matchups screened by macropixel flag are discarded
-    # That's why, check if after interpolation, MDB is empty, in such case, discard...
+    # Check if MDB is empty, in such case, discard...
     if len(MDB.matchup_id) == 0:
         print('No matchups found! Skipping...')
         return
 
-    # Add MDB statistics
+    # Add matchup performance statistics to MDB
     MDB = MDBstatistics(MDB,options)
 
     # Add SetID as variable if missing (not the case for merged MDBs)
@@ -677,17 +657,19 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
 
     # Store into netCDF4
     try:
-        MDB.to_netcdf(path=MDBfile,mode='w',engine='netcdf4')
+        wfc.store_netcdf(MDB,MDBfile)
         MDB.close()
     except:
         print('Problem creating MDB file. Skipping...')
+
+    # Preventively delete MDB variable
+    del MDB
 
     # Create CSV output
     if options['MDB_stats_plots']:
         MDB2CSV(MDBfile)
 
-    # Preventively delete MDB variable
-    del MDB
+    return
 
 def MDBold_build(MDBfile,options):
 
@@ -758,7 +740,9 @@ def MDB_batch(options):
 
 def MDB_plot_quality_flags_main(MDBfile, options):
     '''
-    Plot satellite quality flags occurrence in MDB
+    Plot satellite quality flag and matchup screening prevalences in MDB
+    MDBfile: a string, /full/path/to/MDB/file
+    options: a dictionary, the config options of the run
     '''
 
     # Open MDB file
@@ -766,19 +750,19 @@ def MDB_plot_quality_flags_main(MDBfile, options):
 
     # Extract necessary specs from MDB
     winSize = MDB.attrs['satellite_winSize']
-    N = len(MDB.matchup_id)
+    N = len(MDB.matchup_id_all)
 
     # Read flag raster and bitmap
     flagsRaster = MDB['satellite_flags_protocol']
     flags_bitmap = OrderedDict({flag: bit for flag, bit in zip(flagsRaster.flag_meanings.split(' '), flagsRaster.flag_masks)})
     flags_list = list(flags_bitmap.keys())
 
-    # Check which flags applied to which product
+    # Check which flags are applied to which product according to extraction protocol
     prods = wfc.splitS(MDB.attrs['satellite_products_spectral']) + wfc.splitS(MDB.attrs['satellite_products_nonSpectral'])
     flags_prod = OrderedDict({flag: ', '.join([prod for prod in prods if flag in MDB['satellite_%s' % prod].flags_protocol.split(' ')]) for flag in flags_bitmap.keys()})
 
-    # Initialise flag stats
-    flags_stats = np.zeros((len(flags_bitmap), winSize ** 2 + 1))
+    # Initialise flag prevalence
+    flags_prevalence = np.zeros((len(flags_bitmap), winSize ** 2 + 1))
 
     # Plot title
     plotTitle = '_'.join(os.path.basename(MDBfile).split('_')[1:])[:-3]
@@ -789,18 +773,17 @@ def MDB_plot_quality_flags_main(MDBfile, options):
         fNum += 1
 
         pathPlot = os.path.join(options['path_output'], 'MDB', 'flags_%s_%s.png' % (wfc.flag2file_name(flag), plotTitle))
-
         pathPlot_exists = wfc.exists_remove_file(pathPlot, options['overwrite_PNG'])
 
         if pathPlot_exists:
             continue
 
-        num_pix_flagged = np.sum(flagsRaster & flags_bitmap[flag] > 0, axis=(1, 2)).values
-
         print('Creating MDB plot: %s' % pathPlot)
 
+        num_pix_flagged = np.sum(flagsRaster & flags_bitmap[flag] > 0, axis=(1, 2)).values
+
         fig = plt.figure(figsize=(10, 10), dpi=300)
-        flags_stats[fNum, :], edges, bars = plt.hist(num_pix_flagged, bins=np.arange(-0.5, winSize ** 2 + 1.5, 1),
+        flags_prevalence[fNum, :], edges, bars = plt.hist(num_pix_flagged, bins=np.arange(-0.5, winSize ** 2 + 1.5, 1),
                                                      histtype='barstacked', color='b')
         plt.bar_label(bars, fontsize=20)
         plt.plot(np.nan, np.nan, '-b', label=flag)
@@ -815,8 +798,8 @@ def MDB_plot_quality_flags_main(MDBfile, options):
 
     # Plot overall prevalence of flags (all plotted together)
     pathPlot = os.path.join(options['path_output'], 'MDB', 'flags_0_Overall_%s.png' % (plotTitle))
-
     pathPlot_exists = wfc.exists_remove_file(pathPlot, options['overwrite_PNG'])
+
     if not pathPlot_exists:
         print('Creating MDB plot: %s' % pathPlot)
 
@@ -834,27 +817,27 @@ def MDB_plot_quality_flags_main(MDBfile, options):
                 labelStr = '%s flagged pixels' % pix
             else:
                 labelStr = '_'
-            ax.bar(flags_list, flags_stats[:, pix], label=labelStr, color=colors[pix, :], bottom=bottom)
-            bottom += flags_stats[:, pix]  # Stack bars
+            ax.bar(flags_list, flags_prevalence[:, pix], label=labelStr, color=colors[pix, :], bottom=bottom)
+            bottom += flags_prevalence[:, pix]  # Stack bars
 
         # Formatting
         ax.set_ylabel('Occurrences (N=%s)' % (N,), fontsize=20)
-        ax.set_ylim(0, N * 1.1)
+        ax.set_ylim(0, N)
         ax.legend(title='Nr. of flagged pixels', fontsize=20)
-        plt.ylim(0, N * 1.1)
+        plt.ylim(0, N)
         plt.title(plotTitle, fontsize=20)
         plt.xticks(rotation=90, fontsize=12)
         plt.savefig(pathPlot, bbox_inches='tight', dpi=fig.dpi)
         plt.close('all')
 
-    # Macropixels flags: Pie chart
+    # Matchup screening: Pie chart
     pathPlot = os.path.join(options['path_output'], 'MDB', 'flags_1_macropixel_screening_%s.png' % (plotTitle))
-
     pathPlot_exists = wfc.exists_remove_file(pathPlot, options['overwrite_PNG'])
+
     if not pathPlot_exists:
         print('Creating MDB plot: %s' % pathPlot)
-        flags_macropixel_final = {}
 
+        flags_macropixel_final = {}
         flags_macropixel = MDB['satellite_flags_macropixel'].values.copy()
         flags_macropixel_mask = MDB['satellite_flags_macropixel'].flag_masks
         if isinstance(flags_macropixel_mask, (int, float, np.integer, np.floating)):
@@ -869,22 +852,6 @@ def MDB_plot_quality_flags_main(MDBfile, options):
             flags_macropixel[cond] = 0
 
         valid = MDB['satellite_flags_macropixel'] == 0
-
-        # independent from above...
-        if 'flags_time_interp' in MDB:
-            flags_time_interp = MDB['flags_time_interp'].values.copy()
-            flags_time_interp_mask = MDB['flags_time_interp'].flag_masks
-            if isinstance(flags_time_interp_mask, (int, float, np.integer, np.floating)):
-                flags_time_interp_mask = np.array([flags_time_interp_mask])
-            flags_time_interp_bitmap = {flag: bit for flag, bit in
-                                        zip(MDB['flags_time_interp'].flag_meanings.split(' '), flags_time_interp_mask)}
-
-            for flag, bit in flags_time_interp_bitmap.items():
-                cond = flags_time_interp & bit > 0
-                flags_macropixel_final[flag] = np.sum(cond)
-                flags_macropixel[cond] = 0
-
-            valid = (valid) & (MDB['flags_time_interp'] == 0)
 
         flags_macropixel_final['Valid'] = np.sum(valid.values)
 
@@ -943,7 +910,7 @@ def MDB_plot_nonSpectral_main(MDBfile,options):
     satell_platform = MDB.satellite_Platform
     satell_sensor   = MDB.satellite_Sensor
 
-    SetIDs = list(set(MDB['SetID'].values))
+    SetIDs = sorted(list(set(MDB['SetID'].values)))
 
     for prod in spectral + nonSpectral:
         if prod in nonSpectral:
@@ -1140,7 +1107,7 @@ def MDB_plot_spectral_main(MDBfile,options):
 
     satell_insitu_spec = {'satellite': 'Satellite','insitu': 'In Situ', 'difference': 'diff: Satellite - In Situ'}
 
-    SetIDs = list(set(MDB['SetID'].values))
+    SetIDs = sorted(list(set(MDB['SetID'].values)))
 
     for prod in spectral:
 
@@ -1800,7 +1767,12 @@ def MDB_main(options):
     Several MDB netCDF4 and CSV files and plots (PNGs) will be created and stored under path_output/MDB
     '''
     MDB_batch(options)
-    MDB_plot_batch(options)
+
+    # For the cases were MDB merging is requested, only plot if this is a merged MDB
+    if options['MDB_merge_path'] is None and options['MDB_merge_group'] is None:
+        MDB_plot_batch(options)
+    else:
+        print('MDB plots are skipped because they will be done during the "MDB_merge" step.')
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Perform step MDB (Matchup Data Base).")
