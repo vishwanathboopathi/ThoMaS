@@ -357,6 +357,76 @@ def MDBstatistics(MDB,options):
 
     return MDB
 
+def MDBqualityFlags(MDB):
+    '''
+    Report in MDB satellite quality flag and match-up screening prevalences in MDB
+    MDB: an xarray Dataset, an MDB file...
+    '''
+
+    # PIXEL-BY-PIXEL QUALITY FLAGS
+
+    # Extract necessary specs from MDB
+    winSize = MDB.attrs['satellite_winSize']
+
+    # Read flag raster and bitmap
+    flagsRaster = MDB['satellite_flags_protocol']
+
+    # bug fix: xarray stores as integer if only one mask....
+    flags_masks = flagsRaster.flag_masks
+    if isinstance(flags_masks, (int, float, np.integer, np.floating)):
+        flags_masks = np.array([flags_masks])
+
+    # flag-to-bit map
+    flags_bitmap = OrderedDict({flag: bit for flag, bit in zip(flagsRaster.flag_meanings.split(' '), flags_masks)})
+
+    # Initialise flag prevalence
+    flags_prevalence = np.zeros((len(flags_bitmap), winSize ** 2 + 1), dtype=int)
+
+    # Flag prevalence for each flag considered by the extraction protocol (considering all products)
+    for fNum, flag_bit in enumerate(flags_bitmap.items()):
+        num_pix_flagged = np.sum(flagsRaster & flag_bit[1] > 0, axis=(1, 2)).values
+        flags_prevalence[fNum, :] = np.bincount(num_pix_flagged, minlength=winSize ** 2 + 1)
+
+    # Store in MDB
+    MDB['satellite_flags_prevalence'] = xr.DataArray(flags_prevalence, coords={'flag_num':range(len(flags_bitmap)), 'number_of_pixels': range(winSize ** 2 + 1)})
+    MDB['satellite_flags_prevalence'].attrs['units'        ] = 'none'
+    MDB['satellite_flags_prevalence'].attrs['standard-name'] = 'Occurrence of quality flags in macropixel.'
+    MDB['satellite_flags_prevalence'].attrs['flag_meanings'] = MDB['satellite_flags_protocol'].flag_meanings
+
+    # MACROPIXEL SCREENING PREVALENCE
+
+    # A copy must be created because a mutually-exclusive prevalence is stored - in a way that flags_macropixel_raster will be altered after each iteration...
+    flags_macropixel_raster = MDB['satellite_flags_macropixel'].copy()
+
+    # bug fix: xarray stores as integer if only one mask....
+    flags_macropixel_masks = flags_macropixel_raster.flag_masks
+    if isinstance(flags_macropixel_masks, (int, float, np.integer, np.floating)):
+        flags_macropixel_masks = np.array([flags_macropixel_masks])
+
+    # flag-to-bit map
+    flags_macropixel_bitmap = OrderedDict({flag: bit for flag, bit in zip(flags_macropixel_raster.flag_meanings.split(' '), flags_macropixel_masks)})
+
+    # Initialise macropixel flag prevalence
+    flags_macropixel_prevalence = np.zeros((len(flags_macropixel_bitmap)+1,), dtype=int)
+
+    # Store number of "valid" matchups
+    flags_macropixel_prevalence[0] = np.sum(flags_macropixel_raster == 0)
+    macropixel_screening_flags = 'Valid ' + MDB['satellite_flags_macropixel'].flag_meanings
+
+    for fNum, flag_bit in enumerate(flags_macropixel_bitmap.items()):
+        cond = flags_macropixel_raster & flag_bit[1] > 0
+        flags_macropixel_prevalence[fNum+1] = np.sum(cond)
+        flags_macropixel_raster[cond] = 0
+
+    # Store to MDB
+    MDB['satellite_macropixel_screening_prevalence'] = xr.DataArray(flags_macropixel_prevalence, coords={'macropixel_flag_num':range(len(flags_macropixel_bitmap)+1)})
+    MDB['satellite_macropixel_screening_prevalence'].attrs['units'        ] = 'none'
+    MDB['satellite_macropixel_screening_prevalence'].attrs['standard-name'] = 'Number of screened macropixels according to screening criteria'
+    MDB['satellite_macropixel_screening_prevalence'].attrs['description'  ] = 'Mutually exclusive prevalence counting (in the following order: %s)' % ', '.join(macropixel_screening_flags.split(' '))
+    MDB['satellite_macropixel_screening_prevalence'].attrs['flag_meanings'] = macropixel_screening_flags
+
+    return MDB
+
 def MDB2CSV(MDBfile):
     '''
     Write main MDB information to CSV file
@@ -375,6 +445,7 @@ def MDB2CSV(MDBfile):
     print('Creating MDB CSV: %s' % pathOut)
 
     # Screen for valid matchups
+    N = len(MDB['matchup_id_all'])
     matchup_valid = MDB['matchup_id_all'].sel({'matchup_id_all': MDB['satellite_flags_macropixel'] == 0}).values.tolist()
     MDB = MDB.sel({'matchup_id_all': matchup_valid}).sortby(['matchup_id_all', 'matchup_id'])
 
@@ -429,12 +500,39 @@ def MDB2CSV(MDBfile):
 
         df_spectral.to_csv(pathOut,mode='a')
 
+    # QUALITY FLAGS: PREVALENCE
+    with open(pathOut, 'a') as f:
+        f.write('\n\nQUALITY FLAGS: PREVALENCE (TOTAL NR. OF MATCHUPS: %s)\n\n' % N)
+    f.close()
+
+    # Read flag prevalence
+    df_flag_prevalence = pd.DataFrame(index=MDB['satellite_flags_prevalence'].flag_meanings.split(' '),
+                             columns=['%s px.' % n for n in MDB['number_of_pixels'].values])
+    df_flag_prevalence.index.name = 'Flag name'
+    df_flag_prevalence[:] = MDB['satellite_flags_prevalence'].values
+
+    df_flag_prevalence.to_csv(pathOut, mode='a')
+
+    # MATCH-UP SCREENING
+    with open(pathOut, 'a') as f:
+        f.write('\n\nMATCH-UP SCREENING\n\n')
+    f.close()
+
+    # MDB main statistics to pandas dataframe: single band statistics
+    df_macropixel_screening = pd.DataFrame(index=MDB['satellite_macropixel_screening_prevalence'].flag_meanings.split(' '),
+                             columns=['Number of matchups (mutually exclusive)'])
+    df_macropixel_screening.index.name = 'Screening criterion'
+    df_macropixel_screening.loc[:] = MDB['satellite_macropixel_screening_prevalence'].values.reshape(len(MDB['satellite_macropixel_screening_prevalence'].values),1)
+    df_macropixel_screening.loc['Total matchups'] = N
+
+    df_macropixel_screening.to_csv(pathOut, mode='a')
+
     # MDB all valid matchup pairs
     with open(pathOut, 'a') as f:
         f.write('\n\nDATA\n\n')
     f.close()
 
-    # Dataframe to store the individual (valid) matchup results
+    # Dataframe to store the individual (valid) match-up results
     df = pd.DataFrame(index=MDB.matchup_id)
     df.index.name = 'Matchup ID'
 
@@ -651,6 +749,9 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     # Add matchup performance statistics to MDB
     MDB = MDBstatistics(MDB,options)
 
+    # Add quality flag prevalence metrics
+    MDB = MDBqualityFlags(MDB)
+
     # Add SetID as variable if missing (not the case for merged MDBs)
     if 'SetID' not in MDB:
         MDB['SetID'] = 0 * MDB.matchup_id.astype(object) + [MDB.attrs['satellite_SetID']][0]
@@ -745,6 +846,12 @@ def MDB_plot_quality_flags_main(MDBfile, options):
     options: a dictionary, the config options of the run
     '''
 
+    # Plots: create directory
+    pathPlotFlags = os.path.join(options['path_output'], 'MDB', 'quality_flags_screening')
+    pathPlotFlags_exists = wfc.exists_remove_file(pathPlotFlags, False, verbose=False)
+    if not pathPlotFlags_exists:
+        os.mkdir(pathPlotFlags)
+
     # Open MDB file
     MDB = xr.open_dataset(MDBfile, engine='netcdf4')
 
@@ -752,27 +859,23 @@ def MDB_plot_quality_flags_main(MDBfile, options):
     winSize = MDB.attrs['satellite_winSize']
     N = len(MDB.matchup_id_all)
 
-    # Read flag raster and bitmap
-    flagsRaster = MDB['satellite_flags_protocol']
-    flags_bitmap = OrderedDict({flag: bit for flag, bit in zip(flagsRaster.flag_meanings.split(' '), flagsRaster.flag_masks)})
-    flags_list = list(flags_bitmap.keys())
+    # Flag prevalence
+    flags_prevalence = MDB['satellite_flags_prevalence']
+    flags_list = flags_prevalence.flag_meanings.split(' ')
 
     # Check which flags are applied to which product according to extraction protocol
     prods = wfc.splitS(MDB.attrs['satellite_products_spectral']) + wfc.splitS(MDB.attrs['satellite_products_nonSpectral'])
-    flags_prod = OrderedDict({flag: ', '.join([prod for prod in prods if flag in MDB['satellite_%s' % prod].flags_protocol.split(' ')]) for flag in flags_bitmap.keys()})
-
-    # Initialise flag prevalence
-    flags_prevalence = np.zeros((len(flags_bitmap), winSize ** 2 + 1))
+    flags_prods = OrderedDict({flag: ', '.join([prod for prod in prods if flag in MDB['satellite_%s' % prod].flags_protocol.split(' ')]) for flag in flags_list})
 
     # Plot title
     plotTitle = '_'.join(os.path.basename(MDBfile).split('_')[1:])[:-3]
 
     # Plot flag prevalence for each flag considered by the extraction protocol (considering all products)
-    fNum = -1
-    for flag, prods in flags_prod.items():
-        fNum += 1
+    for fNum, flag_prods in enumerate(flags_prods.items()):
 
-        pathPlot = os.path.join(options['path_output'], 'MDB', 'flags_%s_%s.png' % (wfc.flag2file_name(flag), plotTitle))
+        flag, prods = flag_prods
+
+        pathPlot = os.path.join(pathPlotFlags, 'flags_%s_%s.png' % (wfc.flag2file_name(flag), plotTitle))
         pathPlot_exists = wfc.exists_remove_file(pathPlot, options['overwrite_PNG'])
 
         if pathPlot_exists:
@@ -780,14 +883,12 @@ def MDB_plot_quality_flags_main(MDBfile, options):
 
         print('Creating MDB plot: %s' % pathPlot)
 
-        num_pix_flagged = np.sum(flagsRaster & flags_bitmap[flag] > 0, axis=(1, 2)).values
-
+        # Bar plot
         fig = plt.figure(figsize=(10, 10), dpi=300)
-        flags_prevalence[fNum, :], edges, bars = plt.hist(num_pix_flagged, bins=np.arange(-0.5, winSize ** 2 + 1.5, 1),
-                                                     histtype='barstacked', color='b')
+        bars = plt.bar(range((winSize**2) +1), flags_prevalence[fNum, :])
         plt.bar_label(bars, fontsize=20)
         plt.plot(np.nan, np.nan, '-b', label=flag)
-        plt.xlim(edges[0], edges[-1])
+        plt.xlim(-0.5, (winSize**2) +1)
         plt.legend(fontsize=20)
         plt.ylim(0, N * 1.1)
         plt.title('%s\nApplied to: %s' % (plotTitle,prods), fontsize=20)
@@ -797,7 +898,7 @@ def MDB_plot_quality_flags_main(MDBfile, options):
         plt.close('all')
 
     # Plot overall prevalence of flags (all plotted together)
-    pathPlot = os.path.join(options['path_output'], 'MDB', 'flags_0_Overall_%s.png' % (plotTitle))
+    pathPlot = os.path.join(pathPlotFlags, 'flags_0_Overall_%s.png' % (plotTitle))
     pathPlot_exists = wfc.exists_remove_file(pathPlot, options['overwrite_PNG'])
 
     if not pathPlot_exists:
@@ -817,8 +918,8 @@ def MDB_plot_quality_flags_main(MDBfile, options):
                 labelStr = '%s flagged pixels' % pix
             else:
                 labelStr = '_'
-            ax.bar(flags_list, flags_prevalence[:, pix], label=labelStr, color=colors[pix, :], bottom=bottom)
-            bottom += flags_prevalence[:, pix]  # Stack bars
+            ax.bar(flags_list, flags_prevalence.values[:, pix], label=labelStr, color=colors[pix, :], bottom=bottom)
+            bottom += flags_prevalence.values[:, pix]  # Stack bars
 
         # Formatting
         ax.set_ylabel('Occurrences (N=%s)' % (N,), fontsize=20)
@@ -831,35 +932,18 @@ def MDB_plot_quality_flags_main(MDBfile, options):
         plt.close('all')
 
     # Matchup screening: Pie chart
-    pathPlot = os.path.join(options['path_output'], 'MDB', 'flags_1_macropixel_screening_%s.png' % (plotTitle))
+    pathPlot = os.path.join(pathPlotFlags, 'flags_1_macropixel_screening_%s.png' % (plotTitle))
     pathPlot_exists = wfc.exists_remove_file(pathPlot, options['overwrite_PNG'])
 
     if not pathPlot_exists:
         print('Creating MDB plot: %s' % pathPlot)
 
-        flags_macropixel_final = {}
-        flags_macropixel = MDB['satellite_flags_macropixel'].values.copy()
-        flags_macropixel_mask = MDB['satellite_flags_macropixel'].flag_masks
-        if isinstance(flags_macropixel_mask, (int, float, np.integer, np.floating)):
-            flags_macropixel_mask = np.array([flags_macropixel_mask])
-        flags_macropixel_bitmap = {flag: bit for flag, bit in
-                                   zip(MDB['satellite_flags_macropixel'].flag_meanings.split(' '),
-                                       flags_macropixel_mask)}
+        flags_macropixel = MDB['satellite_macropixel_screening_prevalence']
 
-        for flag, bit in flags_macropixel_bitmap.items():
-            cond = flags_macropixel & bit > 0
-            flags_macropixel_final[flag] = np.sum(cond)
-            flags_macropixel[cond] = 0
+        sizes = flags_macropixel.values.copy()
+        labels = ['%s\n%s out of %s' % (l, s, N) for l, s in zip(flags_macropixel.flag_meanings.split(' '), sizes) if s>0]
 
-        valid = MDB['satellite_flags_macropixel'] == 0
-
-        flags_macropixel_final['Valid'] = np.sum(valid.values)
-
-        flags_macropixel_final = {k: v for k, v in flags_macropixel_final.items() if v != 0}
-
-        labels, sizes = zip(*flags_macropixel_final.items())
-
-        labels = ['%s\n%s out of %s' % (l, s, N) for l, s in zip(labels, sizes)]
+        sizes = sizes[sizes>0]
 
         fig, ax = plt.subplots(figsize=(10, 10), dpi=300)
         ax.pie(sizes, labels=labels, autopct='%1.1f%%', textprops={'fontsize': 20})
