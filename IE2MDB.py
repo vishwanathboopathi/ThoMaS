@@ -659,7 +659,7 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
         EDB_latLonTime[:, 2] = np.array([datetime.datetime.strptime(t.item(), "%Y-%m-%dT%H:%M:%S").timestamp() for t in EDB.acquisition_time.values])
 
     # Define lat-lon-time thresholds
-    thresholds = np.array([float(options["compare_collections_lat_thresh"]),float(options["compare_collections_lon_thresh"]),float(IDB.attrs['insitu_satelliteTimeToleranceSeconds'])])
+    thresholds = np.array([float(options["insitu_satellite_lat_tolerance_degrees"]),float(options["insitu_satellite_lon_tolerance_degrees"]),float(IDB.attrs['insitu_satellite_time_tolerance_seconds'])])
 
     # Get matching pairs
     MU = wfc.get_matching_pairs(IDB_latLonTime, EDB_latLonTime, thresholds, unique=False)
@@ -706,7 +706,7 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     EDB.attrs = {('satellite_%s' % key): val for key, val in EDB.attrs.items() if (not key.startswith('EDB') and (key not in except_attrs))}
     EDB.attrs['satellite_winSize'] = winSize
     EDB.attrs['satellite_protocol'] = protocol
-    EDB.attrs['insitu_satelliteTimeToleranceSeconds'] = options['insitu_satelliteTimeToleranceSeconds']
+    EDB.attrs['insitu_satellite_time_tolerance_seconds'] = options['insitu_satellite_time_tolerance_seconds']
 
     # Shrink EDB to only valid matchups except for geo-coordinates, acquisition time, and flags.
     for var in ['satellite_centroid_lat', 'satellite_centroid_lon', 'satellite_centroid_alt','satellite_acquisition_time', 'satellite_flags_protocol', 'satellite_flags_macropixel']:

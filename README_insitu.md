@@ -49,7 +49,7 @@ the following mandatory inputs:
 ```
 [insitu]
 insitu_input: /full/path/to/insitu_file.sb
-insitu_satelliteTimeToleranceSeconds: 3600
+insitu_satellite_time_tolerance_seconds: 3600
 ```
 
 ... where
@@ -60,7 +60,7 @@ insitu_satelliteTimeToleranceSeconds: 3600
   - If you intend to merge several SeaBASS files into a single run, simply enumerate them using ', ' (COMMA+SPACE) and 
   ThoMaS will attempt to merge them into a unique IDB file - see [example 10](README_examples.md/#case-10-summary).
  
-- ```insitu_satelliteTimeToleranceSeconds``` indicates the maximum time tolerance between insitu and satellite time stamps.
+- ```insitu_satellite_time_tolerance_seconds``` indicates the maximum time tolerance between insitu and satellite time stamps.
  
    - typical is a maximum time window of 1 hour (=3600 as in the example) or 3 hours (=10800), as recommended in the 
     [EUMETSAT Matchup Protocols](https://www.eumetsat.int/media/44087).
@@ -127,7 +127,7 @@ After running through the step **insitu** the expected outputs under ```path_out
 
 - a file ```latLonTimeRanges.csv``` containing details of geographic location of each inputted "station" in the 
 SeaBASS/OCDB file and time window to be considered for the matchup, centred at the given in situ time stamp and of
-duration _double_ of ```insitu_satelliteTimeToleranceSeconds```. See example in the ```examples``` directory.
+duration _double_ of ```insitu_satellite_time_tolerance_seconds```. See example in the ```examples``` directory.
 
 - Examples of these files can be found in ```examples/example_files```.
 

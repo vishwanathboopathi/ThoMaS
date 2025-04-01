@@ -10,7 +10,7 @@ During this step, ThoMaS will:
 - merge the information contained in the insitu and extraction data base files created in the
 steps [IDB](README_insitu.md) and [EDB](README_EDB.md) and 
 
-- re-index this information according to matchup pairs (according to ```insitu_satelliteTimeToleranceSeconds```).
+- re-index this information according to matchup pairs (according to ```insitu_satellite_time_tolerance_seconds```).
 
 - Optionally, time interpolation can be applied (only nearest neighbour interpolation currently supported)
    
@@ -178,7 +178,7 @@ e.g.
 		:satellite_BRDF = "M02" ;
 		:satellite_stats_stages = "final" ;
 		:satellite_winSize = 3LL ;
-		:insitu_satelliteTimeToleranceSeconds = "43200" ;
+		:insitu_satellite_time_tolerance_seconds = "43200" ;
 		:MDB_time_interpolation = "insitu2satellite_NN" ;
 		:MDB_stats_plots = "True" ;
 

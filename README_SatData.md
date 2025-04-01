@@ -127,7 +127,7 @@ correction over Rrs (remote sensing reflectance, only for L2 products), please p
    - _Not_ needed if running step [insitu](README_insitu.md/#step-insitu-expected-outputs), this file will be created 
    automatically before running the ```SatData``` step, based on the lat/lon pairs and time stamps provided in your 
    ```insitu_input``` file, specified in ```config_file.ini``` and time windows given by these time stamps and the 
-   parameter ```insitu_satelliteTimeToleranceSeconds```.
+   parameter ```insitu_satellite_time_tolerance_seconds```.
 
    - If _not_ running the step ```insitu```, create a a CSV file ```latLonTimeRanges.csv``` and store it under 
    ```path_output``` specified in  ```config_file.ini```.

@@ -352,7 +352,7 @@ workflow: insitu, SatData, minifiles, EDB, MDB
 
 [insitu]
 insitu_input: home/myName/MOBY/MOBY_OCDB.sb
-insitu_satelliteTimeToleranceSeconds: 3600
+insitu_satellite_time_tolerance_seconds: 3600
 insitu_getAncillary: False
 insitu_BRDF: M02
 
@@ -474,7 +474,7 @@ AERONETOC_station: Socheongcho
 [insitu]
 insitu_data2OCDBfile: AERONETOC
 insitu_input: /home/myName/Socheongcho/Socheongcho_OCDB.sb
-insitu_satelliteTimeToleranceSeconds: 3600
+insitu_satellite_time_tolerance_seconds: 3600
 insitu_getAncillary: False
 insitu_BRDF: M02
 
@@ -522,7 +522,7 @@ AERONETOC_station: Casablanca_Platform
 [insitu]
 insitu_data2OCDBfile: AERONETOC
 insitu_input: /home/myName/Casablanca_Platform/Casablanca_Platform.sb
-insitu_satelliteTimeToleranceSeconds: 3600
+insitu_satellite_time_tolerance_seconds: 3600
 insitu_getAncillary: False
 insitu_BRDF: M02
 
@@ -616,7 +616,7 @@ workflow: insitu, SatData, minifiles, EDB, MDB
 
 [insitu]
 insitu_input: Venise_OCDB.sb, Socheongcho_OCDB.sb, Casablanca_Platform_OCDB.sb
-insitu_satelliteTimeToleranceSeconds: 3600
+insitu_satellite_time_tolerance_seconds: 3600
 insitu_getAncillary: False
 insitu_BRDF: M02
 
@@ -708,7 +708,7 @@ AERONETOC_pathNative: /home/myName/Merged_AERONETOC/AERONET_OC_Native
 
 [insitu]
 insitu_data2OCDBfile: AERONETOC
-insitu_satelliteTimeToleranceSeconds: 7200
+insitu_satellite_time_tolerance_seconds: 7200
 insitu_getAncillary: False
 insitu_BRDF: M02
 
