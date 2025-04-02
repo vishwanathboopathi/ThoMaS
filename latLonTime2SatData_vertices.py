@@ -206,7 +206,7 @@ def setInfo2verticesDB(setInfo, options):
     '''
     path_CODE_HOME = options['path_CODE_HOME']
     path_collections = os.path.join(path_CODE_HOME,'collections_vertices.csv')
-    paths = pd.read_csv(path_collections,header=0, dtype=str)
+    paths = wfc.read_CSV_table(path_collections)
     cond = (paths['Sensor'    ] == setInfo['Sensor'    ]) & \
            (paths['Level'     ] == setInfo['Level'     ]) & \
            (paths['Processor' ] == setInfo['Processor' ]) & \

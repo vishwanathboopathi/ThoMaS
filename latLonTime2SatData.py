@@ -169,7 +169,7 @@ def onlineCollections(setInfo, options, header):
         e.g. EUM:DAT:0557, EUM:DAT:0558, EUM:DAT:0407, EUM:DAT:0408 --> Collection 3
     '''
     pathCollections = os.path.join(options['path_CODE_HOME'], 'collections.csv')
-    collections = pd.read_csv(pathCollections,header=0, dtype=str)
+    collections = wfc.read_CSV_table(pathCollections)
     cond = (collections['Sensor'              ] == setInfo['Sensor'              ]) & \
            (collections['Level'               ] == setInfo['Level'               ]) & \
            (collections['Collection'          ] == setInfo['Collection'          ]) & \

@@ -56,6 +56,17 @@ def checkrequiredFields(inputDict, requiredFields=[], message='Mandatory field %
 
     return
 
+def read_CSV_table(path_to_table):
+    '''
+    Read input CSV table using pandas, avoiding issues with blank spaces.
+    param: path_to_table, a string, /full/path/to/input/CSV/table
+    '''
+
+    table = pd.read_csv(path_to_table, skipinitialspace=True, na_values=[""], dtype=str)
+    table.replace(r'^\s*$', pd.NA, regex=True, inplace=True)
+
+    return table
+
 def get_dirs_with_only_files(directory,result=list()):
     '''
     Get a list of full paths to subdirectories containing only files and no further subdirectories.
@@ -349,7 +360,8 @@ def get_matching_pairs(A, B, thresholds, unique=True):
     pairs_idx = np.array(pairs_idx)
 
     # Sort them according to ascending A index
-    pairs_idx = pairs_idx[pairs_idx[:, 0].argsort()]
+    if len(pairs_idx) > 0:
+        pairs_idx = pairs_idx[pairs_idx[:, 0].argsort()]
 
     return pairs_idx
 
@@ -368,28 +380,74 @@ def get_collection_pairs(satellite_datasets, SetID):
         comparable_pais, a list of tuples of size (2,1) with all pairs of comparable collections according to satellite_datasets.
     '''
 
-    # Find the available platforms, sensors, and resolutions in satellite_datasets
-    platforms   = satellite_datasets['Platform'  ].unique()
-    sensors     = satellite_datasets['Sensor'    ].unique()
+    # Find the available resolutions in satellite_datasets
     resolutions = satellite_datasets['Resolution'].unique()
 
     # Initialize output
     comparable_pais = []
 
-    # Find matching pairs for each combination of platform, sensor and resolution.
-    for platform in platforms:
-        for sensor in sensors:
-            for resolution in resolutions:
-                matching_datasets = satellite_datasets[((satellite_datasets['SetID'     ] == SetID     ) &
-                                                        (satellite_datasets['Platform'  ] == platform  ) &
-                                                        (satellite_datasets['Sensor'    ] == sensor    ) &
-                                                        (satellite_datasets['Resolution'] == resolution))]
+    # Find matching pairs for each resolution.
+    for resolution in resolutions:
+        matching_datasets = satellite_datasets[((satellite_datasets['SetID'     ] == SetID     ) &
+                                                (satellite_datasets['Resolution'] == resolution))]
 
-                matching_datasets_index = matching_datasets.index.tolist()
+        matching_datasets_index = matching_datasets.index.tolist()
 
-                comparable_pais = comparable_pais + [(matching_datasets.loc[i], matching_datasets.loc[j]) for i, j in list(combinations(matching_datasets_index, 2))]
+        comparable_pais = comparable_pais + [(matching_datasets.loc[i], matching_datasets.loc[j]) for i, j in list(combinations(matching_datasets_index, 2))]
 
     return comparable_pais
+
+def compare_collections_thresholds(platform_A, platform_B, options):
+    '''
+    Determine lat/lon/time thresholds below which images/extractions from platform_A and platform_B are considered concurrent.
+    Thresholds can be read from two possible sources:
+    - If defined explicitly in the configuration file, read from there.
+    - If not, they are a priori platform-pair-dependent and read from:
+        - /ANC/compare_collections_lat_thresh.csv
+        - /ANC/compare_collections_lon_thresh.csv
+        - /ANC/compare_collections_time_thresh.csv
+    - If platform pair is missing from these CSV files, then threshold will be set to 0.
+    param platform_A: a string, the name of platform "A" (see collections.csv)
+    param platform_B: a string, the name of platform "B" (see collections.csv)
+    param options: a dictionary, the options...
+    '''
+
+    # initialize output lat/lon/time thresholds as 0
+    thresholds_out = np.zeros((3,))
+
+    # Loop over lat/lon/time
+    for llt0, llt in enumerate(['lat', 'lon', 'time']):
+
+        # Read thresholds from config. They are set to None in the config_defaults.json
+        thresh_config = options['compare_collections_%s_thresh' % llt]
+
+        if thresh_config is None:
+            # Read thresholds from matrices stored in CSV files under /ANC
+            thresholds_file = os.path.join(options['path_CODE_HOME'], 'ANC', 'compare_collections_%s_thresh.csv' % llt)
+            thresholds = read_CSV_table(thresholds_file); thresholds.set_index(thresholds.columns[0], inplace=True)
+            thresholds = thresholds.astype(float).rename(columns={c: c.strip() for c in thresholds.columns}, index={i: i.strip() for i in thresholds.index})
+
+            # List the available platforms in the file rows and columns
+            platforms_A = list(thresholds.index)
+            platforms_B = list(thresholds.columns)
+
+            # Read thresholds (non-diagonal elements of the matrix are not repeated since it should be symmetric...)
+            if (platform_A in platforms_A) and (platform_B in platforms_B) and not np.isnan(thresholds.loc[platform_A,platform_B]):
+                thresholds_out[llt0] = thresholds.loc[platform_A, platform_B]
+            elif (platform_B in platforms_A) and (platform_A in platforms_B) and not np.isnan(thresholds.loc[platform_B, platform_A]):
+                thresholds_out[llt0] = thresholds.loc[platform_B, platform_A]
+            else:
+                # Keep the value from initialisation (0)
+                pass
+        else:
+            # Attempt to read threshold from config file
+            try:
+                thresholds_out[llt0] = float(thresh_config)
+                assert(thresholds_out[llt0]>=0)
+            except:
+                raise ValueError('Wrongly inputted compare_collections_%s_thresh in config file, should be a non-negative number, "%s" provided instead.' % (llt, thresh_config))
+
+    return thresholds_out
 
 def compare_collection_list(comparable_pais,options,step='SatData'):
     '''
@@ -453,9 +511,7 @@ def compare_collection_list(comparable_pais,options,step='SatData'):
         datasetA, datasetB = dataset_products.values()
 
         # Get the lat-lon-time thresholds from the options.
-        thresholds = np.array([float(options["compare_collections_lat_thresh" ]),
-                               float(options["compare_collections_lon_thresh" ]),
-                               float(options["compare_collections_time_thresh"])])
+        thresholds = compare_collections_thresholds(datasetA['setInfo']['Platform'],datasetB['setInfo']['Platform'],options)
 
         # Get matching pairs...
         matching_pairs = get_matching_pairs(datasetA['llt'], datasetB['llt'], thresholds, unique = True)
@@ -476,18 +532,20 @@ def compare_collection_list(comparable_pais,options,step='SatData'):
             prod_in_1_not_in_2 = [os.path.basename(prod) for (p0, prod) in enumerate(dataset1['products']) if p0 not in dataset1['matching']]
 
             # Define the tags to create the comparison list name
-            dataset1Tag = '%s_%s_%s' % (dataset1['setInfo']['Level'], dataset1['setInfo']['Processor'], dataset1['setInfo']['Collection'])
-            dataset2Tag = '%s_%s_%s' % (dataset2['setInfo']['Level'], dataset2['setInfo']['Processor'], dataset2['setInfo']['Collection'])
+            dataset1Tag = '%s_%s_%s_%s_%s' % (dataset1['setInfo']['Platform'  ], dataset1['setInfo']['Sensor'   ],
+                                              dataset1['setInfo']['Level'     ], dataset1['setInfo']['Processor'],
+                                              dataset1['setInfo']['Collection'])
+            dataset2Tag = '%s_%s_%s_%s_%s' % (dataset2['setInfo']['Platform'  ], dataset2['setInfo']['Sensor'   ],
+                                              dataset2['setInfo']['Level'     ], dataset2['setInfo']['Processor'],
+                                              dataset2['setInfo']['Collection'])
 
             # Keep some underscores to make the comparison lists easier to read ...
-            dataset1Tag = dataset1Tag + (35-len(dataset1Tag))*'_'
-            dataset2Tag = dataset2Tag + (35-len(dataset2Tag))*'_'
+            dataset1Tag = dataset1Tag + (45-len(dataset1Tag))*'_'
+            dataset2Tag = dataset2Tag + (45-len(dataset2Tag))*'_'
 
             # Define tag of the list
-            fileTag_in_1_not_in_2 = 'COMPARE_%s_%s_%s_%s__IN__%s__notIN__%s' % (dataset1['setInfo']['Platform'],
-                                                                                dataset1['setInfo']['Sensor'],
+            fileTag_in_1_not_in_2 = 'COMPARE_%s_%s__IN__%s__notIN__%s' % (dataset1['setInfo']['SetID'],
                                                                                 dataset1['setInfo']['Resolution'],
-                                                                                dataset1['setInfo']['SetID'],
                                                                                 dataset1Tag, dataset2Tag)
 
             # Define absolute path of the list

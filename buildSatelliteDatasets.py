@@ -56,7 +56,7 @@ def buildSatelliteDatasets(options):
     SetID = options['SetID']
 
     collectionsPath = os.path.join(options['path_CODE_HOME'], 'collections.csv')
-    collectionsCatalogue = pd.read_csv(collectionsPath, dtype=str)
+    collectionsCatalogue = wfc.read_CSV_table(collectionsPath)
     platformsCatalogue = collectionsCatalogue['Platforms'].str.split(';', expand=True)
 
     satellite_datasets_columns = ['SetID','Platform','Sensor','Level','Processor','Collection','Resolution',
