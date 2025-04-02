@@ -451,7 +451,6 @@ def SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, F
     # the extraction is considered out of scene.
     if np.shape(lat) != (minifiles_winSize+2*margin, minifiles_winSize+2*margin):
         status = 'outOfScene'
-        print(status)
         return status
 
     MF = Dataset(minifile, 'w') # the output netCDF
@@ -698,11 +697,7 @@ def SatData2minifiles_batch(options, prod_catalogue):
                 # TEST
                 # status = SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
 
-                if outOfScene:
-                    print('Minifile %s falls partially/totally out of satellite product!' % os.path.basename(minifile))
-                    continue
-                if errorScene:
-                    print('Problem processing minifile %s' % os.path.basename(minifile))
+                if outOfScene or errorScene:
                     continue
 
                 # Download required SatData following specifications detailed in the prod_catalogue (carried from step "SatData")
