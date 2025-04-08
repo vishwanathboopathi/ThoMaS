@@ -836,7 +836,7 @@ def MDB_plot_nonSpectral_main(MDBfile,options):
                 notNansSetID = MDB['SetID'][notNans]
             except:
                 SetIDs = [MDB.attrs['satellite_SetID']]
-                notNansSetID = 0*MDB.matchup_id[notNans] + SetIDs[0]
+                notNansSetID = np.full_like(MDB.matchup_id[notNans], SetIDs[0], dtype='<U30')
 
             specColors = [wave2rgb(w) for w in np.linspace(400, 700, len(SetIDs))]
 
@@ -1010,7 +1010,7 @@ def MDB_plot_spectral_main(MDBfile,options):
             notNansSetID = MDB['SetID'][notNans]
         except:
             SetIDs = [MDB.attrs['satellite_SetID']]
-            notNansSetID = 0*MDB.matchup_id[notNans] + SetIDs[0]
+            notNansSetID = np.full_like(MDB.matchup_id[notNans], SetIDs[0], dtype='<U30')
 
         yMin, yMax = MDBplotRange(prod, insitu_prod_values, satell_prod_values, options)
 
