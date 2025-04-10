@@ -386,8 +386,7 @@ def minifiles2EDB_main(options):
 
     path_CODE_HOME = options['path_CODE_HOME']
 
-    path_satellite_datasets = os.path.join(options['path_output'],'satellite_datasets.csv')
-    satellite_datasets = pd.read_csv(path_satellite_datasets,header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
+    satellite_datasets = wfc.read_satellite_datasets(options['path_output'])
     EDB_winSizes = [int(w) for w in wfc.splitS(options['EDB_winSizes'])]
 
     EDB_coordinates = {}

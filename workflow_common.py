@@ -254,11 +254,11 @@ def exists_remove_file(file,overwrite_flag,verbose=True):
 
     return exists_flag
 
-def read_satellite_datasets(path_to_satellite_datasets):
+def read_satellite_datasets(path_output):
     '''
     Purpose: Read satellite_datasets.csv file
 
-    :param path_to_satellite_datasets: path where satellite_datasets.csv should be stored
+    :param path_output: path to output parent directory where satellite_datasets.csv should be stored
     (Should be 'path_output' defined in config_file.ini)
     :return:
     satellite_datasets, a pd.DataFrame with strings, with the table defined in satellite_datasets.csv
@@ -266,7 +266,7 @@ def read_satellite_datasets(path_to_satellite_datasets):
     '''
 
     # Get full path and check file is existing.
-    satellite_datasets_file = os.path.join(path_to_satellite_datasets,'satellite_datasets.csv')
+    satellite_datasets_file = os.path.join(path_output,'satellite_datasets.csv')
     if not os.path.exists(satellite_datasets_file):
         raise ValueError('Missing satellite_datasets.csv file. Should be stored under path_output, defined in config_file.ini')
 
@@ -365,8 +365,7 @@ def get_matching_pairs(A, B, thresholds, unique=True):
 
     return pairs_idx
 
-
-def get_collection_pairs(satellite_datasets, SetID):
+def get_collection_pairs(satellite_datasets, options):
     '''
     Get list of comparable collection pairs. "Comparable" here means
         - same platform e.g. S3A
@@ -374,7 +373,7 @@ def get_collection_pairs(satellite_datasets, SetID):
         - same resolution e.g. FR
 
     param satellite_datasets: a dictionary, containing the info from satellite_datasets.csv
-    param SetID: a string, the name of the set.
+    param options: a dictionary, the options.
 
     Returns:
         comparable_pais, a list of tuples of size (2,1) with all pairs of comparable collections according to satellite_datasets.
@@ -388,12 +387,16 @@ def get_collection_pairs(satellite_datasets, SetID):
 
     # Find matching pairs for each resolution.
     for resolution in resolutions:
-        matching_datasets = satellite_datasets[((satellite_datasets['SetID'     ] == SetID     ) &
+        matching_datasets = satellite_datasets[((satellite_datasets['SetID'     ] == options['SetID']) &
                                                 (satellite_datasets['Resolution'] == resolution))]
 
         matching_datasets_index = matching_datasets.index.tolist()
 
         comparable_pais = comparable_pais + [(matching_datasets.loc[i], matching_datasets.loc[j]) for i, j in list(combinations(matching_datasets_index, 2))]
+
+    if not options['compare_collections_different_platforms']:
+        comparable_pais = [c for c in comparable_pais if c[0]['Platform'] == c[1]['Platform']]
+
 
     return comparable_pais
 
@@ -560,7 +563,6 @@ def compare_collection_list(comparable_pais,options,step='SatData'):
                     myfile.write('\n'.join(prod_in_1_not_in_2))
 
     return
-
 
 def config2options(path_to_config, sections=False, import_defaults=False, overwrite_options=False):
     '''
@@ -989,7 +991,10 @@ def flag2file_name(flag_name):
         '+': '_plus_',
         '-': '_minus_',
         '*': '_times_',
-        '/': '_over_'})
+        '/': '_over_',
+        '{': '',
+        '}': '',
+        ':': '_'})
 
     # Loop over ordered dictionary to replace these characters.
     flag_name_modified = flag_name

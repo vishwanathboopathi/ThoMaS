@@ -651,7 +651,7 @@ def SatData2minifiles_batch(options, prod_catalogue):
         os.makedirs(pathOut)
 
     # Run for all satellite datasets
-    satellite_datasets = pd.read_csv(os.path.join(options['path_output'],'satellite_datasets.csv'),header=0, dtype=str).fillna('NA').apply(lambda x: x.str.strip())
+    satellite_datasets = wfc.read_satellite_datasets(options['path_output'])
     for _,setInfo in satellite_datasets.iterrows():
         FS = wfc.fileStruct(setInfo,options)
 
@@ -757,7 +757,7 @@ def SatData2minifiles_batch(options, prod_catalogue):
 
     # Compare minifilesLists according to comparable collections in satellite_datasets
     if options['compare_collections']:
-        comparable_pais = wfc.get_collection_pairs(satellite_datasets, options['SetID'])
+        comparable_pais = wfc.get_collection_pairs(satellite_datasets, options)
         wfc.compare_collection_list(comparable_pais, options, step='minifiles')
 
     # Once all extractions performed, delete product_catalogue (it may contain username and password ...)
