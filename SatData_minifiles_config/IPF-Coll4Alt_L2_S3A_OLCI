@@ -63,9 +63,10 @@ flag_meanings: standard
 flag_masks: standard
 flags_units: unitless
 flags_standard-name: Standard quality flags
-flags_groups_HI-SZA: sza>
-flags_groups_HI-OZA: oza>
+flags_groups_HIGHSZA: sza>
+flags_groups_HIGHOZA: oza>
 flags_groups_CLOUD: CLOUD, CLOUD_AMBIGUOUS, CLOUD_MARGIN
+flags_groups_LAND: !(WATER|INLAND_WATER)
 flags_groups_GLINT: MEGLINT, HIGHGLINT
-flags_groups_CHL-FAIL: CHLOR_A_FAIL
-flags_groups_ABS-AER: ANNOT_ABSO_D
+flags_groups_CHLFAIL: OCNN_FAIL
+flags_groups_ABSAER: ANNOT_ABSO_D
