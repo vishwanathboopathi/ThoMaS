@@ -5,7 +5,7 @@ import numpy as np
 import IE2MDB
 import workflow_common as wfc
 
-def MDB_adapt_to_group(MDBfile,SetID):
+def MDB_adapt_to_group(MDBfile,SetID,groupID):
     '''
     Purpose: Adapt set MDB to make it easily mergeable with other sets.
     Steps:
@@ -28,6 +28,7 @@ def MDB_adapt_to_group(MDBfile,SetID):
 
     # Define SetID variable
     MDB['SetID'] = 0*MDB['insitu_stations'].astype(object) + SetID
+    MDB.attrs['satellite_SetID'] = groupID
 
     # Change matchup ids to contain the SetID tag
     MDB['matchup_id'    ] = SetID + '_' + MDB['matchup_id'    ]
@@ -35,7 +36,8 @@ def MDB_adapt_to_group(MDBfile,SetID):
 
     # Change statistics variables and coordinates to contain the SetID tag
     for var in ['matchup_statistics_singleBand','products_singleBand','statistics_singleBand',
-                'matchup_statistics_spectral'  ,'products_spectral'  ,'statistics_spectral'  ]:
+                'matchup_statistics_spectral'  ,'products_spectral'  ,'statistics_spectral'  ,
+                'satellite_flags_prevalence', 'satellite_macropixel_screening_prevalence']:
         if var in MDB:
             MDB = MDB.rename({var:'%s_%s' % (var,SetID)})
 
@@ -132,19 +134,17 @@ def MDB_merge_main(options_batch):
             if MDBgroupFile_exists:
                 MDBgroupFiles[groupID][MDBgroupFileName] = []
             elif MDBgroupFileName not in MDBgroupFiles[groupID]:
-                MDBgroupFiles[groupID][MDBgroupFileName] = [MDB_adapt_to_group(MDBfile, SetID)]
+                MDBgroupFiles[groupID][MDBgroupFileName] = [MDB_adapt_to_group(MDBfile, SetID, groupID)]
             else:
-                MDBgroupFiles[groupID][MDBgroupFileName].append(MDB_adapt_to_group(MDBfile, SetID))
+                MDBgroupFiles[groupID][MDBgroupFileName].append(MDB_adapt_to_group(MDBfile, SetID, groupID))
 
     # If no group identified, then skip
     if not MDBgroupFiles:
         return
 
     # Force some MDB_merge options
-    # NB: other options here corresponds to the last set in options_batch, but do not interfere with this...
+    # NB: other options here correspond to the last set in options_batch, but do not interfere with this...
     options['path_output'] = options['MDB_merge_path']
-    options['MDB_stats_plots'] = True
-    options['MDB_matchup_by_matchup_plots'] = False
 
     # Merge MDBs for each identified group
     for groupID in sorted(MDBgroupFiles.keys()):
@@ -153,7 +153,8 @@ def MDB_merge_main(options_batch):
 
             # Skip merge if file already exists
             MDBgroupFile = os.path.join(options['path_output'],'MDB',MDBgroupFileName)
-            if os.path.exists(MDBgroupFile):
+            MDBgroupFile_exists = wfc.exists_remove_file(MDBgroupFile, options['overwrite_MDB'])
+            if MDBgroupFile_exists:
                 continue
 
             print('Creating merged MDB for group "%s"' % groupID)
@@ -180,6 +181,9 @@ def MDB_merge_main(options_batch):
             # Compute statistics
             MDB = IE2MDB.MDBstatistics(MDB, options)
 
+            # Add quality flag prevalence metrics
+            MDB = IE2MDB.MDBqualityFlags(MDB)
+
             # Define global attributes
             MDB.attrs['description'] = 'Matchup Data Base (MDB) file for group "%s" (merged)' % groupID
             MDB.attrs = wfc.DB_general_attributes(MDB.attrs)
@@ -194,7 +198,8 @@ def MDB_merge_main(options_batch):
             wfc.store_netcdf(MDB,MDBgroupFile)
 
             # CSV containing set-by-set and group statistics
-            IE2MDB.MDB2CSV(MDBgroupFile)
+            if options['MDB_stats_plots']:
+                IE2MDB.MDB2CSV(MDBgroupFile)
 
     # MDB: Merged plots
     # Plots scatter points and scatter spectra are coloured according to the different sets composing the merged MDB.
@@ -207,3 +212,10 @@ def MDB_merge_main(options_batch):
             IE2MDB.MDB_plot_quality_flags_main(MDBgroupFile,options)
             IE2MDB.MDB_plot_nonSpectral_main(MDBgroupFile,options)
             IE2MDB.MDB_plot_spectral_main(MDBgroupFile,options)
+
+    # Compare collections...
+    if options['compare_collections']:
+        import compare_collections as cc
+        for groupID in sorted(MDBgroupFiles.keys()):
+            options['SetID'] = groupID
+            cc.compare_collections_batch(options)

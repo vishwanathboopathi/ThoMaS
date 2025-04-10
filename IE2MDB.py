@@ -32,7 +32,7 @@ def get_unitsString(prod):
         pass
     return unitsString
 
-def MDBplotRange(prod, options, insitu_prod_values=None, satell_prod_values=None, prod_logscale=''):
+def MDBplotRange(prod, options, insitu_prod_values=None, insitu_prod_values_unc=None, satell_prod_values=None, satell_prod_values_unc=None, prod_logscale=[]):
     '''
     Determine axis range.
     If specified in options (e.g. MDB_plots_Rrs_range: 0, 0.1) then axis will span [0; 0.1]
@@ -41,7 +41,9 @@ def MDBplotRange(prod, options, insitu_prod_values=None, satell_prod_values=None
     :param options: dictionary, containing the info of the config file.
     :param insitu_prod_values: a numpy array, the insitu values (default=None)
     :param satell_prod_values: a numpy array, the satellite values, same size as insitu_prod_values (default=None)
-    :param prod_logscale: a string
+    :param insitu_prod_values_unc: a numpy array, the insitu uncertainty values (default=None)
+    :param satell_prod_values_unc: a numpy array, the satellite uncertainty values, same size as insitu_prod_values_unc (default=None)
+    :param prod_logscale: a list of products, indicating which should be plotted in log-scale and which not.
     :return:
     xMin, a float, the minimum of the axis (or None)
     xMax, a float, the maximum of the axis (or None)
@@ -55,6 +57,8 @@ def MDBplotRange(prod, options, insitu_prod_values=None, satell_prod_values=None
             raise ValueError('MDB_plots_%s_range in config_file.ini should be an ascending pair of numbers,'
                              ' separated by COMMA+SPACE, e.g. "0, 0.1", "%s" provided instead' % (prod, xRange))
     elif (insitu_prod_values is not None) and (satell_prod_values is not None):
+
+
         xMin = np.nanmin([np.nanmin(insitu_prod_values), np.nanmin(satell_prod_values)])
         xMax = np.nanmax([np.nanmax(insitu_prod_values), np.nanmax(satell_prod_values)])
 
@@ -203,7 +207,7 @@ def MDBtemporalInterpolation(MDB,options):
 
         # Add interpolation flag to the macropixel flags.
         MDB['satellite_flags_macropixel'].loc[{'matchup_id_all':notNNs}] +=  new_bit
-        MDB['satellite_flags_macropixel'].attrs['flag_meanings'] = MDB['satellite_flags_macropixel'].attrs['flag_meanings'] + ' time_interp_not_NN'
+        MDB['satellite_flags_macropixel'].attrs['flag_meanings'] = MDB['satellite_flags_macropixel'].attrs['flag_meanings'] + ' time_not_closest'
         MDB['satellite_flags_macropixel'].attrs['flag_masks']    = np.append(MDB['satellite_flags_macropixel'].attrs['flag_masks'], new_bit)
 
     else:
@@ -708,7 +712,11 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     EDB.attrs['satellite_protocol'] = protocol
     EDB.attrs['insitu_satellite_time_tolerance_seconds'] = options['insitu_satellite_time_tolerance_seconds']
 
-    # Shrink EDB to only valid matchups except for geo-coordinates, acquisition time, and flags.
+    # # Shrink EDB and IDB to only valid matchups except for geo-coordinates, acquisition time, and flags.
+    for var in ['insitu_lat', 'insitu_lon', 'insitu_acquisition_time']:
+        # Rename the coordinate for the selected variable
+        IDB[var] = IDB[var].rename({'matchup_id': 'matchup_id_all'})
+
     for var in ['satellite_centroid_lat', 'satellite_centroid_lon', 'satellite_centroid_alt','satellite_acquisition_time', 'satellite_flags_protocol', 'satellite_flags_macropixel']:
         # Rename the coordinate for the selected variable
         EDB[var] = EDB[var].rename({'matchup_id': 'matchup_id_all'})
@@ -722,8 +730,8 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     MDB = MDB.merge(IDB.merge(EDB, combine_attrs='no_conflicts'),combine_attrs='no_conflicts')
     MDB  = MDB.sortby(['matchup_id_all', 'matchup_id'])
 
-    # Compute time difference TODO: Check whether order is properly kept after satellite_acquisition_time!
-    insitu_times = MDB.insitu_acquisition_time.values.flatten()
+    # Compute time difference
+    insitu_times    = MDB.insitu_acquisition_time.sel({   'matchup_id_all': MDB['satellite_flags_macropixel'] == 0}).values.flatten()
     satellite_times = MDB.satellite_acquisition_time.sel({'matchup_id_all': MDB['satellite_flags_macropixel'] == 0}).values.flatten()
     try:
         time_difference = np.array([pd.Timestamp(t) for t in insitu_times]) - np.array([pd.Timestamp(t) for t in satellite_times])
@@ -943,10 +951,13 @@ def MDB_plot_quality_flags_main(MDBfile, options):
         sizes = flags_macropixel.values.copy()
         labels = ['%s\n%s out of %s' % (l, s, N) for l, s in zip(flags_macropixel.flag_meanings.split(' '), sizes) if s>0]
 
+        specColors = np.array([wave2rgb(w) for w in np.linspace(400, 700, len(sizes))])
+        specColors = specColors[sizes>0,:]
+
         sizes = sizes[sizes>0]
 
         fig, ax = plt.subplots(figsize=(10, 10), dpi=300)
-        ax.pie(sizes, labels=labels, autopct='%1.1f%%', textprops={'fontsize': 20})
+        ax.pie(sizes, labels=labels, autopct='%1.1f%%', colors=specColors, textprops={'fontsize': 20})
         plt.title(plotTitle, fontsize=20)
         plt.savefig(pathPlot, bbox_inches='tight', dpi=fig.dpi)
         plt.close('all')
@@ -983,10 +994,7 @@ def MDB_plot_nonSpectral_main(MDBfile,options):
     # Metric will be reported in bold face...
     highlightMetric_singleBand      = statsOptions.get('highlight_singleBand')
 
-    if 'MDB_logscale' in statsOptions:
-        prod_logscale = wfc.splitS(statsOptions['MDB_logscale'])
-    else:
-        prod_logscale = ''
+    prod_logscale = wfc.splitS(statsOptions.get('MDB_logscale'))
 
     spectral    = wfc.splitS(MDB.attrs['satellite_products_spectral'])
     nonSpectral = wfc.splitS(MDB.attrs['satellite_products_nonSpectral'])
@@ -1082,7 +1090,9 @@ def MDB_plot_nonSpectral_main(MDBfile,options):
 
             specColors = [wave2rgb(w) for w in np.linspace(400, 700, len(SetIDs))]
 
-            xMin, xMax = MDBplotRange(prod, options, insitu_prod_values=insitu_prod_values, satell_prod_values=satell_prod_values, prod_logscale=prod_logscale)
+            xMin, xMax = MDBplotRange(prod, options, insitu_prod_values=insitu_prod_values, insitu_prod_values_unc=insitu_prod_values_unc,
+                                                     satell_prod_values=satell_prod_values, satell_prod_values_unc=satell_prod_values_unc,
+                                                     prod_logscale=prod_logscale)
 
             fig = plt.figure(figsize=(10, 10), dpi=300)
 
@@ -1852,11 +1862,13 @@ def MDB_main(options):
     '''
     MDB_batch(options)
 
-    # For the cases were MDB merging is requested, only plot if this is a merged MDB
+    # Do not run plot/compare collections if MDB merging and grouping is requested (this will be run in the MDB_merge step).
     if options['MDB_merge_path'] is None and options['MDB_merge_group'] is None:
-        MDB_plot_batch(options)
-    else:
-        print('MDB plots are skipped because they will be done during the "MDB_merge" step.')
+        if options['MDB_stats_plots']:
+            MDB_plot_batch(options)
+        if options['compare_collections']:
+            import compare_collections as cc
+            cc.compare_collections_batch(options)
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Perform step MDB (Matchup Data Base).")

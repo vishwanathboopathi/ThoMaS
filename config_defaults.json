@@ -1,6 +1,7 @@
 {
   "overwrite": "all_except_SatData_minifiles",
   "compare_collections": "False",
+  "compare_collections_different_platforms": "False",
   "compare_collections_lat_thresh":  "None",
   "compare_collections_lon_thresh":  "None",
   "compare_collections_time_thresh": "None",
