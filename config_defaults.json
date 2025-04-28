@@ -52,5 +52,15 @@
   "MDB_old_format_timeDiff2Zero": "False",
   "MDB_merge_path": "None",
   "MDB_merge_group": "None",
-  "MDB_plots_Rrs_Metrologically_Compatible_Fraction_range": "-0.05, 1.05"
+  "MDB_plots_Rrs_range": "None",
+  "MDB_plots_Rrs_same_range_all_bands": "False",
+  "MDB_plots_Rrs_Absolute_Deviations_range": "None",
+  "MDB_plots_Rrs_Metrologically_Compatible_Fraction_range": "-0.05, 1.05",
+  "MDB_plots_anw_range": "None",
+  "MDB_plots_acdm_range": "None",
+  "MDB_plots_aphy_range": "None",
+  "MDB_plots_bbp_range": "None",
+  "MDB_plots_Kd_range": "None",
+  "MDB_plots_chl_range": "None",
+  "MDB_plots_tsm_range": "None"
 }

@@ -153,9 +153,11 @@ def compare_collections_MDB(setInfo_A, setInfo_B, path_compare, options):
             path_output0 = options['path_output']
             try:
                 options['path_output'] = mdb_type_path
+                IE2MDB.MDB_plot_spectral_main2(dv['filename_%s' % mdb_type], options)
+                IE2MDB.MDB_plot_nonSpectral_main2(dv['filename_%s' % mdb_type], options)
+                # IE2MDB.MDB_plot_spectral_main(dv['filename_%s' % mdb_type], options)
+                # IE2MDB.MDB_plot_nonSpectral_main(dv['filename_%s' % mdb_type], options)
                 IE2MDB.MDB_plot_quality_flags_main(dv['filename_%s' % mdb_type], options)
-                IE2MDB.MDB_plot_nonSpectral_main(dv['filename_%s' % mdb_type], options)
-                IE2MDB.MDB_plot_spectral_main(dv['filename_%s' % mdb_type], options)
             finally:
                 options['path_output'] = path_output0
 

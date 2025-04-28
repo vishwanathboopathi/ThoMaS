@@ -209,9 +209,12 @@ def MDB_merge_main(options_batch):
 
             MDBgroupFile = os.path.join(options['path_output'],'MDB',MDBgroupFileName)
 
+            P = IE2MDB.MDB_plot_specs(MDBgroupFile, options)
+            IE2MDB.MDB_plot_spectral_main2(P, options)
+            IE2MDB.MDB_plot_nonSpectral_main2(P, options)
+            # IE2MDB.MDB_plot_spectral_main(MDBgroupFile,options)
+            # IE2MDB.MDB_plot_nonSpectral_main(MDBgroupFile,options)
             IE2MDB.MDB_plot_quality_flags_main(MDBgroupFile,options)
-            IE2MDB.MDB_plot_nonSpectral_main(MDBgroupFile,options)
-            IE2MDB.MDB_plot_spectral_main(MDBgroupFile,options)
 
     # Compare collections...
     if options['compare_collections']:
