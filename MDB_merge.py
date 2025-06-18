@@ -203,20 +203,10 @@ def MDB_merge_main(options_batch):
 
     # MDB: Merged plots
     # Plots scatter points and scatter spectra are coloured according to the different sets composing the merged MDB.
-    for groupID in sorted(MDBgroupFiles.keys()):
-        options['SetID'] = groupID
-        for MDBgroupFileName in sorted(MDBgroupFiles[groupID].keys()):
+    MDBfiles = [os.path.join(options['path_output'],'MDB',MDBfile) for MDBfile in sorted(MDBgroupFiles[groupID].keys())]
+    IE2MDB.MDB_plot_batch(options,MDBfiles=MDBfiles)
 
-            MDBgroupFile = os.path.join(options['path_output'],'MDB',MDBgroupFileName)
-
-            P = IE2MDB.MDB_plot_specs(MDBgroupFile, options)
-            IE2MDB.MDB_plot_spectral_main2(P, options)
-            IE2MDB.MDB_plot_nonSpectral_main2(P, options)
-            # IE2MDB.MDB_plot_spectral_main(MDBgroupFile,options)
-            # IE2MDB.MDB_plot_nonSpectral_main(MDBgroupFile,options)
-            IE2MDB.MDB_plot_quality_flags_main(MDBgroupFile,options)
-
-    # Compare collections...
+    # Trigger compare collections
     if options['compare_collections']:
         import compare_collections as cc
         for groupID in sorted(MDBgroupFiles.keys()):

@@ -12,15 +12,6 @@ import buildSatelliteDatasets
 import workflow_common as wfc
 
 
-
-def compare_collections_MDB_plot_range(MDB_A, MDB_B, options):
-    '''
-    To be implemented later
-    '''
-    return None
-
-
-
 def compare_collections_MDB(setInfo_A, setInfo_B, path_compare, options):
     '''
     Create MDBs for all concurrent and mutually exclusive matchups of sets A and B.
@@ -123,9 +114,6 @@ def compare_collections_MDB(setInfo_A, setInfo_B, path_compare, options):
             D[d]['mdb_e'] = D[d]['mdb_a'].sel({'matchup_id_all': mu_all, 'matchup_id': mu_only_valid})
             D[d]['mdb_e'].attrs['Subsetting'] = 'CBQ'
 
-    # TODO: Get plot ranges
-    plot_ranges = compare_collections_MDB_plot_range(D['A']['mdb_a'], D['B']['mdb_a'], options)
-
     # Re-compute statistics for subsets , save netCDFs, CSVs, and do plots
     for d, dv in D.items():
         for mdb_type_path, mdb_type in zip([path_all_concurrent,path_mutually_valid],['a','e']):
@@ -149,17 +137,14 @@ def compare_collections_MDB(setInfo_A, setInfo_B, path_compare, options):
                 # CSV containing set-by-set and group statistics
                 IE2MDB.MDB2CSV(dv['filename_%s' % mdb_type])
 
-            # Plots: change path_output accordingly for each subset, "a" and "e"
-            path_output0 = options['path_output']
-            try:
-                options['path_output'] = mdb_type_path
-                IE2MDB.MDB_plot_spectral_main2(dv['filename_%s' % mdb_type], options)
-                IE2MDB.MDB_plot_nonSpectral_main2(dv['filename_%s' % mdb_type], options)
-                # IE2MDB.MDB_plot_spectral_main(dv['filename_%s' % mdb_type], options)
-                # IE2MDB.MDB_plot_nonSpectral_main(dv['filename_%s' % mdb_type], options)
-                IE2MDB.MDB_plot_quality_flags_main(dv['filename_%s' % mdb_type], options)
-            finally:
-                options['path_output'] = path_output0
+    # Plots
+    MDBfiles = []
+    paths_output = []
+    for d, dv in D.items():
+        for mdb_type_path, mdb_type in zip([path_all_concurrent, path_mutually_valid], ['a', 'e']):
+            MDBfiles.append(D[d]['filename_%s' % mdb_type])
+            paths_output.append(mdb_type_path)
+    IE2MDB.MDB_plot_batch(options,MDBfiles=MDBfiles, paths_output=paths_output)
 
     return D
 
