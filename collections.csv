@@ -1,10 +1,14 @@
 CollectionAlias,Collection,Sensor,Level,Processor,Resolution,EUMETSATdataStore_IDs,NASA_OBPG_IDs,Platforms
+previous_operational,OL__L1_.002,OLCI,L1,IPF-Coll2,FR,EO:EUM:DAT:0577;EO:EUM:DAT:0409,,S3A;S3B
+previous_operational,OL__L1_.002,OLCI,L1,IPF-Coll2,RR,EO:EUM:DAT:0578;EO:EUM:DAT:0410,,S3A;S3B
+operational,OL__L1_.004,OLCI,L1,IPF,FR,EO:EUM:DAT:0885;EO:EUM:DAT:0409,,S3A;S3B
+operational,OL__L1_.004,OLCI,L1,IPF,RR,EO:EUM:DAT:0886;EO:EUM:DAT:0410,,S3A;S3B
 operational,OL__L2M.003,OLCI,L2,IPF,FR,EO:EUM:DAT:0556;EO:EUM:DAT:0407,,S3A;S3B
 operational,OL__L2M.003,OLCI,L2,IPF,RR,EO:EUM:DAT:0557;EO:EUM:DAT:0408,,S3A;S3B
-operational,OL__L1_.002,OLCI,L1,IPF,FR,EO:EUM:DAT:0577;EO:EUM:DAT:0409,,S3A;S3B
-operational,OL__L1_.002,OLCI,L1,IPF,RR,EO:EUM:DAT:0578;EO:EUM:DAT:0410,,S3A;S3B
-reprocessed,OL__L1_.004,OLCI,L1,IPF,FR,EO:EUM:DAT:0885,,S3A;S3B
-reprocessed,OL__L1_.004,OLCI,L1,IPF,RR,EO:EUM:DAT:0886,,S3A;S3B
+future_operational,OL__L2M.004,OLCI,L2,IPF-Coll4,FR,,,S3A;S3B
+future_operational,OL__L2M.004,OLCI,L2,IPF-Coll4,RR,,,S3A;S3B
+alternative_products,OL__L2M.004Alt,OLCI,L2,IPF-Coll4Alt,FR,,,S3A;S3B
+alternative_products,OL__L2M.004Alt,OLCI,L2,IPF-Coll4Alt,RR,,,S3A;S3B
 operational,OBPG,OCI,L2,l2gen,FR,,PACE_OCI:L2,PACE
 operational,OBPG,MODIS,L2,l2gen,FR,,MODISA:L2,Aqua
 operational,OBPG,VIIRS,L2,l2gen,FR,,VIIRSN:L2,Suomi-NPP
@@ -13,7 +17,3 @@ operational,OBPG,HawkEye,L2,l2gen,FR,,HawkEye:L2,SeaHawk1
 operational,GEOL1,SEVIRI,L1,IPF-GEO,FR,,,MSG1;MSG2;MSG3;MSG4
 Coll3-IOP,OL__L2M.003-IOP,OLCI,L2,IPF-IOP,FR,,,S3A;S3B
 Coll3-IOP,OL__L2M.003-IOP,OLCI,L2,IPF-IOP,RR,,,S3A;S3B
-future_operational,OL__L2M.004,OLCI,L2,IPF-Coll4,FR,,,S3A;S3B
-future_operational,OL__L2M.004,OLCI,L2,IPF-Coll4,RR,,,S3A;S3B
-alternative_products,OL__L2M.004Alt,OLCI,L2,IPF-Coll4Alt,FR,,,S3A;S3B
-alternative_products,OL__L2M.004Alt,OLCI,L2,IPF-Coll4Alt,RR,,,S3A;S3B
