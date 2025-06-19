@@ -1,0 +1,72 @@
+[SatData]
+SatData_name_format: S3B_OL_2_W?R____????????T??????_????????T??????_????????T??????_*_004.SEN3
+SatData_name_check: Resolution_10:12
+SatData_name_time: %%Y%%m%%dT%%H%%M%%S, 16:31, %%Y%%m%%dT%%H%%M%%S, 32:47
+SatData_format: multiple_netcdf
+SatData_latitude: geo_coordinates.nc:/latitude
+SatData_longitude: geo_coordinates.nc:/longitude
+SatData_expected-files: Oa01_reflectance.nc, Oa02_reflectance.nc, Oa03_reflectance.nc, Oa04_reflectance.nc, Oa05_reflectance.nc, Oa06_reflectance.nc, Oa07_reflectance.nc, Oa08_reflectance.nc, Oa09_reflectance.nc, Oa10_reflectance.nc, Oa11_reflectance.nc, Oa12_reflectance.nc, Oa16_reflectance.nc, Oa17_reflectance.nc, Oa18_reflectance.nc, Oa21_reflectance.nc, fluorescence.nc, chl_nn.nc, chlor_a.nc, geo_coordinates.nc, instrument_data.nc, iop_lsd.nc, iop_nn.nc, iwv.nc, par.nc, tie_geo_coordinates.nc, tie_geometries.nc, tie_meteo.nc, time_coordinates.nc, trsp.nc, tsm_nn.nc, w_aer.nc, wqsf.nc, xfdumanifest.xml, ol_ipf_processing.log, Job_Order.xml
+SatData_BRDF: O23
+
+[minfiles]
+minifiles_name_format: S3B_OL_2_W?R____????????T??????_????????T??????_????????T??????_*_004.SEN3.?????????????_*x*.nc
+minifiles_name_check: Resolution_10:12
+minifiles_name_time: %%Y%%m%%dT%%H%%M%%S, 16:31, %%Y%%m%%dT%%H%%M%%S, 32:47
+minifiles_except-files: tie_geo_coordinates.nc, xfdumanifest.xml, ol_ipf_processing.log, Job_Order.xml
+minifiles_except-variables:
+minifiles_apply_tie-point-regridding: IPF
+minifile_dimension_replace: tie_rows:rows, tie_columns:columns
+minifiles_comment: Original S3B-OLCI L2 products imported and subset to a small grid, with tie_point data interpolated to nominal resolution, and compiled into a single file.
+minifiles_institution: European Organisation for the Exploitation of Meteorological Satellites (EUMETSAT).
+minifiles_centre: basename:_-5
+minifiles_source-attribute-list: absolute_orbit_number, ac_subsampling_factor, al_subsampling_factor, history, netCDF_version, product_name, references, resolution, source, start_time, stop_time
+
+[products]
+products_spectral: acdm
+products_nonSpectral: chl
+products_ancillary: lat, lon, alt, flags
+
+[bands]
+bands: 442.5
+acdm_bands: 442.5
+
+[acdm]
+acdm_442.5_name: ADG443_NN
+acdm_scale: log-10
+acdm_units: m-1
+acdm_standard-name: (Zhang et al modified) CDM absorption coefficient (Neural Network)
+
+[chl]
+chl_name: CHL_NN
+chl_scale: log-10
+chl_units: mg.m-3
+chl_standard-name: Chlorophyll-a mass-to-volume concentration (Neural Network)
+
+[lat]
+lat_name: latitude
+lat_units: degrees
+lat_standard-name: DEM-corrected latitude
+
+[lon]
+lon_name: longitude
+lon_units: degrees
+lon_standard-name: DEM-corrected longitude
+
+[alt]
+alt_name: altitude
+alt_units: m
+alt_standard-name: DEM-corrected altitude
+
+[flags]
+flags_name: WQSF
+flag_meanings: standard
+flag_masks: standard
+flags_units: unitless
+flags_standard-name: Standard quality flags
+flags_groups_HIGHSZA: sza>
+flags_groups_HIGHOZA: oza>
+flags_groups_CLOUD: CLOUD, CLOUD_AMBIGUOUS, CLOUD_MARGIN
+flags_groups_LAND: !(WATER|INLAND_WATER)
+flags_groups_GLINT: MEGLINT, HIGHGLINT
+flags_groups_CHLFAIL: OCNN_FAIL
+flags_groups_ABSAER: ANNOT_ABSO_D

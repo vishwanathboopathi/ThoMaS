@@ -1579,4 +1579,4 @@ def MDBnew2old_and_RH(inputFile,outputFile,pathAncillary,platform,level='L2',RHf
 
 
     # Save MDB to netCDF4 - outputFile
-    MDB.to_netcdf(outputFile,unlimited_dims='satellite_id',mode='w')
+    wfc.store_netcdf(MDB,outputFile)

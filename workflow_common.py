@@ -14,6 +14,8 @@ import pandas as pd
 import ephem
 import json
 from time import sleep
+from itertools import combinations, product
+from collections import OrderedDict
 # import pysolar.solar as pysol --> GPL license, not belonging to BSD
 
 import ThoMaS_statistics as thomstat
@@ -54,20 +56,16 @@ def checkrequiredFields(inputDict, requiredFields=[], message='Mandatory field %
 
     return
 
-# def list_files_in_directory3(directory):
-#     '''
-#     List all files in directory, including those in subdirectories, using os.scandir.
-#     '''
-#     def scan_dir(dir_path):
-#         with os.scandir(dir_path) as it:
-#             for entry in it:
-#                 if entry.is_dir(follow_symlinks=False):
-#                     yield from scan_dir(entry.path)
-#                 elif entry.is_file():
-#                     yield entry.path
-#
-#     # Collect all yielded paths into a list
-#     return list(scan_dir(directory))
+def read_CSV_table(path_to_table):
+    '''
+    Read input CSV table using pandas, avoiding issues with blank spaces.
+    param: path_to_table, a string, /full/path/to/input/CSV/table
+    '''
+
+    table = pd.read_csv(path_to_table, skipinitialspace=True, na_values=[""], dtype=str)
+    table.replace(r'^\s*$', pd.NA, regex=True, inplace=True)
+
+    return table
 
 def get_dirs_with_only_files(directory,result=list()):
     '''
@@ -102,7 +100,6 @@ def get_dirs_with_only_files(directory,result=list()):
                     pass
     return result
 
-
 def list_files_in_directory(directory):
     '''
     List all files in directory including those in sub-directories
@@ -112,6 +109,50 @@ def list_files_in_directory(directory):
         for file in files:
             file_list.append(os.path.join(root, file))
     return file_list
+
+def check_image_names(imgPaths, setInfo, FS, product_stage='SatData'):
+    '''
+    Check whether the images provided in imgPaths have names compatible with the given "setInfo" and file structure "FS".
+    param imgPaths: a list of strings, each potentially satisfying being an image name following the specifications provided at "setInfo" and "FS"
+    param product_stage: a string, either 'SatData' or 'minifiles' (default is 'SatData').
+    return:
+    imgPaths_checked: a list of strings, a subset of imgPaths satisfying the criteria as above.
+    '''
+
+    # imgTag: how the name of the file should look like
+    imgTag = FS['%s_name_format' % product_stage]
+
+    # Check imgTags
+    imgPaths_checked_tags = [imgPath for imgPath in imgPaths if glob.fnmatch.fnmatch(os.path.basename(imgPath), imgTag)]
+
+    # Check for properties in the file name detailed in the corresponding SatData_minifiles_config file:
+    imgPaths_checked = []
+
+    for imgPath in imgPaths_checked_tags:
+        img = os.path.basename(imgPath)
+        status = True
+        # Check properties in name
+        checks = splitS(FS.get('%s_namse_check' % product_stage))
+        for check in checks:
+            try:
+                property = check.split('_')[0]
+                start = int(check.split('_')[1].split(':')[0])
+                end = int(check.split('_')[1].split(':')[1])
+                if not setInfo[property] == img[start:end]:
+                    status = False
+                    break
+            except:
+                raise ValueError('Check "%s_name_check" entry in SatData_minifiles_config/%s_%s_%s_%s' % (
+                product_stage,
+                setInfo['Processor'],
+                setInfo['Level'],
+                setInfo['Platform'],
+                setInfo['Sensor']))
+
+        if status:
+            imgPaths_checked += [imgPath]
+
+    return imgPaths_checked
 
 def listlog(pathFile,logfileName,fileName):
     '''
@@ -161,17 +202,24 @@ def splitS(string):
     :param string:
     :return: a, a list
     '''
+
+    if string is None:
+        string = ''
+
     a = string.split(', ')
+
     if a == ['']:
         a = []
+
     return a
 
-def exists_remove_file(file,overwrite_flag):
+def exists_remove_file(file,overwrite_flag,verbose=True):
     '''
     Purpose: If overwrite_flag=True, attempt to delete file/directory. Skip if error raised (most likely: permission issue)
     Then check whether file exists
     :param file, a string, '/full/path/to/file' or directory.
     :param overwrite_flag, a Boolean. If True, overwrite.
+    :param verbose, a Boolean. If True print statements.
     return:
     exists_flag, a Boolean. If True file exists.
     '''
@@ -187,28 +235,30 @@ def exists_remove_file(file,overwrite_flag):
                     os.remove(file)
             except:
                 k+=1
-                print('Retrying k=%s' % k)
+                if verbose:
+                    print('Retrying k=%s' % k)
                 sleep(10)
             else:
                 delete_status = True
 
-        if not delete_status:
+        if verbose and not delete_status:
             print('Cannot remove "%s". Check permissions.' % file)
 
     # If file exists (NB: after potential removal as above - triggered for the case overwrite=True), skip the process
     if os.path.exists(file):
-        print('Already exists!: %s' % file)
+        if verbose:
+            print('Already exists!: %s' % file)
         exists_flag = True
     else:
         exists_flag = False
 
     return exists_flag
 
-def read_satellite_datasets(path_to_satellite_datasets):
+def read_satellite_datasets(path_output):
     '''
     Purpose: Read satellite_datasets.csv file
 
-    :param path_to_satellite_datasets: path where satellite_datasets.csv should be stored
+    :param path_output: path to output parent directory where satellite_datasets.csv should be stored
     (Should be 'path_output' defined in config_file.ini)
     :return:
     satellite_datasets, a pd.DataFrame with strings, with the table defined in satellite_datasets.csv
@@ -216,7 +266,7 @@ def read_satellite_datasets(path_to_satellite_datasets):
     '''
 
     # Get full path and check file is existing.
-    satellite_datasets_file = os.path.join(path_to_satellite_datasets,'satellite_datasets.csv')
+    satellite_datasets_file = os.path.join(path_output,'satellite_datasets.csv')
     if not os.path.exists(satellite_datasets_file):
         raise ValueError('Missing satellite_datasets.csv file. Should be stored under path_output, defined in config_file.ini')
 
@@ -237,6 +287,283 @@ def read_satellite_datasets(path_to_satellite_datasets):
 
     return satellite_datasets
 
+def get_matching_pairs(A, B, thresholds, unique=True):
+    """
+    Find pairs of matching M-tuples between two sets A and B within given thresholds (per dimension)
+
+    param A: np.array, size (N_A,M)
+    param B: np.array, size (N_B,M)
+    param thresholds : np.array, size (M,1), threshold to be applied in each dimension.
+    param unique: Boolean, if True do not repeat M-tuples within A and B, only keep the closest (Euclidean norm)
+        e.g. Let A_1 match both B_1 and B_12 within the thresholds, being 5 and 2 the Euclidean distance to B_1 and to B_12, resp.
+            - then keep only the pair (A_1, B_12)
+
+    Returns:
+    pairs_idx: np.array of tuples, size (N_pairs, 2), each tuple representing the pair of indices of each matching A and B M-tuples.
+
+    Example 2-D
+    A = np.array([[1, 2],
+                  [5, 6],
+                  [8, 8],
+                  [10, 12]])
+
+    B = np.array([[1.5, 2.2],
+                  [6, 5.5],
+                  [7.5, 7.5],
+                  [11, 11],
+                  [10.05,13],
+                  [10.05,12]])
+    thresholds = np.array([1, 2])
+
+    Example 1-D
+    A = np.array([1, 5, 8, 10,1])
+    B = np.array([1.5, 6.0, 7.5, 11.0])
+    thresholds = np.array([0.5])
+    """
+
+    # If either empty, return empty
+    if A.shape[0] == 0 or B.shape[0] == 0:
+        return np.array([])
+
+
+    # Initialised the output
+    pairs_idx = []
+
+    # Store thos tuples that were already used
+    used_A = set()
+    used_B = set()
+
+    # Store all valid pairs of M-tuples within the thresholds
+    all_pairs = []
+    for a, b in product(range(A.shape[0]), range(B.shape[0])):
+        diff = np.abs(A[a] - B[b])  # Element-wise difference
+        if np.all(diff < thresholds):  # Check if all dimensions are within threshold
+            if unique:
+                dist = np.linalg.norm(diff)  # Compute Euclidean distance (optional)
+            else:
+                dist = None
+            all_pairs.append((a, b, dist))
+
+    if unique:
+        # Sort pairs by Euclidean distance (or sum of absolute differences)
+        all_pairs.sort(key=lambda x: x[2])
+
+    # Assign elements uniquely
+    for a, b, _ in all_pairs:
+        if a not in used_A and b not in used_B:
+            pairs_idx.append((a, b))  # Store actual points, not indices
+            if unique:
+                used_A.add(a)
+                used_B.add(b)
+
+    # Transform to np.array of tuples
+    pairs_idx = np.array(pairs_idx)
+
+    # Sort them according to ascending A index
+    if len(pairs_idx) > 0:
+        pairs_idx = pairs_idx[pairs_idx[:, 0].argsort()]
+
+    return pairs_idx
+
+def get_collection_pairs(satellite_datasets, options):
+    '''
+    Get list of comparable collection pairs. "Comparable" here means
+        - same platform e.g. S3A
+        - same sensor e.g. OLCI
+        - same resolution e.g. FR
+
+    param satellite_datasets: a dictionary, containing the info from satellite_datasets.csv
+    param options: a dictionary, the options.
+
+    Returns:
+        comparable_pais, a list of tuples of size (2,1) with all pairs of comparable collections according to satellite_datasets.
+    '''
+
+    # Find the available resolutions in satellite_datasets
+    resolutions = satellite_datasets['Resolution'].unique()
+
+    # Initialize output
+    comparable_pais = []
+
+    # Find matching pairs for each resolution.
+    for resolution in resolutions:
+        matching_datasets = satellite_datasets[((satellite_datasets['SetID'     ] == options['SetID']) &
+                                                (satellite_datasets['Resolution'] == resolution))]
+
+        matching_datasets_index = matching_datasets.index.tolist()
+
+        comparable_pais = comparable_pais + [(matching_datasets.loc[i], matching_datasets.loc[j]) for i, j in list(combinations(matching_datasets_index, 2))]
+
+    if not options['compare_collections_different_platforms']:
+        comparable_pais = [c for c in comparable_pais if c[0]['Platform'] == c[1]['Platform']]
+
+
+    return comparable_pais
+
+def compare_collections_thresholds(platform_A, platform_B, options):
+    '''
+    Determine lat/lon/time thresholds below which images/extractions from platform_A and platform_B are considered concurrent.
+    Thresholds can be read from two possible sources:
+    - If defined explicitly in the configuration file, read from there.
+    - If not, they are a priori platform-pair-dependent and read from:
+        - /ANC/compare_collections_lat_thresh.csv
+        - /ANC/compare_collections_lon_thresh.csv
+        - /ANC/compare_collections_time_thresh.csv
+    - If platform pair is missing from these CSV files, then threshold will be set to 0.
+    param platform_A: a string, the name of platform "A" (see collections.csv)
+    param platform_B: a string, the name of platform "B" (see collections.csv)
+    param options: a dictionary, the options...
+    '''
+
+    # initialize output lat/lon/time thresholds as 0
+    thresholds_out = np.zeros((3,))
+
+    # Loop over lat/lon/time
+    for llt0, llt in enumerate(['lat', 'lon', 'time']):
+
+        # Read thresholds from config. They are set to None in the config_defaults.json
+        thresh_config = options['compare_collections_%s_thresh' % llt]
+
+        if thresh_config is None:
+            # Read thresholds from matrices stored in CSV files under /ANC
+            thresholds_file = os.path.join(options['path_CODE_HOME'], 'ANC', 'compare_collections_%s_thresh.csv' % llt)
+            thresholds = read_CSV_table(thresholds_file); thresholds.set_index(thresholds.columns[0], inplace=True)
+            thresholds = thresholds.astype(float).rename(columns={c: c.strip() for c in thresholds.columns}, index={i: i.strip() for i in thresholds.index})
+
+            # List the available platforms in the file rows and columns
+            platforms_A = list(thresholds.index)
+            platforms_B = list(thresholds.columns)
+
+            # Read thresholds (non-diagonal elements of the matrix are not repeated since it should be symmetric...)
+            if (platform_A in platforms_A) and (platform_B in platforms_B) and not np.isnan(thresholds.loc[platform_A,platform_B]):
+                thresholds_out[llt0] = thresholds.loc[platform_A, platform_B]
+            elif (platform_B in platforms_A) and (platform_A in platforms_B) and not np.isnan(thresholds.loc[platform_B, platform_A]):
+                thresholds_out[llt0] = thresholds.loc[platform_B, platform_A]
+            else:
+                # Keep the value from initialisation (0)
+                pass
+        else:
+            # Attempt to read threshold from config file
+            try:
+                thresholds_out[llt0] = float(thresh_config)
+                assert(thresholds_out[llt0]>=0)
+            except:
+                raise ValueError('Wrongly inputted compare_collections_%s_thresh in config file, should be a non-negative number, "%s" provided instead.' % (llt, thresh_config))
+
+    return thresholds_out
+
+def compare_collection_list(comparable_pais,options,step='SatData'):
+    '''
+    Given a pair of satellite collections (e.g. "OL__L2M.003" and "OL__L2M.004", see ThoMaS/collections.csv), compare the
+    listed available products (either "SatDataLists" or "minifilesLists") and
+
+    param comparable_pais: a list of tuples size (2,1) with all comparable pairs of collections (output of get_collection_pairs)
+    param options: a dict, with the config options of the ThoMaS run
+    param step: a string, either 'SatData' or 'minifiles' (default 'SatData')
+
+    return: (nothing)
+    Saves lists into .txt files in the given lists directory showing which products are in a given collection and not in other.
+
+    e.g.
+        For the case of a comparison between SatData of S3A/OLCI Collection 3 (L2_IPF_OL__L2M.003) vs. 4 (L2_IPF_OL__L2M.004) for SetID='Gironde',
+
+        The original lists of SatData in each set and for each collection will be read:
+            SatDataList_COMPARE_S3A_OLCI_FR_Gironde__IN__L2_IPF_OL__L2M.003.txt
+            SatDataList_COMPARE_S3A_OLCI_FR_Gironde__IN__L2_IPF_OL__L2M.004.txt
+
+        And two extra lists will be produced:
+            SatDataList_COMPARE_S3A_OLCI_FR_Gironde__IN__L2_IPF_OL__L2M.003_________________notIN__L2_IPF_OL__L2M.004_________________.txt
+            SatDataList_COMPARE_S3A_OLCI_FR_Gironde__IN__L2_IPF_OL__L2M.004_________________notIN__L2_IPF_OL__L2M.003_________________.txt
+
+        - If the two original lists have the "same" images (in the sense of "get_matching_pairs"), then the COMPARE lists will be empty.
+    '''
+
+    path_output=os.path.join(options['path_output'],'%sLists' % step)
+
+    # Loop for collection pairs
+    for setsInfo in comparable_pais:
+        # Initialise dictionary that will contain key info on both sets
+        dataset_products = {}
+
+        # setsInfo = the info of both collections within the pair
+        for setInfo in setsInfo:
+            datasetID = '%s_%s_%s_%s_%s_%s_%s' % (setInfo['Platform'], setInfo['Sensor'], setInfo['Level'], setInfo['Processor'], setInfo['Collection'], setInfo['Resolution'], setInfo['SetID'])
+            dataset_products[datasetID] = {'setInfo':setInfo}
+
+            path_list = os.path.join(path_output,'%sList_%s.txt' % (step,datasetID))
+            list_exists = exists_remove_file(path_list, False,verbose=False)
+
+            if list_exists:
+                dataset_products[datasetID]['products'] = [prod.replace('\n', '') for prod in open(path_list, 'r').readlines() if len(prod)>len('\n')]
+            else:
+                dataset_products[datasetID]['products'] = []
+
+            # Initialise lat-lon-time array
+            dataset_products[datasetID]['llt'] = np.zeros((len(dataset_products[datasetID]['products']), 3))
+
+            # If minifiles, then consider extraction location for the comparison
+            if step == 'minifiles':
+                dataset_products[datasetID]['llt'][:,0] = np.array([[minifileSuffix2latLonWinSize(os.path.basename(prod))[0] for prod in dataset_products[datasetID]['products'] if len(prod) > 1]])
+                dataset_products[datasetID]['llt'][:,1] = np.array([[minifileSuffix2latLonWinSize(os.path.basename(prod))[1] for prod in dataset_products[datasetID]['products'] if len(prod) > 1]])
+
+            FS = fileStruct(setInfo,options)
+            dataset_products[datasetID]['llt'][:,2] = np.array([[dateUTC(os.path.basename(prod),FS,product_stage=step,outputType='timeStamp') for prod in dataset_products[datasetID]['products']]])
+
+
+        # Loop for both permutations in the pair: "prods in A not in B" and "prods in B not in A"
+        datasetA, datasetB = dataset_products.values()
+
+        # Get the lat-lon-time thresholds from the options.
+        thresholds = compare_collections_thresholds(datasetA['setInfo']['Platform'],datasetB['setInfo']['Platform'],options)
+
+        # Get matching pairs...
+        matching_pairs = get_matching_pairs(datasetA['llt'], datasetB['llt'], thresholds, unique = True)
+        if matching_pairs.size == 0:
+            datasetA['matching'] = []; datasetB['matching'] = []
+        else:
+            datasetA['matching'] = matching_pairs[:,0]
+            datasetB['matching'] = matching_pairs[:,1]
+
+        # Produce comparison lists "in A not in B" and "in B not in A"
+        for datasetPerm in [(datasetA, datasetB),(datasetB, datasetA)]:
+
+            # Define datasets 1 and 2 based on the two permutations of A and B.
+            dataset1 = datasetPerm[0]
+            dataset2 = datasetPerm[1]
+
+            # List products in dataset1 and not in B
+            prod_in_1_not_in_2 = [os.path.basename(prod) for (p0, prod) in enumerate(dataset1['products']) if p0 not in dataset1['matching']]
+
+            # Define the tags to create the comparison list name
+            dataset1Tag = '%s_%s_%s_%s_%s' % (dataset1['setInfo']['Platform'  ], dataset1['setInfo']['Sensor'   ],
+                                              dataset1['setInfo']['Level'     ], dataset1['setInfo']['Processor'],
+                                              dataset1['setInfo']['Collection'])
+            dataset2Tag = '%s_%s_%s_%s_%s' % (dataset2['setInfo']['Platform'  ], dataset2['setInfo']['Sensor'   ],
+                                              dataset2['setInfo']['Level'     ], dataset2['setInfo']['Processor'],
+                                              dataset2['setInfo']['Collection'])
+
+            # Keep some underscores to make the comparison lists easier to read ...
+            dataset1Tag = dataset1Tag + (45-len(dataset1Tag))*'_'
+            dataset2Tag = dataset2Tag + (45-len(dataset2Tag))*'_'
+
+            # Define tag of the list
+            fileTag_in_1_not_in_2 = 'COMPARE_%s_%s__IN__%s__notIN__%s' % (dataset1['setInfo']['SetID'],
+                                                                                dataset1['setInfo']['Resolution'],
+                                                                                dataset1Tag, dataset2Tag)
+
+            # Define absolute path of the list
+            path_in_1_not_in_2 = os.path.join(path_output,'%sList_%s.txt' % (step,fileTag_in_1_not_in_2))
+
+            # Always replace if already existing
+            exists_in_1_not_in_2 = exists_remove_file(path_in_1_not_in_2, True,verbose=False)
+
+            # Save the list to file
+            if not exists_in_1_not_in_2:
+                with open(path_in_1_not_in_2, mode='wt', encoding='utf-8') as myfile:
+                    myfile.write('\n'.join(prod_in_1_not_in_2))
+
+    return
+
 def config2options(path_to_config, sections=False, import_defaults=False, overwrite_options=False):
     '''
     Purpose of this function: Parse config_file.ini (located in path_to_config) to a dictionary (options)
@@ -248,7 +575,7 @@ def config2options(path_to_config, sections=False, import_defaults=False, overwr
         overwrite flag can be set to any of these: SatData, minifiles, SeaBASS, searches, lists, IDB, EDB, MDB, PNG
         special options:
             'all' --> overwrite all of the above listed.
-            'all_except_SatData_minifiles' (config default) --> overwrite everythin except SatData and minifiles.
+            'all_except_SatData_minifiles' (config default) --> overwrite everything except SatData and minifiles.
     :return:
     options, a dictionary (containing all the options defined in config_file.ini).
     sections_list, a list (containing all the names of the sections in config_file.ini)
@@ -460,29 +787,51 @@ def extractionSuffix2latLonWinSize(extractionID):
 
     return latIS, lonIS, timeStamp
 
-def dateUTC(img,FS,product_stage='minifiles'):
+def dateUTC(img,FS,product_stage='SatData',outputType='string'):
     '''
     Purpose of this function: return date string, extracted from SatData/minifile name
     :param img: a string, minifile basename (not full path)
     :param FS: dictionary, containing info on SatData and minifile file structure.
-    :param product_stage: a string, either 'minifiles' or 'SatData' (default is 'minifiles').
+    :param product_stage: a string, either 'SatData' or 'minifiles' (default is 'SatData').
+    :param outputType: a string
+        if 'string' output string
+        if 'timeStamp' output datetime.datetime.timestamp
+        if 'datetime' output datetime.datetime
     :return:
         dateUTC: a string, containing the date. format: yyyy-mm-dd hh:mm:ss
     '''
+
+    # Read image time from FS
+    # FS['<<product_stage>>_name_time'] has the format 'timeformat1, stringStart1:stringEnd1, timeformat2, stringStart2:stringEnd2, ...'
+    # e.g. for OLCI standard filenames: '%Y%m%dT%H%M%S 16:31 %Y%m%dT%H%M%S 32:47'
+    #       e.g. for the case 'S3A_OL_2_WFR____20160603T081405_20160603T081605_20210706T102334_0119_005_021______MAR_R_NT_003.SEN3'
+    #       Acquisition time will be taken as the average of 20160603T081405 (string position 16:31) and 20160603T081605 (string position 32:47)
     try:
+        # timeFormat0 read as a list, e.g. for OLCI ['%Y%m%dT%H%M%S', '16:31', '%Y%m%dT%H%M%S', '32:47']
         timeFormat0 = splitS(FS['%s_name_time' % product_stage])
-        assert (len(timeFormat0) >= 2)
-        timeFormat = timeFormat0[0]
-        timeImg = ''
-        for timeStr in timeFormat0[1:]:
-            assert (len(timeStr.split(':')) == 2)
-            start = int(timeStr.split(':')[0])
-            end = int(timeStr.split(':')[1])
-            timeImg += img[start:end]
-        dateUTC = str(datetime.datetime.strptime(timeImg, timeFormat))
+        # Check sanity
+        assert((len(timeFormat0) % 2 == 0) & (len(timeFormat0) >= 2))
+        # Transform to list of dictionaries, e.g. for OLCI [{'format': '%Y%m%dT%H%M%S', 'start': 16, 'end': 31}, {'format': '%Y%m%dT%H%M%S', 'start': 32, 'end': 47}]
+        timeFormat0 = [{'format':format, 'start':int(ts.split(':')[0]), 'end':int(ts.split(':')[1])} for (n, format, ts) in zip(range(len(timeFormat0[::2])), timeFormat0[::2],timeFormat0[1::2])]
+
+        # Transform to np.array of timestamps, e.g. np.array([1464941645.0, 1464941765.0])
+        dateUTC0 = np.array([datetime.datetime.strptime(img[t['start']:t['end']], t['format']).timestamp() for t in timeFormat0])
+        # Average, to the closest second
+        dateUTC0 = np.round(np.mean(dateUTC0))
+
+        # Various output formats accroding to outputType selected
+        if outputType == 'timeStamp':
+            dateUTC = dateUTC0
+        elif outputType == 'datetime':
+            dateUTC = datetime.datetime.fromtimestamp(dateUTC0)
+        elif outputType == 'string':
+            dateUTC = str(datetime.datetime.fromtimestamp(dateUTC0))
+        else:
+            raise ValueError('Invalid "outputType"')
+
     except:
         raise ValueError(
-            'Check %s_name_time entry in config file' % (product_stage))
+            'Check "%s_name_time" entry in corresponding SatData/minifiles config file or image name "%s"' % (product_stage,img))
 
     return dateUTC
 
@@ -616,6 +965,44 @@ def flag_data(flags,flags_we_want,ignore_flag_missing=False):
 
     return flag_mask, flag_info
 
+def flag2file_name(flag_name):
+    '''
+    Alter flag name so that issuer are not raised when flag name needs to be used as part of a file name (e.g. quality flag plots)
+
+    param: flag_name, a string, the name of a flag.
+        e.g. flag_name = '!(WATER|INLAND_WATER)'
+
+    return:
+        flag_name_modified: a string, now compatible with a file name in any OS.
+        e.g. flag_name_modified = 'not(WATER_or_INLAND_WATER)'
+    '''
+
+    # Those things in flag names that should be replaced to avoid issues in file names
+    flag_replace = OrderedDict({
+        '&': '_and_',
+        '|': '_or_',
+        '>=': '_greater_or_equal_',
+        '>': '_greater_',
+        '<=': '_lower_or_equal_',
+        '<': '_lower_',
+        '!=': '_not_equal_',
+        '!': 'not',
+        '=': '_equal_',
+        '+': '_plus_',
+        '-': '_minus_',
+        '*': '_times_',
+        '/': '_over_',
+        '{': '',
+        '}': '',
+        ':': '_'})
+
+    # Loop over ordered dictionary to replace these characters.
+    flag_name_modified = flag_name
+    for o, r in flag_replace.items():
+        flag_name_modified = flag_name_modified.replace(o, r)
+
+    return flag_name_modified
+
 def DB_general_attributes(D):
     '''
     Purpose: Add general attributes (institution, contact, creation time) to attributes dictionary
@@ -625,7 +1012,7 @@ def DB_general_attributes(D):
     '''
 
     D['institution'] = 'European Agency for the Exploitation of Meteorological Satellites (EUMETSAT)'
-    D['contact'] = 'Juan Ignacio Gossn, ops@eumetsat.int'
+    D['contact'] = 'Juan Ignacio Gossn, JuanIgnacio.Gossn@eumetsat.int'
     D['creation_time'] = str(datetime.datetime.utcnow()).replace(' ', 'T')
 
     return D
@@ -647,6 +1034,19 @@ def reshuffleDatasetVariables(DB):
     variables = variables + sorted([v for v in list(DB.variables) if (v not in list(DB.coords)) and (v[0].isnumeric())])
     DB = DB[variables]
     return DB
+
+def store_netcdf(xDB, xDBfile):
+    '''
+    Store netCDF with compression options
+    param xDB, an xr.Dataset, to be stored under...
+    param xDBfile, a string, /full/path/to/the/netCDF
+    '''
+
+    global_encoding = {'zlib': True,'complevel': 5, 'shuffle': True}
+    encoding = {var: {**global_encoding, **{'dtype': xDB[var].dtype}} for var in xDB.variables}
+
+    xDB.to_netcdf(path=xDBfile,mode='w',engine='netcdf4', encoding=encoding)
+    return
 
 def timeStamp2yrMnthDayHrMinSec(timeStamp):
     '''

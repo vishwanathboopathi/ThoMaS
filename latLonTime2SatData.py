@@ -169,7 +169,7 @@ def onlineCollections(setInfo, options, header):
         e.g. EUM:DAT:0557, EUM:DAT:0558, EUM:DAT:0407, EUM:DAT:0408 --> Collection 3
     '''
     pathCollections = os.path.join(options['path_CODE_HOME'], 'collections.csv')
-    collections = pd.read_csv(pathCollections,header=0, dtype=str)
+    collections = wfc.read_CSV_table(pathCollections)
     cond = (collections['Sensor'              ] == setInfo['Sensor'              ]) & \
            (collections['Level'               ] == setInfo['Level'               ]) & \
            (collections['Collection'          ] == setInfo['Collection'          ]) & \
@@ -210,15 +210,15 @@ def download_SatDataList_prod_catalogue(SatDataList,lat,lon,prod_catalogue,downl
     param download_specs: a dictionary, with specifications to populate the product_catalogue
     param download_option: a string
         - 'standard' --> products are downloaded in batch in step SatData
-        - 'local' --> products are only listed from local repository
         - 'download_extract_delete' --> products are catalogud in prod_catalogue and only downloaded in step 'minifiles'
             - once all minifiles associated to a given product (list of lat-lons) are extracted then product is deleted.
+        - 'list_only' --> products are only listed, not downloaded
 
     returns:
     SatDataList --> updated accordingly (only if download does't fail)
     prod_catalogue --> updated according to online search retrieval
     '''
-    image_exists = wfc.exists_remove_file(download_specs['image_path'], False)
+    image_exists = wfc.exists_remove_file(download_specs['image_path'], False,verbose=False)
     if download_option == 'standard' and not image_exists:
         status = download_SatData(download_specs)
     else:
@@ -230,8 +230,8 @@ def download_SatDataList_prod_catalogue(SatDataList,lat,lon,prod_catalogue,downl
                 prod_catalogue[download_specs['product']]['lat_lon'] = []
             prod_catalogue[download_specs['product']]['lat_lon'] += [(float(lat), float(lon))]
 
-        elif download_option not in ['standard','local']:
-            raise ValueError('satellite_download_option should be "standard", "local" or "download_extract_delete", %s instead' % download_option)
+        elif download_option not in ['standard','list_only']:
+            raise ValueError('satellite_download_option should be "standard", "list_only" or "download_extract_delete", %s instead' % download_option)
     if status:
         SatDataList += [download_specs['image_path']]
 
@@ -275,7 +275,7 @@ def SatDataDownload(online_dataset, collection_IDs, path_credentials, platform, 
         else: None
     :param download_option: a string (optional, default: 'standard'),
         if 'standard' download and list products
-        if 'local', just list available SatData according to search.
+        if 'list_only', just list retrieved matching SatData.
         if 'download_extract_delete', list available SatData according to search and generate "prod_catalogue" dictionary
             necessary to download-extract-delete in the step "minifiles".
     :return:
@@ -430,9 +430,9 @@ def latLonTime2SatData_batch(options):
 
     # Check consistency between download_option and satellite_source
     if options['satellite_source'] == 'local':
-        if options['satellite_download_option'] != 'local':
-            print('satellite_download_option changed to "local", because satellite_source: "local"')
-        options['satellite_download_option'] = 'local'
+        if options['satellite_download_option'] != 'list_only':
+            print('satellite_download_option changed to "list_only", because satellite_source: "local"')
+        options['satellite_download_option'] = 'list_only'
 
     # Initialize prod_catalogue
     download_option = options['satellite_download_option']
@@ -511,7 +511,7 @@ def latLonTime2SatData_batch(options):
                 raise ValueError(online_search_error)
 
             # If overwrite_SatData = True, remove the WHOLE SatData directory
-            path_to_SatData_exists = wfc.exists_remove_file(path_to_SatData, overwrite_flag)
+            path_to_SatData_exists = wfc.exists_remove_file(path_to_SatData, overwrite_flag,verbose=False)
 
             # If non-existent, create SatData output directory (at path_to_SatData)
             if not path_to_SatData_exists:
@@ -570,61 +570,14 @@ def latLonTime2SatData_batch(options):
             # Get path to be queried from satellite_datasets.csv
             _, path_to_SatData = wfc.SatData_dir(setInfo['path_to_SatData'])
 
-            # imgTag: how the name of the file should look like
-            imgTag = FS['SatData_name_format']
-
-            imgPaths_checked_tags = []
-
             # if single netcdf (e.g. MODIS standard OBPG product) then list files.
-            # TODO: test this case with MODIS and VIIRS data!
             if FS['SatData_format'] == 'single_netcdf':
-                imgPaths0 = wfc.list_files_in_directory(path_to_SatData)
-                # Keep corresponding paths
-                imgPaths1 = list(set([os.path.sep.join(f.split(os.path.sep)[:-1]) for f in imgPaths0]))
-                # Check imgTags
-                for path in imgPaths1:
-                    imgPaths_checked_tags0 = glob.glob(os.path.join(path, imgTag))
-                    imgPaths_checked_tags += imgPaths_checked_tags0
-
+                imgPaths = wfc.list_files_in_directory(path_to_SatData)
             # else list only sub-directories containing just files (e.g. OLCI standard EUM product)
             elif FS['SatData_format'] == 'multiple_netcdf':
                 imgPaths = wfc.get_dirs_with_only_files(path_to_SatData)
-                # Check imgTags
-                for ip in imgPaths:
-                    img = os.path.basename(ip)
-                    if glob.fnmatch.fnmatch(img, imgTag):
-                        imgPaths_checked_tags.append(ip)
 
-            # Check for properties in the file name detailed in the corresponding SatData_minifiles_config file:
-            imgPaths_checked = []
-
-            for imgPath in imgPaths_checked_tags:
-                img = os.path.basename(imgPath)
-                status = True
-                # Check properties in name
-                if 'SatData_name_check' in FS.keys():
-                    checks = wfc.splitS(FS['SatData_name_check'])
-                    for check in checks:
-                        try:
-                            property = check.split('_')[0]
-                            start = int(check.split('_')[1].split(':')[0])
-                            end = int(check.split('_')[1].split(':')[1])
-                            if not setInfo[property] == img[start:end]:
-                                status = False
-                                break
-                        except:
-                            raise ValueError('Check SatData_name_check entry in SatData_minifiles_config/%s_%s_%s_%s' % (
-                            setInfo['Processor'],
-                            setInfo['Level'],
-                            setInfo['Platform'],
-                            setInfo['Sensor']))
-
-                # if any of above checks failed, then status is set to False and the file or dir is removed.
-                if not status:
-                    continue
-
-                if status:
-                    imgPaths_checked += [imgPath]
+            imgPaths_checked = wfc.check_image_names(imgPaths, setInfo, FS)
 
             # Check for time window, assign a time stamp for each image.
             SatDataList = []
@@ -659,8 +612,18 @@ def latLonTime2SatData_batch(options):
             with open(path_to_SatDataList, mode='wt', encoding='utf-8') as myfile:
                 myfile.write('\n'.join(SatDataList))
 
+        # Raise error if any image is "repeated"!
+        times_SatDataList = set([wfc.dateUTC(os.path.basename(img), FS, product_stage='SatData') for img in SatDataList])
+        if len(times_SatDataList) < len(SatDataList):
+            print('WARNING, CRITICAL: Repeated images in "%s"!' % path_to_SatDataList)
+
         if not os.path.exists(path_to_SatDataList_llt):
             latLonTimeRanges[s0].to_csv(path_to_SatDataList_llt,index=False)
+
+    # Compare SatDataLists according to comparable collections in satellite_datasets
+    if options['compare_collections']:
+        comparable_pais = wfc.get_collection_pairs(satellite_datasets, options)
+        wfc.compare_collection_list(comparable_pais, options, step='SatData')
 
     return prod_catalogue
 

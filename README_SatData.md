@@ -60,8 +60,10 @@ satellite_source: EUMETSATdataStore
         - ```download_extract_delete```: SatData will be downloaded only immediately before extraction needs to be 
         performed, and  immediately after all necessary extractions are obtained from a given SatData, SatData will be
          deleted. User will keep only the extractions (also called ```minifiles```, read [here](README_minifiles.md)).
+
+        - ```list_only```: matching SatData will be listed but not downloaded.
         
-        - if ```satellite_source: local```, ```satellite_download_option``` becomes dummy and will be set to ```local```.
+        - if ```satellite_source: local```, ```satellite_download_option``` becomes dummy and will be set to ```list_only```.
     
     - ```satellite_collections```: an identifier of the processing baseline of the products.
     
@@ -125,7 +127,7 @@ correction over Rrs (remote sensing reflectance, only for L2 products), please p
    - _Not_ needed if running step [insitu](README_insitu.md/#step-insitu-expected-outputs), this file will be created 
    automatically before running the ```SatData``` step, based on the lat/lon pairs and time stamps provided in your 
    ```insitu_input``` file, specified in ```config_file.ini``` and time windows given by these time stamps and the 
-   parameter ```insitu_satelliteTimeToleranceSeconds```.
+   parameter ```insitu_satellite_time_tolerance_seconds```.
 
    - If _not_ running the step ```insitu```, create a a CSV file ```latLonTimeRanges.csv``` and store it under 
    ```path_output``` specified in  ```config_file.ini```.

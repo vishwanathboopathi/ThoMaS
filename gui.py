@@ -43,7 +43,7 @@ class ConfigEditor:
         self.config_data = {
             "global": {"path_output": "", "SetID": "", "overwrite":""},
             "workflow":{"workflow": ""},
-            "insitu": {"insitu_input": "", "insitu_satelliteTimeToleranceSeconds": "", "insitu_getAncillary": "", "insitu_BRDF": "","insitu_data2OCDBfile": "", "AERONETOC_pathNative": "", "AERONETOC_dateStart": "", "AERONETOC_dateEnd": "","AERONETOC_dataLevel": "","AERONETOC_station": ""},
+            "insitu": {"insitu_input": "", "insitu_satellite_time_tolerance_seconds": "", "insitu_getAncillary": "", "insitu_BRDF": "","insitu_data2OCDBfile": "", "AERONETOC_pathNative": "", "AERONETOC_dateStart": "", "AERONETOC_dateEnd": "","AERONETOC_dataLevel": "","AERONETOC_station": ""},
             "satellite": {"satellite_path-to-SatData": "","satellite_source": "","satellite_collections":"",  "satellite_platforms": "","satellite_levels": "", "satellite_resolutions": "", "satellite_BRDF": "", "satellite_download_option": ""},
             "minifiles": {"minifiles_winSize": ""},
             "EDB": {"EDB_protocols_L1": "","EDB_protocols_L2": "", "EDB_winSizes": ""},
@@ -59,7 +59,7 @@ class ConfigEditor:
             "SetID": "Name of the match-up set",
             "overwrite": "Overwrite outputs from previous runs\n- except satellite products and minifiles",
             "insitu_input": "Input SeaBASS file (leave BLANK if online source selected)",
-            "insitu_satelliteTimeToleranceSeconds": "Satellite Time Tolerance",
+            "insitu_satellite_time_tolerance_seconds": "Satellite Time Tolerance",
             "insitu_getAncillary": "Get Ancillary (ECMWF)",
             "insitu_BRDF": "BRDF Correction",
             "insitu_data2OCDBfile": "Online Source",
@@ -501,7 +501,7 @@ class ConfigEditor:
                 self.entries[(section, key)] = entry
                 ttk.Button(tab, text="Choose File", command=lambda e= entry: self.browse_file(e)).grid(column=2, row=row_idx,
                                                                                               padx=5, pady=5,sticky="w")
-            elif key == "insitu_satelliteTimeToleranceSeconds":
+            elif key == "insitu_satellite_time_tolerance_seconds":
                 combobox_insitu = ttk.Combobox(tab, values=self.time_tolerance_values,state='readonly')
                 default_value_time_tolerance = "1 hour"
                 combobox_insitu.set(default_value_time_tolerance)  # Set the default value
@@ -680,7 +680,7 @@ class ConfigEditor:
                 var = tk.StringVar(value=default_value)
                 ttk.Radiobutton(tab, text="Standard", variable=var, value="standard").grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
                 ttk.Radiobutton(tab, text="Delete after Extraction", variable=var, value="download_extract_delete").grid(column=2, row=row_idx, padx=10, pady=5, sticky='w')
-                ttk.Radiobutton(tab, text="On disk", variable=var, value="local").grid(column=3, row=row_idx, padx=10, pady=5, sticky='w')
+                ttk.Radiobutton(tab, text="Only list matching images", variable=var, value="list_only").grid(column=3, row=row_idx, padx=10, pady=5, sticky='w')
                 self.entries[(section, key)] = var
             elif key == "minifiles_winSize":
                 var = tk.StringVar(value=default_value)
@@ -850,7 +850,7 @@ class ConfigEditor:
         from the UI entries (self.entries)."""
         for (section, key), entry in self.entries.items():
             #self.config_data.setdefault(section, {})[key] = entry.get()
-            if key == "insitu_satelliteTimeToleranceSeconds":
+            if key == "insitu_satellite_time_tolerance_seconds":
                 if entry.get() == "Custom":
                     try:
                         custom_value = int(self.custom_entry.get())

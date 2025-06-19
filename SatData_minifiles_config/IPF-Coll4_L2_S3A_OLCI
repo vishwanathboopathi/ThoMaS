@@ -1,7 +1,7 @@
 [SatData]
 SatData_name_format: S3A_OL_2_W?R____????????T??????_????????T??????_????????T??????_*_004.SEN3
 SatData_name_check: Resolution_10:12
-SatData_name_time: %%Y%%m%%dT%%H%%M%%S, 16:31
+SatData_name_time: %%Y%%m%%dT%%H%%M%%S, 16:31, %%Y%%m%%dT%%H%%M%%S, 32:47
 SatData_format: multiple_netcdf
 SatData_latitude: geo_coordinates.nc:/latitude
 SatData_longitude: geo_coordinates.nc:/longitude
@@ -11,10 +11,10 @@ SatData_BRDF: O23
 [minfiles]
 minifiles_name_format: S3A_OL_2_W?R____????????T??????_????????T??????_????????T??????_*_004.SEN3.?????????????_*x*.nc
 minifiles_name_check: Resolution_10:12
-minifiles_name_time: %%Y%%m%%dT%%H%%M%%S, 16:31
+minifiles_name_time: %%Y%%m%%dT%%H%%M%%S, 16:31, %%Y%%m%%dT%%H%%M%%S, 32:47
 minifiles_except-files: tie_geo_coordinates.nc, xfdumanifest.xml, ol_ipf_processing.log, Job_Order.xml
 minifiles_except-variables:
-minifiles_apply_tie-point-regridding: True
+minifiles_apply_tie-point-regridding: IPF
 minifile_dimension_replace: tie_rows:rows, tie_columns:columns
 minifiles_comment: Original S3A-OLCI L2 products imported and subset to a small grid, with tie_point data interpolated to nominal resolution, and compiled into a single file.
 minifiles_institution: European Organisation for the Exploitation of Meteorological Satellites (EUMETSAT).
@@ -237,13 +237,13 @@ RetDiff_units: %%
 RetDiff_standard-name: Absolute percentage of difference between measured Rrs and Rrs reconstructed from bbp and atot
 
 [bbp_gamma]
-bbp_gamma_name: gamma
+bbp_gamma_name: bbp_slope
 bbp_gamma_scale: log-10
-bbp_gamma_units: nm-1
+bbp_gamma_units: unitless
 bbp_gamma_standard-name: (Loisel et al 2018) bbp spectral slope
 
 [OWC]
-OWC_name: Class
+OWC_name: OWC
 OWC_units: unitless
 OWC_standard-name: Optical Water Classes. Spectral OCR classification (Vantrepotte et al RSE 2012)
 
@@ -258,9 +258,10 @@ flag_meanings: standard
 flag_masks: standard
 flags_units: unitless
 flags_standard-name: Standard quality flags
-flags_groups_HI-SZA: sza>
-flags_groups_HI-OZA: oza>
+flags_groups_HIGHSZA: sza>
+flags_groups_HIGHOZA: oza>
 flags_groups_CLOUD: CLOUD, CLOUD_AMBIGUOUS, CLOUD_MARGIN
+flags_groups_LAND: !(WATER|INLAND_WATER)
 flags_groups_GLINT: MEGLINT, HIGHGLINT
-flags_groups_CHL-FAIL: CHLOR_A_FAIL
-flags_groups_ABS-AER: ANNOT_ABSO_D
+flags_groups_CHLFAIL: CHLOR_A_FAIL
+flags_groups_ABSAER: ANNOT_ABSO_D

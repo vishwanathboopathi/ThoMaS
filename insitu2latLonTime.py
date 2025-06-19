@@ -562,11 +562,11 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
     except:
         raise ValueError('Check fields "date" (yyyymmdd) and "time" (hh:mm:ss) in insitu file: %s' % insitu_input)
 
-    # Create time_start and time_stop from acquisition_time and insitu_satelliteTimeToleranceSeconds
+    # Create time_start and time_stop from acquisition_time and insitu_satellite_time_tolerance_seconds
     try:
-        toleranceTime = int(options['insitu_satelliteTimeToleranceSeconds'])
+        toleranceTime = int(options['insitu_satellite_time_tolerance_seconds'])
     except:
-        raise ValueError('Must provide "insitu_satelliteTimeToleranceSeconds" in config file, and must be an integer!')
+        raise ValueError('Must provide "insitu_satellite_time_tolerance_seconds" in config file, and must be an integer!')
     insitu_data['time_start'] = (insitu_data['acquisition_time'] - datetime.timedelta(seconds=toleranceTime)).values
     insitu_data['time_stop']  = (insitu_data['acquisition_time'] + datetime.timedelta(seconds=toleranceTime)).values
 
@@ -644,6 +644,9 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
     else:
         ancillaryStr = '.'
 
+    # Drop time_start and time_stop
+    insitu_data = insitu_data.drop(columns=['time_start','time_stop'])
+
     # Concatenate insitu_data and ancillary
     if options['insitu_getAncillary']:
         IDB_DF       = pd.concat([insitu_data,ancillary_allStations], axis=1)
@@ -718,6 +721,7 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
         insitu_BRDF = options['insitu_BRDF']
 
     IDB.attrs['BRDF'] = insitu_BRDF
+    IDB.attrs['insitu_satellite_time_tolerance_seconds'] = toleranceTime
 
     # If a BRDF correction is desired (config_file), check whether it's already applied (SeaBASS header) or not.
     # If already applied, skip. If another BRDF scheme other than the desired one already applied, ERROR!
@@ -817,7 +821,7 @@ def insitu2latLonTimeRanges_batch(options):
 
     # Save outputs
     latLonTime.to_csv(os.path.join(options['path_output'],'latLonTimeRanges.csv'))
-    IDB.to_netcdf(path=IDBfile,mode='w',engine='netcdf4')
+    wfc.store_netcdf(IDB,IDBfile)
 
     return
 

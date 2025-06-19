@@ -12,12 +12,13 @@ author: Juan Ignacio Gossn (EUMETSAT)
 '''
 
 
-def buildSatelliteDatasets(options):
+def buildSatelliteDatasets(options, save_flag=True):
     '''
     Purpose: Generate satellite_datasets file (if not currently existing)
     :param options: a dictionary, containing all the options declared in config_file.ini
+    :param save_flag: a boolean, if True save satellite_datasets dataframe to CSV
     :return:
-    nothing.
+    satellite_datasets a dataFrame, with the satellite_datasets.
     It will store satellite_datasets.csv under path_output (config_file.ini)
     '''
 
@@ -56,7 +57,7 @@ def buildSatelliteDatasets(options):
     SetID = options['SetID']
 
     collectionsPath = os.path.join(options['path_CODE_HOME'], 'collections.csv')
-    collectionsCatalogue = pd.read_csv(collectionsPath, dtype=str)
+    collectionsCatalogue = wfc.read_CSV_table(collectionsPath)
     platformsCatalogue = collectionsCatalogue['Platforms'].str.split(';', expand=True)
 
     satellite_datasets_columns = ['SetID','Platform','Sensor','Level','Processor','Collection','Resolution',
@@ -101,7 +102,7 @@ def buildSatelliteDatasets(options):
                         setNum += 1
 
                     if options['satellite_source'] == 'online':
-                        source_flag = False; satellite_source = ''
+                        satellite_source = ''
                         for source in satellite_sources:
                             source_flag = not collectionsCatalogue.loc[cond,source + '_IDs'].isna().values[0]
                             if source_flag:
@@ -127,5 +128,8 @@ def buildSatelliteDatasets(options):
         raise ValueError('No valid combination of collection, resolution, platform was found when building satellite_datasets.csv!'
                          'Check inputs satellite_collections, satellite_resolutions and satellite_platforms in config_file.ini')
 
-    satellite_datasets.to_csv(path_satellite_datasets,index=False)
-    return
+    # Save to CSV
+    if save_flag:
+        satellite_datasets.to_csv(path_satellite_datasets,index=False)
+
+    return satellite_datasets

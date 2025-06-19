@@ -1,5 +1,6 @@
 import xarray as xr
 import os
+import workflow_common as wfc
 
 def MDBs_match_L1_L2(paths0,site_IDs,platforms):
     for path0 in paths0:
@@ -31,8 +32,8 @@ def MDBs_match_L1_L2(paths0,site_IDs,platforms):
                 os.remove(pathL1)
                 os.remove(pathL2)
 
-                MDB_L1.to_netcdf(pathL1,mode='w')
-                MDB_L2.to_netcdf(pathL2,mode='w')
+                wfc.store_netcdf(MDB_L1,pathL1)
+                wfc.store_netcdf(MDB_L2,pathL2)
 
 if __name__ == '__main__':
 

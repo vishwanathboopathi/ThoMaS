@@ -30,7 +30,9 @@ def ThoMaS_main(config_file):
     # Check if config is a batch config file
     options_batch = wfc.options2batch(options0)
 
-    for SetID, options in options_batch.items():
+    for SetID in sorted(options_batch.keys()):
+
+        options = options_batch[SetID]
 
         print('\nRunning %s\n' % SetID)
         # Check workflow options
@@ -45,7 +47,7 @@ def ThoMaS_main(config_file):
             raise ValueError('%s is not an valid step in the ThoMaS workflow: %s' % (task, ', '.join(workflow_full)))
 
         # Create satellite_datasets.csv, containing all the sets of interest.
-        buildSatelliteDatasets.buildSatelliteDatasets(options)
+        _ = buildSatelliteDatasets.buildSatelliteDatasets(options)
 
         # Run through all steps specified in workflow in config_file.ini
         if 'insitu' in workflow:
@@ -94,7 +96,7 @@ def ThoMaS_main(config_file):
         print('\nRun "%s" finished\n' % SetID)
 
     # Merge MDBs
-    if ('MDB' in workflow) and (len(options_batch) > 1):
+    if 'MDB' in workflow:
         import MDB_merge
         print('\nRunning MDB merger\n')
         MDB_merge.MDB_merge_main(options_batch)

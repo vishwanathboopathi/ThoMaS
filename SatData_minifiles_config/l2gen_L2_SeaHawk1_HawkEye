@@ -1,5 +1,5 @@
 [SatData]
-SatData_name_format: SEAHAWK1_HAWKEYE.????????T??????.L2.OC.nc
+SatData_name_format: SEAHAWK1_HAWKEYE.????????T??????.L2.OC*nc
 SatData_name_check:
 SatData_name_time: %%Y%%m%%dT%%H%%M%%S, 17:32
 SatData_format: single_netcdf
@@ -8,7 +8,7 @@ SatData_longitude: /navigation_data/longitude
 SatData_BRDF: M02
 
 [minfiles]
-minifiles_name_format: SEAHAWK1_HAWKEYE.????????T??????.L2.OC.?????????????????_*x*.nc
+minifiles_name_format: SEAHAWK1_HAWKEYE.????????T??????.L2.OC*?????????????????_*x*.nc
 minifiles_name_check: 
 minifiles_name_time: %%Y%%m%%dT%%H%%M%%S, 17:32
 minifiles_except-files: 
@@ -83,10 +83,11 @@ flag_meanings: standard
 flag_masks: standard
 flags_units: unitless
 flags_standard-name: Standard quality flags
-flags_groups_HI-SZA: HISOLZEN 
-flags_groups_HI-OZA: HISATZEN 
+flags_groups_HIGHSZA: HISOLZEN
+flags_groups_HIGHOZA: HISATZEN
 flags_groups_CLOUD: CLDICE
+flags_groups_LAND: LAND
 flags_groups_GLINT: MODGLINT, HIGLINT
-flags_groups_CHL-FAIL: CHLWARN, CHLFAIL
-flags_groups_ABS-AER: ABSAER
+flags_groups_CHLFAIL: CHLWARN, CHLFAIL
+flags_groups_ABSAER: ABSAER
 flags_groups_LAND: LAND

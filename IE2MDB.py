@@ -7,6 +7,7 @@ import datetime
 import os
 import matplotlib
 import matplotlib.pyplot as plt
+from collections import OrderedDict
 
 matplotlib.rc('xtick', labelsize=20)
 matplotlib.rc('ytick', labelsize=20)
@@ -16,7 +17,6 @@ Create MDB files and MDB plots
 
 Authors: Juan Ignacio Gossn (EUMETSAT), Eleni Kalogeraki (EUMETSAT)
 '''
-
 
 def get_unitsString(prod):
     '''
@@ -32,46 +32,52 @@ def get_unitsString(prod):
         pass
     return unitsString
 
-def MDBplotRange(prod,insitu_prod_values, satell_prod_values, options, prod_logscale=''):
+def MDBplotRange(prod, options, prod_values, prod_values_unc, logscale=False):
     '''
     Determine axis range.
     If specified in options (e.g. MDB_plots_Rrs_range: 0, 0.1) then axis will span [0; 0.1]
     else axis will span [min-D; max+D], where D = 0.1*(max-min)
     :param prod: a string, the name of the product
-    :param insitu_prod_values: a numpy array, the insitu values
-    :param satell_prod_values: a numpy array, the satellite values, same size as insitu_prod_values
     :param options: dictionary, containing the info of the config file.
+    :param prod_values: a numpy array, the values
+    :param prod_values_unc: a numpy array, the uncertainty values
+    :param logscale: a Boolean, indicating whether log-scale should be used (True) or not (False). default=False.
     :return:
-    xMin, a float, the minimum of the axis
-    xMax, a float, the maximum of the axis
+    plotRangeMin, a float, the minimum of the axis (or np.nan)
+    plotRangeMax, a float, the maximum of the axis (or np.nan)
     '''
-    if ('MDB_plots_%s_range' % prod in options):
-        xRange = options['MDB_plots_%s_range' % prod]
+
+    xRange = options.get('MDB_plots_%s_range' % prod)
+    if xRange is not None:
         try:
-            xMin, xMax = [float(x) for x in wfc.splitS(xRange)]
-            assert (xMin < xMax)
+            plotRangeMin, plotRangeMax = [float(x) for x in wfc.splitS(xRange)]
+            assert (plotRangeMin < plotRangeMax)
         except:
             raise ValueError('MDB_plots_%s_range in config_file.ini should be an ascending pair of numbers,'
                              ' separated by COMMA+SPACE, e.g. "0, 0.1", "%s" provided instead' % (prod, xRange))
     else:
-        xMin = np.nanmin([np.nanmin(insitu_prod_values), np.nanmin(satell_prod_values)])
-        xMax = np.nanmax([np.nanmax(insitu_prod_values), np.nanmax(satell_prod_values)])
 
-    if np.isnan(xMin) or np.isnan(xMax):
-        pass
-    elif prod not in prod_logscale:
-        # Stretch the range linearly by +/- 10%
-        xMin = xMin - 0.1 * (xMax - xMin)
-        xMax = xMax + 0.1 * (xMax - xMin)
-    else:
-        # Avoid negatives when plotting log-scale
-        xMin = np.max([xMin,10**-4])
-        xMax = np.max([xMax,10**-3]) # Give it a minimum range...
-        # Stretch the range logarithmically
-        xMin = xMin / (10 ** (0.1 * np.log10(xMax / xMin)))
-        xMax = xMax * (10 ** (0.1 * np.log10(xMax / xMin)))
+        prod_values_unc[np.isnan(prod_values_unc)] = 0
 
-    return xMin,xMax
+        plotRangeMin = np.nanmin(prod_values-prod_values_unc)
+        plotRangeMax = np.nanmax(prod_values+prod_values_unc)
+
+        if np.isnan(plotRangeMin) or np.isnan(plotRangeMax):
+            pass
+        elif not logscale:
+            # Stretch the range linearly by +/- 10%
+            plotRangeMin = plotRangeMin - 0.05 * (plotRangeMax - plotRangeMin)
+            plotRangeMax = plotRangeMax + 0.05 * (plotRangeMax - plotRangeMin)
+        else:
+            # Avoid negatives when plotting log-scale
+            plotRangeMin = np.max([plotRangeMin,10**-4])
+            plotRangeMax = np.max([plotRangeMax,10**-3]) # Give it a minimum range...
+            # Stretch the range logarithmically
+            plotRangeMin = plotRangeMin / (10 ** (0.05 * np.log10(plotRangeMax / plotRangeMin)))
+            plotRangeMax = plotRangeMax * (10 ** (0.05 * np.log10(plotRangeMax / plotRangeMin)))
+
+
+    return plotRangeMin,plotRangeMax
 
 def wave2rgb(wave):
     '''
@@ -146,11 +152,13 @@ def MDBtemporalInterpolation(MDB,options):
     if interpOption == 'noTimeInterp':
         return MDB
 
+    # Extract method and query nodes from "interpOption"
     interpOptionParse = interpOption.split('_')
-    interpMethodValid = ['NN']
     interpMethod = interpOptionParse[-1]
     timeQueryNodes = interpOption.split('_')[0].split('2')
 
+    # Check validity of the inputted "interpOption" first
+    interpMethodValid = ['NN']
     interpOptionErrorMessage = 'MDB_time-interpolation in config_file.ini must be a string of the form "x2y_interpMethod" or "noTimeInterp"'
 
     if len(interpOptionParse) != 2 or len(timeQueryNodes) != 2:
@@ -164,33 +172,42 @@ def MDBtemporalInterpolation(MDB,options):
 
     timeQueries, timeNodes = timeQueryNodes
 
-    # If node=satellite, invert matchup_id original order insitu-sat (I####_S####) to sat-insitu (S####_I####) so that
-    # "node" is always first
-    if timeNodes == 'satellite':
-        matchup_id_new = ['_'.join([mu.split('_')[1],mu.split('_')[0]]) for mu in MDB.matchup_id.values]
-        MDB = MDB.assign_coords(matchup_id=matchup_id_new)
+    # Determine node index
+    nodeIndex = 0 if timeNodes == 'insitu' else 1
 
-    # Discard invalid nodes before time interpolation.
-    # 'invalid nodes': where flag_macropixel is ON
-    # NB: this will change the size of MDB differently according to satellite_flags_macropixel!
-    # So L1 MDB may differ from L2 MDB
-    MDB = MDB.sel({'matchup_id':MDB['satellite_flags_macropixel'] == 0})
-
+    # Perform interpolation
     if interpMethod == 'NN':
         # Select the available 'nodes' in the MDB:
-        #   nodes = the available extractions in the case interpMethod = 'insitu2satellite',
-        #   nodes = the available insitu stations in the case interpMethod = 'satellite2insitu'
-        nodes = sorted(list(set([mu.split('_')[0] for mu in MDB['matchup_id'].values])))
+        # case interpMethod = 'insitu2satellite', then
+        #   nodes = the available satellite extractions
+        # case interpMethod = 'satellite2insitu', then
+        #   nodes = the available insitu stations
+        nodes = sorted(list(set([mu.split('_')[nodeIndex] for mu in MDB['matchup_id'].values])))
         # Only keep the NNs (nearest neighbors).
         NNs = []
         for node in nodes:
-            nodeMUids = [MUid for MUid in MDB['matchup_id'].values if MUid.split('_')[0] == node]
+            nodeMUids = [MUid for MUid in MDB['matchup_id'].values if MUid.split('_')[nodeIndex] == node]
             MDB['time_difference'].sel({'matchup_id':nodeMUids})
             time_differenceNodes = MDB['time_difference'].sel({'matchup_id': nodeMUids})
             nodeNN = list(time_differenceNodes.coords['matchup_id'].values[np.where(time_differenceNodes == time_differenceNodes.min())])
 
             NNs = NNs + nodeNN
-        MDB = MDB.sel({'matchup_id': NNs})
+
+        # Identify those matchup ids that will be flagged as "not NN"
+        notNNs = [mu for mu in MDB['matchup_id'].values if mu not in NNs]
+
+        # Keep only NNs in MDB (except satellite lat/lon/time and satellite flags)
+        MDB = MDB.sel({'matchup_id':NNs})
+
+        # Define interpolation flags, determine bit as twice the greatest that's already present in "satellite_flags_macropixel"
+        flags_last_bit = MDB['satellite_flags_macropixel'].flag_masks[-1]
+        new_bit = np.uint64(flags_last_bit * 2)
+
+        # Add interpolation flag to the macropixel flags.
+        MDB['satellite_flags_macropixel'].loc[{'matchup_id_all':notNNs}] +=  new_bit
+        MDB['satellite_flags_macropixel'].attrs['flag_meanings'] = MDB['satellite_flags_macropixel'].attrs['flag_meanings'] + ' time_not_closest'
+        MDB['satellite_flags_macropixel'].attrs['flag_masks']    = np.append(MDB['satellite_flags_macropixel'].attrs['flag_masks'], new_bit)
+
     else:
         raise ValueError('interpMethod %s not yet implemented!' % interpMethod)
 
@@ -232,8 +249,8 @@ def MDBstatistics(MDB,options):
 
     ## Metrics non-spectral data
     commonBands = {}
-    satell_platform = MDB.satellite_Platform
-    satell_sensor = MDB.satellite_Sensor
+    satellite_platform = MDB.satellite_Platform
+    satellite_sensor = MDB.satellite_Sensor
 
     MDB_stats_plots = options['MDB_stats_plots']
 
@@ -275,18 +292,18 @@ def MDBstatistics(MDB,options):
         # Satellite uncertainties are assumed as the 'dispersion' value of the satellite window...
         central = MDB.attrs['satellite_%s_central' % prod]
         dispersion = MDB.attrs['satellite_%s_dispersion' % prod]
-        satell_prod = 'satellite_%s_%s' % (prod,central)
-        satell_prod_unc = 'satellite_%s_%s' % (prod,dispersion)
+        satellite_prod = 'satellite_%s_%s' % (prod,central)
+        satellite_prod_unc = 'satellite_%s_%s' % (prod,dispersion)
         # Read insitu component
         if prod in spectral:
-            insitu_prod = 'insitu_%s_%s_%s' % (prod,satell_platform,satell_sensor)
-            insitu_prod_unc = 'insitu_%s_unc_%s_%s' % (prod,satell_platform,satell_sensor)
+            insitu_prod = 'insitu_%s_%s_%s' % (prod,satellite_platform,satellite_sensor)
+            insitu_prod_unc = 'insitu_%s_unc_%s_%s' % (prod,satellite_platform,satellite_sensor)
         else:
             insitu_prod = 'insitu_%s' % (prod)
-            insitu_prod_unc = 'insitu_%s_unc_%s_%s' % (prod,satell_platform,satell_sensor)
+            insitu_prod_unc = 'insitu_%s_unc_%s_%s' % (prod,satellite_platform,satellite_sensor)
 
         # Skip if product is missing from MDB
-        if not ((insitu_prod in MDB) and (satell_prod in MDB)):
+        if not ((insitu_prod in MDB) and (satellite_prod in MDB)):
             continue
 
         # Load product uncertainties from MDB
@@ -294,18 +311,18 @@ def MDBstatistics(MDB,options):
             insitu_unc = MDB[insitu_prod_unc]
         else:
             insitu_unc = 0*MDB[insitu_prod]
-        satell_unc = MDB[satell_prod_unc]
+        satellite_unc = MDB[satellite_prod_unc]
         if prod in nonSpectral:
             commonBands[prod] = ['nonSpectral']
         else:
-            insitu_bands = 'insitu_%s_%s_%s_bands' % (prod,satell_platform,satell_sensor)
-            satell_bands = 'satellite_%s_bands' % prod
-            commonBands[prod] = np.intersect1d(MDB[insitu_bands], MDB[satell_bands])
+            insitu_bands = 'insitu_%s_%s_%s_bands' % (prod,satellite_platform,satellite_sensor)
+            satellite_bands = 'satellite_%s_bands' % prod
+            commonBands[prod] = np.intersect1d(MDB[insitu_bands], MDB[satellite_bands])
             prod_chi2_band = float(MDBstatsOptions['%s_bandChi2' % prod])
             metrics2D = wfc.thomstat.statsMetrics2D(MDB[insitu_prod].sel({insitu_bands: commonBands[prod]}).values,
-                                                    MDB[satell_prod].sel({satell_bands: commonBands[prod]}).values,
+                                                    MDB[satellite_prod].sel({satellite_bands: commonBands[prod]}).values,
                                                     insitu_unc.sel({insitu_bands: commonBands[prod]}).values,
-                                                    satell_unc.sel({satell_bands: commonBands[prod]}).values,
+                                                    satellite_unc.sel({satellite_bands: commonBands[prod]}).values,
                                                     commonBands[prod],prod_chi2_band,
                                                     prod,
                                                     matchup_statistics_DFs['spectral'].columns,
@@ -314,18 +331,18 @@ def MDBstatistics(MDB,options):
         for band in commonBands[prod]:
             if band == 'nonSpectral':
                 insitu_sel = {}
-                satell_sel = {}
+                satellite_sel = {}
                 prod_band  = prod
                 prod_spectral = False
             else:
                 insitu_sel = {insitu_bands: band}
-                satell_sel = {satell_bands: band}
+                satellite_sel = {satellite_bands: band}
                 prod_band  = '%s_%s' % (prod,str(band))
                 prod_spectral = True
             metrics1D = wfc.thomstat.statsMetrics1D(MDB[insitu_prod].sel(insitu_sel).values,
-                                                    MDB[satell_prod].sel(satell_sel).values,
+                                                    MDB[satellite_prod].sel(satellite_sel).values,
                                                     insitu_unc.sel(insitu_sel).values,
-                                                    satell_unc.sel(satell_sel).values,
+                                                    satellite_unc.sel(satellite_sel).values,
                                                     prod_band,
                                                     matchup_statistics_DFs['singleBand'].columns,
                                                     MC=MC)
@@ -342,6 +359,76 @@ def MDBstatistics(MDB,options):
 
     return MDB
 
+def MDBqualityFlags(MDB):
+    '''
+    Report in MDB satellite quality flag and match-up screening prevalences in MDB
+    MDB: an xarray Dataset, an MDB file...
+    '''
+
+    # PIXEL-BY-PIXEL QUALITY FLAGS
+
+    # Extract necessary specs from MDB
+    winSize = MDB.attrs['satellite_winSize']
+
+    # Read flag raster and bitmap
+    flagsRaster = MDB['satellite_flags_protocol']
+
+    # bug fix: xarray stores as integer if only one mask....
+    flags_masks = flagsRaster.flag_masks
+    if isinstance(flags_masks, (int, float, np.integer, np.floating)):
+        flags_masks = np.array([flags_masks])
+
+    # flag-to-bit map
+    flags_bitmap = OrderedDict({flag: bit for flag, bit in zip(flagsRaster.flag_meanings.split(' '), flags_masks)})
+
+    # Initialise flag prevalence
+    flags_prevalence = np.zeros((len(flags_bitmap), winSize ** 2 + 1), dtype=int)
+
+    # Flag prevalence for each flag considered by the extraction protocol (considering all products)
+    for fNum, flag_bit in enumerate(flags_bitmap.items()):
+        num_pix_flagged = np.sum(flagsRaster & flag_bit[1] > 0, axis=(1, 2)).values
+        flags_prevalence[fNum, :] = np.bincount(num_pix_flagged, minlength=winSize ** 2 + 1)
+
+    # Store in MDB
+    MDB['satellite_flags_prevalence'] = xr.DataArray(flags_prevalence, coords={'flag_num':range(len(flags_bitmap)), 'number_of_pixels': range(winSize ** 2 + 1)})
+    MDB['satellite_flags_prevalence'].attrs['units'        ] = 'none'
+    MDB['satellite_flags_prevalence'].attrs['standard-name'] = 'Occurrence of quality flags in macropixel.'
+    MDB['satellite_flags_prevalence'].attrs['flag_meanings'] = MDB['satellite_flags_protocol'].flag_meanings
+
+    # MACROPIXEL SCREENING PREVALENCE
+
+    # A copy must be created because a mutually-exclusive prevalence is stored - in a way that flags_macropixel_raster will be altered after each iteration...
+    flags_macropixel_raster = MDB['satellite_flags_macropixel'].copy()
+
+    # bug fix: xarray stores as integer if only one mask....
+    flags_macropixel_masks = flags_macropixel_raster.flag_masks
+    if isinstance(flags_macropixel_masks, (int, float, np.integer, np.floating)):
+        flags_macropixel_masks = np.array([flags_macropixel_masks])
+
+    # flag-to-bit map
+    flags_macropixel_bitmap = OrderedDict({flag: bit for flag, bit in zip(flags_macropixel_raster.flag_meanings.split(' '), flags_macropixel_masks)})
+
+    # Initialise macropixel flag prevalence
+    flags_macropixel_prevalence = np.zeros((len(flags_macropixel_bitmap)+1,), dtype=int)
+
+    # Store number of "valid" matchups
+    flags_macropixel_prevalence[0] = np.sum(flags_macropixel_raster == 0)
+    macropixel_screening_flags = 'Valid ' + MDB['satellite_flags_macropixel'].flag_meanings
+
+    for fNum, flag_bit in enumerate(flags_macropixel_bitmap.items()):
+        cond = flags_macropixel_raster & flag_bit[1] > 0
+        flags_macropixel_prevalence[fNum+1] = np.sum(cond)
+        flags_macropixel_raster[cond] = 0
+
+    # Store to MDB
+    MDB['satellite_macropixel_screening_prevalence'] = xr.DataArray(flags_macropixel_prevalence, coords={'macropixel_flag_num':range(len(flags_macropixel_bitmap)+1)})
+    MDB['satellite_macropixel_screening_prevalence'].attrs['units'        ] = 'none'
+    MDB['satellite_macropixel_screening_prevalence'].attrs['standard-name'] = 'Number of screened macropixels according to screening criteria'
+    MDB['satellite_macropixel_screening_prevalence'].attrs['description'  ] = 'Mutually exclusive prevalence counting (in the following order: %s)' % ', '.join(macropixel_screening_flags.split(' '))
+    MDB['satellite_macropixel_screening_prevalence'].attrs['flag_meanings'] = macropixel_screening_flags
+
+    return MDB
+
 def MDB2CSV(MDBfile):
     '''
     Write main MDB information to CSV file
@@ -350,34 +437,45 @@ def MDB2CSV(MDBfile):
     # Creates an MDB CSV file (only statistics stored, more detailed information is only kept in MDB netCDF4 file).
     '''
 
-    # Read MDB file
-    try:
-        MDB = xr.open_dataset(MDBfile,engine='netcdf4')
-    except:
-        pass
+    # Read MDB file.NB: .load() is there to avoid issues with loading in memory
+    MDB = xr.open_dataset(MDBfile,engine='netcdf4')
+    MDB = MDB.load()
 
     # Set output
     pathOut = '.'.join(MDBfile.split('.')[:-1] + ['csv'])
 
     print('Creating MDB CSV: %s' % pathOut)
 
+    # Screen for valid matchups
+    N = len(MDB['matchup_id_all'])
+    matchup_valid = MDB['matchup_id_all'].sel({'matchup_id_all': MDB['satellite_flags_macropixel'] == 0}).values.tolist()
+    MDB = MDB.sel({'matchup_id_all': matchup_valid}).sortby(['matchup_id_all', 'matchup_id'])
+
     # Write general attributes as header
     with open(pathOut, 'w') as f:
         f.write('GLOBAL INFO\n\n')
         for key,val in MDB.attrs.items():
             f.write('%s,%s\n' % (key,str(val)))
+
+        # flags_macropixel: Write down flag masks and meanings
+        mask = MDB['satellite_flags_macropixel'].flag_masks
+        if isinstance(mask, (int, float, np.integer, np.floating)):
+            mask = np.array([mask])
         f.write('%s,%s\n' % ('flags_macropixel', MDB['satellite_flags_macropixel'].flag_meanings.replace(' ',',')))
-        f.write('%s,%s\n' % ('flags_macropixel_bits',','.join([str(b) for b in MDB['satellite_flags_macropixel'].flag_masks])))
+        f.write('%s,%s\n' % ('flags_macropixel_bits',','.join([str(b) for b in mask])))
+
     f.close()
 
-    SetIDs = list(set(MDB['SetID'].values))
-
+    # Statistics of MDB sets
     # If only one set, then just take global statistics...
+    SetIDs = sorted(list(set(MDB['SetID'].values)))
     if len(SetIDs) == 1:
         SetIDs = []
 
+    # Global + set-specific statistics
     statsSets = [''] + ['_' + s for s in SetIDs]
 
+    # Write down all statistics
     for statsSet in statsSets:
         statsSetLabel = '' if not statsSet else ' (%s)' % statsSet[1:]
 
@@ -404,15 +502,43 @@ def MDB2CSV(MDBfile):
 
         df_spectral.to_csv(pathOut,mode='a')
 
+    # QUALITY FLAGS: PREVALENCE
+    with open(pathOut, 'a') as f:
+        f.write('\n\nQUALITY FLAGS: PREVALENCE (TOTAL NR. OF MATCHUPS: %s)\n\n' % N)
+    f.close()
+
+    # Read flag prevalence
+    df_flag_prevalence = pd.DataFrame(index=MDB['satellite_flags_prevalence'].flag_meanings.split(' '),
+                             columns=['%s px.' % n for n in MDB['number_of_pixels'].values])
+    df_flag_prevalence.index.name = 'Flag name'
+    df_flag_prevalence[:] = MDB['satellite_flags_prevalence'].values
+
+    df_flag_prevalence.to_csv(pathOut, mode='a')
+
+    # MATCH-UP SCREENING
+    with open(pathOut, 'a') as f:
+        f.write('\n\nMATCH-UP SCREENING\n\n')
+    f.close()
+
+    # MDB main statistics to pandas dataframe: single band statistics
+    df_macropixel_screening = pd.DataFrame(index=MDB['satellite_macropixel_screening_prevalence'].flag_meanings.split(' '),
+                             columns=['Number of matchups (mutually exclusive)'])
+    df_macropixel_screening.index.name = 'Screening criterion'
+    df_macropixel_screening.loc[:] = MDB['satellite_macropixel_screening_prevalence'].values.reshape(len(MDB['satellite_macropixel_screening_prevalence'].values),1)
+    df_macropixel_screening.loc['Total matchups'] = N
+
+    df_macropixel_screening.to_csv(pathOut, mode='a')
+
     # MDB all valid matchup pairs
     with open(pathOut, 'a') as f:
         f.write('\n\nDATA\n\n')
     f.close()
 
+    # Dataframe to store the individual (valid) match-up results
     df = pd.DataFrame(index=MDB.matchup_id)
     df.index.name = 'Matchup ID'
 
-    # Store main ancillary
+    # Store main ancillary/spatial/temporal information
     df['insitu_stations']         = MDB['insitu_stations'].values
     df['satellite_SatData_name'] = MDB['satellite_SatData_name'].values
 
@@ -431,14 +557,18 @@ def MDB2CSV(MDBfile):
             except:
                 pass
 
+    # This should be always 0 if only valid matchups are kept...
     df['satellite_flags_macropixel'] = MDB['satellite_flags_macropixel'].values
 
+    # Insitu variables first
     insitu0 = [m for m in MDB.variables if m.startswith('insitu') and m not in MDB.coords and m not in df.columns]
 
+    # Get the spectral bands corresponding to the platform and sensor corresponding to the given MDB
     platform = MDB.attrs['satellite_Platform']
     sensor = MDB.attrs['satellite_Sensor']
     platSen = '%s_%s' % (platform, sensor)
 
+    # Get in situ
     insitu = []
     for prod in insitu0:
         # Suppress insitu spectral data that is not reported in the corresponding satellite bands...
@@ -459,7 +589,7 @@ def MDB2CSV(MDBfile):
             # Do not store if variable is indexed by coords other than matchup_id or bands
             pass
 
-    # Store only products central, dispersion and percentual-dispersion in its final status (stats_stage='final')
+    # Store only products central, dispersion and percentual-dispersion
     satellite = wfc.splitS(MDB.attrs['satellite_products_spectral']) + wfc.splitS(MDB.attrs['satellite_products_nonSpectral'])
     for prod in satellite:
         for stat0 in ['central','dispersion','percentual-dispersion']:
@@ -478,7 +608,8 @@ def MDB2CSV(MDBfile):
                 for band in bands:
                     df['satellite_%s_%s_%s%s' % (prod, band, stat, unitsString)] = val0.sel({'satellite_%s_bands' % prod: band}).values
 
-    df.to_csv(pathOut, mode='a')
+    # Append dataframe to CSV file
+    df.to_csv(pathOut, mode='a'); del df
 
     return
 
@@ -503,24 +634,37 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     IDB = xr.open_dataset(IDBfile, engine='netcdf4')
     EDB = xr.open_dataset(EDBfile, engine='netcdf4')
 
-    # Check matching pairs in lat/lon/time
-    MU_cond_lat  = np.abs(np.subtract.outer(IDB.lat.values,EDB.query_lat.values)) < 0.00001
-    MU_cond_lon  = np.abs(np.subtract.outer(IDB.lon.values,EDB.query_lon.values)) < 0.00001
+    ## IDB: xarray BUG
+    for variable in list(IDB.variables.keys()):
+        spare = IDB[variable].values
 
+    ## EDB: xarray BUG
+    for variable in list(EDB.variables.keys()):
+        spare = EDB[variable].values
+
+    # Get IDB lat/lon/time into array of size (N_IDB,3)
+    IDB_latLonTime = np.zeros((len(IDB.stations),3))
+    IDB_latLonTime[:,0] = IDB.lat.values
+    IDB_latLonTime[:,1] = IDB.lon.values
     try:
-        time_IDB_start = np.array([pd.Timestamp(t) for t in IDB.time_start.values.flatten()])
-        time_IDB_stop  = np.array([pd.Timestamp(t) for t in IDB.time_stop.values.flatten()])
-        time_EDB       = np.array([pd.Timestamp(t) for t in EDB.acquisition_time.values.flatten()])
+        IDB_latLonTime[:,2] = np.array([datetime.datetime.strptime(t       , "%Y-%m-%dT%H:%M:%S").timestamp() for t in IDB.acquisition_time.values])
     except:
-        time_IDB_start = np.array([pd.Timestamp(t.item()) for t in IDB.time_start.values.flatten()])
-        time_IDB_stop  = np.array([pd.Timestamp(t.item()) for t in IDB.time_stop.values.flatten()])
-        time_EDB       = np.array([pd.Timestamp(t.item()) for t in EDB.acquisition_time.values.flatten()])
+        IDB_latLonTime[:,2] = np.array([datetime.datetime.strptime(t.item(), "%Y-%m-%dT%H:%M:%S").timestamp() for t in IDB.acquisition_time.values])
 
-    # Check pairs where IDB time start < EDB time < IDB time stop
-    MU_cond_time = (np.subtract.outer(time_IDB_start,time_EDB) < datetime.timedelta(seconds=int(0))) & (np.subtract.outer(time_IDB_stop,time_EDB) > datetime.timedelta(seconds=int(0)))
+    # Get EDB lat/lon/time into array of size (N_EDB,3)
+    EDB_latLonTime = np.zeros((len(EDB.extractions),3))
+    EDB_latLonTime[:,0] = EDB.query_lat.values
+    EDB_latLonTime[:,1] = EDB.query_lon.values
+    try:
+        EDB_latLonTime[:, 2] = np.array([datetime.datetime.strptime(t, "%Y-%m-%dT%H:%M:%S").timestamp() for t in EDB.acquisition_time.values])
+    except:
+        EDB_latLonTime[:, 2] = np.array([datetime.datetime.strptime(t.item(), "%Y-%m-%dT%H:%M:%S").timestamp() for t in EDB.acquisition_time.values])
 
-    # Find indices where all conditions are met
-    MU = np.argwhere(MU_cond_lat & MU_cond_lon & MU_cond_time)
+    # Define lat-lon-time thresholds
+    thresholds = np.array([float(options["insitu_satellite_lat_tolerance_degrees"]),float(options["insitu_satellite_lon_tolerance_degrees"]),float(IDB.attrs['insitu_satellite_time_tolerance_seconds'])])
+
+    # Get matching pairs
+    MU = wfc.get_matching_pairs(IDB_latLonTime, EDB_latLonTime, thresholds, unique=False)
 
     # If nothing found, return
     if len(MU) == 0:
@@ -530,103 +674,89 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     # Define matchup index according to selected IDB (e.g. I0001, I0003,..) and EDB (e.g. S0005, S0005,..) indices
     MU_index = [('I%04d_S%04d' % (MU[mu,0]+1,MU[mu,1]+1)) for mu in range(MU.shape[0])]
 
-    # Check if all the time windows defined in IDB are coincident and replace insitu_satelliteTimeToleranceSeconds for consistency:
-    delta_T = np.array([int(np.round(t.total_seconds())) for t in ((time_IDB_stop - time_IDB_start) / 2)])
-    if np.all(np.isclose(delta_T, delta_T[0])):
-        options['insitu_satelliteTimeToleranceSeconds'] = delta_T[0]
-    else:
-        options['insitu_satelliteTimeToleranceSeconds'] = 'changing'
-
-    ## IDB: xarray BUG
-    for variable in list(IDB.variables.keys()):
-        spare = IDB[variable].values
-
-    ## Slice IDB according to found matching stations
-    # Here: isel is used to avoid issues with repeated station names!
+    ## Slice IDB according to found matching stations, here isel is used to avoid issues with repeated station names!
     IDB = IDB.isel({'stations':MU[:,0]})
 
+    # Rename IDB variables before merging with EDB to form MDB file
     IDB['insitu_stations'] = IDB.stations
     IDB = IDB.rename({'stations':'matchup_id'})
     IDB = IDB.assign_coords(matchup_id=MU_index)
-
     IDB_rename = {var: 'insitu_' + var for var in IDB.variables if (var != 'matchup_id' and not var.startswith('insitu_'))}
-
     IDB = IDB.rename(IDB_rename)
 
     except_attrs = ['description','institution','contact','creation_time']
     IDB.attrs = {('insitu_%s' % key): val for key, val in IDB.attrs.items() if key not in except_attrs}
 
-    ## EDB: xarray BUG
-    for variable in list(EDB.variables.keys()):
-        spare = EDB[variable].values
-
     ## Slice EDB according to found matching extractions
     EDB = EDB.sel({'extractions':EDB.extractions[MU[:,1]]})
-
-    ## Mask stats of products if macropixel was flagged
-    productsStats = []
-    globalStats = wfc.splitS(EDB.global_stats)
-    spectral    = wfc.splitS(EDB.products_spectral)
-    nonSpectral = wfc.splitS(EDB.products_nonSpectral)
-    for prod in spectral + nonSpectral:
-        if prod + '_stats' in EDB.attrs:
-            prodStats = wfc.splitS(EDB.attrs[prod + '_stats'])
-        else:
-            prodStats = globalStats.copy()
-        # Remove number of pixels "stats"
-        prodStats = [st for st in prodStats if st not in ['N', 'N_flagged', 'N_outliers']]
-        productsStats = productsStats + ['%s_%s' % (prod,stat) for stat in prodStats]
-
-        EDB[productsStats].loc[{'extractions':EDB['flags_macropixel']!=0}] = np.nan
 
     # Select 'final' stage at EDB (after mask and outlier removal)
     EDB = EDB.sel({'stats_stages': 'final'})
     EDB = EDB.drop('stats_stages')
     EDB.attrs['stats_stages'] = 'final'
 
-
+    # Rename EDB variables before merging with IDB to form MDB file
     EDB['satellite_extractions'] = EDB.extractions
     EDB = EDB.rename({'extractions':'matchup_id'})
     EDB = EDB.assign_coords(matchup_id=MU_index)
-
     EDB_rename = {var: 'satellite_' + var for var in EDB.variables if (var != 'matchup_id' and not var.startswith('satellite_'))}
-
     EDB = EDB.rename(EDB_rename)
 
+    # Redefine some global EDB attributes
     winSize  = EDB.attrs['EDB_winSize']
     protocol = EDB.attrs['EDB_protocol']
     EDB.attrs = {('satellite_%s' % key): val for key, val in EDB.attrs.items() if (not key.startswith('EDB') and (key not in except_attrs))}
     EDB.attrs['satellite_winSize'] = winSize
     EDB.attrs['satellite_protocol'] = protocol
-    EDB.attrs['insitu_satelliteTimeToleranceSeconds'] = options['insitu_satelliteTimeToleranceSeconds']
+    EDB.attrs['insitu_satellite_time_tolerance_seconds'] = options['insitu_satellite_time_tolerance_seconds']
+
+    # # Shrink EDB and IDB to only valid matchups except for geo-coordinates, acquisition time, and flags.
+    for var in ['insitu_lat', 'insitu_lon', 'insitu_acquisition_time']:
+        # Rename the coordinate for the selected variable
+        IDB[var] = IDB[var].rename({'matchup_id': 'matchup_id_all'})
+
+    for var in ['satellite_centroid_lat', 'satellite_centroid_lon', 'satellite_centroid_alt','satellite_acquisition_time', 'satellite_flags_protocol', 'satellite_flags_macropixel']:
+        # Rename the coordinate for the selected variable
+        EDB[var] = EDB[var].rename({'matchup_id': 'matchup_id_all'})
+
+    # Slice IDB and EDB to only valid matchups before merging.
+    matchups_valid = EDB['matchup_id_all'].where(EDB['satellite_flags_macropixel'] == 0, drop=True).values.tolist()
+    IDB = IDB.sel({'matchup_id': matchups_valid})
+    EDB = EDB.sel({'matchup_id': matchups_valid})
 
     # Merge IDB and EDB into MDB
     MDB = MDB.merge(IDB.merge(EDB, combine_attrs='no_conflicts'),combine_attrs='no_conflicts')
+    MDB  = MDB.sortby(['matchup_id_all', 'matchup_id'])
 
     # Compute time difference
+    insitu_times    = MDB.insitu_acquisition_time.sel({   'matchup_id_all': MDB['satellite_flags_macropixel'] == 0}).values.flatten()
+    satellite_times = MDB.satellite_acquisition_time.sel({'matchup_id_all': MDB['satellite_flags_macropixel'] == 0}).values.flatten()
     try:
-        time_difference = np.array([pd.Timestamp(t) for t in MDB.insitu_acquisition_time.values.flatten()]) - np.array([pd.Timestamp(t) for t in MDB.satellite_acquisition_time.values.flatten()])
+        time_difference = np.array([pd.Timestamp(t) for t in insitu_times]) - np.array([pd.Timestamp(t) for t in satellite_times])
     except:
-        time_difference = np.array([pd.Timestamp(t.item()) for t in MDB.insitu_acquisition_time.values.flatten()]) - np.array([pd.Timestamp(t.item()) for t in MDB.satellite_acquisition_time.values.flatten()])
-    time_difference = np.array([t.total_seconds() for t in time_difference])
+        time_difference = np.array([pd.Timestamp(t.item()) for t in insitu_times]) - np.array([pd.Timestamp(t.item()) for t in satellite_times])
 
+    time_difference = np.array([t.total_seconds() for t in time_difference])
     MDB['time_difference'] = xr.DataArray(time_difference, dims='matchup_id', coords={'matchup_id':MDB.matchup_id})
     MDB['time_difference'].attrs['long_name'] = 'Time difference between insitu and satellite acquisitions (Positive: in situ before satellite).'
     MDB['time_difference'].attrs['units'] = 'seconds'
 
+    # Close IDB and EDB and delete variables
     IDB.close(); EDB.close(); del IDB; del EDB
 
     # Perform time interpolation
     MDB = MDBtemporalInterpolation(MDB,options)
 
-    # Before interpolation, matchups screened by macropixel flag are discarded
-    # That's why, check if after interpolation, MDB is empty, in such case, discard...
+    # Check if MDB is empty, in such case, discard...
     if len(MDB.matchup_id) == 0:
         print('No matchups found! Skipping...')
         return
 
-    # Add MDB statistics
+    # Add matchup performance statistics to MDB
     MDB = MDBstatistics(MDB,options)
+
+    # Add quality flag prevalence metrics
+    MDB = MDBqualityFlags(MDB)
 
     # Add SetID as variable if missing (not the case for merged MDBs)
     if 'SetID' not in MDB:
@@ -634,17 +764,19 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
 
     # Store into netCDF4
     try:
-        MDB.to_netcdf(path=MDBfile,mode='w',engine='netcdf4')
+        wfc.store_netcdf(MDB,MDBfile)
         MDB.close()
     except:
         print('Problem creating MDB file. Skipping...')
+
+    # Preventively delete MDB variable
+    del MDB
 
     # Create CSV output
     if options['MDB_stats_plots']:
         MDB2CSV(MDBfile)
 
-    # Preventively delete MDB variable
-    del MDB
+    return
 
 def MDBold_build(MDBfile,options):
 
@@ -713,543 +845,801 @@ def MDB_batch(options):
         if options['MDB_old_format'] and os.path.exists(MDBfile):
             MDBold_build(MDBfile,options)
 
-def MDB_plot_nonSpectral_main(MDBfile,options):
+def MDB_plot_specs(MDBfile, options):
     '''
-    Create scatter plots of non spectral products (e.g. tsm) and single bands of spectral products (e.g. Rrs_560)
-    :param MDBfile: /full/path/to/MDB.nc
-    :param options: dictionary, containing the info of the config file.
-    :return: (nothing)
-    Several plots will be created and stored under path_output/MDB
+    Get plot specifications for MDB_plot_spectral_main and MDB_plot_nonSpecrral_main.
+    MDBfile: a string, /full/path/to/MDBfile.nc
+    options: a dict, the options
+
+    output:
+    P: a dictionary, containing the specifications
     '''
 
     # Open MDB file and extract necessary specs
     MDB = xr.open_dataset(MDBfile, engine='netcdf4')
-    setID      = MDB.attrs['satellite_SetID']
-    platform   = MDB.attrs['satellite_Platform']
-    sensor     = MDB.attrs['satellite_Sensor']
-    level      = MDB.attrs['satellite_Level']
-    processor  = MDB.attrs['satellite_Processor']
-    collection = MDB.attrs['satellite_Collection']
-    protocol   = MDB.attrs['satellite_protocol']
+
+    # Initialise output
+    P = {}
 
     # Extract attributes
-    setInfo = {'Platform': platform,'Sensor': sensor,'Processor': processor,'Level': level}
+    P['setInfo'] = {'Platform': MDB.attrs['satellite_Platform'], 'Sensor': MDB.attrs['satellite_Sensor'],
+                     'Processor': MDB.attrs['satellite_Processor'], 'Level': MDB.attrs['satellite_Level']}
 
-    # Call fileStruct with the attrs_dict and options
-    FS = wfc.fileStruct(setInfo, options)
+    # Update attributes with fileStruct with the attrs_dict and options
+    P['setInfo'].update(wfc.fileStruct(P['setInfo'], options))
 
-    statsOptions = wfc.config2options(os.path.join(options['path_CODE_HOME'],'MDB_stats_protocols',options['MDB_stats_protocol']))
+    # SetIDs found in MDB: this will indicate the colours of the plots.
+    P['SetIDs'] = sorted(list(set(MDB['SetID'].values)))
 
-    # Metric will be reported in bold face...
-    highlightMetric_singleBand      = statsOptions.get('highlight_singleBand')
+    # Lists of spectral and non-spectral products according to MDB attributes and performance metrics
+    P['spectral'] = [prod for prod in wfc.splitS(MDB.satellite_products_spectral) if prod in MDB.products_spectral]
+    P['nonSpectral'] = [prod for prod in wfc.splitS(MDB.satellite_products_nonSpectral) if prod in MDB.products_singleBand]
 
-    if 'MDB_logscale' in statsOptions:
-        prod_logscale = wfc.splitS(statsOptions['MDB_logscale'])
-    else:
-        prod_logscale = ''
+    # Dict of all products, with Rrs always to the front
+    P['prods'] = OrderedDict({**{prod: {} for prod in P['spectral'] if prod == 'Rrs'}, **{prod: {} for prod in P['spectral'] + P['nonSpectral'] if prod != 'Rrs'}})
 
-    spectral    = wfc.splitS(MDB.attrs['satellite_products_spectral'])
-    nonSpectral = wfc.splitS(MDB.attrs['satellite_products_nonSpectral'])
-    commonBands = {}
-    satell_platform = MDB.satellite_Platform
-    satell_sensor   = MDB.satellite_Sensor
+    # "Sources" to be plotted spectrally
+    P['sources'] = OrderedDict({'satellite' :'Satellite',
+                                'insitu'    :'In Situ'  ,
+                                'difference':'diff: Satellite - In Situ'})
 
-    SetIDs = list(set(MDB['SetID'].values))
+    # plot title suffix (essentially same as MDB suffix), will appear as header title of all plots.
+    P['plot_title_suffix'] = '_'.join(os.path.basename(MDBfile).split('_')[1:])[:-3]
 
-    for prod in spectral + nonSpectral:
-        if prod in nonSpectral:
+    # Define match up performance metrics ("stats") to be plotted spectrally, and their units.
+    P['stats_spectral_plots'] = {}
+    P['stats_spectral_plots']['Absolute_Deviations'] = (['MD', 'MAD', 'LogMD', 'LogMAD', 'MdD', 'MdAD', 'LogMdD', 'LogMdAD'], 'prodUnits')
+    P['stats_spectral_plots']['Percentual_Deviations'] = (['MPD', 'MAPD', 'MdPD', 'MdAPD'], 'unitless')
+    P['stats_spectral_plots']['Metrologically_Compatible_Fraction'] = (['MCFk1', 'MCFk2', 'MCFk3'], 'unitless')
+    P['stats_spectral_plots']['Slope'] = (['slope'], 'unitless')
+    P['stats_spectral_plots']['Intercept'] = (['intercept'], 'prodUnits')
+    P['stats_spectral_plots']['Slope_TS'] = (['slope_TS'], 'unitless')
+    P['stats_spectral_plots']['Intercept_TS'] = (['intercept_TS'], 'prodUnits')
+    P['stats_spectral_plots']['R2'] = (['R2'], 'unitless')
+
+    # Store match up performance metrics values and how they will be printed in the plots.
+    stats_info = {}
+    stats_info['values'] = 'float'
+    stats_info['values_std'] = 'float'
+    stats_info['values_str'] = 'object'
+    stats_info['pos_x'] = 'float'
+    stats_info['pos_y'] = 'float'
+    stats_info['fontWeight'] = 'object'
+
+    # stats_options according to EUMETSAT protocol
+    stats_options = wfc.config2options(os.path.join(options['path_CODE_HOME'], 'MDB_stats_protocols', options['MDB_stats_protocol']))
+
+    # List of products that should be plotted in log-scale
+    prod_logscale = wfc.splitS(stats_options.get('MDB_logscale'))
+
+    # Colors of plots to be determined according to Rrs
+    color_assigned = False
+
+    # Loop over products fill in values prod_v
+    for prod,prod_v in P['prods'].items():
+
+        # If flag is off, plots won't be attempted.
+        prod_v['plot_flag_spectral'] = True
+        prod_v['plot_flag_singleBand'] = True
+
+        # In situ prod name in MDB
+        if prod in P['spectral']:
+            insitu_prod = 'insitu_%s_%s_%s' % (prod, P['setInfo']['Platform'], P['setInfo']['Sensor'])
+            insitu_prod_unc = 'insitu_%s_unc_%s_%s' % (prod, P['setInfo']['Platform'], P['setInfo']['Sensor'])
+        elif prod in P['nonSpectral']:
             insitu_prod = 'insitu_%s' % (prod)
             insitu_prod_unc = 'insitu_%s_unc' % (prod)
-        else:
-            insitu_bands = 'insitu_%s_%s_%s_bands' % (prod, satell_platform, satell_sensor)
-            satell_bands = 'satellite_%s_bands'    %  prod
-            insitu_prod = 'insitu_%s_%s_%s' % (prod, satell_platform, satell_sensor)
-            insitu_prod_unc = 'insitu_%s_unc_%s_%s' % (prod, satell_platform, satell_sensor)
+            # Do not attempt spectral plot for non-spectral product...
+            prod_v['plot_flag_spectral'] = False
 
-        if (insitu_prod not in MDB) or ('satellite_%s_central' % prod not in MDB.attrs):
+        # Satellite prod name in MDB
+        satellite_prod = 'satellite_%s_%s' % (prod, MDB.attrs['satellite_%s_central' % prod])
+        satellite_prod_unc = 'satellite_%s_%s' % (prod, MDB.attrs['satellite_%s_dispersion' % prod])
+
+        # If either is missing, skip plots
+        if (insitu_prod not in MDB) or (satellite_prod not in MDB):
+            prod_v['plot_flag_spectral'] = False
+            prod_v['plot_flag_singleBand'] = False
             continue
 
-        satell_prod     = 'satellite_%s_%s' % (prod, MDB.attrs['satellite_%s_central' % prod])
-        satell_prod_unc = 'satellite_%s_%s' % (prod, MDB.attrs['satellite_%s_dispersion' % prod])
+        # Find common available bands between insitu and satellite.
+        if prod in P['spectral']:
+            # How bands are called in MDB for insitu and satellite
+            insitu_bands = 'insitu_%s_%s_%s_bands' % (prod, P['setInfo']['Platform'], P['setInfo']['Sensor'])
+            satellite_bands = 'satellite_%s_bands' % prod
+            prod_v['commonBands'] = np.intersect1d(MDB[insitu_bands], MDB[satellite_bands])
 
-        if prod in nonSpectral:
-            commonBands[prod] = ['nonSpectral']
+            # Skip spectral plot if only 1 band in common between insitu and satellite
+            if len(prod_v['commonBands']) < 2:
+                prod_v['plot_flag_spectral'] = False
+
+            # Select only common bands in MDB (done below)
+            insitu_sel = {insitu_bands: prod_v['commonBands']}
+            satellite_sel = {satellite_bands: prod_v['commonBands']}
         else:
-            commonBands[prod] = np.intersect1d(MDB[insitu_bands], MDB[satell_bands])
-            if 'spectral_bands_plot' in FS:
-                spectral_bands_plot = np.array(FS['spectral_bands_plot'].split(', '), dtype=float)
-                commonBands[prod] = np.intersect1d(commonBands[prod], spectral_bands_plot)
+            # Band dummy "0" for the non-spectral case
+            prod_v['commonBands'] = np.array([0])
 
-        plotTitle = '_'.join(os.path.basename(MDBfile).split('_')[1:])[:-3]
+            # Dummy selection of bands in MDB
+            insitu_sel = {}
+            satellite_sel = {}
 
-        for band in commonBands[prod]:
-            if band == 'nonSpectral':
-                insitu_sel = {}
-                satell_sel = {}
-                prod_band = prod
+        # Select values from MDB
+        prod_v['insitu_values'   ] = MDB[insitu_prod   ].sel(insitu_sel   ).values
+        prod_v['satellite_values'] = MDB[satellite_prod].sel(satellite_sel).values
+
+        # Get units and assert whether they coincide between satellite and insitu.
+        prod_v['units'] = MDB[insitu_prod].units
+        assert (MDB[satellite_prod].units == prod_v['units'])
+
+        # Read insitu uncertainties if existing
+        if insitu_prod_unc in MDB:
+            prod_v['insitu_values_unc'] = MDB[insitu_prod_unc].sel(insitu_sel).values
+        else:
+            prod_v['insitu_values_unc'] = np.full(np.shape(prod_v['insitu_values']), np.nan)
+
+        # Read satellite uncertainties
+        prod_v['satellite_values_unc'] = MDB[satellite_prod_unc].sel(satellite_sel).values
+
+        # Ensure that prod_values are stored in 2D arrays (N,Nb), N=number of matchups, Nb=number of bands
+        for source in ['satellite', 'insitu']:
+            for type in ['', '_unc']:
+                # Transform:
+                # a) (N,) into (1,N) [N>1, case of only one common band or non-spectral product], and
+                # b) (Nb,) into (1,Nb) [Nb>1, case of only one match-up and several number of bands]
+                # c) (1,) into (1,1) [N=Nb=1, one match-up, one band]
+                prod_v['%s_values%s' % (source,type)] = np.atleast_2d(prod_v['%s_values%s' % (source,type)])
+
+                # If falling into cases b or c above, transpose so that bands are falling in second index (c=indistinct)
+                if (prod_v['%s_values%s' % (source,type)].shape[0] == 1) and (len(prod_v['commonBands']) == 1):
+                    prod_v['%s_values%s' % (source,type)] = prod_v['%s_values%s' % (source,type)].reshape(-1, 1)
+
+        # Keep only bands that do not contain entirely invalid values (NaN for all bands for either insitu or satellite, or both)
+        if prod in P['spectral']:
+            # Slice 'commonBands' accordingly
+            notNansBands = ~(np.all(np.isnan(prod_v['insitu_values']), axis=0) | np.all(np.isnan(prod_v['satellite_values']),axis=0))
+            prod_v['commonBands'] = prod_v['commonBands'][notNansBands]
+
+            # commonBandsReduced: plot only for reduced number of bands (mainly for the PACE case)
+            spectral_bands_plot = np.array(wfc.splitS(P['setInfo'].get('spectral_bands_plot')), dtype=float)
+            if spectral_bands_plot:
+                prod_v['commonBandsReduced'] = np.intersect1d(prod_v['commonBands'], spectral_bands_plot)
             else:
-                insitu_sel = {insitu_bands: band}
-                satell_sel = {satell_bands: band}
-                prod_band = '%s_%s' % (prod, str(band))
+                prod_v['commonBandsReduced'] = prod_v['commonBands']
 
-            pathPlot = os.path.join(options['path_output'],'MDB', '%s_%s.png' % (prod_band,plotTitle))
+            # Slice prod values with selected bands
+            prod_v['insitu_values'       ] = prod_v['insitu_values'       ][:,notNansBands]
+            prod_v['satellite_values'    ] = prod_v['satellite_values'    ][:,notNansBands]
+            prod_v['insitu_values_unc'   ] = prod_v['insitu_values_unc'   ][:,notNansBands]
+            prod_v['satellite_values_unc'] = prod_v['satellite_values_unc'][:,notNansBands]
+        elif prod in P['nonSpectral']:
+            # commonBandsReduced: keep dummy band '0'
+            prod_v['commonBandsReduced'] = prod_v['commonBands']
 
-            pathPlot_exists = wfc.exists_remove_file(pathPlot,options['overwrite_PNG'])
+
+        # If no actual matchup found, skip plot
+        if len(prod_v['insitu_values']) == 0:
+            prod_v['plot_flag_spectral'] = False
+            prod_v['plot_flag_singleBand'] = False
+            continue
+
+        # Colors of individual spectra:
+        #   If only one SetID contained in MDB:
+        #    - based on Rrs(560) if available (but common to all products)
+        #    - NB: "Based on Rrs if available" because it's set to be the first product in the list P['prods']
+        #   If multiple sets: Each set colored differently
+        # Color assignment for each matchup pair will be extended to other bands and products
+        if not color_assigned:
+            N = prod_v['insitu_values'].shape[0]
+            if len(P['SetIDs']) == 1:
+                # Order spectra according to values in chi2 band (Rrs: 560 nm in EUMETSAT matchup protocols)
+                try:
+                    sort_band = int(np.where(prod_v['commonBands'] == float(stats_options['%s_bandChi2' % prod]))[0])
+                except:
+                    # If chi2 band not available, use first available band
+                    sort_band = 0
+
+                # Sort according to sort_band. All those with NaN will be taken to the end.
+                sorted_indexes = prod_v['insitu_values'][:, sort_band].argsort()
+
+                # Define colorscale.
+                spectra_colors = np.array([wave2rgb(w) for w in np.linspace(400, 700, N)])
+
+                # All those with NaN values in sorted_band will be painted in gray.
+                nan_cases = np.sum(np.isnan(prod_v['insitu_values'][:, sort_band]))
+                spectra_colors[(N-nan_cases):N,:] = 0.5
+            else:
+                #
+                spectra_colors0 = [wave2rgb(w) for w in np.linspace(400, 700, len(P['SetIDs']))]
+                sorted_indexes = range(N)
+                P['spectra_colorsSetIDs'] = {SetID: m0 for SetID, m0 in zip(P['SetIDs'],spectra_colors0)}
+                spectra_colors = np.array([P['spectra_colorsSetIDs'][MDB['SetID'].values[s0]] for s0 in range(N)])
+            color_assigned = True
+
+        # Sorting
+        for s0, source in enumerate(P['sources'].keys()):
+            if source in ['insitu','satellite']:
+                prod_v['%s_values'     % source] = prod_v['%s_values'     % source][sorted_indexes, :]
+                prod_v['%s_values_unc' % source] = prod_v['%s_values_unc' % source][sorted_indexes, :]
+            elif source == 'difference':
+                # NB: No sorting here! Was already done before ("difference" is the last in an ordered dictionary...)
+                prod_v['%s_values'     % source] = prod_v['satellite_values'] - prod_v['insitu_values']
+                prod_v['%s_values_unc' % source] = np.sqrt(np.nansum([prod_v['satellite_values_unc'] ** 2, prod_v['insitu_values_unc'] ** 2], axis=0))
+
+        # Keep matchups only if they are not entirely invalid (NaN for all bands for either insitu or satellite, or both)
+        notNans = ~(np.all(np.isnan(prod_v['insitu_values']), axis=1) | np.all(np.isnan(prod_v['satellite_values']), axis=1))
+
+        # Slice accordingly...
+        prod_v['insitu_values'       ] = prod_v['insitu_values'       ][notNans,:]
+        prod_v['satellite_values'    ] = prod_v['satellite_values'    ][notNans,:]
+        prod_v['insitu_values_unc'   ] = prod_v['insitu_values_unc'   ][notNans,:]
+        prod_v['satellite_values_unc'] = prod_v['satellite_values_unc'][notNans,:]
+
+        # If no actual matchup found, skip plot
+        if len(prod_v['insitu_values']) == 0:
+            prod_v['plot_flag_spectral'] = False
+            prod_v['plot_flag_singleBand'] = False
+            continue
+
+        # Keep on slicing.
+        prod_v['N'] = prod_v['insitu_values'].shape[0]
+        prod_v['spectra_colors'] = spectra_colors[notNans,:]
+
+
+        # Calculate Median and Std
+        for s0, source in enumerate(P['sources'].keys()):
+
+            prod_v['%s_median'     % source] = np.nanmedian(prod_v['%s_values'     % source], axis=0)
+            prod_v['%s_std'        % source] = np.nanstd(   prod_v['%s_values'     % source], axis=0)
+
+        # log-scale flag
+        prod_v['logscale'] = True if prod in prod_logscale else False
+
+        # Determine plot range for each band
+        prod_v['plotRangeMin'] = np.zeros((len(prod_v['commonBands']),),dtype=object)
+        prod_v['plotRangeMax'] = np.zeros((len(prod_v['commonBands']),),dtype=object)
+        for b0, _ in enumerate(prod_v['commonBands']):
+            prod_v['plotRangeMin'][b0], prod_v['plotRangeMax'][b0] = MDBplotRange(prod, options, logscale=prod_v['logscale'],
+                                                          prod_values     = np.concatenate([prod_v['insitu_values'       ][:,b0],prod_v['satellite_values'    ][:,b0]]).flatten(),
+                                                          prod_values_unc = np.concatenate([prod_v['insitu_values_unc'   ][:,b0],prod_v['satellite_values_unc'][:,b0]]).flatten())
+
+        # Get range for spectral plot
+        if prod in P['spectral']:
+            prod_v['plotRangeMin_spectral'] = np.nanmin(prod_v['plotRangeMin'])
+            prod_v['plotRangeMax_spectral'] = np.nanmax(prod_v['plotRangeMax'])
+
+            # Establish same plot range for all bands if requested in options
+            if options.get('MDB_plots_%s_same_range_all_bands' % prod):
+                prod_v['plotRangeMin'][:] = prod_v['plotRangeMin_spectral']
+                prod_v['plotRangeMax'][:] = prod_v['plotRangeMax_spectral']
+
+
+        # Statistics (matchup performance metrics): cache and define how they will be printed in the plots.
+        prod_v['stats'] = {'singleBand':{}}
+
+        # Add spectral statistics
+        if prod in P['spectral']:
+            prod_v['stats']['spectral'] = {}
+
+        # Two types of performance metrics: singleBand (e.g. Median Absolute Difference) and spectral (e.g. Spectral Angle Mapper)
+        for stat_type in prod_v['stats'].keys():
+
+            # Original list according to the options in MDB_stats_protocols
+            stats0 = wfc.splitS(stats_options['%s_%s' % (prod,stat_type)])
+
+            # Highlighted metric will appear separate and in bold face, if indicated in MDB_stats_protocols
+            highlightMetric = stats_options.get('highlight_%s' % stat_type)
+            if highlightMetric in stats0:
+                stats0 = [s for s in stats0 if s != highlightMetric] + [highlightMetric]
+
+            # Metrics will be stored in pandas Dataframes indexed according to bands:
+            # A dummy band "spectral" will be created for spectral metrics
+            if stat_type == 'spectral':
+                bands0 = ['spectral']
+                bands0_str = None
+            elif stat_type == 'singleBand':
+                bands0 = prod_v['commonBands']
+                bands0_str = [str(float(b)) for b in bands0]
+
+            # Initialise dataframes for the product metrics according to stat_info (e.g. position in the plots, values, strings)
+            prod_v['stats'][stat_type] = OrderedDict({stat_info: pd.DataFrame(index=bands0, columns=stats0, dtype=stat_info_dtype) for stat_info, stat_info_dtype in stats_info.items()})
+
+            # Loop over the list of statistics.
+            for stat_num, stat in enumerate(stats0):
+
+                # Define how to extract the statistics from the given MDB data array
+                if stat_type == 'spectral' or prod in P['nonSpectral']:
+                    prod_sel = prod
+                else:
+                    prod_sel = ['%s_%s' % (prod, band) for band in bands0_str]
+
+                # Get values
+                values0 = MDB['matchup_statistics_%s' % stat_type].sel({'products_%s' % stat_type: prod_sel, 'statistics_%s' % stat_type: stat}).values
+
+                # Transform to array if needed
+                values0 = np.atleast_1d(values0)
+
+                # Determine significant figures to show up in the plot's info.
+                if stat in ['N', 'Nbands']:
+                    values0 = values0.astype('int')
+                    prod_v['stats'][stat_type]['values_str'][stat] = ['%s=%i' % (stat, value) for value in values0]
+                elif stat + '_std' in MDB['matchup_statistics_%s' % stat_type]['statistics_%s' % stat_type]:
+                    values0_std = MDB['matchup_statistics_%s' % stat_type].sel({'products_%s' % stat_type: prod_sel, 'statistics_%s' % stat_type: stat + '_std'}).values
+                    prod_v['stats'][stat_type]['values_std'][stat] = values0_std
+
+                    values0_std = np.atleast_1d(values0_std)
+                    values0_std_format = ['%.2g' % v for v in values0_std]
+                    values0_decimal_places = [len(v.split('.')[1]) if '.' in  v else 0 for v in values0_std_format]
+                    values0_format = ['{:.{}f}'.format(v, dp) for v, dp in zip(values0,values0_decimal_places)]
+                    values0_std_format = ['{:.{}f}'.format(v, dp) for v, dp in zip(values0_std,values0_decimal_places)]
+                    prod_v['stats'][stat_type]['values_str'][stat] = ['%s=%s%s%s' % (stat, v, r'$\pm$', vstd) for v,vstd in zip(values0_format,values0_std_format)]
+                else:
+                    prod_v['stats'][stat_type]['values_str'][stat] = ['%s=%s' % (stat, float('%.2g' % v)) for v in values0]
+
+                # Store numeric values
+                prod_v['stats'][stat_type]['values'][stat] = values0
+
+                # Specific placing and bolding for "highlighted metrics"
+                dsHL, weightHL = (0.04, 'bold') if stat == highlightMetric else (0, None)
+
+                # Position and bolding stored to dataframe
+                prod_v['stats'][stat_type]['pos_x'][stat] = 1
+                prod_v['stats'][stat_type]['pos_y'][stat] = 0.95 - 0.04 * stat_num - dsHL
+                prod_v['stats'][stat_type]['fontWeight'][stat] = weightHL
+
+        # Establish plot ranges for the stat groups
+        if prod_v['plot_flag_spectral']:
+            for stat_plot,stat_plot_specs in P['stats_spectral_plots'].items():
+
+                stat_values     = prod_v['stats']['singleBand']['values'    ]
+                stat_values_unc = prod_v['stats']['singleBand']['values_std']
+
+                column_select = [col for col in stat_values.columns if col in stat_plot_specs[0]]
+
+                if len(column_select) == 0:
+                    continue
+
+                stat_values     = stat_values[column_select].values.flatten()
+                stat_values_unc = stat_values_unc[column_select].values.flatten()
+
+                prod_v['plotRangeMin_%s' % stat_plot], prod_v['plotRangeMax_%s' % stat_plot] = MDBplotRange('%s_%s' % (prod, stat_plot), options,
+                                                                                                          prod_values     = stat_values,
+                                                                                                          prod_values_unc = stat_values_unc)
+
+        # Compose the names and full paths of the MDB plots (spectral plots)
+        if prod_v['plot_flag_spectral']:
+
+            # Store paths here
+            prod_v['paths_spectral'] = {}
+
+            # Common name to all
+            path0 = os.path.join(options['path_output'], 'MDB', '%s_AllBands_01_Spectra_%s.png' % (prod, P['plot_title_suffix']))
+
+            # Spectral plots of insitu, satellite, and difference
+            for s0, source in enumerate(P['sources'].keys()):
+                prod_v['paths_spectral']['01_%s' % source] = path0.replace('_01_Spectra', '_01_Spectra_%i_%s' % (s0, source))
+
+            # Scatter plot of all bands
+            prod_v['paths_spectral']['02'] = os.path.join(options['path_output'], 'MDB', '%s_AllBands_02_Scatter_%s.png' % (prod, P['plot_title_suffix']))
+
+            # Spectral plot of single band metrics
+            for p0, plotType in enumerate(P['stats_spectral_plots'].keys()):
+                pNum = '%02d' % (p0+3)
+                prod_v['paths_spectral']['%s_%s' % (pNum,plotType)] = os.path.join(options['path_output'], 'MDB', '%s_AllBands_%s_%s_%s.png' % (prod, pNum, plotType, P['plot_title_suffix']))
+
+        # Compose the names and full paths of the MDB plots (single band plots)
+        if prod_v['plot_flag_singleBand']:
+
+            # Store paths here
+            prod_v['paths_singleBand'] = {}
+
+            # Loop over bands
+            for band in prod_v['commonBandsReduced']:
+                if band != 0:
+                    prod_band = '%s_%s' % (prod,float(band))
+                else:
+                    # Avoid including band in name if dummy value "0" was used.
+                    prod_band = prod
+                prod_v['paths_singleBand'][prod_band] = os.path.join(options['path_output'], 'MDB', '%s_%s.png' % (prod_band, P['plot_title_suffix']))
+
+    return P
+
+def MDB_plot_spectral_main(P, options):
+    '''
+    Plots of spectral products (e.g. Rrs) available in "P" following "options", including:
+     - All insitu, satellite and "insitu - satellite" spectra
+     - Scatter plot containing all common insitu/satellite bands
+     - Spectral plots of single band metrics (e.g. RMSE, slope, intercept) across all matching bands
+    NB: Spectral plots will not be produced if only a single matching band exists between insitu and satellite spectra.
+
+    P: A dictionary, containing all the plot specifications and values to be plotted (the output to "MDB_plot_specs")
+    options: a dictionary, the options.
+    '''
+
+    # Loop over the products
+    for prod,prod_v in P['prods'].items():
+
+        # Skip if plot flag is OFF
+        if not prod_v['plot_flag_spectral']:
+            continue
+
+        # Get product statistics
+        stats_spectral   = prod_v['stats']['spectral']
+        stats_singleBand = prod_v['stats']['singleBand']
+
+        # Plot set 1: Spectral plots of all insitu and satellite spectra (and differences) in matching bands
+        for source,source_label in P['sources'].items():
+
+            # Get path, check whether file exists (remove old if requested)
+            pathPlot = prod_v['paths_spectral']['01_%s' % source]
+            pathPlot_exists = wfc.exists_remove_file(pathPlot, options['overwrite_PNG'])
             if pathPlot_exists:
                 continue
-
             print('Creating MDB plot: %s' % pathPlot)
 
-            prod_stats = MDB['matchup_statistics_singleBand'].sel({'products_singleBand':prod_band})
-
-            statsNonSpectral = wfc.splitS(statsOptions['%s_singleBand' % prod])
-
-            if highlightMetric_singleBand in statsNonSpectral:
-                statsNonSpectral = [s for s in statsNonSpectral if s != highlightMetric_singleBand] + [highlightMetric_singleBand]
-
-            slope     = float(prod_stats.sel({'statistics_singleBand':'slope'}).values)
-            intercept = float(prod_stats.sel({'statistics_singleBand':'intercept'}).values)
-
-            slope_TS     = float(prod_stats.sel({'statistics_singleBand':'slope_TS'}).values)
-            intercept_TS = float(prod_stats.sel({'statistics_singleBand':'intercept_TS'}).values)
-
-            insitu_prod_values = MDB[insitu_prod].sel(insitu_sel).values
-            satell_prod_values = MDB[satell_prod].sel(satell_sel).values
-
-            if 'insitu_%s_unc' % prod in MDB:
-                insitu_prod_values_unc = MDB[insitu_prod_unc].sel(insitu_sel).values
-            else:
-                insitu_prod_values_unc = np.full(np.shape(insitu_prod_values),np.nan)
-
-            satell_prod_values_unc = MDB[satell_prod_unc].sel(satell_sel).values
-
-            units = MDB[insitu_prod].units
-            assert( MDB[satell_prod].units == units)
-
-            notNans = ~(np.isnan(insitu_prod_values) | np.isnan(satell_prod_values))
-
-            insitu_prod_values = insitu_prod_values[notNans, ...]
-            satell_prod_values = satell_prod_values[notNans, ...]
-            insitu_prod_values_unc = insitu_prod_values_unc[notNans, ...]
-            satell_prod_values_unc = satell_prod_values_unc[notNans, ...]
-
-            if len(insitu_prod_values) == 0:
-                print('No matching data for band %s, product %s' % (band,prod))
-                continue
-
-            # Groups
-            notNansSetID = MDB['SetID'][notNans]
-
-            specColors = [wave2rgb(w) for w in np.linspace(400, 700, len(SetIDs))]
-
-            xMin, xMax = MDBplotRange(prod,insitu_prod_values, satell_prod_values, options, prod_logscale=prod_logscale)
-
+            # Initialise figure
             fig = plt.figure(figsize=(10, 10), dpi=300)
 
-            for s0,SetID in enumerate(SetIDs):
-                plt.errorbar(insitu_prod_values[notNansSetID==SetID], satell_prod_values[notNansSetID==SetID],
-                         xerr=insitu_prod_values_unc[notNansSetID==SetID],
-                         yerr=satell_prod_values_unc[notNansSetID==SetID], fmt="or",
-                         markersize=3,
-                         linewidth=1,
-                         alpha=0.3,
-                         color=specColors[s0],
-                         label=SetID)
+            # Plot values and uncertainty "envelopes" (shaded areas)
+            for s0 in range(prod_v['N']):
 
-            plt.plot(np.array([xMin,xMax]),np.array([xMin,xMax]),'-k',linewidth=1)
-            if prod in prod_logscale:
-                linearFitGrid = np.logspace(np.log10(xMin), np.log10(xMax),num=50)
-            else:
-                linearFitGrid = np.array([xMin, xMax])
-            plt.plot(linearFitGrid, slope * linearFitGrid + intercept   , '--k', linewidth=1,label='Linear fit (Least Squares)')
-            plt.plot(linearFitGrid, slope_TS * linearFitGrid + intercept_TS, '-.k', linewidth=1,label='Linear fit (Theil-Sen)')
+                # Remove NaN to avoid holes in envelopes
+                notNansBandsScan = ~ np.isnan(prod_v['%s_values' % source][s0,:])
+                plt.plot(prod_v['commonBands'][notNansBandsScan], prod_v['%s_values' % source][s0,notNansBandsScan], color=prod_v['spectra_colors'][s0], lw=1,alpha=0.7,zorder=2)
+                plt.fill_between(prod_v['commonBands'][notNansBandsScan],
+                                 prod_v['%s_values' % source][s0,notNansBandsScan] - prod_v['%s_values_unc' % source][s0,notNansBandsScan],
+                                 prod_v['%s_values' % source][s0,notNansBandsScan] + prod_v['%s_values_unc' % source][s0,notNansBandsScan],
+                                 color=prod_v['spectra_colors'][s0], edgecolor=None, alpha=0.1,zorder=1)
 
-            for ds,statistic in enumerate(statsNonSpectral):
-                value = prod_stats.sel({'statistics_singleBand':statistic}).values
-                if statistic in ['N', 'Nbands']:
-                    valueFormat = int(value)
-                    statString = '%s=%i' % (statistic, valueFormat)
-                elif statistic + '_std' in prod_stats.statistics_singleBand:
-                    value_std = prod_stats.sel({'statistics_singleBand': statistic + '_std'}).values
-                    value_stdFormat0 = '%.2g' % value_std
-                    if '.' in value_stdFormat0:
-                        decimal_places = len(value_stdFormat0.split('.')[1])
-                    else:
-                        decimal_places = 0
-                    value_stdFormat = '{:.{}f}'.format(value_std, decimal_places)
-                    valueFormat = '{:.{}f}'.format(value, decimal_places)
-                    statString = '%s=%s%s%s' % (statistic, valueFormat, r'$\pm$', value_stdFormat)
-                else:
-                    valueFormat = float('%.2g' % value)
-                    statString = '%s=%s' % (statistic, valueFormat)
-                dsHL, weightHL = (0.04, 'bold') if statistic == highlightMetric_singleBand else (0, None)
-                plt.text(1, 0.95 - 0.04 * ds - dsHL, statString, ha='left', va='top', fontsize=20,transform=plt.gca().transAxes, weight=weightHL)
+            # Plot median and median+/-std
+            notNansBands = np.any(~ np.isnan(prod_v['%s_values' % source]), axis=0)
+            plt.plot(prod_v['commonBands'][notNansBands], prod_v['%s_median' % source][notNansBands],'-k',label=source_label + ': Median',lw=3)
+            plt.plot(prod_v['commonBands'][notNansBands], prod_v['%s_median' % source][notNansBands]+prod_v['%s_std' % source][notNansBands],'--k',label=source_label + ': Median '+r'$\pm$'+' Std',lw=2)
+            plt.plot(prod_v['commonBands'][notNansBands], prod_v['%s_median' % source][notNansBands]-prod_v['%s_std' % source][notNansBands],'--k',lw=2)
 
-            plt.title(plotTitle,fontsize=20)
+            # Print spectral statistics to a side
+            for stat in  list(stats_spectral['values'].columns):
+                pos_x = stats_spectral['pos_x'][stat].values[0]
+                pos_y = stats_spectral['pos_y'][stat].values[0]
+                values_str = stats_spectral['values_str'][stat].values[0]
+                fontWeight = stats_spectral['fontWeight'][stat].values[0]
+                plt.text(pos_x,pos_y,values_str, ha='left', va='top', fontsize=20,transform=plt.gca().transAxes, weight=fontWeight)
 
-            if prod in prod_logscale:
-                plt.xscale('log')
-                plt.yscale('log')
-
-            plt.xlim(xMin,xMax)
-            plt.ylim(xMin,xMax)
-
+            # Legend and title, labels, plot range, etc
+            plt.plot(plt.xlim(), np.array([0, 0]), '--', color=(0.5,0.5,0.5))
+            plt.plot(np.nan, np.nan, '-ok', label=source_label)
+            if len(P['SetIDs']) > 1:
+                for SetID,color in P['spectra_colorsSetIDs'].items():
+                    plt.plot(np.nan, np.nan, '-o',c=color, label=SetID)
+            plt.legend(fontsize=20)
+            plt.title(P['plot_title_suffix'],fontsize=20)
+            if source != 'difference':
+                plt.ylim(prod_v['plotRangeMin_spectral'], prod_v['plotRangeMax_spectral'])
             plt.xticks(rotation=35)
+            plt.ylabel('%s [%s]' % (prod,prod_v['units']),fontsize=20)
+            plt.xlabel('Wavelength [nm]',fontsize=20)
 
-            plt.ylabel('Satellite %s [%s]' % (prod_band,units),fontsize=20)
-            plt.xlabel('In situ %s [%s]'   % (prod_band,units),fontsize=20)
-
-            plt.legend()
-
+            # Save and close fig
             plt.savefig(pathPlot, bbox_inches='tight',dpi=fig.dpi)
             plt.close('all')
 
-def MDB_plot_spectral_main(MDBfile,options):
-    '''
-    Create plots of spectral products where information of all bands is included, e.g. spectral plots, scatter of all bands..
-    :param MDBfile: /full/path/to/MDB.nc
-    :param options: dictionary, containing the info of the config file.
-    :return: (nothing)
-    Several plots will be created and stored under path_output/MDB
-    '''
-
-    statsSpectralPlots = {}
-    statsSpectralPlots['Absolute_Deviations'] = (['MD','MAD','LogMD','LogMAD','MdD','MdAD','LogMdD','LogMdAD'],'prodUnits')
-    statsSpectralPlots['Percentual_Deviations'] = (['MPD','MAPD','MdPD','MdAPD'],'unitless')
-    statsSpectralPlots['Metrologically_Compatible_Fraction'] = (['MCFk1','MCFk2','MCFk3'],'unitless')
-    statsSpectralPlots['Slope'] = (['slope'],'unitless')
-    statsSpectralPlots['Intercept'] = (['intercept'],'prodUnits')
-    statsSpectralPlots['Slope_TS'] = (['slope_TS'],'unitless')
-    statsSpectralPlots['Intercept_TS'] = (['intercept_TS'],'prodUnits')
-    statsSpectralPlots['R2'] = (['R2'],'unitless')
-
-    # Open MDB file and extract necessary specs
-    MDB = xr.open_dataset(MDBfile, engine='netcdf4')
-    setID      = MDB.attrs['satellite_SetID']
-    platform   = MDB.attrs['satellite_Platform']
-    sensor     = MDB.attrs['satellite_Sensor']
-    level      = MDB.attrs['satellite_Level']
-    processor  = MDB.attrs['satellite_Processor']
-    collection = MDB.attrs['satellite_Collection']
-    protocol   = MDB.attrs['satellite_protocol']
-
-    # Extract attributes
-    setInfo = {'Platform': platform,'Sensor': sensor,'Processor': processor,'Level': level}
-
-    # Call fileStruct with the attrs_dict and options
-    FS = wfc.fileStruct(setInfo, options)
-
-    statsOptions = wfc.config2options(os.path.join(options['path_CODE_HOME'],'MDB_stats_protocols',options['MDB_stats_protocol']))
-
-    # Metric will be reported in bold face...
-    highlightMetric_spectral = statsOptions.get('highlight_spectral')
-
-    spectral    = wfc.splitS(MDB.attrs['satellite_products_spectral'])
-    commonBands = {}
-    satell_platform = MDB.satellite_Platform
-    satell_sensor   = MDB.satellite_Sensor
-
-    satell_insitu_spec = {'satellite': 'Satellite','insitu': 'In Situ', 'difference': 'diff: Satellite - In Situ'}
-
-    SetIDs = list(set(MDB['SetID'].values))
-
-    for prod in spectral:
-
-        plotTitle = '_'.join(os.path.basename(MDBfile).split('_')[1:])[:-3]
-        pathPlot0 = os.path.join(options['path_output'],'MDB', '%s_AllBands_1_Spectra_%s.png' % (prod,plotTitle))
-
-        statsSpectral = wfc.splitS(statsOptions['%s_spectral' % prod])
-
-        if highlightMetric_spectral in statsSpectral:
-            statsSpectral = [s for s in statsSpectral if s != highlightMetric_spectral] + [highlightMetric_spectral]
-
-        insitu_bands = 'insitu_%s_%s_%s_bands' % (prod, satell_platform, satell_sensor)
-        satell_bands = 'satellite_%s_bands'    %  prod
-
-        insitu_prod = 'insitu_%s_%s_%s' % (prod, satell_platform, satell_sensor)
-        insitu_prod_unc = 'insitu_%s_unc_%s_%s' % (prod, satell_platform, satell_sensor)
-
-        satell_prod     = 'satellite_%s_%s' % (prod, MDB.attrs['satellite_%s_central' % prod])
-        satell_prod_unc = 'satellite_%s_%s' % (prod, MDB.attrs['satellite_%s_dispersion' % prod])
-
-        if (insitu_prod not in MDB) or (satell_prod not in MDB):
+        # Plot set 02: Scatter plot of all bands
+        # Get path, check whether file exists (remove old if requested)
+        pathPlot = prod_v['paths_spectral']['02']
+        pathPlot_exists = wfc.exists_remove_file(pathPlot, options['overwrite_PNG'])
+        if pathPlot_exists:
             continue
+        print('Creating MDB plot: %s' % pathPlot)
 
-        commonBands[prod] = np.intersect1d(MDB[insitu_bands], MDB[satell_bands])
-
-        insitu_sel = {insitu_bands: commonBands[prod]}
-        satell_sel = {satell_bands: commonBands[prod]}
-
-        prod_stats = MDB['matchup_statistics_spectral'].sel({'products_spectral':prod})
-
-        insitu_prod_values = MDB[insitu_prod].sel(insitu_sel).values
-        satell_prod_values = MDB[satell_prod].sel(satell_sel).values
-
-        if 'insitu_%s_unc' % prod in MDB:
-            insitu_prod_values_unc = MDB[insitu_prod_unc].sel(insitu_sel).values
-        else:
-            insitu_prod_values_unc = np.full(np.shape(insitu_prod_values),np.nan)
-
-        satell_prod_values_unc = MDB[satell_prod_unc].sel(satell_sel).values
-
-        units = MDB[insitu_prod].units
-        assert (MDB[satell_prod].units == units)
-
-        notNans      = ~(np.all(np.isnan(insitu_prod_values),axis=1) | np.all(np.isnan(satell_prod_values),axis=1))
-        notNansBands = ~(np.all(np.isnan(insitu_prod_values),axis=0) | np.all(np.isnan(satell_prod_values),axis=0))
-
-        commonBands[prod] = commonBands[prod][notNansBands]
-
-        insitu_prod_values = insitu_prod_values[np.ix_(notNans, notNansBands)]
-        satell_prod_values = satell_prod_values[np.ix_(notNans, notNansBands)]
-        insitu_prod_values_unc = insitu_prod_values_unc[np.ix_(notNans, notNansBands)]
-        satell_prod_values_unc = satell_prod_values_unc[np.ix_(notNans, notNansBands)]
-
-        if len(insitu_prod_values) == 0:
-            print('No matching data for product %s' % (prod))
-            continue
-
-        notNansSetID = MDB['SetID'][notNans]
-
-        yMin, yMax = MDBplotRange(prod, insitu_prod_values, satell_prod_values, options)
-
-        Nspec = insitu_prod_values.shape[0]
-        specColors = [wave2rgb(w) for w in np.linspace(400, 700, Nspec)]
-        if len(SetIDs) == 1:
-            # Order spectra according to values in chi2 band (560 nm for Rrs in EUMETSAT matchup protocols)
-            try:
-                waveSort = int(np.where(commonBands[prod] == float(statsOptions['%s_bandChi2' % prod]))[0])
-                specIdxs = insitu_prod_values[:, waveSort].argsort()
-            except:
-                specIdxs = range(Nspec)
-        else:
-            specColorsIDs = {SetID:s0 for s0,SetID in enumerate(SetIDs)}
-            specColors0 = [wave2rgb(w) for w in np.linspace(400, 700, len(SetIDs))]
-            specIdxs = range(Nspec)
-            specColors = [specColors0[specColorsIDs[notNansSetID.values[s0]]] for s0 in range(Nspec)]
-
-        # 0: Spectral plots: all insitu and all satellite
-        plotNum = 0
-        for source,label in satell_insitu_spec.items():
-            plotNum += 1
-            pathPlot0Source = pathPlot0.replace('_1_Spectra','_1_Spectra_%i_%s' % (plotNum,source))
-
-            # If exists and overwrite_PNG: False, then skip
-            pathPlot0Source_exists = wfc.exists_remove_file(pathPlot0Source, options['overwrite_PNG'])
-            if pathPlot0Source_exists:
-                continue
-
-            print('Creating MDB plot: %s' % pathPlot0Source)
-
-            fig = plt.figure(figsize=(10, 10), dpi=300)
-
-            for s0,specIdx in enumerate(specIdxs):
-                if source == 'insitu':
-                    spec    = insitu_prod_values[specIdx, :]
-                    specUnc = insitu_prod_values_unc[specIdx,:]
-                elif source == 'satellite':
-                    spec    = satell_prod_values[specIdx, :]
-                    specUnc = satell_prod_values_unc[specIdx, :]
-                elif source == 'difference':
-                    spec    = satell_prod_values[specIdx, :]     - insitu_prod_values[specIdx, :]
-                    specUnc = np.sqrt(np.nansum([satell_prod_values_unc[specIdx, :]**2,insitu_prod_values_unc[specIdx, :]**2],axis=0))
-                notNansBandsSpec = ~ np.isnan(spec)
-                plt.fill_between(commonBands[prod][notNansBandsSpec],
-                                 spec[notNansBandsSpec] - specUnc[notNansBandsSpec],
-                                 spec[notNansBandsSpec] + specUnc[notNansBandsSpec],
-                                 color=specColors[s0], edgecolor=None, alpha=0.1)
-
-            for s0,specIdx in enumerate(specIdxs):
-                if source == 'insitu':
-                    spec    = insitu_prod_values[specIdx, :]
-                elif source == 'satellite':
-                    spec    = satell_prod_values[specIdx, :]
-                elif source == 'difference':
-                    spec    = satell_prod_values[specIdx, :]     - insitu_prod_values[specIdx, :]
-                notNansBandsSpec = ~ np.isnan(spec)
-
-                plt.plot(commonBands[prod][notNansBandsSpec], spec[notNansBandsSpec], color=specColors[s0],lw=0.5,alpha=0.3)
-
-            # Plot Mean and Std
-            if source == 'insitu':
-                specMean = np.nanmean(insitu_prod_values,axis=0)
-                specStd = np.nanstd(insitu_prod_values,axis=0)
-            elif source == 'satellite':
-                specMean = np.nanmean(satell_prod_values,axis=0)
-                specStd = np.nanstd(satell_prod_values,axis=0)
-            elif source == 'difference':
-                specMean = np.nanmean(satell_prod_values - insitu_prod_values,axis=0)
-                specStd = np.nanstd(satell_prod_values - insitu_prod_values,axis=0)
-
-            plt.plot(commonBands[prod][notNansBandsSpec], specMean[notNansBandsSpec],'-k',label=label + ': Mean',lw=3)
-            plt.plot(commonBands[prod][notNansBandsSpec], specMean[notNansBandsSpec]+specStd[notNansBandsSpec],'--k',label=label + ': Mean '+r'$\pm$'+' Std',lw=2)
-            plt.plot(commonBands[prod][notNansBandsSpec], specMean[notNansBandsSpec]-specStd[notNansBandsSpec],'--k',lw=2)
-
-            plt.plot(plt.xlim(), np.array([0, 0]), '--', color=(0.5,0.5,0.5))
-            if len(SetIDs) == 1:
-                plt.plot(np.nan,np.nan,'-ok',label=label)
-            else:
-                for SetID in SetIDs:
-                    plt.plot(np.nan, np.nan, '-o',c=specColors0[specColorsIDs[SetID]], label=SetID)
-
-            for ds,statistic in enumerate(statsSpectral):
-                value = prod_stats.sel({'statistics_spectral':statistic}).values
-                if statistic in ['N', 'Nbands']:
-                    valueFormat = int(value)
-                    statString = '%s=%i' % (statistic, valueFormat)
-                elif statistic + '_std' in prod_stats.statistics_spectral:
-                    value_std = prod_stats.sel({'statistics_spectral': statistic + '_std'}).values
-                    value_stdFormat0 = '%.2g' % value_std
-                    if '.' in value_stdFormat0:
-                        decimal_places = len(value_stdFormat0.split('.')[1])
-                    else:
-                        decimal_places = 0
-                    value_stdFormat = '{:.{}f}'.format(value_std, decimal_places)
-                    valueFormat = '{:.{}f}'.format(value, decimal_places)
-                    statString = '%s=%s%s%s' % (statistic, valueFormat, r'$\pm$', value_stdFormat)
-                else:
-                    valueFormat = float('%.2g' % value)
-                    statString = '%s=%s' % (statistic, valueFormat)
-
-                dsHL, weightHL = (0.04, 'bold') if statistic == highlightMetric_spectral else (0, None)
-                plt.text(1, 0.95 - 0.04 * ds - dsHL, statString, ha='left', va='top', fontsize=20,transform=plt.gca().transAxes, weight=weightHL)
-
-            plt.legend(fontsize=20)
-            plt.title(plotTitle,fontsize=20)
-
-            if source != 'difference':
-                plt.ylim(yMin, yMax)
-
-            plt.xticks(rotation=35)
-
-            plt.ylabel('%s [%s]' % (prod,units),fontsize=20)
-            plt.xlabel('Wavelength [nm]',fontsize=20)
-
-            plt.savefig(pathPlot0Source, bbox_inches='tight',dpi=fig.dpi)
-            plt.close('all')
-
-        # 1: Scatter of spectral products
-
-        # If exists and overwrite_PNG: False, then skip
-        pathPlot1 = os.path.join(options['path_output'],'MDB', '%s_AllBands_2_Scatter_%s.png' % (prod,plotTitle))
-        pathPlot1_exists = wfc.exists_remove_file(pathPlot1, options['overwrite_PNG'])
-        if pathPlot1_exists:
-            continue
-
-        print('Creating MDB plot: %s' % pathPlot1)
-
-        # Plot only for reduced number of bands (mainly for the PACE case)
-        commonBandsReduced = {}
-        if 'spectral_bands_plot' in FS:
-            spectral_bands_plot = np.array(FS['spectral_bands_plot'].split(', '), dtype=float)
-            commonBandsReduced[prod] = np.intersect1d(commonBands[prod], spectral_bands_plot)
-        else:
-            commonBandsReduced[prod] = commonBands[prod]
-
+        # Initialise figure
         fig = plt.figure(figsize=(10, 10), dpi=300)
 
-        for b,band in enumerate(commonBandsReduced[prod]):
-
-            R,G,B = wave2rgb(band)
-            plt.errorbar(insitu_prod_values[:,b], satell_prod_values[:,b],
-                         xerr=insitu_prod_values_unc[:,b],
-                         yerr=satell_prod_values_unc[:,b], fmt="or",
-                         markersize=3,
-                         linewidth=1,
-                         color=np.array([R,G,B]),
+        # Plot only for a reduced set of bands
+        for band in prod_v['commonBandsReduced']:
+            b = np.where(prod_v['commonBands'] == band)[0].item()
+            plt.errorbar(prod_v['insitu_values'][:,b],
+                         prod_v['satellite_values'][:,b],
+                         xerr=prod_v['insitu_values_unc'][:,b],
+                         yerr=prod_v['satellite_values_unc'][:,b], fmt="or",
+                         markersize=5,
+                         linewidth=2,
+                         color=np.array(wave2rgb(band)),
                          label=str(band))
 
-        plt.legend(fontsize=12)
+        # Print spectral statistics to a side
+        for stat in list(stats_spectral['values'].columns):
+            pos_x = stats_spectral['pos_x'][stat].values[0]
+            pos_y = stats_spectral['pos_y'][stat].values[0]
+            values_str = stats_spectral['values_str'][stat].values[0]
+            fontWeight = stats_spectral['fontWeight'][stat].values[0]
+            plt.text(pos_x, pos_y, values_str, ha='left', va='top', fontsize=20, transform=plt.gca().transAxes, weight=fontWeight)
 
-        xMin, xMax = MDBplotRange(prod, insitu_prod_values, satell_prod_values, options)
+        # Set log scale
+        if prod_v['logscale']:
+            plt.xscale('log')
+            plt.yscale('log')
 
+        # Legend and title, labels, plot range, etc
+        plt.legend(fontsize=14)
+        xMin = prod_v['plotRangeMin_spectral']; xMin = None if np.isnan(xMin) else xMin
+        xMax = prod_v['plotRangeMax_spectral']; xMax = None if np.isnan(xMax) else xMax
         plt.xlim(xMin, xMax)
         plt.ylim(xMin, xMax)
-
-        for ds,statistic in enumerate(statsSpectral):
-            value = prod_stats.sel({'statistics_spectral':statistic}).values
-            if statistic in ['N', 'Nbands']:
-                valueFormat = int(value)
-                statString = '%s=%i' % (statistic, valueFormat)
-            elif statistic + '_std' in prod_stats.statistics_spectral:
-                value_std = prod_stats.sel({'statistics_spectral': statistic + '_std'}).values
-                value_stdFormat0 = '%.2g' % value_std
-                if '.' in value_stdFormat0:
-                    decimal_places = len(value_stdFormat0.split('.')[1])
-                else:
-                    decimal_places = 0
-                value_stdFormat = '{:.{}f}'.format(value_std, decimal_places)
-                valueFormat = '{:.{}f}'.format(value, decimal_places)
-                statString = '%s=%s%s%s' % (statistic, valueFormat, r'$\pm$', value_stdFormat)
-            else:
-                valueFormat = float('%.2g' % value)
-                statString = '%s=%s' % (statistic, valueFormat)
-
-            dsHL, weightHL = (0.04, 'bold') if statistic == highlightMetric_spectral else (0, None)
-            plt.text(1, 0.95 - 0.04 * ds - dsHL, statString, ha='left', va='top', fontsize=20,transform=plt.gca().transAxes, weight=weightHL)
-
         plt.xticks(rotation=35)
+        plt.title(P['plot_title_suffix'],fontsize=20)
+        plt.plot(np.array([prod_v['plotRangeMin'], prod_v['plotRangeMax']]), np.array([prod_v['plotRangeMin'], prod_v['plotRangeMax']]), '--k', linewidth=1)
+        plt.ylabel('Satellite %s [%s]' % (prod, prod_v['units']), fontsize=20)
+        plt.xlabel('In situ %s [%s]'   % (prod, prod_v['units']), fontsize=20)
 
-        plt.title(plotTitle,fontsize=20)
-        plt.plot(np.array([xMin, xMax]), np.array([xMin, xMax]), '--k', linewidth=1)
-
-        plt.ylabel('Satellite %s [%s]' % (prod, units), fontsize=20)
-        plt.xlabel('In situ %s [%s]' % (prod, units), fontsize=20)
-
-        plt.savefig(pathPlot1, bbox_inches='tight',dpi=fig.dpi)
+        # Save and close fig
+        plt.savefig(pathPlot, bbox_inches='tight',dpi=fig.dpi)
         plt.close('all')
 
-        # 2: Spectral plots for spectral stats of prod (e.g. spectral MAD)
+        # Plot sets: single band statistics (e.g. RMSE) plotted spectrally across common bands
+        for p0, (stat_plot, stat_plot_units) in enumerate(P['stats_spectral_plots'].items()):
 
-        pNum = 2
-        for plotType, plotStatsUnits in statsSpectralPlots.items():
-
-            pNum += 1
-
-            pathPlot2 = os.path.join(options['path_output'], 'MDB', '%s_AllBands_%i_%s_%s.png' % (prod,pNum,plotType,plotTitle))
-            pathPlot2_exists = wfc.exists_remove_file(pathPlot2, options['overwrite_PNG'])
-            if pathPlot2_exists:
+            # If stat_plot was skipped for wahtever reason in MDB_plot_specs, then skip plot
+            if prod_v.get('plotRangeMin_%s' % stat_plot) is None:
                 continue
-            else:
-                print('Creating MDB plot: %s' % pathPlot2)
 
-            prod_bands = ['%s_%s' % (prod, band) for band in commonBands[prod]]
+            # Get path, check whether file exists (remove old if requested)
+            pathPlot = prod_v['paths_spectral']['%02d_%s' % (p0 + 3, stat_plot)]
+            pathPlot_exists = wfc.exists_remove_file(pathPlot, options['overwrite_PNG'])
+            if pathPlot_exists:
+                continue
+            print('Creating MDB plot: %s' % pathPlot)
 
-            plotStats = [stat for stat in MDB.statistics_singleBand.values if ((stat in plotStatsUnits[0]) and (stat in wfc.splitS(statsOptions['%s_singleBand' % prod])))]
+            # Stats in stat_plot, and color to be used for plotting
+            plotStats = [stat for stat in stats_singleBand['values'] if stat in stat_plot_units[0]]
             plotStatsCol = [wave2rgb(wave) for wave in np.linspace(400,700,len(plotStats))]
 
+            # Initialise figure
             fig = plt.figure(figsize=(10, 10), dpi=300)
 
             # Shade error bars
             for col,stat in zip(plotStatsCol,plotStats):
-                if stat + '_std' in MDB['matchup_statistics_singleBand'].statistics_singleBand:
-                    y = MDB['matchup_statistics_singleBand'].sel({'products_singleBand':prod_bands,'statistics_singleBand':stat}).values
-                    y_unc = MDB['matchup_statistics_singleBand'].sel({'products_singleBand':prod_bands,'statistics_singleBand':stat + '_std'}).values
-                    plt.fill_between(commonBands[prod], y - y_unc, y + y_unc, color=col, edgecolor=None, alpha=0.5)
+                y = stats_singleBand['values'][stat].values
+                y_unc = stats_singleBand['values_std'][stat].values
+                plt.plot(prod_v['commonBands'],y,c=col,label=stat, zorder=2)
+                plt.fill_between(prod_v['commonBands'], y - y_unc, y + y_unc, color=col, edgecolor=None, alpha=0.4, zorder=1)
 
-            for col,stat in zip(plotStatsCol,plotStats):
-                y = MDB['matchup_statistics_singleBand'].sel({'products_singleBand':prod_bands,'statistics_singleBand':stat}).values
-                plt.plot(commonBands[prod],y,c=col,label=stat)
-
-            if 'Deviations' in plotType:
+            # Legend and title, labels, plot range, etc
+            xMin = prod_v['plotRangeMin_%s' % stat_plot]; xMin = None if np.isnan(xMin) else xMin
+            xMax = prod_v['plotRangeMax_%s' % stat_plot]; xMax = None if np.isnan(xMax) else xMax
+            plt.ylim(xMin, xMax)
+            if 'Deviations' in stat_plot:
                 plt.plot(plt.xlim(),np.array([0,0]),'--k')
-            if 'Metrologically_Compatible_Fraction' in plotType:
-                plt.ylim(-0.05,1.05)
+            if 'Metrologically_Compatible_Fraction' in stat_plot:
                 plt.plot(plt.xlim(),np.array([0,0]),'--k')
                 plt.plot(plt.xlim(),np.array([1,1]),'--k')
-
             plt.legend(fontsize=20)
-            plt.title(plotTitle,fontsize=20)
-
+            plt.title(P['plot_title_suffix'],fontsize=20)
             plt.xticks(rotation=35)
-
-            metricUnits = plotStatsUnits[1].replace('prodUnits',units)
-
-            plt.ylabel('%s: %s [%s]' % (prod,plotType.replace('_',' '),metricUnits),fontsize=20)
+            stat_plot_units_prod = stat_plot_units[1].replace('prodUnits',prod_v['units'])
+            plt.ylabel('%s: %s [%s]' % (prod,stat_plot.replace('_',' '),stat_plot_units_prod),fontsize=20)
             plt.xlabel('Wavelength [nm]',fontsize=20)
 
-            plt.savefig(pathPlot2, bbox_inches='tight',dpi=fig.dpi)
+            # Save and close fig
+            plt.savefig(pathPlot, bbox_inches='tight',dpi=fig.dpi)
             plt.close('all')
+
+def MDB_plot_nonSpectral_main(P,options):
+    '''
+    Create scatter plots of non spectral products (e.g. tsm) and single bands of spectral products (e.g. Rrs_560)
+
+    P: A dictionary, containing all the plot specifications and values to be plotted (the output to "MDB_plot_specs")
+    options: a dictionary, the options.
+    '''
+
+    # Loop over the products
+    for prod,prod_v in P['prods'].items():
+
+        # Skip if plot flag is OFF
+        if not prod_v['plot_flag_singleBand']:
+            continue
+
+        # Get product statistics
+        stats_singleBand = prod_v['stats']['singleBand']
+
+        # Loop over the product bands
+        for band in prod_v['commonBandsReduced']:
+
+            # Select band (band=0 corresponds to non-spectral products)
+            if band != 0:
+                b    = np.where(prod_v['commonBands'       ] == band)[0].item()
+                bRed = np.where(prod_v['commonBandsReduced'] == band)[0].item()
+                prod_band = '%s_%s' % (prod, float(band))
+            else:
+                b    = 0
+                bRed = 0
+                prod_band = prod
+
+
+            pathPlot = prod_v['paths_singleBand'][prod_band]
+            pathPlot_exists = wfc.exists_remove_file(pathPlot,options['overwrite_PNG'])
+            if pathPlot_exists:
+                continue
+            print('Creating MDB plot: %s' % pathPlot)
+
+
+            fig = plt.figure(figsize=(10, 10), dpi=300)
+
+            for s0 in range(prod_v['N']):
+                plt.errorbar(prod_v['insitu_values'][s0, b],
+                             prod_v['satellite_values'][s0, b],
+                             xerr=prod_v['insitu_values_unc'][s0, b],
+                             yerr=prod_v['satellite_values_unc'][s0, b], fmt="or",
+                             markersize=5,
+                             linewidth=2,
+                             alpha=0.7,
+                             color=prod_v['spectra_colors'][s0])
+
+            # 1:1 line
+            plt.plot(np.array([prod_v['plotRangeMin'][bRed],prod_v['plotRangeMax'][bRed]]),
+                     np.array([prod_v['plotRangeMin'][bRed],prod_v['plotRangeMax'][bRed]]),'-k',linewidth=1)
+            if prod_v['logscale']:
+                linearFitGrid = np.logspace(np.log10(prod_v['plotRangeMin'][bRed]), np.log10(prod_v['plotRangeMax'][bRed]),num=50)
+            else:
+                linearFitGrid = np.array([prod_v['plotRangeMin'][bRed], prod_v['plotRangeMax'][bRed]])
+
+            # Standard least squares plotting
+            slope = stats_singleBand['values'].loc[band,'slope']
+            intercept = stats_singleBand['values'].loc[band,'intercept']
+            plt.plot(linearFitGrid, slope * linearFitGrid + intercept   , '--k', linewidth=1,label='Linear fit (Least Squares)')
+
+            # Theil Sen linear regressor plotting
+            slope_TS = stats_singleBand['values'].loc[band,'slope_TS']
+            intercept_TS = stats_singleBand['values'].loc[band,'intercept_TS']
+            plt.plot(linearFitGrid, slope_TS * linearFitGrid + intercept_TS, '-.k', linewidth=1,label='Linear fit (Theil-Sen)')
+
+            # Print spectral statistics to a side
+            for stat in list(stats_singleBand['values'].columns):
+                pos_x = stats_singleBand['pos_x'].loc[band,stat]
+                pos_y = stats_singleBand['pos_y'].loc[band,stat]
+                values_str = stats_singleBand['values_str'].loc[band,stat]
+                fontWeight = stats_singleBand['fontWeight'].loc[band,stat]
+                plt.text(pos_x, pos_y, values_str, ha='left', va='top', fontsize=20, transform=plt.gca().transAxes,
+                         weight=fontWeight)
+
+            # Set log scale
+            if prod_v['logscale']:
+                plt.xscale('log')
+                plt.yscale('log')
+
+            # Legend and title, labels, plot range, etc
+            if len(P['SetIDs']) > 1:
+                for SetID,color in P['spectra_colorsSetIDs'].items():
+                    plt.plot(np.nan, np.nan, '-o',c=color, label=SetID)
+            plt.title(P['plot_title_suffix'], fontsize=20)
+            xMin = prod_v['plotRangeMin'][bRed]; xMin = None if np.isnan(xMin) else xMin
+            xMax = prod_v['plotRangeMax'][bRed]; xMax = None if np.isnan(xMax) else xMax
+            plt.xlim(xMin, xMax)
+            plt.ylim(xMin, xMax)
+            plt.xticks(rotation=35)
+            plt.ylabel('Satellite %s [%s]' % (prod_band,prod_v['units']),fontsize=20)
+            plt.xlabel('In situ %s [%s]'   % (prod_band,prod_v['units']),fontsize=20)
+            plt.legend(fontsize=15)
+
+            # Save and close fig
+            plt.savefig(pathPlot, bbox_inches='tight',dpi=fig.dpi)
+            plt.close('all')
+
+def MDB_plot_quality_flags_main(MDBfile, options):
+    '''
+    Plot satellite quality flag and matchup screening prevalences in MDB
+    MDBfile: a string, /full/path/to/MDB/file
+    options: a dictionary, the config options of the run
+    '''
+
+    # Plots: create directory
+    pathPlotFlags = os.path.join(options['path_output'], 'MDB', 'quality_flags_screening')
+    pathPlotFlags_exists = wfc.exists_remove_file(pathPlotFlags, False, verbose=False)
+    if not pathPlotFlags_exists:
+        os.mkdir(pathPlotFlags)
+
+    # Open MDB file
+    MDB = xr.open_dataset(MDBfile, engine='netcdf4')
+
+    # Extract necessary specs from MDB
+    winSize = MDB.attrs['satellite_winSize']
+    N = len(MDB.matchup_id_all)
+
+    # Flag prevalence
+    flags_prevalence = MDB['satellite_flags_prevalence']
+    flags_list = flags_prevalence.flag_meanings.split(' ')
+
+    # Check which flags are applied to which product according to extraction protocol
+    prods = wfc.splitS(MDB.attrs['satellite_products_spectral']) + wfc.splitS(MDB.attrs['satellite_products_nonSpectral'])
+    flags_prods = OrderedDict({flag: ', '.join([prod for prod in prods if flag in MDB['satellite_%s' % prod].flags_protocol.split(' ')]) for flag in flags_list})
+
+    # Plot title
+    plotTitle = '_'.join(os.path.basename(MDBfile).split('_')[1:])[:-3]
+
+    # Plot flag prevalence for each flag considered by the extraction protocol (considering all products)
+    for fNum, flag_prods in enumerate(flags_prods.items()):
+
+        flag, prods = flag_prods
+
+        pathPlot = os.path.join(pathPlotFlags, 'flags_%s_%s.png' % (wfc.flag2file_name(flag), plotTitle))
+        pathPlot_exists = wfc.exists_remove_file(pathPlot, options['overwrite_PNG'])
+
+        if pathPlot_exists:
+            continue
+
+        print('Creating MDB plot: %s' % pathPlot)
+
+        # Bar plot
+        fig = plt.figure(figsize=(10, 10), dpi=300)
+        bars = plt.bar(range((winSize**2) +1), flags_prevalence[fNum, :])
+        plt.bar_label(bars, fontsize=20)
+        plt.plot(np.nan, np.nan, '-b', label=flag)
+        plt.xlim(-0.5, (winSize**2) +1)
+        plt.legend(fontsize=20)
+        plt.ylim(0, N * 1.1)
+        plt.title('%s\nApplied to: %s' % (plotTitle,prods), fontsize=20)
+        plt.ylabel('Occurrences (N=%s)' % (N,), fontsize=20)
+        plt.xlabel('Number of flagged pixels within macropixel', fontsize=20)
+        plt.savefig(pathPlot, bbox_inches='tight', dpi=fig.dpi)
+        plt.close('all')
+
+    # Plot overall prevalence of flags (all plotted together)
+    pathPlot = os.path.join(pathPlotFlags, 'flags_0_Overall_%s.png' % (plotTitle))
+    pathPlot_exists = wfc.exists_remove_file(pathPlot, options['overwrite_PNG'])
+
+    if not pathPlot_exists:
+        print('Creating MDB plot: %s' % pathPlot)
+
+        colors = np.zeros((winSize ** 2 + 1, 3))
+        colors[:, 0] = np.linspace(0, 1, winSize ** 2 + 1)
+        colors[:, 1] = np.flip(colors[:, 0])
+
+        # Plot stacked bar chart
+        fig, ax = plt.subplots(figsize=(10, 10), dpi=300)
+        bottom = np.zeros(len(flags_list))  # Start stacking from zero
+
+        # Label in plot (only shown at endpoints)
+        for pix in range(winSize ** 2 + 1):
+            if (pix == 0) or (pix == winSize ** 2):
+                labelStr = '%s flagged pixels' % pix
+            else:
+                labelStr = '_'
+            ax.bar(flags_list, flags_prevalence.values[:, pix], label=labelStr, color=colors[pix, :], bottom=bottom)
+            bottom += flags_prevalence.values[:, pix]  # Stack bars
+
+        # Formatting
+        ax.set_ylabel('Occurrences (N=%s)' % (N,), fontsize=20)
+        ax.set_ylim(0, N)
+        ax.legend(title='Nr. of flagged pixels', fontsize=20)
+        plt.ylim(0, N)
+        plt.title(plotTitle, fontsize=20)
+        plt.xticks(rotation=90, fontsize=12)
+        plt.savefig(pathPlot, bbox_inches='tight', dpi=fig.dpi)
+        plt.close('all')
+
+    # Matchup screening: Pie chart
+    pathPlot = os.path.join(pathPlotFlags, 'flags_1_macropixel_screening_%s.png' % (plotTitle))
+    pathPlot_exists = wfc.exists_remove_file(pathPlot, options['overwrite_PNG'])
+
+    if not pathPlot_exists:
+        print('Creating MDB plot: %s' % pathPlot)
+
+        flags_macropixel = MDB['satellite_macropixel_screening_prevalence']
+
+        sizes = flags_macropixel.values.copy()
+        labels = ['%s\n%s out of %s' % (l, s, N) for l, s in zip(flags_macropixel.flag_meanings.split(' '), sizes) if s>0]
+
+        specColors = np.array([wave2rgb(w) for w in np.linspace(400, 700, len(sizes))])
+        specColors = specColors[sizes>0,:]
+
+        sizes = sizes[sizes>0]
+
+        fig, ax = plt.subplots(figsize=(10, 10), dpi=300)
+        ax.pie(sizes, labels=labels, autopct='%1.1f%%', colors=specColors, textprops={'fontsize': 20})
+        plt.title(plotTitle, fontsize=20)
+        plt.savefig(pathPlot, bbox_inches='tight', dpi=fig.dpi)
+        plt.close('all')
+
+    return
 
 def preprocess_band(band):
     '''
@@ -1309,11 +1699,11 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
     except:
         print('RGB plots not supported for %s' % ', '.join(setInfo.values()))
         RGBplot = False
-    
+
     # RGB not available for option download_extract_delete´
     if options['satellite_download_option'] == 'download_extract_delete':
         RGBplot = False
- 
+
     # Create output directory 'matchup-by-matchup'
     pathMbyM = os.path.join(options['path_output'],'MDB','matchup-by-matchup')
     if not os.path.exists(pathMbyM):
@@ -1324,6 +1714,12 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
 
     # Iterate along matchups
     for mu in MDB.matchup_id:
+
+        # Do not plot if time_interp flag is raised
+        if 'flags_time_interp' in MDB:
+            flagged_tint = MDB['flags_time_interp'].sel({'matchup_id': mu}).values
+            if flagged_tint != 0:
+                continue
 
         insitu_station = MDB['insitu_stations'].sel({'matchup_id':mu}).values
 
@@ -1384,7 +1780,7 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
         plt.tick_params(axis ='both', labelsize = 10)
 
         #If the variable flagged_mpx diff than 0 indicate invalid match-up
-        if flagged_mpx != 0:
+        if flagged_mpx != 0 or flagged_tint !=0:
             plt.figtext(0.70, 0.40, f"Satellite: {platform}"
             f"\nSensor: {sensor}"
             f"\nStation: {insitu_station}"
@@ -1563,31 +1959,156 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
 
     return
 
-def MDB_plot_batch(options):
+def MDB_plot_batch(options, MDBfiles=None, paths_output=None):
     '''
     Plots batch function
     :param options: dictionary, containing the info of the config file.
+    :param MDBfiles: a list of strings, /paths/to/MDBs.nc
+        default: None
+            if None: then list corresponds to MDB_files according to config_file.
+    :param paths_output: a list of strings, /paths/to/paths_output.png
+        default: None
+            if None: then path_output is set according to 'options'.
     :return:(nothing)
     Several plots will be created and stored under path_output/MDB
     '''
 
-    MDB_stats_plots = options['MDB_stats_plots']
     MDB_matchup_by_matchup_plots = options['MDB_matchup_by_matchup_plots']
 
-    if not MDB_stats_plots:
+    # Should be skipped if plots were not 'requested' or option set to False
+    #   NB: Could be False if running in batch mode for an individual set even the option was set to True.
+    if not options['MDB_stats_plots']:
         return
 
     print('\nCreating MDB (matchup data base) plots')
 
-    MDBfiles = wfc.listxDBfiles(options,'MDB')
+    # Define MDBfiles list if None
+    if not MDBfiles:
+        MDBfiles = wfc.listxDBfiles(options,'MDB')
 
-    for MDBfile in MDBfiles:
+    # Define paths_output list if None
+    path_output0 = options['path_output']
+    if not paths_output:
+        paths_output = [path_output0 for p in range(len(MDBfiles))]
+    else:
+        assert(len(paths_output) == len(MDBfiles))
 
-        MDB_plot_nonSpectral_main(MDBfile, options)
-        MDB_plot_spectral_main(MDBfile, options)
+    # Initialize: Dictionary of plot specifications.
+    Ps = {}
+
+    # Populate Ps calling MDB_plot_specs
+    for MDBfile,path_output in zip(MDBfiles,paths_output):
+
+        # Set path_output according to inputted paths_output
+        if path_output != path_output0:
+            options['path_output'] = path_output
+
+        # Call MDB_plot_specs for each MDBfile
+        Ps[MDBfile] = MDB_plot_specs(MDBfile, options)
+
+    # Return to original path_output
+    options['path_output'] = path_output0
+
+    # Establish same axes range for plots if requested by user.
+    if options.get('MDB_plots_same_ranges'):
+
+        # Initialize dictionary containing common axes ranges...
+        common_ranges = {}
+
+        # Loop over Ps, dictionary of plot specifications, each key corresponds to an individual MDB file.
+        for _,P in Ps.items():
+
+            # List products
+            prods = list(P['prods'].keys())
+
+            # Establish ranges for each product
+            for prod in prods:
+
+                # Initialise range as np.nan for a given product if not initialised before.
+                if prod not in common_ranges:
+
+                    common_ranges[prod] = {}
+
+                    # Initialise special ranges for spectral products
+                    if prod in P['spectral']:
+                        common_ranges[prod]['plotRangeMin_spectral'] = np.nan
+                        common_ranges[prod]['plotRangeMax_spectral'] = np.nan
+                        for stat_plot in P['stats_spectral_plots']:
+                            common_ranges[prod]['plotRangeMin_%s' % stat_plot] = np.nan
+                            common_ranges[prod]['plotRangeMax_%s' % stat_plot] = np.nan
+
+                    # Initialise plot range for all "bands" (for non-spectral a dummy single band 'nonSpectral' is given)
+                    common_ranges[prod]['plotRangeMin'] = pd.Series(index=P['prods'][prod]['commonBands'])
+                    common_ranges[prod]['plotRangeMax'] = pd.Series(index=P['prods'][prod]['commonBands'])
+
+                # Update product ranges for every new MDBfile.
+                if 'plotRangeMin' in P['prods'][prod]:
+
+                    # Special ranges for spectral products
+                    if prod in P['spectral']:
+
+                        # Full spectrum ranges
+                        common_ranges[prod]['plotRangeMin_spectral'] = np.nanmin([common_ranges[prod]['plotRangeMin_spectral'],P['prods'][prod]['plotRangeMin_spectral']])
+                        common_ranges[prod]['plotRangeMax_spectral'] = np.nanmax([common_ranges[prod]['plotRangeMax_spectral'],P['prods'][prod]['plotRangeMax_spectral']])
+
+                        # Ranges for spectral plots of statistics
+                        for stat_plot in P['stats_spectral_plots']:
+                            if 'plotRangeMin_%s' % stat_plot in P['prods'][prod]:
+                                common_ranges[prod]['plotRangeMin_%s' % stat_plot] = np.nanmin([common_ranges[prod]['plotRangeMin_%s' % stat_plot],P['prods'][prod]['plotRangeMin_%s' % stat_plot]])
+                                common_ranges[prod]['plotRangeMax_%s' % stat_plot] = np.nanmax([common_ranges[prod]['plotRangeMax_%s' % stat_plot],P['prods'][prod]['plotRangeMax_%s' % stat_plot]])
+
+                    # Band-by-band, prod-by-prod ranges
+                    for b0,band in enumerate(P['prods'][prod]['commonBands']):
+                        # Band may be present in one MDB file but not in other... initialise if necessary.
+                        if band in common_ranges[prod]['plotRangeMin'].index:
+                            common_ranges[prod]['plotRangeMin'].loc[band] = np.nanmin([common_ranges[prod]['plotRangeMin'].loc[band],P['prods'][prod]['plotRangeMin'][b0]])
+                            common_ranges[prod]['plotRangeMax'].loc[band] = np.nanmax([common_ranges[prod]['plotRangeMax'].loc[band],P['prods'][prod]['plotRangeMax'][b0]])
+                        else:
+                            common_ranges[prod]['plotRangeMin'].loc[band] = P['prods'][prod]['plotRangeMin'][b0]
+                            common_ranges[prod]['plotRangeMax'].loc[band] = P['prods'][prod]['plotRangeMax'][b0]
+
+        # Replace product ranges in original "P" dictionaries containing plotting specifications.
+        for _,P in Ps.items():
+            prods = list(P['prods'].keys())
+            for prod in prods:
+
+                # Skip if range is not defined...
+                if 'plotRangeMin' in P['prods'][prod]:
+
+                    # Special ranges for spectral products
+                    if prod in P['spectral']:
+
+                        # Full spectrum ranges
+                        P['prods'][prod]['plotRangeMin_spectral'] = common_ranges[prod]['plotRangeMin_spectral']
+                        P['prods'][prod]['plotRangeMax_spectral'] = common_ranges[prod]['plotRangeMax_spectral']
+
+                        # Ranges for spectral plots of statistics
+                        for stat_plot in P['stats_spectral_plots']:
+                            if 'plotRangeMin_%s' % stat_plot in P['prods'][prod]:
+                                P['prods'][prod]['plotRangeMin_%s' % stat_plot] = common_ranges[prod]['plotRangeMin_%s' % stat_plot]
+                                P['prods'][prod]['plotRangeMax_%s' % stat_plot] = common_ranges[prod]['plotRangeMax_%s' % stat_plot]
+
+                    # Band-by-band, prod-by-prod ranges
+                    for b0,band in enumerate(P['prods'][prod]['commonBands']):
+                        P['prods'][prod]['plotRangeMin'][b0] = common_ranges[prod]['plotRangeMin'].loc[band]
+                        P['prods'][prod]['plotRangeMax'][b0] = common_ranges[prod]['plotRangeMax'].loc[band]
+
+    # Launch plotting
+    for MDBfile,path_output in zip(MDBfiles,paths_output):
+
+        if path_output != path_output0:
+            options['path_output'] = path_output
+
+        MDB_plot_spectral_main(Ps[MDBfile], options)
+        MDB_plot_nonSpectral_main(Ps[MDBfile], options)
+        MDB_plot_quality_flags_main(MDBfile, options)
 
         if MDB_matchup_by_matchup_plots:
             MDB_plot_RGB_main(MDBfile,options)
+
+    options['path_output'] = path_output0
+
+    return
 
 def MDB_main(options):
     '''
@@ -1597,7 +2118,13 @@ def MDB_main(options):
     Several MDB netCDF4 and CSV files and plots (PNGs) will be created and stored under path_output/MDB
     '''
     MDB_batch(options)
-    MDB_plot_batch(options)
+
+    # Do not run plot/compare collections if MDB merging and grouping is requested (this will be run in the MDB_merge step).
+    if options['MDB_merge_path'] is None and options['MDB_merge_group'] is None:
+        MDB_plot_batch(options)
+        if options['compare_collections']:
+            import compare_collections as cc
+            cc.compare_collections_batch(options)
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Perform step MDB (Matchup Data Base).")

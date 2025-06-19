@@ -5,7 +5,7 @@ import numpy as np
 import IE2MDB
 import workflow_common as wfc
 
-def MDB_adapt_to_group(MDBfile,SetID):
+def MDB_adapt_to_group(MDBfile,SetID,groupID):
     '''
     Purpose: Adapt set MDB to make it easily mergeable with other sets.
     Steps:
@@ -20,17 +20,24 @@ def MDB_adapt_to_group(MDBfile,SetID):
     '''
 
     # Read input MDBfile
-    MDB = xr.open_dataset(MDBfile, engine='netcdf4')
+    MDB = xr.open_dataset(MDBfile, engine='netcdf4', decode_times=False, decode_timedelta=False)
+
+    # Fix xarray bug
+    for variable in list(MDB.variables.keys()):
+        spare = MDB[variable].values
 
     # Define SetID variable
-    MDB['SetID'] = 0*MDB['insitu_stations'] + SetID
+    MDB['SetID'] = 0*MDB['insitu_stations'].astype(object) + SetID
+    MDB.attrs['satellite_SetID'] = groupID
 
     # Change matchup ids to contain the SetID tag
-    MDB['matchup_id'] = SetID + '_' + MDB['matchup_id']
+    MDB['matchup_id'    ] = SetID + '_' + MDB['matchup_id'    ]
+    MDB['matchup_id_all'] = SetID + '_' + MDB['matchup_id_all']
 
     # Change statistics variables and coordinates to contain the SetID tag
     for var in ['matchup_statistics_singleBand','products_singleBand','statistics_singleBand',
-                'matchup_statistics_spectral'  ,'products_spectral'  ,'statistics_spectral'  ]:
+                'matchup_statistics_spectral'  ,'products_spectral'  ,'statistics_spectral'  ,
+                'satellite_flags_prevalence', 'satellite_macropixel_screening_prevalence']:
         if var in MDB:
             MDB = MDB.rename({var:'%s_%s' % (var,SetID)})
 
@@ -81,7 +88,9 @@ def MDB_merge_main(options_batch):
 
     # Define groups according to 'MDB_merge_group' option define under each [SetID:###] section (default: None, not defined)
     # Iterate on SetIDs defined in the batch run.
-    for SetID, options in options_batch.items():
+    for SetID in sorted(options_batch.keys()):
+
+        options = options_batch[SetID]
 
         # if SetID not belonging to any group, skip
         groupID = options['MDB_merge_group']
@@ -125,34 +134,41 @@ def MDB_merge_main(options_batch):
             if MDBgroupFile_exists:
                 MDBgroupFiles[groupID][MDBgroupFileName] = []
             elif MDBgroupFileName not in MDBgroupFiles[groupID]:
-                MDBgroupFiles[groupID][MDBgroupFileName] = [MDB_adapt_to_group(MDBfile, SetID)]
+                MDBgroupFiles[groupID][MDBgroupFileName] = [MDB_adapt_to_group(MDBfile, SetID, groupID)]
             else:
-                MDBgroupFiles[groupID][MDBgroupFileName].append(MDB_adapt_to_group(MDBfile, SetID))
+                MDBgroupFiles[groupID][MDBgroupFileName].append(MDB_adapt_to_group(MDBfile, SetID, groupID))
 
     # If no group identified, then skip
     if not MDBgroupFiles:
         return
 
     # Force some MDB_merge options
-    # NB: other options here corresponds to the last set in options_batch, but do not interfere with this...
+    # NB: other options here correspond to the last set in options_batch, but do not interfere with this...
     options['path_output'] = options['MDB_merge_path']
-    options['MDB_stats_plots'] = True
-    options['MDB_matchup_by_matchup_plots'] = False
 
     # Merge MDBs for each identified group
-    for groupID in MDBgroupFiles.keys():
+    for groupID in sorted(MDBgroupFiles.keys()):
         options['SetID'] = groupID
-        for MDBgroupFileName in MDBgroupFiles[groupID].keys():
+        for MDBgroupFileName in sorted(MDBgroupFiles[groupID].keys()):
 
             # Skip merge if file already exists
             MDBgroupFile = os.path.join(options['path_output'],'MDB',MDBgroupFileName)
-            if os.path.exists(MDBgroupFile):
+            MDBgroupFile_exists = wfc.exists_remove_file(MDBgroupFile, options['overwrite_MDB'])
+            if MDBgroupFile_exists:
                 continue
 
             print('Creating merged MDB for group "%s"' % groupID)
 
             # Merge list of MDBs, e.g. [MDB1,MDB2,MDB3]
             MDB = xr.merge(MDBgroupFiles[groupID][MDBgroupFileName])
+
+            # xarray: solve dtype issues:
+            varList = []
+            for mdb in MDBgroupFiles[groupID][MDBgroupFileName]:
+                for mdb_var in mdb.variables.keys():
+                    if mdb_var not in varList:
+                        MDB[mdb_var] = MDB[mdb_var].astype(mdb[mdb_var].dtype)
+                        varList.append(mdb_var)
 
             # Fix issues with mixture of arrays and strings (bug produced when merging)
             for v in list(MDB.variables.keys()):
@@ -165,29 +181,34 @@ def MDB_merge_main(options_batch):
             # Compute statistics
             MDB = IE2MDB.MDBstatistics(MDB, options)
 
+            # Add quality flag prevalence metrics
+            MDB = IE2MDB.MDBqualityFlags(MDB)
+
             # Define global attributes
             MDB.attrs['description'] = 'Matchup Data Base (MDB) file for group "%s" (merged)' % groupID
             MDB.attrs = wfc.DB_general_attributes(MDB.attrs)
             attrs = list(MDB.attrs.keys())
 
-            # Delete insitu- and MDB-specific
+            # Delete insitu- and MDB-specific attributes
             for attr in attrs:
                 if attr.startswith('insitu_') or attr.startswith('MDB_'):
                     del MDB.attrs[attr]
-            MDB.attrs['satellite_products_spectral']    = ', '.join([str(s) for s in MDB.products_spectral.values])
-            MDB.attrs['satellite_products_nonSpectral'] = ', '.join([str(s) for s in MDB.products_singleBand.values if not '_'.join(s.split('_')[:-1]) in MDB.products_spectral.values])
-            MDB.to_netcdf(path=MDBgroupFile, mode='w', engine='netcdf4')
+
+            # Save to netCDF
+            wfc.store_netcdf(MDB,MDBgroupFile)
 
             # CSV containing set-by-set and group statistics
-            IE2MDB.MDB2CSV(MDBgroupFile)
+            if options['MDB_stats_plots']:
+                IE2MDB.MDB2CSV(MDBgroupFile)
 
     # MDB: Merged plots
     # Plots scatter points and scatter spectra are coloured according to the different sets composing the merged MDB.
-    for groupID in MDBgroupFiles.keys():
-        options['SetID'] = groupID
-        for MDBgroupFileName in MDBgroupFiles[groupID].keys():
+    MDBfiles = [os.path.join(options['path_output'],'MDB',MDBfile) for MDBfile in sorted(MDBgroupFiles[groupID].keys())]
+    IE2MDB.MDB_plot_batch(options,MDBfiles=MDBfiles)
 
-            MDBgroupFile = os.path.join(options['path_output'],'MDB',MDBgroupFileName)
-
-            IE2MDB.MDB_plot_nonSpectral_main(MDBgroupFile,options)
-            IE2MDB.MDB_plot_spectral_main(MDBgroupFile,options)
+    # Trigger compare collections
+    if options['compare_collections']:
+        import compare_collections as cc
+        for groupID in sorted(MDBgroupFiles.keys()):
+            options['SetID'] = groupID
+            cc.compare_collections_batch(options)
