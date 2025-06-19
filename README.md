@@ -74,7 +74,9 @@ NB: This video is partially *out of date*.
 
 ## Related online sources
 
-**EUMETSAT Ocean Colour Services**: https://www.eumetsat.int/ocean-colour-services 
+**EUMETSAT Ocean Colour Services**: https://user.eumetsat.int/data/satellites/sentinel-3/ocean-colour-service
+
+**EUMETSAT OLCI user guide (level-2): https://user.eumetsat.int/resources/user-guides/sentinel-3-ocean-colour-level-2-data-guide 
 
 **Sentinel-3 OLCI Collection-3 Report**: https://user.eumetsat.int/s3/eup-strapi-media/Sentinel_3_OLCI_L2_report_for_baseline_collection_OL_L2_M_003_2_B_c8bbc6d986.pdf
 
@@ -123,7 +125,7 @@ optionally apply time interpolation, calculate matchup statistics, and store int
 
 **SatData**: We will use "SatData" to refer to an image file/directory. In the case of standard L1/L2 S3/OLCI products, 
 it is composed of a directory containing several netCDF files, each containing one/several products + a manifest.xml file 
-(see [OLCI User Manual](https://earth.esa.int/eogateway/documents/20142/1564943/Sentinel-3-OLCI-Marine-User-Handbook.pdf)).
+(see [OLCI User Manual](https://user.eumetsat.int/resources/user-guides/sentinel-3-ocean-colour-level-2-data-guide)).
 
 **IDB** (In situ Data Base): a netCDF file containng all the information related to the inputted insitu data.
 + (if requested) ancillary information can be retrieved from 
