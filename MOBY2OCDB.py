@@ -4,7 +4,8 @@ import numpy as np
 import re
 import glob
 from bs4 import BeautifulSoup
-from urllib.request import urlopen
+import requests
+from urllib.request import Request, urlopen
 import pandas as pd
 import datetime
 
@@ -18,7 +19,7 @@ Author: Juan Ignacio Gossn
 
 def downloadMOBY(pathNative,dateStart,dateEnd,URL='https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/',MOBY_dataQuality=['Good','Questionable']):
     '''
-    Download MOBY hyperspectral files qith specified data quality.
+    Download MOBY hyperspectral files with specified data quality.
     :param pathNative: path to the downloaded MOBY hyperspectral files, a string.
     :param dateStart: a string, format yyyy-mm-ddThh:mm:ss, no data will be downloaded before this date
     :param dateEnd: a string, format yyyy-mm-ddThh:mm:ss, no data will be downloaded after this date
@@ -28,66 +29,118 @@ def downloadMOBY(pathNative,dateStart,dateEnd,URL='https://www.star.nesdis.noaa.
     :return: (nothing)
     MOBY native data will be downloaded to pathNative
     '''
-    # read URL and parse it using html parser
-    MOBYspectralListing = BeautifulSoup(urlopen(URL).read(), "html.parser")
+
 
     # Check MOBY_dataQuality
     if type(MOBY_dataQuality) == str:
         MOBY_dataQuality = wfc.splitS(MOBY_dataQuality)
-    MOBY_dataQuality = [str(arm) for arm in MOBY_dataQuality]
     try:
-        MOBY_dataQualityValid = ['Good', 'Questionable', 'Bad', 'Bad and Cloudy']
+        # Tranform to lower case because MOBY files may change case..
+        MOBY_dataQuality = [dq.lower() for dq in MOBY_dataQuality]
+
+        # At least one acceptable dta quality
         assert((type(MOBY_dataQuality) == list) and len(MOBY_dataQuality)>0)
-        assert(np.all([dq in MOBY_dataQualityValid for dq in MOBY_dataQuality]))
+
+        # Check content of MOBY_dataQuality
+        MOBY_dataQualityValid = ['bad and cloudy', 'bad', 'questionable', 'good']
+        MOBY_dataQuality = [dq for dq in MOBY_dataQualityValid if dq in MOBY_dataQuality]
+
+        assert(len(MOBY_dataQuality) > 0)
+
     except:
         raise ValueError('MOBY_dataQuality must be a list with at least one element from the following list: %s, '
                          '%s provided instead' % (MOBY_dataQualityValid,MOBY_dataQuality))
 
-    # Each link is coloured to its associated data quality tag (Good, Bad, Questionable, Bad and Cloudy)
-    data_quality_colors = MOBYspectralListing.find('body').find('p').find_all('font')
-
-    data_quality_colors = {col.attrs['color']:col.string for col in data_quality_colors}
-
-    # List all links in the main webpage (each corresponding to a MOBY hyperspectral submission)
-    links = MOBYspectralListing.find_all('li')
-
-    MOBYsubmissionsURLs = []
-
-    for link in links:
-        MOBYsubmissionName = link.find('a').attrs['href']
-        qTag = data_quality_colors[link.find('font').attrs['color']]
-
-        # Only keep those whose tag is in the requested tag list
-        if qTag in MOBY_dataQuality:
-            MOBYsubmissionsURLs += [URL + MOBYsubmissionName]
-
-    # Access each submission and print the 'soup' to a file in pahOut
-    u0 = 0
-
+    # Create path to MOBY native data if still not existing
     if not os.path.exists(pathNative):
         os.makedirs(pathNative)
 
-    for URL in MOBYsubmissionsURLs:
-        submissionID = os.path.basename(URL)
+    # read URL and parse it using html parser
+    headers = {'User-Agent': 'Mozilla/5.0'}
+    response = requests.get(URL, headers=headers)
+
+    # Check if connection to MOBY source was successgul
+    if response.status_code == 200:
+        soup = BeautifulSoup(response.text, 'html.parser')
+    else:
+        raise ValueError('Failed to fetch MOBY data from %s. Status code: %s' % (URL,response.status_code))
+
+    # Extract all hyperlinks (adjust selector if needed)
+    try:
+        MOBY_files_all = [a['href'] for a in soup.find_all('a') if a['href'].endswith('.txt')]
+    except:
+        raise ValueError('Issue reading MOBY databse. Maybe format of database changed? Check %s' % URL)
+    
+    # Pre-select according to submission date
+    MOBY_files_preSelect = []
+    for MOBY_file in MOBY_files_all:
         try:
-            submissionDate = int(submissionID.split('_')[1][:8])
-            assert(submissionDate>=int(dateStart[:4] + dateStart[5:7] + dateStart[8:10]))
-            assert(submissionDate<=int(dateEnd[:4]   + dateEnd[5:7]   + dateEnd[8:10]  ))
+            MOBY_file_tags = MOBY_file.split('.')[0].split('_')
+
+            assert ('specialprc' not in MOBY_file_tags)
+
+            submissionDate = int(''.join([ch for ch in MOBY_file_tags[1] if ch.isdigit()]))
+            assert (submissionDate >= int(dateStart[:4] + dateStart[5:7] + dateStart[8:10] + dateStart[11:13]))
+            assert (submissionDate <= int(dateEnd[:4]   + dateEnd[5:7]   + dateEnd[8:10]   + dateEnd[11:13]))
         except:
             continue
+        MOBY_files_preSelect = MOBY_files_preSelect + [MOBY_file]
 
-        u0+=1
-
-        pathSubmission = os.path.join(pathNative,submissionID)
-        if os.path.exists(pathSubmission):
-            print('%s already downloaded, skipping' % submissionID)
-        else:
-            print('Downloading %s' % submissionID)
-            MOBYsubmission = BeautifulSoup(urlopen(URL).read(), "html.parser")
-            with open(pathSubmission, 'w') as f:
-                print(MOBYsubmission, file=f)
-    if u0==0:
+    # No MOBY data in the selected time range
+    if len(MOBY_files_preSelect) == 0:
         raise ValueError('No MOBY data for the selected time range and data quality!')
+
+    # Screen for quality and download if not available locally
+    zeroFiles = True
+    for file in MOBY_files_preSelect:
+
+        file_url = URL + file
+        print('Checking MOBY file: %s' % file)
+
+        # Fetch file content in memory
+        response = requests.get(file_url)
+        if response.status_code != 200:
+            print("Failed to fetch file, skipping ...")
+            continue
+
+        # Load all content of file
+        content = response.text
+
+        # Check if target line exists: "FhdS ... Day's data were marked ..."
+        try:
+            content_header_quality = [line for line in content.split('\n')[:20] if 'FhdS ' in line and "Day's data were marked " in line][0].lower()
+        except:
+            print("Data quality could not be detected, skipping ...")
+            continue
+
+        # Detect data quality
+        dq_file = 'unknown'
+        for dq in MOBY_dataQualityValid:
+            if len(content_header_quality.split(dq)) == 2:
+                dq_file = dq
+                break
+
+        if dq_file not in MOBY_dataQuality:
+            print('Data quality is %s, skipping' % dq_file)
+            continue
+
+        # Set false if at least one good file found
+        if zeroFiles:
+            zeroFiles = False
+
+        # Download is still not available locally
+        pathSubmission = os.path.join(pathNative,file)
+        if os.path.exists(pathSubmission):
+            print('File already downloaded, skipping')
+        else:
+            print('Downloading file')
+            with open(pathSubmission, 'wb') as f:
+                f.write(response.content)
+
+    # Raise error if no good file was found
+    if zeroFiles:
+        raise ValueError('No MOBY data for the selected data quality!')
+
 
 def MOBYnativeExtractData(pathNative,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=750,wavelengthStep=0.125,armPreferences=[21,22,1,2,27,7]):
     '''
@@ -172,8 +225,14 @@ def MOBYnativeExtractData(pathNative,dateStart,dateEnd,wavelengthMin=350,wavelen
     for pathFile in MOBYnativeFiles:
         fileID = os.path.basename(pathFile)[:-4]
 
-        dataNative = open(pathFile, "r").readlines()
-        dataNative = [d.replace('\n','').strip() for d in dataNative]
+        # Try read the file
+        try:
+            with open(pathFile, "r", errors='ignore') as f:
+                dataNative = f.readlines()
+                dataNative = [d.replace('\n','').strip() for d in dataNative]
+        except:
+            print('Error when reading file %s, skipping' % fileID)
+            continue
 
         # Data sections
         sectionSep = np.where([s == '' for s in dataNative])[0]
@@ -468,4 +527,4 @@ if __name__== '__main__':
 
     options = wfc.config2options(args.config_file, import_defaults=True, overwrite_options=True)
 
-    MOBY2OCDB_main(insitu_input,options)
+    MOBY2OCDB_main(options['insitu_input'],options)
