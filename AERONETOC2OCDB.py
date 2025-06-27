@@ -419,7 +419,9 @@ def AERONETOC2OCDB_main(insitu_input,options):
     except:
         raise ValueError('AERONETOC_dateStart and AERONETOC_dateEnd should have format yyyy-mm-ddThh:mm:ss!')
 
-    if not options['AERONETOC_updateNative'] and os.path.exists(options['AERONETOC_pathNative']):
+    dataLevel_10 = int(10*float(options['AERONETOC_dataLevel']))
+
+    if not options['AERONETOC_updateNative'] and os.path.exists(os.path.join(options['AERONETOC_pathNative'],'LWN_Level%i_All_Points_V3' % dataLevel_10)):
         print('Not updating AERONET-OC download.')
     else:
         downloadAERONETOC(options['AERONETOC_pathNative'],
