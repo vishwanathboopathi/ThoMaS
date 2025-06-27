@@ -1002,7 +1002,7 @@ def MDB_plot_specs(MDBfile, options):
 
             # commonBandsReduced: plot only for reduced number of bands (mainly for the PACE case)
             spectral_bands_plot = np.array(wfc.splitS(P['setInfo'].get('spectral_bands_plot')), dtype=float)
-            if spectral_bands_plot:
+            if spectral_bands_plot.size>0:
                 prod_v['commonBandsReduced'] = np.intersect1d(prod_v['commonBands'], spectral_bands_plot)
             else:
                 prod_v['commonBandsReduced'] = prod_v['commonBands']
