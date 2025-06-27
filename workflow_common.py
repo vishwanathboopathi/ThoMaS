@@ -1043,7 +1043,7 @@ def store_netcdf(xDB, xDBfile):
     '''
 
     global_encoding = {'zlib': True,'complevel': 5, 'shuffle': True}
-    encoding = {var: {**global_encoding, **{'dtype': xDB[var].dtype}} for var in xDB.variables}
+    encoding = {var: {**global_encoding, **{'dtype': xDB[var].dtype}} for var in xDB.variables if not (np.issubdtype(xDB[var].dtype, str) or np.issubdtype(xDB[var].dtype, 'O'))}
 
     xDB.to_netcdf(path=xDBfile,mode='w',engine='netcdf4', encoding=encoding)
     return
