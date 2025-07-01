@@ -10,6 +10,7 @@ dependencies:
   - conda-forge::python
   - conda-forge::cdsapi
   - conda-forge::matplotlib
+  - conda-forge::earthaccess
   - conda-forge::netcdf4
   - conda-forge::numpy
   - conda-forge::pandas
