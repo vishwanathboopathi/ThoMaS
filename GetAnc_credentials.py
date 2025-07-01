@@ -14,7 +14,7 @@ class GetAnc_credentials:
         '''
         Define credentials specifications.
 
-        credentialsID: a string, 'NASA_Earth_Data', 'ECWMF_ADS' or 'ECMWF_CDS'
+        credentialsID: a string, 'NASA_OBPG', 'ECWMF_ADS' or 'ECMWF_CDS'
 
         title: the title of the pop-up window
         key_string: how the key is called (depends on credentials specs)
@@ -31,7 +31,7 @@ class GetAnc_credentials:
 
         out = {'credentialsID':credentialsID}
 
-        if credentialsID == 'NASA_Earth_Data':
+        if credentialsID == 'NASA_OBPG':
             if platform.system() == 'Windows':
                 out['credentials_filename'] = '_netrc'
             else:
@@ -58,8 +58,8 @@ class GetAnc_credentials:
             out['secret_string'] = 'key'
             out['URL_string'] = 'https://cds.climate.copernicus.eu/how-to-api'
             out['obtainCredsString'] = 'Click here to obtain API credentials (log in to ECMWF first and accept "Terms of Use", see README!)'
-        elif credentialsID == 'EUMETSAT_Data_Store':
-            out['credentials_filename'] = '.eumdac_credentials.json'
+        elif credentialsID == 'EUMETSATdataStore':
+            out['credentials_filename'] = os.path.join('.eumdac','credentials')
             out['title'] = 'Login EUMETSAT Data Store credentials'
             out['storeCredsString'] = 'Store %s credentials in your home directory.\nNB: These are NOT the EO Portal login credentials' % credentialsID.replace('_', ' ')
             out['key_string'] = 'consumer_key'
@@ -77,7 +77,7 @@ class GetAnc_credentials:
         '''
         Erase credentials line in file (netrc case) or full credentials file (json case)
 
-        credentialsID: a string, 'NASA_Earth_Data', 'ECWMF_ADS' or 'ECMWF_CDS'
+        credentialsID: a string, 'NASA_OBPG', 'ECWMF_ADS' or 'ECMWF_CDS'
         PyQT_or_Tk: a string, either 'PyQT' or 'Tk' (default='PyQT')
         '''
 
@@ -96,9 +96,7 @@ class GetAnc_credentials:
             return
 
         # If JSON file, remove file. If netrc, remove specific line. (JSON or netrc according to "specs")
-        if credentialsFile.endswith('.json'):
-            os.remove(credentialsFile)
-        elif credentialsFile.endswith('netrc'):
+        if credentialsFile.endswith('netrc'):
             credLine = f'machine {specs["URL_string"].split("://")[-1]}'
             os.chmod(credentialsFile, stat.S_IRUSR | stat.S_IWUSR)
 
@@ -108,7 +106,8 @@ class GetAnc_credentials:
             lines_to_keep = [line for line in lines if credLine not in line]
             with open(credentialsFile, 'w') as file:
                 file.writelines(lines_to_keep)
-
+        else:
+            os.remove(credentialsFile)
         return
 
     # Check if credentials are stored
@@ -117,7 +116,7 @@ class GetAnc_credentials:
         '''
         Check if credentials are already stored.
 
-        credentialsID: a string, 'NASA_Earth_Data', 'ECWMF_ADS' or 'ECMWF_CDS'
+        credentialsID: a string, 'NASA_OBPG', 'ECWMF_ADS' or 'ECMWF_CDS'
 
         return: credentialsStored, a Boolean.
         '''
@@ -127,9 +126,7 @@ class GetAnc_credentials:
         credentialsFile = specs['credentialsFile']
 
         # If JSON file exists, assume credentials are stored. If netrc check for specific line. (JSON or netrc according to "specs")
-        if credentialsFile.endswith('json'):
-            return os.path.exists(credentialsFile)
-        elif credentialsFile.endswith('netrc'):
+        if credentialsFile.endswith('netrc'):
             if not os.path.exists(credentialsFile):
                 return False
             else:
@@ -139,6 +136,8 @@ class GetAnc_credentials:
                 fo.close()
                 credentialsStored = np.any(['machine %s ' % specs['URL_string'].split('://')[-1] in line for line in lines])
                 return credentialsStored
+        else:
+            return os.path.exists(credentialsFile)
 
     # Read user credentials
     @staticmethod
@@ -146,7 +145,7 @@ class GetAnc_credentials:
         '''
         Read user credentials
 
-        credentialsID: a string, 'NASA_Earth_Data', 'ECWMF_ADS' or 'ECMWF_CDS'
+        credentialsID: a string, 'NASA_OBPG', 'ECWMF_ADS' or 'ECMWF_CDS'
         '''
 
         # Get credentials file
@@ -161,12 +160,7 @@ class GetAnc_credentials:
             raise ValueError(missingCredentials)
 
         # Read credentials, either from json or from netrc (according to "specs")
-        if credentialsFile.endswith('.json'):
-            with open(credentialsFile, 'r') as file:
-                data = json.load(file)
-                key = data[specs['key_string']]
-                secret = data[specs['secret_string']]
-        elif credentialsFile.endswith('netrc'):
+        if credentialsFile.endswith('netrc'):
             credLine = f'machine {specs["URL_string"].split("://")[-1]}'
             os.chmod(credentialsFile, stat.S_IRUSR | stat.S_IWUSR)
 
@@ -186,6 +180,11 @@ class GetAnc_credentials:
                 secret = match.group(2)  # Value after 'password'
             else:
                 raise ValueError(missingCredentials)
+        else:
+            with open(credentialsFile, 'r') as file:
+                data = json.load(file)
+                key = data[specs['key_string']]
+                secret = data[specs['secret_string']]
 
         return key,secret
 
@@ -220,10 +219,7 @@ class GetAnc_credentials:
         }
 
         # Save credentials differently if file is JSON or netrc (JSON or netrc according to credentials "specs")
-        if credentialsFile.endswith('.json'):
-            with open(credentialsFile, "w") as f:
-                json.dump(credentials, f, indent=4)
-        elif credentialsFile.endswith('netrc'):
+        if credentialsFile.endswith('netrc'):
             credLine = f'machine {URL_string.split("://")[-1]} {key_string} {key} {secret_string} {secret}\n'
             if not os.path.exists(credentialsFile):
                 with open(credentialsFile, 'w') as fo:
@@ -235,7 +231,15 @@ class GetAnc_credentials:
                 with open(credentialsFile, 'a') as fo:
                     fo.write(credLine)
                 fo.close()
+        else:
+            # if parent dir doesn't exist, create it
+            parent_dir = os.path.dirname(credentialsFile)
+            if not os.path.exists(parent_dir):
+                os.mkdir(parent_dir)
 
+            # Create file
+            with open(credentialsFile, "w") as f:
+                json.dump(credentials, f, indent=4)
         return
 
     #
@@ -389,7 +393,6 @@ class GetAnc_credentials:
         global root
 
         import tkinter as tk
-        from PIL import Image, ImageTk
 
         # Tkinter window initialization
         root = tk.Tk()
@@ -405,10 +408,10 @@ class GetAnc_credentials:
         root.option_add("*Label*background",'#f0f0f0')
         root.option_add("*Checkbutton*background",'#f0f0f0')
 
-        # Read icon (specific to ancillary source)
-        load_icon = Image.open(icon_path)
-        render = ImageTk.PhotoImage(load_icon) # Loads the given icon
-        root.iconphoto(False, render)
+        # Commented as it brings issues TODO
+        # load_icon = Image.open(icon_path)
+        # render = ImageTk.PhotoImage(load_icon)
+        # root.iconphoto(False, render)
 
         # Define frame
         frame = tk.Frame(root)
@@ -450,7 +453,7 @@ class GetAnc_credentials:
     def credentialsWindow(credentialsID: str,PyQT_or_Tk: str = 'PyQT') -> None:
         '''
         Main credentials window function.
-        credentialsID: a string, 'EUMETSAT_Data_Store', 'NASA_Earth_Data', 'ECWMF_ADS' or 'ECMWF_CDS'
+        credentialsID: a string, 'EUMETSATdataStore', 'NASA_OBPG', 'ECWMF_ADS' or 'ECMWF_CDS'
 
         Action: if credentials not stored, open pop-up window to input credentials.
         '''
