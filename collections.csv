@@ -9,11 +9,11 @@ future_operational,OL__L2M.004,OLCI,L2,IPF-Coll4,FR,,,S3A;S3B
 future_operational,OL__L2M.004,OLCI,L2,IPF-Coll4,RR,,,S3A;S3B
 alternative_products,OL__L2M.004Alt,OLCI,L2,IPF-Coll4Alt,FR,,,S3A;S3B
 alternative_products,OL__L2M.004Alt,OLCI,L2,IPF-Coll4Alt,RR,,,S3A;S3B
-operational,OBPG,OCI,L2,l2gen,FR,,PACE_OCI:L2,PACE
-operational,OBPG,MODIS,L2,l2gen,FR,,MODISA:L2,Aqua
-operational,OBPG,VIIRS,L2,l2gen,FR,,VIIRSN:L2,Suomi-NPP
-operational,OBPG,VIIRS,L2,l2gen,FR,,VIIRSJ1:L2,NOAA-20
-operational,OBPG,HawkEye,L2,l2gen,FR,,HawkEye:L2,SeaHawk1
+operational,OBPG,OCI,L2,l2gen,FR,,PACE_OCI_L2_AOP_NRT,PACE
+operational,OBPG,MODIS,L2,l2gen,FR,,MODISA_L2_OC,Aqua
+operational,OBPG,VIIRS,L2,l2gen,FR,,VIIRSN_L2_OC,Suomi-NPP
+operational,OBPG,VIIRS,L2,l2gen,FR,,VIIRSJ1_L2_OC,NOAA-20
+operational,OBPG,HawkEye,L2,l2gen,FR,,HawkEye_L2_OC,SeaHawk1
 operational,GEOL1,SEVIRI,L1,IPF-GEO,FR,,,MSG1;MSG2;MSG3;MSG4
 Coll3-IOP,OL__L2M.003-IOP,OLCI,L2,IPF-IOP,FR,,,S3A;S3B
 Coll3-IOP,OL__L2M.003-IOP,OLCI,L2,IPF-IOP,RR,,,S3A;S3B
