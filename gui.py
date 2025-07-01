@@ -9,6 +9,8 @@ import main
 import json
 import threading #To prevent window freezing when ThoMas runs
 
+from GetAnc_credentials import GetAnc_credentials
+
 path_CODE_HOME = os.path.dirname(__file__)
 saved_settings_file = os.path.join(path_CODE_HOME, 'saved_settings.json')
 
@@ -41,7 +43,7 @@ class ConfigEditor:
         self.main = main.ThoMaS_main
 
         self.config_data = {
-            "global": {"path_output": "", "SetID": "", "overwrite":""},
+            "global": {"path_output": "", "SetID": "", "overwrite":"", "credentials_EUMETSAT": "", "credentials_NASA": ""},
             "workflow":{"workflow": ""},
             "insitu": {"insitu_input": "", "insitu_satellite_time_tolerance_seconds": "", "insitu_getAncillary": "", "insitu_BRDF": "","insitu_data2OCDBfile": "", "AERONETOC_pathNative": "", "AERONETOC_dateStart": "", "AERONETOC_dateEnd": "","AERONETOC_dataLevel": "","AERONETOC_station": ""},
             "satellite": {"satellite_path-to-SatData": "","satellite_source": "","satellite_collections":"",  "satellite_platforms": "","satellite_levels": "", "satellite_resolutions": "", "satellite_BRDF": "", "satellite_download_option": ""},
@@ -58,6 +60,8 @@ class ConfigEditor:
             "path_output": "Select folder where the results will be stored",
             "SetID": "Name of the match-up set",
             "overwrite": "Overwrite outputs from previous runs\n- except satellite products and minifiles",
+            "credentials_EUMETSAT": "EUMETSAT Data Store login",
+            "credentials_NASA": "NASA Earthaccess Data login",
             "insitu_input": "Input SeaBASS file (leave BLANK if online source selected)",
             "insitu_satellite_time_tolerance_seconds": "Satellite Time Tolerance",
             "insitu_getAncillary": "Get Ancillary (ECMWF)",
@@ -495,6 +499,12 @@ class ConfigEditor:
                 ttk.Checkbutton(tab, text="", variable =var, onvalue ="all_except_SatData_minifiles", offvalue="False").grid(column=1,row=row_idx,sticky="w")
                 self.entries[(section, key)] = var
 
+            elif key == 'credentials_EUMETSAT':
+                ttk.Button(tab, text="Set credentials", command=lambda e=entry: self.credentials_EUMETSAT(e)).grid(column=1, row=row_idx,sticky="w")
+
+            elif key == 'credentials_NASA':
+                ttk.Button(tab, text="Set credentials", command=lambda e=entry: self.credentials_NASA(e)).grid(column=1, row=row_idx,sticky="w")
+
             elif key == "insitu_input":
                 entry = ttk.Entry(tab, width=40, state='readonly')  # Set the default value
                 entry.grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
@@ -679,7 +689,7 @@ class ConfigEditor:
             elif key == "satellite_download_option":
                 var = tk.StringVar(value=default_value)
                 ttk.Radiobutton(tab, text="Standard", variable=var, value="standard").grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
-                ttk.Radiobutton(tab, text="Delete after Extraction", variable=var, value="download_extract_delete").grid(column=2, row=row_idx, padx=10, pady=5, sticky='w')
+                ttk.Radiobutton(tab, text="Delete after Extraction (EUM. only)", variable=var, value="download_extract_delete").grid(column=2, row=row_idx, padx=10, pady=5, sticky='w')
                 ttk.Radiobutton(tab, text="Only list matching images", variable=var, value="list_only").grid(column=3, row=row_idx, padx=10, pady=5, sticky='w')
                 self.entries[(section, key)] = var
             elif key == "minifiles_winSize":
@@ -768,6 +778,16 @@ class ConfigEditor:
             entry.delete(0, tk.END)
             entry.insert(0, file_path)
             entry.config(state='readonly')
+
+    def credentials_EUMETSAT(self, entry):
+        GetAnc_credentials.erase_user_credentials('EUMETSATdataStore',PyQT_or_Tk='Tk')
+        if not GetAnc_credentials.credentials_stored('EUMETSATdataStore'):
+            GetAnc_credentials.credentialsWindow('EUMETSATdataStore',PyQT_or_Tk='Tk')
+
+    def credentials_NASA(self, entry):
+        GetAnc_credentials.erase_user_credentials('NASA_OBPG',PyQT_or_Tk='Tk')
+        if not GetAnc_credentials.credentials_stored('NASA_OBPG'):
+            GetAnc_credentials.credentialsWindow('NASA_OBPG',PyQT_or_Tk='Tk')
 
     def only_numeric_input(self,P):
         """Function to allow only numerical input"""
