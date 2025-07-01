@@ -4,6 +4,7 @@ import subprocess
 
 import workflow_common as wfc
 import buildSatelliteDatasets
+from GetAnc_credentials import GetAnc_credentials
 
 
 '''
@@ -117,10 +118,10 @@ if __name__ == "__main__":
 
     # Manually test the workflow:
     # args.config_file = '/full/path/to/config_file.ini'
-
     # If config file is given, then run main with given parameters, otherwise open GUI
     if args.config_file:
         ThoMaS_main(args.config_file)
     else:
-        subprocess.run(['python', os.path.join(os.path.dirname(__file__),'credentials.py')])
+        GetAnc_credentials.credentialsWindow('EUMETSATdataStore', PyQT_or_Tk='Tk')
+        GetAnc_credentials.credentialsWindow('NASA_OBPG', PyQT_or_Tk='Tk')
         subprocess.run(['python', os.path.join(os.path.dirname(__file__),'gui.py')])
