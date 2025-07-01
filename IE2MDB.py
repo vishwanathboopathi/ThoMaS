@@ -717,7 +717,8 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
 
     for var in ['satellite_centroid_lat', 'satellite_centroid_lon', 'satellite_centroid_alt','satellite_acquisition_time', 'satellite_flags_protocol', 'satellite_flags_macropixel']:
         # Rename the coordinate for the selected variable
-        EDB[var] = EDB[var].rename({'matchup_id': 'matchup_id_all'})
+        if var in EDB:
+            EDB[var] = EDB[var].rename({'matchup_id': 'matchup_id_all'})
 
     # Slice IDB and EDB to only valid matchups before merging.
     matchups_valid = EDB['matchup_id_all'].where(EDB['satellite_flags_macropixel'] == 0, drop=True).values.tolist()
@@ -1715,10 +1716,12 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
     # Iterate along matchups
     for mu in MDB.matchup_id:
 
-        # Do not plot if time_interp flag is raised
-        if 'flags_time_interp' in MDB:
-            flagged_tint = MDB['flags_time_interp'].sel({'matchup_id': mu}).values
-            if flagged_tint != 0:
+        # Do not plot if time_not_closest flag is raised
+        flag_list = MDB['satellite_flags_macropixel'].flag_meanings.split(' ')
+        if 'time_not_closest' in flag_list:
+            bit = [b for b0,b in enumerate(MDB['satellite_flags_macropixel'].flag_masks) if flag_list[b0] == 'time_not_closest'][0]
+            flagged_tint = bool(MDB['satellite_flags_macropixel'].sel({'matchup_id_all': mu}).values & bit > 0)
+            if flagged_tint:
                 continue
 
         insitu_station = MDB['insitu_stations'].sel({'matchup_id':mu}).values
@@ -1746,11 +1749,11 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
         bands = MDB['satellite_Rrs_bands'].values.tolist()
         bands_insitu = MDB['insitu_Rrs_%s_%s_bands' % (platform,sensor)].values.tolist()
 
-        date_str =MDB['satellite_acquisition_time'].sel({'matchup_id': mu}).values.item()
+        date_str =MDB['satellite_acquisition_time'].sel({'matchup_id_all': mu}).values.item()
         date_obj = datetime.datetime.strptime(date_str, "%Y-%m-%dT%H:%M:%S")
         formatted_date = date_obj.strftime("%Y-%m-%d %H:%M:%S")
 
-        flagged_mpx = MDB['satellite_flags_macropixel'].sel({'matchup_id':mu}).values
+        flagged_mpx = MDB['satellite_flags_macropixel'].sel({'matchup_id_all':mu}).values
 
         #To keep only one label for the satellite individual window pixels
         label_added = False
@@ -1780,7 +1783,7 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
         plt.tick_params(axis ='both', labelsize = 10)
 
         #If the variable flagged_mpx diff than 0 indicate invalid match-up
-        if flagged_mpx != 0 or flagged_tint !=0:
+        if flagged_mpx != 0:
             plt.figtext(0.70, 0.40, f"Satellite: {platform}"
             f"\nSensor: {sensor}"
             f"\nStation: {insitu_station}"
@@ -1830,8 +1833,8 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
         revertXaxis = True if lon[-1, 0] > lon[0, -1] else False
 
         #Select the centroind pixel of the satellite for the lon and lat
-        lat_centroid = MDB['satellite_centroid_lat'].sel({'matchup_id':mu}).values
-        lon_centroid = MDB['satellite_centroid_lon'].sel({'matchup_id':mu}).values
+        lat_centroid = MDB['satellite_centroid_lat'].sel({'matchup_id_all':mu}).values
+        lon_centroid = MDB['satellite_centroid_lon'].sel({'matchup_id_all':mu}).values
 
         row_centroid, col_centroid = np.where((lat == lat_centroid) & (lon == lon_centroid))
         if row_centroid.size > 0 and col_centroid.size > 0:
