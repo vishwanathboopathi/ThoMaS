@@ -891,7 +891,7 @@ def fileStruct(setInfo,options):
 
     return FS
 
-def listxDBfiles(options,xDB):
+def listxDBfiles(options,xDB, target_platform=None, target_sensor=None):
     '''
     Purpose: List available xDB files according to paths and filenames following what is specified in the options
      options: a dict, with the config options of the ThoMaS run for a given set
@@ -899,6 +899,7 @@ def listxDBfiles(options,xDB):
     return:
     xDBfiles: a list, each element being a /full/path/to/found/xDBfile
         xDBfiles are netCDFs with a defined name convention (see ThoMaS READMEs)
+    TODO
     '''
 
     # Define output list
@@ -908,24 +909,44 @@ def listxDBfiles(options,xDB):
     SetID = options['SetID']
     pathxDB = os.path.join(options['path_output'],xDB)
 
-    # List the files according to file name convention
-    if xDB == 'IDB':
-        xDBfiles = [os.path.join(pathxDB,'IDB_%s.nc' % SetID)]
-    elif xDB in ['EDB','MDB']:
-        satellite_datasets = read_satellite_datasets(options['path_output'])
-        EDB_winSizes = splitS(options['EDB_winSizes'])
-        for s0,setInfo in satellite_datasets.iterrows():
+    satellite_datasets = read_satellite_datasets(options['path_output'])
+
+    for s0, setInfo in satellite_datasets.iterrows():
+
+        platform = setInfo['Platform']
+        sensor = setInfo['Sensor']
+
+        # Filter according to target platform and sensor
+        if target_platform is not None:
+            if platform != target_platform:
+                continue
+
+        if target_sensor is not None:
+            if sensor != target_sensor:
+                continue
+
+        # List the files according to file name convention
+        if xDB == 'IDB':
+            xDBfile = os.path.join(pathxDB,'IDB_%s_%s_%s.nc' % (SetID,platform,sensor))
+            if os.path.exists(xDBfile):
+                xDBfiles += [xDBfile]
+        elif xDB in ['EDB','MDB']:
+            EDB_winSizes = splitS(options['EDB_winSizes'])
             protocols = splitS(options['EDB_protocols_%s' % setInfo['Level']])
             for protocol in protocols:
                 for EDB_winSize in EDB_winSizes:
-                    xDBfile = os.path.join(pathxDB, '%s_%s_%s_%s_%s_%s_%s_%s_%sx%s_%s.nc' % (xDB,setInfo['Platform'],
-                                                        setInfo['Sensor'],setInfo['Level'],setInfo['Processor'],
+                    xDBfile = os.path.join(pathxDB, '%s_%s_%s_%s_%s_%s_%s_%s_%sx%s_%s.nc' % (xDB,platform,
+                                                        sensor,setInfo['Level'],setInfo['Processor'],
                                                         setInfo['Collection'],setInfo['Resolution'],
                                                         protocol,EDB_winSize,EDB_winSize,SetID))
                     if os.path.exists(xDBfile):
                         xDBfiles += [xDBfile]
-    else:
-        raise ValueError('xDB should be a string, either "IDB", "EDB" or "MDB".')
+        else:
+            raise ValueError('xDB should be a string, either "IDB", "EDB" or "MDB".')
+
+    # Avoid repetition
+    xDBfiles = sorted(list(set(xDBfiles)))
+
     return xDBfiles
 
 def flag_data(flags,flags_we_want,ignore_flag_missing=False):
