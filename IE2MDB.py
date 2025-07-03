@@ -830,21 +830,27 @@ def MDB_batch(options):
     if not os.path.exists(pathMDB):
         os.makedirs(pathMDB)
 
-    IDBfile = wfc.listxDBfiles(options,'IDB')[0]
-    EDBfiles = wfc.listxDBfiles(options,'EDB')
+    satellite_datasets = wfc.read_satellite_datasets(options['path_output'])
 
-    for EDBfile in EDBfiles:
-        MDBfile = os.path.join(pathMDB,os.path.basename(EDBfile).replace('EDB','MDB'))
+    for s0, setInfo in satellite_datasets.iterrows():
+        platform = setInfo['Platform']
+        sensor = setInfo['Sensor']
 
-        MDBfile_exists = wfc.exists_remove_file(MDBfile, options['overwrite_MDB'])
+        IDBfile = wfc.listxDBfiles(options,'IDB', target_platform=platform, target_sensor=sensor)[0]
+        EDBfiles = wfc.listxDBfiles(options,'EDB', target_platform=platform, target_sensor=sensor)
 
-        if not MDBfile_exists:
-            print('Creating MDB file: %s!' % MDBfile)
-            MDB_build(IDBfile, EDBfile, MDBfile, options)
+        for EDBfile in EDBfiles:
+            MDBfile = os.path.join(pathMDB,os.path.basename(EDBfile).replace('EDB','MDB'))
 
-        # Create old-formatted MDB
-        if options['MDB_old_format'] and os.path.exists(MDBfile):
-            MDBold_build(MDBfile,options)
+            MDBfile_exists = wfc.exists_remove_file(MDBfile, options['overwrite_MDB'])
+
+            if not MDBfile_exists:
+                print('Creating MDB file: %s!' % MDBfile)
+                MDB_build(IDBfile, EDBfile, MDBfile, options)
+
+            # Create old-formatted MDB
+            if options['MDB_old_format'] and os.path.exists(MDBfile):
+                MDBold_build(MDBfile,options)
 
 def MDB_plot_specs(MDBfile, options):
     '''
