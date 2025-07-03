@@ -99,6 +99,8 @@ def MDB_merge_main(options_batch):
         elif groupID not in MDBgroupFiles:
             MDBgroupFiles[groupID] = {}
 
+        print('\nMerging %s MDB into %s\n' % (SetID, groupID))
+
         # Check path to merged MDBs:
         # If multiply defined or not defined when at least one MDB_group is defined raise an error.
         pathMDBgroup = options['MDB_merge_path']

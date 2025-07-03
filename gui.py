@@ -5,10 +5,13 @@ from PIL import Image, ImageTk
 import sys
 import os
 import webbrowser
-import main
 import json
 import threading #To prevent window freezing when ThoMas runs
+from multiprocessing import Process
+import time
 
+import workflow_common as wfc
+import main
 from GetAnc_credentials import GetAnc_credentials
 
 path_CODE_HOME = os.path.dirname(__file__)
@@ -33,7 +36,7 @@ class ConfigEditor:
     """ The ConfigEditor class is used to create and manage the GUI for the ThoMaS tool."""
     def __init__(self, master):
         self.master = master
-        self.master.title("ThoMaS: the Tool to generate Matchups of OC products") #Setting window title
+        self.master.title("ThoMaS: A Tool for satellite-to-field OC Matchups") #Setting window title
         self.master.geometry("1000x600")
         self.root = root
 
@@ -133,7 +136,7 @@ class ConfigEditor:
             "workflow": "Define which steps you wish to execute in your run (see following tabs).",
             "insitu":"Step description: Ingest insitu data from SeaBASS/OCDB input file and apply several transformations to make insitu comparable to satellite data (e.g. spectral matching with satellite, BRDF correction) and store them into standard IDB (In situ Data Base) netCDF4 file. This step can optionally include the acquisition of ancillary information from ECMWF at the lat-lon-times of your insitu measurements.",
             "satellite":"Step description: Download (or list those files available locally) the satellite products (L1B and/or L2) matching spatially-temporally your insitu data.",
-            "minifiles":"Step description: SatData are grouped/unnested into single netCDF4 file (one per image), sliced in horizontal dimensions, centred at the desired (in situ) location.",
+            "minifiles":"Step description: SatData are converted to a common format (grouped/unnested into single netCDF4 file, one per image), and sliced in horizontal dimensions, centred at the desired (in situ) location.",
             "EDB":"Step description. Stack minifiles, apply transformations to SatData to make them comparable to in situ (e.g. scale/unit conversion, BRDF correction) and store into standard EDB (Extraction Data Base) netCDF4 and CSV files. This step includes calculating statistics over the extraction window following EUMETSAT’s or any user-defined matchup protocol.",
             "MDB":"Step description. Combine insitu (IDB) and satellite (EDB) information indexed into insitu-satellite matchup pairs, optionally apply time interpolation, calculate matchup statistics, and store into standard MDB (Matchup Data Base) netCDF4 and CSV files. Plot match-up results (spectra, scatterplots, individual matchup RGBs, etc.)."
         }
@@ -166,11 +169,14 @@ class ConfigEditor:
         self.select_aeronetoc()
 
         # Add a label to show the status of ThoMaS message
-        self.status_label = ttk.Label(self.master, text="",relief="sunken", anchor="w", foreground="black")
+        self.status_label = ttk.Label(self.master, text="ThoMaS ready to run",relief="sunken", anchor="w", foreground="black")
         self.status_label.pack(side=tk.BOTTOM, fill=tk.X, padx=5, pady=5)
 
+        # Stop ThoMaS Button
+        ttk.Button(master, text="Stop ThoMaS", command=self.stop_ThoMaS).pack(side=tk.BOTTOM, fill=tk.X, padx=2)
+
         # Run ThoMaS Button
-        ttk.Button(master, text="Run ThoMaS", command=self.run_ThoMaS).pack(side=tk.BOTTOM, fill=tk.X)
+        ttk.Button(master, text="Run ThoMaS", command=self.run_ThoMaS).pack(side=tk.BOTTOM, fill=tk.X, padx=2)
 
         # Save Button
         ttk.Button(master, text="Save Settings", command=self.save).pack(side=tk.LEFT, fill=tk.X, pady=2)
@@ -996,18 +1002,27 @@ class ConfigEditor:
         # Update the status label to indicate the program is running
         self.status_label.config(text="ThoMaS is running...")
         # Run ThoMaS  in a separate thread to avoid window freeze
-        thread = threading.Thread(target=self.run_ThoMaS_main, args=(config_path,))
-        thread.start()
+        self.thread = threading.Thread(target=self.run_ThoMaS_main, args=(config_path,),daemon=True)
+        self.thread.start()
+
+    def stop_ThoMaS(self):
+        self.status_label.config(text="ThoMaS will stop soon... be patient :)")
+        wfc.ThoMaS_break_True()
 
     def run_ThoMaS_main(self, config_path):
-
         try:
             main.ThoMaS_main(config_path)
         except Exception as e:
-            print(f"An error occured: {e}")
-
+            print(f"An error occurred: {e}")
+            self.status_label.config(text="ThoMaS ran with errors. Ready to run again.")
+        else:
+            self.status_label.config(text="ThoMaS ran without errors. Ready to run again.")
         # Update the status label when ThoMaS completes
-        self.status_label.config(text="ThoMaS finished running.")
+
+        # still_not_running = True
+        #
+        # time.sleep(0.1)
+
 
 
 

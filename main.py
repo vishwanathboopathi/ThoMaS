@@ -25,6 +25,15 @@ def ThoMaS_main(config_file):
     '''
     ThoMaS main function, execute ThoMaS following what specified in config_file
     '''
+
+    # wfc.ThoMaS_break_False()
+    #
+    # import time
+    # for i in range(10):
+    #     print(i)
+    #     time.sleep(1)
+    #     wfc.ThoMaS_break_check_status()
+    # return
     # Read config_file.ini
     options0 = wfc.config2options(config_file, import_defaults=True, overwrite_options=True)
 
@@ -99,7 +108,6 @@ def ThoMaS_main(config_file):
     # Merge MDBs
     if 'MDB' in workflow:
         import MDB_merge
-        print('\nRunning MDB merger\n')
         MDB_merge.MDB_merge_main(options_batch)
 
     print('\nThoMaS finished!')

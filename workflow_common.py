@@ -25,6 +25,30 @@ This script contains many of the 'common' functions used by more than one routin
 
 author: Juan Ignacio Gossn (EUMETSAT)
 '''
+break_json = os.path.join(os.path.dirname(__file__), 'ThoMaS_break.json')
+
+def ThoMaS_break_True():
+    '''TODO'''
+    data = {'ThoMaS_break': True}
+    with open(break_json, 'w') as f:
+        json.dump(data, f)
+
+def ThoMaS_break_False():
+    '''TODO'''
+    data = {'ThoMaS_break': False}
+    with open(break_json, 'w') as f:
+        json.dump(data, f)
+
+def printSpec(print_string):
+    '''TODO'''
+
+
+    if len(print_string) > 0:
+        print(print_string)
+    with open(break_json, 'r') as f:
+        ThoMaS_break = json.load(f)
+    if ThoMaS_break['ThoMaS_break']:
+        raise ValueError('ThoMaS interrupted: exiting')
 
 def set_path_CODE_HOME(options):
     '''

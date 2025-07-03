@@ -14,6 +14,7 @@ import eumdac
 from GetAnc_credentials import GetAnc_credentials
 
 '''
+TODO update documentation
 Purpose of this script: Creates a list of SatData from where minifiles (extractions) will be created.
 
 The option 'query_local_DB_vertices' can only be used inside EUMETSAT's offline infrastructure, and is only supported for S3 IPF data.
