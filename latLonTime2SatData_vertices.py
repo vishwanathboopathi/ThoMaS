@@ -359,7 +359,7 @@ def vertices_date(FS,collection,date=None):
             if len(SatDataList) == 0:
                 continue
 
-            print('Vertices for %s, year %s, doy %s' % (collection['Platform'],year,doy))
+            wfc.printSpec('Vertices for %s, year %s, doy %s' % (collection['Platform'],year,doy))
 
             SatDataTimes = {wfc.dateUTC(os.path.basename(SatData),FS,product_stage='SatData'):SatData for SatData in SatDataList}
 
@@ -372,7 +372,7 @@ def vertices_date(FS,collection,date=None):
                     try:
                         vertices_PDU = manifest2vertices(SatData)
                     except:
-                        print('Problem reading %s' % os.path.basename(SatData))
+                        wfc.printSpec('Problem reading %s' % os.path.basename(SatData))
                         vertices.drop(index=t)
                         wfc.append2listlog(pathOut0, 'errorLog', SatData)
                         continue

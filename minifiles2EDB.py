@@ -316,7 +316,7 @@ def EDB2CSV(pathEDB):
     # Set output
     pathOut = '.'.join(pathEDB.split('.')[:-1] + ['csv'])
 
-    print('Creating EDB CSV: %s' % pathOut)
+    wfc.printSpec('Creating EDB CSV: %s' % pathOut)
 
     # Write general attributes as header
     with open(pathOut, 'w') as f:
@@ -402,6 +402,7 @@ def minifiles2EDB_main(options):
 
     # Loop over the different satellite_datasets (entries or rows of the satellite_datasets file).
     for _,setInfo in satellite_datasets.iterrows():
+        wfc.printSpec('')
 
         platform  = setInfo['Platform']
         sensor    = setInfo['Sensor']
@@ -419,6 +420,7 @@ def minifiles2EDB_main(options):
         # Load list of matching minifiles
         path_to_minifilesLists = os.path.join(options['path_output'], 'minifilesLists')
         minifilesList0 = os.path.join(path_to_minifilesLists, '_'.join(['minifilesList', platform, sensor, level, processor, coll, res, setID]) + '.txt')
+        minifilesError = os.path.join(path_to_minifilesLists, '_'.join(['errorSceneLog', platform, sensor, level, processor, coll, res, setID]) + '.txt')
         try:
             minifilesList = sorted([minifile.replace('\n', '') for minifile in open(minifilesList0, 'r').readlines()])
         except:
@@ -428,7 +430,7 @@ def minifiles2EDB_main(options):
         minifilesList = [m for m in minifilesList if m != '']
 
         if len(minifilesList) == 0:
-            print('No minifiles available for set "%s", platform "%s", sensor "%s", level "%s", processor "%s", '
+            wfc.printSpec('No minifiles available for set "%s", platform "%s", sensor "%s", level "%s", processor "%s", '
                   'collection "%s", resolution "%s", skipping...' % (setID, platform, sensor, level, processor, coll, res))
             continue
 
@@ -441,7 +443,7 @@ def minifiles2EDB_main(options):
 
         products = spectral + nonSpectral + ancillary
 
-        # Loop over the extraction protocols specified in config file (associated to the correpsonding product level
+        # Loop over the extraction protocols specified in config file (associated to the corresponding product level
         # defined for the current set, setInfo['Level'])
         for EDB_protocol in EDB_protocols:
             # Extraction Protocol Specifications (EPS)
@@ -495,6 +497,10 @@ def minifiles2EDB_main(options):
             # Loop over EDB_winSizes specified in config file (an EDB per set, extraction protocol and EDB_winSize will be produced)
             for EDB_winSize in EDB_winSizes:
 
+                # Should only activate if no minifiles are left after a corrupted minifile was detected
+                if len(minifilesList) == 0:
+                    continue
+
                 # Define extraction set ID:
                 winStr = '%sx%s' % (str(EDB_winSize), str(EDB_winSize))
                 extractions_setID = '_'.join(['EDB',platform,sensor,level,processor,coll,res,EDB_protocol,winStr,setID])
@@ -507,7 +513,7 @@ def minifiles2EDB_main(options):
                 if not os.path.exists(pathEDB):
                     os.makedirs(pathEDB)
                 EDBfile = os.path.join(pathEDB, extractions_setID + '.nc')
-                print('creating EDB: %s' % extractions_setID)
+                wfc.printSpec('creating EDB: %s' % extractions_setID)
 
                 # if overwrite_EDB = True, then delete EDB
                 EDBfile_exists = wfc.exists_remove_file(EDBfile, options['overwrite_EDB'])
@@ -606,30 +612,54 @@ def minifiles2EDB_main(options):
 
                 ### FILL EDB RAW PRODUCTS FROM MINIFILES (before flags, outliers, statistics, macropixel screening)
                 flag_prod_attrs = False
+
+                # List of extrIDs for which the corresponding minifile is found to be corrupted
+                extrID_corrupted = []
+
                 for extrID,imgPath in extractions.items():
+                    wfc.printSpec('')
                     latIS, lonIS, _ = wfc.minifileSuffix2latLonWinSize(imgPath)
                     SatData_name = '.'.join(os.path.basename(imgPath).split('.')[:-2])
-                    # minifile in its original size
-                    minifile0 = xr.open_dataset(imgPath, engine='netcdf4') # pre-sliced minifile
-                    # Minifile metadata (xarray does not support groups in netcfd4)
-                    # minifile0_metadata = xr.open_dataset(imgPath, group='/Source', engine='netcdf4')
 
-                    # Slice minifile0 according to EDB_winSize
-                    # some checks
+                    # TODO: check!
                     minifiles_winSize = int(options['minifiles_winSize'])
-                    if len(minifile0.rows) != len(minifile0.columns) != minifiles_winSize:
-                        raise ValueError('Minifile rows and columns should be the same size!')
-                    elif minifiles_winSize<EDB_winSize:
+                    try:
+                        # minifile in its original size
+                        minifile0 = xr.open_dataset(imgPath, engine='netcdf4') # pre-sliced minifile
+
+                        winSizeMF = len(minifile0.rows)
+
+                        win = slice(winSizeMF//2-EDB_winSize//2,winSizeMF//2+EDB_winSize//2+1)
+
+                        # Minifile sliced to the required window size
+                        minifile = minifile0.sel(rows=win,columns=win)
+
+                        assert (len(minifile0.rows) == len(minifile0.columns) == minifiles_winSize)
+                    except:
+                        wfc.printSpec('Corrupted minifile %s, removing from Extraction Data Base' % os.path.basename(imgPath))
+
+                        # Mark extrID as corrupted
+                        extrID_corrupted.append(extrID)
+
+                        # Remove from minifilesList log and add to error log
+                        wfc.append2listlog(os.path.dirname(minifilesError),os.path.basename(minifilesError),imgPath)
+                        wfc.delete_from_listlog(os.path.dirname(minifilesList0),os.path.basename(minifilesList0),imgPath)
+
+                        # remove from minifilesList
+                        minifilesList = [mf for mf in minifilesList if mf != imgPath]
+
+                        # Abort EDB creation if no un-corrupted minfiles are left...
+                        if len(minifilesList) == 0:
+                            wfc.printSpec('No minifiles available for set "%s", platform "%s", sensor "%s", level "%s", processor "%s", '
+                                          'collection "%s", resolution "%s", skipping...' % (setID, platform, sensor, level, processor, coll, res))
+                            break
+
+                    if minifiles_winSize < EDB_winSize:
                         raise ValueError('Minifile window size (minifiles_winSize=%i) is smaller than one of the '
                                          'requested extraction sizes (EDB_winSize=%i). '
-                                         'Please check inputted config_file.ini!' % (minifiles_winSize,EDB_winSize))
+                                         'Please check inputted config_file.ini!' % (minifiles_winSize, EDB_winSize))
 
-                    winSizeMF = len(minifile0.rows)
 
-                    win = slice(winSizeMF//2-EDB_winSize//2,winSizeMF//2+EDB_winSize//2+1)
-
-                    # Minifile sliced to the required window size
-                    minifile = minifile0.sel(rows=win,columns=win)
 
                     # Fill EDB with data...
                     # 1) Ancillary info
@@ -674,7 +704,7 @@ def minifiles2EDB_main(options):
                             try:
                                 EDB[prod].loc[{'extractions': extrID}] = minifile[FS['%s_name' % (prod)]].values
                             except:
-                                print('Shape Mismatch! Exceptionally skipping... : \n'
+                                wfc.printSpec('Shape Mismatch! Exceptionally skipping... : \n'
                                       'extraction ID: %s\n'
                                       'product: %s' % (extrID, prod))
                                 EDB[prod].loc[{'extractions': extrID}] = np.nan
@@ -683,6 +713,17 @@ def minifiles2EDB_main(options):
                             EDB['flags'].attrs['flag_meanings'] = minifile[FS['flags_name']].flag_meanings
                             EDB['flags'].attrs['flag_masks'] = minifile[FS['flags_name']].flag_masks
                             flag_prod_attrs = True
+
+                # Should only activate if no minifiles are left after a corrupted minifile was detected
+                if len(minifilesList) == 0:
+                    continue
+
+                # Remove corrupted extrIDs from EDB and extractions
+                if len(extrID_corrupted) > 0:
+                    EDB = EDB.sel({'extractions': [extr for extr in extractions.keys() if extr not in extrID_corrupted]})
+                    for extr in extrID_corrupted:
+                        extractions.pop(extr)
+
 
                 # 3) Apply scale/gain/offset transformation over raw products (NB: SCALE is applied first! Check/change if necessary)
                 for prod in products:

@@ -291,7 +291,7 @@ def QAAv6(Rrs_bands_input,Rrs_input,params,pathWaterIOP):
         waveDiff = np.abs(Rrs_bands[band] - params['QAAv6_lambda_' + band])
         bandLacking  = (waveDiff > params['QAAv6_waveDiffThresh']).values
         if 1 > np.sum(bandLacking)/len(bandLacking) > 0.10:
-            print('WARNING: Inputted data lack needed %s band to calculate IOP inversion in more than 10% of the '
+            wfc.printSpec('WARNING: Inputted data lack needed %s band to calculate IOP inversion in more than 10% of the '
                   'inputted spectra: Maximum acceptable spectral distance to QAA %s band (%s nm) = %s nm.'
                           % (band, band, params['QAAv6_lambda_' + band], params['QAAv6_waveDiffThresh']))
 
@@ -630,6 +630,7 @@ def spectralMatch_main(RrsBandsExact,Rrs,RrsUnc,platform,sensor,pathANC):
         # Loop instead of giant matrix operation to avoid large memory allocation crash!
         for station in range(Nstations):
             for satBand in range(NsatBands):
+                wfc.printSpec('')
                 spectralMatchFactorAllBands = np.divide.outer(RrsModelledOut[station,satBand], RrsModelledInp[station,:])
                 # Set band-shifting factors to 1 if QAAv6 failed (only when not-NaN...)
                 if QAAv6_fail[station]:
@@ -691,7 +692,7 @@ def spectralMatch_main(RrsBandsExact,Rrs,RrsUnc,platform,sensor,pathANC):
             spectralMatch_fail_meanings = spectralMatch_fail_meanings.strip()
     elif spectralMatch == 'TaloneZibordiPitarch24':
 
-        print('Computing spectral reconstruction method from Talone, Zibordi and Pitarch')
+        wfc.printSpec('Computing spectral reconstruction method from Talone, Zibordi and Pitarch')
 
         RrsREF = read_reference_dataset(pathANC)
 
@@ -700,7 +701,7 @@ def spectralMatch_main(RrsBandsExact,Rrs,RrsUnc,platform,sensor,pathANC):
             RrsUncMatched = None
         elif np.shape(Rrs) == np.shape(RrsUnc):
             MC = 30
-            print('In situ uncertainties propagated through spectral match scheme via simple Monte Carlo approach')
+            wfc.printSpec('In situ uncertainties propagated through spectral match scheme via simple Monte Carlo approach')
         else:
             raise ValueError('Rrs and RrsUnc should have the same shape!')
 
@@ -774,6 +775,7 @@ def match_to_closest_band(bandsNominalUnmatched,quantityUnmatched,quantityUncUnm
         spectralMatch_fail_meanings = ''
 
     for b0, bandSatMean, bandSatNominal in zip(range(Nstations), bandsSatMean, bandsSatNominal):
+        wfc.printSpec('')
 
         bit = np.uint64(2 ** (b0))
         spectralMatch_fail_masks.append(bit)
@@ -822,6 +824,7 @@ def insitu2satellite_spectralMatching_main(DB,platform,sensor,options):
     spectral_quantities_type = get_spectral_type(DB)
 
     for quantity, type in spectral_quantities_type.items():
+        wfc.printSpec('')
 
         # Initialise quantityUncUnmatched to prevent bugs...
         quantityUncUnmatched = None

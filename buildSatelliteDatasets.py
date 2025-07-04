@@ -46,7 +46,7 @@ def buildSatelliteDatasets(options, save_flag=True):
 
     wfc.checkrequiredFields(options, requiredFields=['SetID'],message='Field %s should be specified in the inputted config_file.ini (GUI: Folder to Satellite Data)!')
 
-    print('Building satellite_datasets file from specified options in config_file...')
+    wfc.printSpec('Building satellite_datasets file from specified options in config_file...')
 
     # Check required field
     wfc.checkrequiredFields(options,requiredFields=['satellite_collections','satellite_levels','satellite_resolutions',

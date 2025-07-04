@@ -99,7 +99,7 @@ def MDB_merge_main(options_batch):
         elif groupID not in MDBgroupFiles:
             MDBgroupFiles[groupID] = {}
 
-        print('\nMerging %s MDB into %s\n' % (SetID, groupID))
+        wfc.printSpec('\nMerging %s MDB into %s\n' % (SetID, groupID))
 
         # Check path to merged MDBs:
         # If multiply defined or not defined when at least one MDB_group is defined raise an error.
@@ -118,7 +118,7 @@ def MDB_merge_main(options_batch):
             os.makedirs(os.path.join(pathMDBgroupFiles,'MDB'))
 
         # List available MDBs
-        print('MDB merge set "%s" into group "%s"' %  (SetID, groupID))
+        wfc.printSpec('MDB merge set "%s" into group "%s"' %  (SetID, groupID))
         MDBfiles = wfc.listxDBfiles(options, 'MDB')
 
         # List MDBs belonging to a given Set to be concatenated into the given group
@@ -159,7 +159,7 @@ def MDB_merge_main(options_batch):
             if MDBgroupFile_exists:
                 continue
 
-            print('Creating merged MDB for group "%s"' % groupID)
+            wfc.printSpec('Creating merged MDB for group "%s"' % groupID)
 
             # Merge list of MDBs, e.g. [MDB1,MDB2,MDB3]
             MDB = xr.merge(MDBgroupFiles[groupID][MDBgroupFileName])

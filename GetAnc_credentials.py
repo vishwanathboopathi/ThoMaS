@@ -182,9 +182,7 @@ class GetAnc_credentials:
                 raise ValueError(missingCredentials)
         else:
             with open(credentialsFile, 'r') as file:
-                data = json.load(file)
-                key = data[specs['key_string']]
-                secret = data[specs['secret_string']]
+                key,secret = file.readlines()[0].split(',')
 
         return key,secret
 
@@ -238,8 +236,8 @@ class GetAnc_credentials:
                 os.mkdir(parent_dir)
 
             # Create file
-            with open(credentialsFile, "w") as f:
-                json.dump(credentials, f, indent=4)
+            with open(credentialsFile, "w", encoding='utf-8') as f:
+                f.write('%s,%s' % (credentials['consumer_key'], credentials['consumer_secret']))
         return
 
     #

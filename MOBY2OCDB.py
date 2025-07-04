@@ -95,12 +95,12 @@ def downloadMOBY(pathNative,dateStart,dateEnd,URL='https://www.star.nesdis.noaa.
     for file in MOBY_files_preSelect:
 
         file_url = URL + file
-        print('Checking MOBY file: %s' % file)
+        wfc.printSpec('Checking MOBY file: %s' % file)
 
         # Fetch file content in memory
         response = requests.get(file_url)
         if response.status_code != 200:
-            print("Failed to fetch file, skipping ...")
+            wfc.printSpec("Failed to fetch file, skipping ...")
             continue
 
         # Load all content of file
@@ -110,7 +110,7 @@ def downloadMOBY(pathNative,dateStart,dateEnd,URL='https://www.star.nesdis.noaa.
         try:
             content_header_quality = [line for line in content.split('\n')[:20] if 'FhdS ' in line and "Day's data were marked " in line][0].lower()
         except:
-            print("Data quality could not be detected, skipping ...")
+            wfc.printSpec("Data quality could not be detected, skipping ...")
             continue
 
         # Detect data quality
@@ -121,7 +121,7 @@ def downloadMOBY(pathNative,dateStart,dateEnd,URL='https://www.star.nesdis.noaa.
                 break
 
         if dq_file not in MOBY_dataQuality:
-            print('Data quality is %s, skipping' % dq_file)
+            wfc.printSpec('Data quality is %s, skipping' % dq_file)
             continue
 
         # Set false if at least one good file found
@@ -131,9 +131,9 @@ def downloadMOBY(pathNative,dateStart,dateEnd,URL='https://www.star.nesdis.noaa.
         # Download is still not available locally
         pathSubmission = os.path.join(pathNative,file)
         if os.path.exists(pathSubmission):
-            print('File already downloaded, skipping')
+            wfc.printSpec('File already downloaded, skipping')
         else:
-            print('Downloading file')
+            wfc.printSpec('Downloading file')
             with open(pathSubmission, 'wb') as f:
                 f.write(response.content)
 
@@ -231,7 +231,7 @@ def MOBYnativeExtractData(pathNative,dateStart,dateEnd,wavelengthMin=350,wavelen
                 dataNative = f.readlines()
                 dataNative = [d.replace('\n','').strip() for d in dataNative]
         except:
-            print('Error when reading file %s, skipping' % fileID)
+            wfc.printSpec('Error when reading file %s, skipping' % fileID)
             continue
 
         # Data sections
@@ -280,7 +280,7 @@ def MOBYnativeExtractData(pathNative,dateStart,dateEnd,wavelengthMin=350,wavelen
 
         # Data: Skip file if no valid combination of Lw and Ed found
         if not chosenArm:
-            print('No valid combination of Lw and Ed found in %s. Skipping.' % fileID)
+            wfc.printSpec('No valid combination of Lw and Ed found in %s. Skipping.' % fileID)
             LwResampled = LwResampled.drop(index=fileID)
             EdResampled = EdResampled.drop(index=fileID)
             metadata = metadata.drop(index=fileID)

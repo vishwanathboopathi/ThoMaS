@@ -444,7 +444,7 @@ def MDB2CSV(MDBfile):
     # Set output
     pathOut = '.'.join(MDBfile.split('.')[:-1] + ['csv'])
 
-    print('Creating MDB CSV: %s' % pathOut)
+    wfc.printSpec('Creating MDB CSV: %s' % pathOut)
 
     # Screen for valid matchups
     N = len(MDB['matchup_id_all'])
@@ -625,6 +625,8 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     Creates MDB file
     '''
 
+    wfc.printSpec('Building MDB file: %s' % os.path.basename(MDBfile))
+
     # Initialise output
     MDB = xr.Dataset()
     MDB.attrs['description'] = 'Matchup Data Base (MDB) file from In situ Data Base (IDB) file %s and Extraction Data Base (EDB) file %s' % (os.path.basename(IDBfile),os.path.basename(EDBfile))
@@ -668,7 +670,7 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
 
     # If nothing found, return
     if len(MU) == 0:
-        print('No matchups found! Skipping...')
+        wfc.printSpec('No matchups found! Skipping...')
         return
 
     # Define matchup index according to selected IDB (e.g. I0001, I0003,..) and EDB (e.g. S0005, S0005,..) indices
@@ -750,7 +752,7 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
 
     # Check if MDB is empty, in such case, discard...
     if len(MDB.matchup_id) == 0:
-        print('No matchups found! Skipping...')
+        wfc.printSpec('No matchups found! Skipping...')
         return
 
     # Add matchup performance statistics to MDB
@@ -768,7 +770,7 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
         wfc.store_netcdf(MDB,MDBfile)
         MDB.close()
     except:
-        print('Problem creating MDB file. Skipping...')
+        wfc.printSpec('Problem creating MDB file. Skipping...')
 
     # Preventively delete MDB variable
     del MDB
@@ -792,11 +794,11 @@ def MDBold_build(MDBfile,options):
     MDB = xr.open_dataset(MDBfile, engine='netcdf4')
 
     if MDB.attrs['satellite_protocol'] != 'noOutliers_noScreening':
-        print('MBD: conversion to old format only valid for protocol noOutliers_noScreening, skipping')
+        wfc.printSpec('MBD: conversion to old format only valid for protocol noOutliers_noScreening, skipping')
         return
 
     if MDB.attrs.get('MDB_time_interpolation') != 'noTimeInterp':
-        print('!!!WARNING!!! MDB: conversion to old format will be skipped because '
+        wfc.printSpec('!!!WARNING!!! MDB: conversion to old format will be skipped because '
               'MDB_time-interpolation is not set to "noTimeInterp".')
         return
 
@@ -815,7 +817,7 @@ def MDBold_build(MDBfile,options):
 
     if not MDBoldFile_exists:
         import MDB_old_format.MDB2MDB_old as MDB_old
-        print('Creating MDB file (old-format): %s' % MDBoldFile)
+        wfc.printSpec('Creating MDB file (old-format): %s' % MDBoldFile)
         MDB_old.MDBnew2old_and_RH(MDBfile, MDBoldFile, pathAncillary, platform, level=level, RHflag=RHflag, timeDiff2Zero=timeDiff2Zero)
 
 def MDB_batch(options):
@@ -845,7 +847,7 @@ def MDB_batch(options):
             MDBfile_exists = wfc.exists_remove_file(MDBfile, options['overwrite_MDB'])
 
             if not MDBfile_exists:
-                print('Creating MDB file: %s!' % MDBfile)
+                wfc.printSpec('Creating MDB file: %s!' % MDBfile)
                 MDB_build(IDBfile, EDBfile, MDBfile, options)
 
             # Create old-formatted MDB
@@ -1282,7 +1284,7 @@ def MDB_plot_spectral_main(P, options):
             pathPlot_exists = wfc.exists_remove_file(pathPlot, options['overwrite_PNG'])
             if pathPlot_exists:
                 continue
-            print('Creating MDB plot: %s' % pathPlot)
+            wfc.printSpec('Creating MDB plot: %s' % pathPlot)
 
             # Initialise figure
             fig = plt.figure(figsize=(10, 10), dpi=300)
@@ -1336,7 +1338,7 @@ def MDB_plot_spectral_main(P, options):
         pathPlot_exists = wfc.exists_remove_file(pathPlot, options['overwrite_PNG'])
         if pathPlot_exists:
             continue
-        print('Creating MDB plot: %s' % pathPlot)
+        wfc.printSpec('Creating MDB plot: %s' % pathPlot)
 
         # Initialise figure
         fig = plt.figure(figsize=(10, 10), dpi=300)
@@ -1394,7 +1396,7 @@ def MDB_plot_spectral_main(P, options):
             pathPlot_exists = wfc.exists_remove_file(pathPlot, options['overwrite_PNG'])
             if pathPlot_exists:
                 continue
-            print('Creating MDB plot: %s' % pathPlot)
+            wfc.printSpec('Creating MDB plot: %s' % pathPlot)
 
             # Stats in stat_plot, and color to be used for plotting
             plotStats = [stat for stat in stats_singleBand['values'] if stat in stat_plot_units[0]]
@@ -1466,7 +1468,7 @@ def MDB_plot_nonSpectral_main(P,options):
             pathPlot_exists = wfc.exists_remove_file(pathPlot,options['overwrite_PNG'])
             if pathPlot_exists:
                 continue
-            print('Creating MDB plot: %s' % pathPlot)
+            wfc.printSpec('Creating MDB plot: %s' % pathPlot)
 
 
             fig = plt.figure(figsize=(10, 10), dpi=300)
@@ -1573,7 +1575,7 @@ def MDB_plot_quality_flags_main(MDBfile, options):
         if pathPlot_exists:
             continue
 
-        print('Creating MDB plot: %s' % pathPlot)
+        wfc.printSpec('Creating MDB plot: %s' % pathPlot)
 
         # Bar plot
         fig = plt.figure(figsize=(10, 10), dpi=300)
@@ -1594,7 +1596,7 @@ def MDB_plot_quality_flags_main(MDBfile, options):
     pathPlot_exists = wfc.exists_remove_file(pathPlot, options['overwrite_PNG'])
 
     if not pathPlot_exists:
-        print('Creating MDB plot: %s' % pathPlot)
+        wfc.printSpec('Creating MDB plot: %s' % pathPlot)
 
         colors = np.zeros((winSize ** 2 + 1, 3))
         colors[:, 0] = np.linspace(0, 1, winSize ** 2 + 1)
@@ -1628,7 +1630,7 @@ def MDB_plot_quality_flags_main(MDBfile, options):
     pathPlot_exists = wfc.exists_remove_file(pathPlot, options['overwrite_PNG'])
 
     if not pathPlot_exists:
-        print('Creating MDB plot: %s' % pathPlot)
+        wfc.printSpec('Creating MDB plot: %s' % pathPlot)
 
         flags_macropixel = MDB['satellite_macropixel_screening_prevalence']
 
@@ -1704,7 +1706,7 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
         green_band_name = FS['RGB_green']
         blue_band_name  = FS['RGB_blue']
     except:
-        print('RGB plots not supported for %s' % ', '.join(setInfo.values()))
+        wfc.printSpec('RGB plots not supported for %s' % ', '.join(setInfo.values()))
         RGBplot = False
 
     # RGB not available for option download_extract_delete´
@@ -1741,7 +1743,7 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
                                     sensor,level,processor,collection,protocol,winSize,winSize))
 
         if os.path.exists(pathPlot) and os.path.exists(pathPlot2):
-            print('MDB plots already exist: %s and %s' % (os.path.basename(pathPlot),os.path.basename(pathPlot2)))
+            wfc.printSpec('MDB plots already exist: %s and %s' % (os.path.basename(pathPlot),os.path.basename(pathPlot2)))
             continue
 
         # Get name of original PDU from MDB
@@ -1764,7 +1766,7 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
         #To keep only one label for the satellite individual window pixels
         label_added = False
 
-        print('Creating MDB plot: %s' % pathPlot)
+        wfc.printSpec('Creating MDB plot: %s' % pathPlot)
 
         # Iterate inside macropixel
         for row in range(winSize):
@@ -1814,7 +1816,7 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
         if not RGBplot:
             continue
 
-        print('Creating MDB plot: %s' % pathPlot2)
+        wfc.printSpec('Creating MDB plot: %s' % pathPlot2)
 
         #2. Steps for plotting the RGB and Zoom plots
         try:
@@ -1831,7 +1833,7 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
                 lat = xr.open_dataset(os.path.join(PDUfile,latFile), engine='netcdf4')[latVar].values
                 lon = xr.open_dataset(os.path.join(PDUfile,lonFile), engine='netcdf4')[lonVar].values
         except:
-            print('%s: Issue reading latitude and longitude rasters, skipping' % PDUfile)
+            wfc.printSpec('%s: Issue reading latitude and longitude rasters, skipping' % PDUfile)
             continue
 
         # Revert accordingly to keep North up and East to the right...
@@ -1847,7 +1849,7 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
             row_centroid = int(row_centroid[0])
             col_centroid = int(col_centroid[0])
         else:
-            print('Issue locating lat/lon, skipping')
+            wfc.printSpec('Issue locating lat/lon, skipping')
             continue
 
         #Setting the insitu lon and lat
@@ -1879,7 +1881,7 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
                 green_ds = xr.open_dataset(os.path.join(PDUfile, greenFile), engine='netcdf4')[greenVar].values
                 blue_ds  = xr.open_dataset(os.path.join(PDUfile, blueFile ), engine='netcdf4')[blueVar ].values
         except:
-            print('%s: Issue reading RGB rasters, skipping' % os.path.basename(PDUfile))
+            wfc.printSpec('%s: Issue reading RGB rasters, skipping' % os.path.basename(PDUfile))
             continue
 
         # Extract and preprocess band data
@@ -1989,7 +1991,7 @@ def MDB_plot_batch(options, MDBfiles=None, paths_output=None):
     if not options['MDB_stats_plots']:
         return
 
-    print('\nCreating MDB (matchup data base) plots')
+    wfc.printSpec('\nCreating MDB (matchup data base) plots')
 
     # Define MDBfiles list if None
     if not MDBfiles:

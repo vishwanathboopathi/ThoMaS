@@ -3,6 +3,7 @@ from tkinter import *
 from tkinter import ttk, messagebox, filedialog
 from PIL import Image, ImageTk
 import sys
+import queue
 import os
 import webbrowser
 import json
@@ -17,32 +18,41 @@ from GetAnc_credentials import GetAnc_credentials
 path_CODE_HOME = os.path.dirname(__file__)
 saved_settings_file = os.path.join(path_CODE_HOME, 'saved_settings.json')
 
-class TextRedirector:
-    """The TextRedirector class is used to redirect output to a text widget in a Tkinter GUI."""
+class ThreadSafeTextRedirector:
+    '''TODO'''
     def __init__(self, text_widget):
         self.text_widget = text_widget
+        self.queue = queue.Queue()
+        self.text_widget.after(100, self.process_queue)
 
     def write(self, message):
-        """Funtion to write a message to the text widget."""
+        self.queue.put(message)
+
+    def flush(self):
+        pass
+
+    def process_queue(self):
+        while not self.queue.empty():
+            msg = self.queue.get_nowait()
+            self._safe_write(msg)
+        self.text_widget.after(100, self.process_queue)
+
+    def _safe_write(self, message):
         self.text_widget.config(state=tk.NORMAL)
         self.text_widget.insert(tk.END, message)
         self.text_widget.see(tk.END)
         self.text_widget.config(state=tk.NORMAL)
 
-    def flush(self):
-        pass
-
 class ConfigEditor:
     """ The ConfigEditor class is used to create and manage the GUI for the ThoMaS tool."""
-    def __init__(self, master):
-        self.master = master
-        self.master.title("ThoMaS: A Tool for satellite-to-field OC Matchups") #Setting window title
-        self.master.geometry("1000x600")
+    def __init__(self, root):
         self.root = root
+        self.root.title("ThoMaS: A Tool for satellite-to-field OC Matchups") #Setting window title
+        self.root.geometry("1000x600")
+        # self.root = root
+        # root.protocol("WM_DELETE_WINDOW", self.on_close)
 
-
-
-        #self.master.resizable(False, False)
+        #self.root.resizable(False, False)
         self.main = main.ThoMaS_main
 
         self.config_data = {
@@ -116,14 +126,14 @@ class ConfigEditor:
         #####Creating main frame################
 
         # Create a frame for the header
-        self.header_frame = ttk.Frame(master)
+        self.header_frame = ttk.Frame(root)
         self.header_frame.pack(side=tk.TOP, fill=tk.X, padx=0, pady=0)  # Fill horizontally
 
         self.load_header_image() # Load the header image
 
-        # Create main frame inside the master window
+        # Create main frame inside the root window
 
-        main_frame = ttk.Frame(master)
+        main_frame = ttk.Frame(root)
         main_frame.pack(expand=1, fill="both", padx=10, pady=0)
 
         # Create a notebook (tabs)
@@ -165,33 +175,34 @@ class ConfigEditor:
             # Create a scrollable frame for the tab
             self.create_scrollable_frame(tab, section, options)
 
-        # Disable or enable the options for the AERONET-OC
-        self.select_aeronetoc()
-
         # Add a label to show the status of ThoMaS message
-        self.status_label = ttk.Label(self.master, text="ThoMaS ready to run",relief="sunken", anchor="w", foreground="black")
+        self.status_label = ttk.Label(self.root, text="ThoMaS ready to run",relief="sunken", anchor="w", foreground="black")
         self.status_label.pack(side=tk.BOTTOM, fill=tk.X, padx=5, pady=5)
 
         # Stop ThoMaS Button
-        ttk.Button(master, text="Stop ThoMaS", command=self.stop_ThoMaS).pack(side=tk.BOTTOM, fill=tk.X, padx=2)
+        self.stop_button=ttk.Button(root, text="Stop ThoMaS", state='disabled', command=self.stop_ThoMaS)
+        self.stop_button.pack(side=tk.BOTTOM, fill=tk.X, padx=2)
 
         # Run ThoMaS Button
-        ttk.Button(master, text="Run ThoMaS", command=self.run_ThoMaS).pack(side=tk.BOTTOM, fill=tk.X, padx=2)
+        self.run_button=ttk.Button(root, text="Run ThoMaS", command=self.run_ThoMaS)
+        self.run_button.pack(side=tk.BOTTOM, fill=tk.X, padx=2)
 
         # Save Button
-        ttk.Button(master, text="Save Settings", command=self.save).pack(side=tk.LEFT, fill=tk.X, pady=2)
+        ttk.Button(root, text="Save Settings", command=self.save).pack(side=tk.LEFT, fill=tk.X, pady=2)
 
         # Reset Settings Button
-        ttk.Button(master, text="Reset Settings", command=self.load_defaults_button).pack(
+        ttk.Button(root, text="Reset Settings", command=self.load_defaults_button).pack(
             side=tk.LEFT, fill=tk.X,pady=2)
 
         # Add a text widget to display terminal output and errors
-        self.output_text = tk.Text(master, height=10, wrap='word', state='disabled')
+        self.output_text = tk.Text(root, height=10, wrap='word', state='disabled')
         self.output_text.pack(side=tk.BOTTOM, fill=tk.X, padx=5, pady=5)
 
-        # Redirect stdout and stderr
-        sys.stdout = TextRedirector(self.output_text)
-        sys.stderr = TextRedirector(self.output_text)
+        # # Redirect stdout and stderr
+        self.redirector = ThreadSafeTextRedirector(self.output_text)
+        sys.stdout = self.redirector
+        sys.stderr = self.redirector
+
 
     def create_scrollable_frame(self, parent, section, options):
         """ Function to create a scrollable frame within a parent container."""
@@ -367,7 +378,7 @@ class ConfigEditor:
         except Exception as e:
             messagebox.showerror("Error", f"Failed to update header image: {str(e)}")
 
-    def select_aeronetoc(self,*args):
+    def select_insitu_source(self,*args):
         """Function that manages the enabling and disabling AERONET-OC widgets based on the user's selection in the
          insitu_Data2OCDBfile combobox."""
 
@@ -377,29 +388,19 @@ class ConfigEditor:
             choice = combobox.get()  # Get the choice from the combobox
 
             # Define the state based on the choice
-            state = 'disabled' if choice == 'None' else 'normal'
+            state = 'normal' if choice == 'None' else 'disabled'
 
-            # Enable or disable relevant widgets based on the selection
-            for key in ['AERONETOC_pathNative', 'AERONETOC_dateStart', 'AERONETOC_dateEnd','AERONETOC_station','AERONETOC_dataLevel_graying']:
-                widget = self.entries.get(('insitu', key))
-                if widget:
-                    if isinstance(widget, (ttk.Entry, ttk.Combobox)):
-                        # Handle Entry and Combobox widgets
-                        widget.config(state=state)
-                    elif isinstance(widget, tuple):
-                        # Handle cases where the widget is a tuple of widgets
-                        for w in widget:
-                            if isinstance(w, (ttk.Entry, ttk.Combobox, ttk.Radiobutton, tk.Radiobutton, ttk.Button)):
-                                w.config(state=state)
-                            else:
-                                print(f"Unexpected widget type in tuple for key ('insitu', '{key}'): {type(w)}")
-                    elif isinstance(widget, (ttk.Radiobutton, tk.Radiobutton, ttk.Button)):
-                        # Handle individual Button and Radiobutton widgets
-                        widget.config(state=state)
-                    else:
-                        print(f"Unexpected widget type for key ('insitu', '{key}'): {type(widget)}")
-                else:
-                    print(f"Widget for key ('insitu', '{key}') not found in self.entries")
+            self.insitu_input.config(state=state)
+
+            state = 'normal' if choice == 'AERONETOC' else 'disabled'
+
+            self.AERONETOC_pathNative.config(state=state)
+            self.AERONETOC_dateStart.config(state=state)
+            self.AERONETOC_dateEnd.config(state=state)
+            self.AERONETOC_level15.config(state=state)
+            self.AERONETOC_level20.config(state=state)
+            self.AERONETOC_station.config(state=state)
+
 
     # Disable the matchup-by-matchup plots raddiobutton
     def select_MbyM_plots_disable(self):
@@ -484,9 +485,18 @@ class ConfigEditor:
 
                 entry.grid(column=1, row=row_idx, padx=10, pady=5)
                 self.entries[(section, key)] = var
+
                 self.path_output_configfile_entry= entry  # Store the path_output entry for Config file
-                ttk.Button(tab, text="Browse", command=lambda e=entry: self.browse_folder(e)).grid(column=2, row=row_idx,
-                                                                                                   padx=5, pady=5, sticky="w")
+                ttk.Button(tab, text="Browse", command=lambda e=entry, dirString='ThoMaS run outputs', initialdir=default_value:
+                self.browse_folder(e, dirString, initialdir)).grid(column=2, row=row_idx, padx=5, pady=5, sticky='w')
+
+            elif key == "SetID":
+                var = tk.StringVar(value=default_value)
+                entry = ttk.Entry(tab,width=40, textvariable = var)
+                entry.grid(column=1, row=row_idx, padx=10, pady=5)
+                self.entries[(section, key)] = var
+
+
             elif key == "workflow":
                 work_steps = ["insitu","SatData","minifiles","EDB","MDB"]
                 default_steps = default_value.split(', ') if default_value else []
@@ -512,11 +522,20 @@ class ConfigEditor:
                 ttk.Button(tab, text="Set credentials", command=lambda e=entry: self.credentials_NASA(e)).grid(column=1, row=row_idx,sticky="w")
 
             elif key == "insitu_input":
-                entry = ttk.Entry(tab, width=40, state='readonly')  # Set the default value
+                var = tk.StringVar(value=default_value)
+                entry = ttk.Entry(tab, width=40, textvariable=var, state='readonly')
                 entry.grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
-                self.entries[(section, key)] = entry
-                ttk.Button(tab, text="Choose File", command=lambda e= entry: self.browse_file(e)).grid(column=2, row=row_idx,
-                                                                                              padx=5, pady=5,sticky="w")
+                self.entries[(section, key)] = var
+
+                initialdir = os.path.basename(default_value)
+                if initialdir == '':
+                    initialdir = os.path.dirname(__file__)
+
+                initial_state = 'normal' if self.default_settings['insitu_data2OCDBfile'] == 'None' else 'disabled'
+
+                self.insitu_input = ttk.Button(tab, text="Choose File", state=initial_state, command=lambda e= entry, initialdir=initialdir: self.browse_file(e,initialdir))
+                self.insitu_input.grid(column=2, row=row_idx, padx=5, pady=5,sticky="w")
+
             elif key == "insitu_satellite_time_tolerance_seconds":
                 combobox_insitu = ttk.Combobox(tab, values=self.time_tolerance_values,state='readonly')
                 default_value_time_tolerance = "1 hour"
@@ -554,10 +573,8 @@ class ConfigEditor:
             elif key == "insitu_getAncillary":
                 var = tk.StringVar(value=default_value)
 
-                ttk.Radiobutton(tab, text="Yes", variable=var,
-                                value="True").grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
-                ttk.Radiobutton(tab, text="No", variable=var, value="False").grid(column=2, row=row_idx, padx=10,
-                                                                                        pady=5,sticky="w")
+                ttk.Radiobutton(tab, text="Yes", variable=var, value="True" , state="disabled").grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
+                ttk.Radiobutton(tab, text="No" , variable=var, value="False").grid(column=2, row=row_idx, padx=10, pady=5,sticky="w")
                 self.entries[(section, key)] = var
 
             elif key == "insitu_BRDF":
@@ -569,84 +586,88 @@ class ConfigEditor:
             elif key == 'insitu_data2OCDBfile':
                 insitu_source_options = ['None', 'AERONETOC']
 
-                combobox_insitu_data2OCDBfile = ttk.Combobox(tab, values=insitu_source_options,state='readonly')
-                combobox_insitu_data2OCDBfile.set(default_value)
-                combobox_insitu_data2OCDBfile.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
-                combobox_insitu_data2OCDBfile.bind("<<ComboboxSelected>>", self.select_aeronetoc)
-                self.entries[(section, key)] = combobox_insitu_data2OCDBfile
+                self.combobox_insitu_data2OCDBfile = ttk.Combobox(tab, values=insitu_source_options,state='readonly')
+                self.combobox_insitu_data2OCDBfile.set(default_value)
+                self.combobox_insitu_data2OCDBfile.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
+                self.combobox_insitu_data2OCDBfile.bind("<<ComboboxSelected>>", self.select_insitu_source)
+                self.entries[(section, key)] = self.combobox_insitu_data2OCDBfile
 
                 # self.v = tk.StringVar(value='AERONETOC')
-                # self.v.trace_add('write', self.select_aeronetoc)
+                # self.v.trace_add('write', self.select_insitu_source)
 
 
             elif key == 'AERONETOC_pathNative':
+
                 var = tk.StringVar(value=default_value)
-                entry = ttk.Entry(tab, width=40, textvariable=var,state='disabled')
-                entry.insert(0, default_value)
+                entry = ttk.Entry(tab, width=40, textvariable=var,state='readonly')
                 entry.grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
 
-                # Setup Browse Button widget
-                browse_button = ttk.Button(tab, text="Browse",
-                                           command=lambda e=entry: self.browse_folder(e))
-                browse_button.grid(column=2, row=row_idx, padx=5, pady=5, sticky="w")
+                self.entries[(section, key)] = var
 
-                # Store both Entry and Button in self.entries
-                #self.entries[(section, 'AERONETOC_pathNative')] = (entry, browse_button)
-                self.entries[(section, key)] = entry
+                # Setup Browse Button widget
+                initial_state = 'normal' if self.default_settings['insitu_data2OCDBfile'] == 'AERONETOC' else 'disabled'
+                self.AERONETOC_pathNative = ttk.Button(tab, text="Browse", state=initial_state,
+                                                       command=lambda e=entry, dirString='AERONET-OC in native format', initialdir=default_value: self.browse_folder(e, dirString, initialdir))
+                self.AERONETOC_pathNative.grid(column=2, row=row_idx, padx=5, pady=5, sticky='w')
+
 
             elif key == 'AERONETOC_dateStart':
                 var = tk.StringVar(value=default_value)
+                self.entries[(section, key)] = var
 
-                entry = ttk.Entry(tab,width=40, textvariable = var)
-                #entry.insert(0, default_value)
-                #entry.set(var)
+                initial_state = 'normal' if self.default_settings['insitu_data2OCDBfile'] == 'AERONETOC' else 'disabled'
 
-                entry.grid(column=1, row=row_idx, padx=10, pady=5,sticky='w')
-                self.entries[(section, key)] = entry
-                #self.entries[(section, key)] =var
-
+                self.AERONETOC_dateStart = ttk.Entry(tab,width=40, textvariable = var, state=initial_state)
+                self.AERONETOC_dateStart.grid(column=1, row=row_idx, padx=10, pady=5,sticky='w')
 
             elif key == 'AERONETOC_dateEnd':
                 var = tk.StringVar(value=default_value)
+                self.entries[(section, key)] = var
 
-                entry = ttk.Entry(tab,width=40, textvariable =var)
-                #entry.insert(0, value)
-                entry.grid(column=1, row=row_idx, padx=10, pady=5,sticky='w')
-                self.entries[(section, key)] = entry
-                # self.entries[(section, key)] =var
+                initial_state = 'normal' if self.default_settings['insitu_data2OCDBfile'] == 'AERONETOC' else 'disabled'
+
+                self.AERONETOC_dateEnd = ttk.Entry(tab,width=40, textvariable = var, state=initial_state)
+                self.AERONETOC_dateEnd.grid(column=1, row=row_idx, padx=10, pady=5,sticky='w')
 
             elif key == 'AERONETOC_dataLevel':
                 var = tk.StringVar(value=default_value)
-                rb1 = ttk.Radiobutton(tab, text="1.5", variable=var, value="1.5", state='normal')
-                rb2 = tk.Radiobutton(tab, text="2", variable=var, value="2", state='normal')
-
-                rb1.grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
-                rb2.grid(column=2, row=row_idx, padx=10, pady=5, sticky='w')
-
                 self.entries[(section, key)] = var
-                self.entries[(section, 'AERONETOC_dataLevel_graying')] = (rb1, rb2) # Store radiobuttons in self.entries
+
+                initial_state = 'normal' if self.default_settings['insitu_data2OCDBfile'] == 'AERONETOC' else 'disabled'
+
+                self.AERONETOC_level15 = ttk.Radiobutton(tab, text="1.5", variable=var, value="1.5", state=initial_state)
+                self.AERONETOC_level20 = ttk.Radiobutton(tab, text="2", variable=var, value="2", state=initial_state)
+
+                self.AERONETOC_level15.grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
+                self.AERONETOC_level20.grid(column=2, row=row_idx, padx=10, pady=5, sticky='w')
+
 
             elif key == 'AERONETOC_station':
-                entry = ttk.Combobox(tab,values=self.aeronetoc_station_options)
-                #entry.set(value=default_value)
-                default_value_station = "Choose AERONET-OC station"
-                entry.set(default_value_station)  # Set the default value
-                entry.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
-                self.entries[(section, key)] = entry
+                initial_state = 'normal' if self.default_settings['insitu_data2OCDBfile'] == 'AERONETOC' else 'disabled'
+                self.AERONETOC_station = ttk.Combobox(tab,values=self.aeronetoc_station_options,state=initial_state)
+
+                if default_value not in self.aeronetoc_station_options:
+                    default_value_station = "Choose AERONET-OC station"
+                else:
+                    default_value_station = default_value
+
+                self.AERONETOC_station.set(default_value_station)  # Set the default value
+                self.AERONETOC_station.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
+                self.entries[(section, key)] = self.AERONETOC_station
             elif key == "satellite_path-to-SatData":
                 var = tk.StringVar(value=default_value)
 
                 entry = ttk.Entry(tab, width=40,textvariable=var ,state='readonly')
-                entry.insert(0, value)
                 entry.grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
-                self.entries[(section, key)] = entry
                 self.entries[(section, key)] = var
 
-                ttk.Button(tab, text="Browse", command=lambda e=entry: self.browse_folder(e)).grid(column=2, row=row_idx,
-                                                                                               padx=5, pady=5, sticky='w')
+                ttk.Button(tab, text="Browse", command=lambda e=entry, dirString='satellite products', initialdir=default_value:
+                self.browse_folder(e, dirString, initialdir)).grid(column=2, row=row_idx, padx=5, pady=5, sticky='w')
             elif key == "satellite_source":
                 combobox = ttk.Combobox(tab, values=list(self.satellite_source.keys()))
-                combobox.set(value='Download')  # Set the default value
+
+                satellite_source_reversed = {v:k for k,v in self.satellite_source.items()}
+                combobox.set(value=satellite_source_reversed[default_value])  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
                 self.entries[(section, key)] = combobox
             elif key == "satellite_collections":
@@ -700,13 +721,13 @@ class ConfigEditor:
                 self.entries[(section, key)] = var
             elif key == "minifiles_winSize":
                 var = tk.StringVar(value=default_value)
-                ttk.Radiobutton(tab, text="1x1",
-                                variable=var, value="1").grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
-                ttk.Radiobutton(tab, text="3x3", variable=var, value="3").grid(column=2, row=row_idx, padx=10,
+                ttk.Radiobutton(tab, text="3x3", variable=var, value="3").grid(column=1, row=row_idx, padx=10,
                                                                                         pady=5, sticky='w')
-                ttk.Radiobutton(tab, text="5x5", variable=var, value="5").grid(column=3, row=row_idx, padx=10,
+                ttk.Radiobutton(tab, text="5x5", variable=var, value="5").grid(column=2, row=row_idx, padx=10,
                                                                                         pady=5, sticky='w')
-                ttk.Radiobutton(tab, text="7x7", variable=var, value="7").grid(column=4, row=row_idx, padx=10,
+                ttk.Radiobutton(tab, text="7x7", variable=var, value="7").grid(column=3, row=row_idx, padx=10,
+                                                                                        pady=5, sticky='w')
+                ttk.Radiobutton(tab, text="9x9", variable=var, value="9").grid(column=4, row=row_idx, padx=10,
                                                                                         pady=5, sticky='w')
                 self.entries[(section, key)] = var
             elif key == "EDB_winSizes":
@@ -747,7 +768,7 @@ class ConfigEditor:
                 self.entries[(section, key)] = var
             elif key == "MDB_matchup_by_matchup_plots":
                 var = tk.StringVar(value=default_value)
-                initial_state = 'disabled' if self.entries[('MDB', 'MDB_stats_plots')].get() == 'False' else 'normal'
+                initial_state = 'disabled' if self.default_settings['MDB_stats_plots'] == 'False' else 'normal'
                 self.MbyM_yes = ttk.Radiobutton(tab, text="Yes", variable=var, value="True", state=initial_state)
                 self.MbyM_yes.grid(column=1, row=row_idx,padx=10, pady=5, sticky='w')
                 self.MbyM_no = ttk.Radiobutton(tab, text="No", variable=var, value="False", state=initial_state)
@@ -766,10 +787,9 @@ class ConfigEditor:
 
             row_idx += 1
 
-        self.select_aeronetoc()
-
-    def browse_folder(self, entry):
-        folder_path = filedialog.askdirectory()
+    def browse_folder(self, entry, dirString, initialdir):
+        folder_path = filedialog.askdirectory(title='Choose directory to store %s' % dirString,
+                                              initialdir=initialdir)
         if folder_path:
             entry.config(state='normal')
             entry.delete(0, tk.END)
@@ -777,8 +797,10 @@ class ConfigEditor:
             entry.config(state='readonly')
 
 
-    def browse_file(self, entry):
-        file_path = filedialog.askopenfilename(filetypes=[("SeaBass files", "*.sb"),("CSV files", "*.csv"),("All files", "*.*")])
+    def browse_file(self, entry, initialdir):
+        file_path = filedialog.askopenfilename(title='Select in situ input file',
+                                               initialdir=initialdir,
+                                               filetypes=[("SeaBass files", "*.sb"),("CSV files", "*.csv"),("All files", "*.*")])
         if file_path:
             entry.config(state='normal')
             entry.delete(0, tk.END)
@@ -916,13 +938,44 @@ class ConfigEditor:
                     steps.append("MDB")
                 self.config_data.setdefault(section, {})["workflow"] = ', '.join(steps)
                 #self.workflow_entry = self.config_data.setdefault(section, {})["workflow"]
-            elif key == 'AERONETOC_pathNative':
-                self.config_data.setdefault(section, {})[key] = os.path.join(entry.get(),'AERONET_OC_native')
-            elif key == 'AERONETOC_station':
-                if self.entries[(section, "AERONETOC_station")].get() == "Choose AERONET-OC station":
-                    self.config_data.setdefault(section, {})[key] = None  #simply don't save anything for this entry
+            elif key == 'insitu_input':
+                if self.entries[('insitu', 'insitu_data2OCDBfile')].get() != "None":
+                    self.config_data.setdefault(section, {})[key] = None
                 else:
                     self.config_data.setdefault(section, {})[key] = entry.get()
+
+            elif key == 'AERONETOC_pathNative':
+                if self.entries[('insitu', 'insitu_data2OCDBfile')].get() != "AERONETOC":
+                    self.config_data.setdefault(section, {})[key] = None
+                else:
+                    AERONETOC_pathNative = self.entries[(section, "AERONETOC_pathNative")].get()
+                    # Create SatData subdirectory if AERONETOC_pathNative == path_output
+                    if AERONETOC_pathNative == str(self.path_output_configfile_entry.get()):
+                        AERONETOC_pathNative = os.path.join(AERONETOC_pathNative,'AERONET_OC_native')
+                    self.config_data.setdefault(section, {})[key] = AERONETOC_pathNative
+            elif key == 'AERONETOC_dateStart':
+                if self.entries[('insitu', 'insitu_data2OCDBfile')].get() != "AERONETOC":
+                    self.config_data.setdefault(section, {})[key] = None
+                else:
+                    self.config_data.setdefault(section, {})[key] = entry.get()
+            elif key == 'AERONETOC_dateEnd':
+                if self.entries[('insitu', 'insitu_data2OCDBfile')].get() != "AERONETOC":
+                    self.config_data.setdefault(section, {})[key] = None
+                else:
+                    self.config_data.setdefault(section, {})[key] = entry.get()
+            elif key == 'AERONETOC_dataLevel':
+                if self.entries[('insitu', 'insitu_data2OCDBfile')].get() != "AERONETOC":
+                    self.config_data.setdefault(section, {})[key] = None
+                else:
+                    self.config_data.setdefault(section, {})[key] = entry.get()
+            elif key == 'AERONETOC_station':
+                if self.entries[('insitu', 'insitu_data2OCDBfile')].get() != "AERONETOC":
+                    self.config_data.setdefault(section, {})[key] = None
+                else:
+                    if self.entries[(section, "AERONETOC_station")].get() == "Choose AERONET-OC station":
+                        self.config_data.setdefault(section, {})[key] = None  #simply don't save anything for this entry
+                    else:
+                        self.config_data.setdefault(section, {})[key] = entry.get()
             elif key == 'satellite_path-to-SatData':
                 pathSatData = self.entries[(section, "satellite_path-to-SatData")].get()
                 # Create SatData subdirectory if pathSatData == path_output
@@ -1008,8 +1061,11 @@ class ConfigEditor:
     def stop_ThoMaS(self):
         self.status_label.config(text="ThoMaS will stop soon... be patient :)")
         wfc.ThoMaS_break_True()
+        self.stop_button.config(state='disabled')
 
     def run_ThoMaS_main(self, config_path):
+        self.run_button.config(state='disabled')
+        self.stop_button.config(state='enabled')
         try:
             main.ThoMaS_main(config_path)
         except Exception as e:
@@ -1017,6 +1073,8 @@ class ConfigEditor:
             self.status_label.config(text="ThoMaS ran with errors. Ready to run again.")
         else:
             self.status_label.config(text="ThoMaS ran without errors. Ready to run again.")
+        self.run_button.config(state='enabled')
+        self.stop_button.config(state='disabled')
         # Update the status label when ThoMaS completes
 
         # still_not_running = True
@@ -1085,16 +1143,14 @@ def center_window(window, window_width, window_height, offset_x=0, offset_y=0):
     window.geometry(f"{window_width}x{window_height}+{final_x}+{final_y}")
     window.wm_attributes('-alpha', 1)  # Set window transparency back to 1 (fully opaque)
 
-if __name__ == "__main__":
+def gui_main():
     root = tk.Tk()
     root.option_add("*Font", "Helvetica 10")
     center_window(root, 1000, 600)
 
     app = ConfigEditor(root)
-    icon_path = os.path.join(path_CODE_HOME,'EUMETSAT_logo.png')
+    icon_path = os.path.join(os.path.dirname(__file__),'EUMETSAT_logo.png')
     load_icon = Image.open(icon_path)
     render = ImageTk.PhotoImage(load_icon) # Loads the EUM icon
     root.iconphoto(False, render)
-
     root.mainloop()
-

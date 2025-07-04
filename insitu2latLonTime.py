@@ -38,11 +38,11 @@ def insitu_data2OCDBfile(insitu_input,options):
 
     # AERONET-OC and MOBY converters
     if options['insitu_data2OCDBfile'] == 'AERONETOC':
-        print('Downloading AERONET-OC data from %s and converting to OCDB/SeaBASS format!' % (
+        wfc.printSpec('Downloading AERONET-OC data from %s and converting to OCDB/SeaBASS format!' % (
             options['AERONETOC_URL'].replace('%%s',options['AERONETOC_dataLevel'].replace('.',''))))
         AERONETOC2OCDB.AERONETOC2OCDB_main(insitu_input,options)
     elif options['insitu_data2OCDBfile'] == 'MOBY':
-        print('Downloading MOBY data from %s and converting to OCDB/SeaBASS format!' % options['MOBY_URL'])
+        wfc.printSpec('Downloading MOBY data from %s and converting to OCDB/SeaBASS format!' % options['MOBY_URL'])
         MOBY2OCDB.MOBY2OCDB_main(insitu_input,options)
     else:
         raise ValueError('Insitu file converter option %s not implemented yet!' % options['insitu_data2OCDBfile'])
@@ -306,7 +306,7 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF):
         elif 'sza_pyephem' in IDB:
             I['sza'] = IDB['sza_pyephem']
         else:
-            print('SZA not reported in SeaBASS file and required for BRDF correction. Computing it with ephem Python module...')
+            wfc.printSpec('SZA not reported in SeaBASS file and required for BRDF correction. Computing it with ephem Python module...')
             I['sza'] = 0 * IDB['lat']
             for station in I.stations:
                 sel_station = {'stations': station}
@@ -482,7 +482,7 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
                 insitu_data[field] = np.array(value, dtype=field_dtype).item()
                 insitu_data_units[field] = IDB_config[field + '_units']
             except:
-                print('Header "%s" could not be converted to body field, check header value.' % field)
+                wfc.printSpec('Header "%s" could not be converted to body field, check header value.' % field)
 
     # Check that units are correct
     for field in insitu_data.columns:
@@ -700,6 +700,8 @@ def build_IDB(IDB_pack, platform, sensor, options):
     ancillaryStr = IDB_pack['ancillaryStr']
     toleranceTime = IDB_pack['toleranceTime']
 
+    wfc.printSpec('Building insitu netCDF file for insitu set %s, spectrally matched to platform %s, sensor %s' % (SetID, platform, sensor))
+
     # Initialise IDB xarray file
     IDB = xr.Dataset()
 
@@ -763,9 +765,9 @@ def build_IDB(IDB_pack, platform, sensor, options):
         else:
             IDB = ApplyBRDF2IDB(IDB,insitu_BRDF)
     elif insitu_BRDF == insitu_header['BRDF_correction'] == 'noBRDF':
-        print('%s: BRDF correction not required.' % os.path.basename(insitu_input))
+        wfc.printSpec('%s: BRDF correction not required.' % os.path.basename(insitu_input))
     else:
-        print('%s: BRDF correction %s already applied to in situ data '
+        wfc.printSpec('%s: BRDF correction %s already applied to in situ data '
               'according to SeaBASS header.' % (os.path.basename(insitu_input), insitu_BRDF))
     ##################### END BRDF #####################
 
@@ -803,9 +805,11 @@ def insitu2latLonTimeRanges_batch(options):
 
     # iterate over platforms/sensors
     for _,satVal in satellite_datasets.iterrows():
+
         platform = satVal['Platform']
         sensor   = satVal['Sensor']
 
+        wfc.printSpec('insitu: Spectral matching for sensor %s and platform %s' % (sensor, platform))
 
         # Define output path: IDB, if exists, skip.
         IDBfile = os.path.join(pathIDB, 'IDB_%s_%s_%s.nc' % (SetID,platform,sensor))

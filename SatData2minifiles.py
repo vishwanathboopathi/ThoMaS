@@ -402,7 +402,7 @@ def SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, F
         status = 'AlreadyExists'
         return status
 
-    print('Creating minifile: %s' % os.path.basename(minifile))
+    wfc.printSpec('Creating minifile: %s' % os.path.basename(minifile))
 
     SatData_format_error = 'Unsupported SatData format "%s". Check in /%s/SatData_minifiles_config/%s_%s_%s_%s' % (
                                                                                                 FS['SatData_format'],
@@ -519,7 +519,7 @@ def SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, F
 
                 nameDst = name.split('/')[-1]
                 newdimensions = tuple([dimensions_old_new[dim] for dim in variable.dimensions])
-                # print(SatDataNcfile,name,nameDst)
+
                 # Create new variable in output netcdf (MF)
                 MF.createVariable(nameDst,
                                    variable.datatype,
@@ -667,7 +667,7 @@ def SatData2minifiles_batch(options, prod_catalogue):
         #############################################
         SatDatas = [SatData.replace('\n','') for SatData in open(path_to_SatDataList, 'r').readlines()]
         if not SatDatas:
-            print('No SatData found for %s!' % SatDataSetID)
+            wfc.printSpec('No SatData found for %s!' % SatDataSetID)
         #############################################
 
 
@@ -722,16 +722,16 @@ def SatData2minifiles_batch(options, prod_catalogue):
                 # # NB: If uncommented, do comment the try-except block
                 # status = SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
                 # if status == 'outOfScene':
-                #     print('minifile window falls partially/totally out of satellite product!')
+                #     wfc.printSpec('minifile window falls partially/totally out of satellite product!')
                 #     wfc.append2listlog(path_to_minifilesLists, 'outOfSceneLog_%s.txt' % SatDataSetID, minifile)
 
                 try:
                     status = SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
                     if status == 'outOfScene':
-                        print('minifile window falls partially/totally out of satellite product!')
+                        wfc.printSpec('minifile window falls partially/totally out of satellite product!')
                         wfc.append2listlog(path_to_minifilesLists, 'outOfSceneLog_%s.txt' % SatDataSetID, minifile)
                 except:
-                    print('Problem processing minifile %s' % minifile)
+                    wfc.printSpec('Problem processing minifile %s' % minifile)
                     wfc.append2listlog(path_to_minifilesLists, 'errorSceneLog_%s.txt' % SatDataSetID, minifile)
                     if os.path.exists(minifile):
                         os.remove(minifile)
@@ -743,9 +743,9 @@ def SatData2minifiles_batch(options, prod_catalogue):
                     if not prod_catalogue[SatDataFile]['lat_lon']:
                         remaining = wfc.exists_remove_file(SatData, True,verbose=False)
                         if not remaining:
-                            print('%s: Successfully deleted.' % SatDataFile)
+                            wfc.printSpec('%s: Successfully deleted.' % SatDataFile)
                         else:
-                            print('%s: Could not delete.' % SatDataFile)
+                            wfc.printSpec('%s: Could not delete.' % SatDataFile)
 
                 # if no error found, write to minifile list
                 outOfScene  = wfc.listlog(path_to_minifilesLists, 'outOfSceneLog_%s.txt' % SatDataSetID, minifile)

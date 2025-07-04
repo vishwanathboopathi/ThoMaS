@@ -216,8 +216,24 @@ def append2listlog(pathFile,logfileName,fileName):
     '''
 
     file0 = os.path.join(pathFile, logfileName)
+
+    if os.path.exists(file0):
+        # delete line if already existing...
+        delete_from_listlog(pathFile, logfileName, fileName)
+
     with open(file0, 'a') as f:
         f.write('\n' + fileName)
+    return
+
+def delete_from_listlog(pathFile,logfileName,fileName):
+    file0 = os.path.join(pathFile, logfileName)
+    with open(file0, 'r') as f:
+        lines = f.readlines()
+
+    with open(file0, 'w') as f:
+        for line in lines:
+            if fileName not in line:
+                f.write(line)
     return
 
 def splitS(string):
@@ -260,18 +276,18 @@ def exists_remove_file(file,overwrite_flag,verbose=True):
             except:
                 k+=1
                 if verbose:
-                    print('Retrying k=%s' % k)
+                    printSpec('Retrying k=%s' % k)
                 sleep(10)
             else:
                 delete_status = True
 
         if verbose and not delete_status:
-            print('Cannot remove "%s". Check permissions.' % file)
+            printSpec('Cannot remove "%s". Check permissions.' % file)
 
     # If file exists (NB: after potential removal as above - triggered for the case overwrite=True), skip the process
     if os.path.exists(file):
         if verbose:
-            print('Already exists!: %s' % file)
+            printSpec('Already exists!: %s' % file)
         exists_flag = True
     else:
         exists_flag = False
