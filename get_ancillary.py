@@ -166,7 +166,7 @@ def ERA5_download_ensembles(lat, lon, timeStamp, ERA5_product_type, ERA5_variabl
     else:
         year, month, day, hour, _, _ = wfc.timeStamp2yrMnthDayHrMinSec(timeStamp)
         if int(year) < 1959:
-            print('ERA5 dataset not available before 1959, skipping')
+            wfc.printSpec('ERA5 dataset not available before 1959, skipping')
         else:
             try:
                 c = cdsapi.Client(timeout=5)
@@ -184,7 +184,7 @@ def ERA5_download_ensembles(lat, lon, timeStamp, ERA5_product_type, ERA5_variabl
                     },
                     target=pathOut)
             except:
-                print('ERA5 meteorological data could not be retrieved. Check inputs.')
+                wfc.printSpec('ERA5 meteorological data could not be retrieved. Check inputs.')
 
 
 def EAC4_download_ensembles(lat, lon, timeStamp, EAC4_variables, pathOut):
@@ -208,7 +208,7 @@ def EAC4_download_ensembles(lat, lon, timeStamp, EAC4_variables, pathOut):
     else:
         year, month, day, hour, _, _ = wfc.timeStamp2yrMnthDayHrMinSec(timeStamp)
         if int(year) < 2003:
-            print('EAC4 dataset not available before 2003, skipping')
+            wfc.printSpec('EAC4 dataset not available before 2003, skipping')
         else:
             try:
                 c = cdsapi.Client(timeout=5)
@@ -223,7 +223,7 @@ def EAC4_download_ensembles(lat, lon, timeStamp, EAC4_variables, pathOut):
                     },
                     pathOut)
             except:
-                print('EAC4 atmospheric data could not be retrieved. Check inputs.')
+                wfc.printSpec('EAC4 atmospheric data could not be retrieved. Check inputs.')
 
 def get_ancillary_main(lat, lon, timeStamp, pathAncillary):
     '''
@@ -332,7 +332,7 @@ def get_ancillary_main(lat, lon, timeStamp, pathAncillary):
             ERA5_flag = True
         except:
             ERA5_flag = False
-            print('ERA5 data missing. Skipping...')
+            wfc.printSpec('ERA5 data missing. Skipping...')
             continue
     if ERA5_flag:
         try:
@@ -379,7 +379,7 @@ def get_ancillary_main(lat, lon, timeStamp, pathAncillary):
                     ancillary[ERA5_variable + tags[0]]['long_name']  = tags[1] + var.long_name
                     ancillary[ERA5_variable + tags[0]]['source'] = 'ERA5 (ECMWF). https://cds.climate.copernicus.eu/cdsapp#!/dataset/reanalysis-era5-single-levels?tab=overview'
         except:
-            print('Problem processing ERA5 data. Skipping...')
+            wfc.printSpec('Problem processing ERA5 data. Skipping...')
     #################### EAC4 ####################
     pathEAC4 = os.path.join(pathAncillary, 'EAC4')
     if not os.path.exists(pathEAC4):
@@ -440,7 +440,7 @@ def get_ancillary_main(lat, lon, timeStamp, pathAncillary):
         EAC4_flag = True
     except:
         EAC4_flag = False
-        print('EAC4 data missing. Skipping...')
+        wfc.printSpec('EAC4 data missing. Skipping...')
 
     if EAC4_flag:
         try:
@@ -452,7 +452,7 @@ def get_ancillary_main(lat, lon, timeStamp, pathAncillary):
                 ancillary[EAC4_variable]['long_name']  = var.long_name
                 ancillary[EAC4_variable]['source']     = 'EAC4 (ECMWF). https://ads.atmosphere.copernicus.eu/cdsapp#!/dataset/cams-global-reanalysis-eac4?tab=overview'
         except:
-            print('Problem processing EAC4 data. Skipping...')
+            wfc.printSpec('Problem processing EAC4 data. Skipping...')
 
 
     return ancillary
@@ -478,6 +478,7 @@ def get_ancillary_batch(insitu_data, pathAncillary):
     for station, data in insitu_data.iterrows():
         ancillary_station = get_ancillary_main(data['lat'], data['lon'], data['acquisition_time'], pathAncillary)
         for field,v in ancillary_station.items():
+            wfc.printSpec('')
             ancillary_allStations.loc[station,field] = v['value']
             if field not in ancillary_allStations_metadata:
                 ancillary_allStations_metadata[field] = {}
@@ -496,4 +497,4 @@ def get_ancillary_batch(insitu_data, pathAncillary):
 #     pathAncillary = '/path/to/ancillary'
 #
 #     ancillary = get_ancillary_main(lat, lon, timeStamp, pathAncillary)
-#     print(ancillary)
+#     wfc.printSpec(ancillary)

@@ -38,11 +38,11 @@ def insitu_data2OCDBfile(insitu_input,options):
 
     # AERONET-OC and MOBY converters
     if options['insitu_data2OCDBfile'] == 'AERONETOC':
-        print('Downloading AERONET-OC data from %s and converting to OCDB/SeaBASS format!' % (
+        wfc.printSpec('Downloading AERONET-OC data from %s and converting to OCDB/SeaBASS format!' % (
             options['AERONETOC_URL'].replace('%%s',options['AERONETOC_dataLevel'].replace('.',''))))
         AERONETOC2OCDB.AERONETOC2OCDB_main(insitu_input,options)
     elif options['insitu_data2OCDBfile'] == 'MOBY':
-        print('Downloading MOBY data from %s and converting to OCDB/SeaBASS format!' % options['MOBY_URL'])
+        wfc.printSpec('Downloading MOBY data from %s and converting to OCDB/SeaBASS format!' % options['MOBY_URL'])
         MOBY2OCDB.MOBY2OCDB_main(insitu_input,options)
     else:
         raise ValueError('Insitu file converter option %s not implemented yet!' % options['insitu_data2OCDBfile'])
@@ -306,7 +306,7 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF):
         elif 'sza_pyephem' in IDB:
             I['sza'] = IDB['sza_pyephem']
         else:
-            print('SZA not reported in SeaBASS file and required for BRDF correction. Computing it with ephem Python module...')
+            wfc.printSpec('SZA not reported in SeaBASS file and required for BRDF correction. Computing it with ephem Python module...')
             I['sza'] = 0 * IDB['lat']
             for station in I.stations:
                 sel_station = {'stations': station}
@@ -482,7 +482,7 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
                 insitu_data[field] = np.array(value, dtype=field_dtype).item()
                 insitu_data_units[field] = IDB_config[field + '_units']
             except:
-                print('Header "%s" could not be converted to body field, check header value.' % field)
+                wfc.printSpec('Header "%s" could not be converted to body field, check header value.' % field)
 
     # Check that units are correct
     for field in insitu_data.columns:
@@ -671,6 +671,37 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
             fieldRoot,_,_ = field2RootWaveSuffix(field,IDB_config)
             IDB_coordinates[fieldRoot + '_bands'] = [float(b) for b in metadata['bands']]
 
+    IDB_pack = {}
+    IDB_pack['insitu_header'] = insitu_header
+    IDB_pack['insitu_input'] = insitu_input
+    IDB_pack['IDB_config'] = IDB_config
+    IDB_pack['IDB_DF'] = IDB_DF
+    IDB_pack['IDB_metadata'] = IDB_metadata
+    IDB_pack['IDB_coordinates'] = IDB_coordinates
+    IDB_pack['SetID'] = SetID
+    IDB_pack['ancillaryStr'] = ancillaryStr
+    IDB_pack['toleranceTime'] = toleranceTime
+    IDB_pack['latLonTime'] = latLonTime
+
+    return IDB_pack
+
+def build_IDB(IDB_pack, platform, sensor, options):
+    '''
+    TODO
+    '''
+
+    insitu_header = IDB_pack['insitu_header']
+    insitu_input = IDB_pack['insitu_input']
+    IDB_config = IDB_pack['IDB_config']
+    IDB_DF = IDB_pack['IDB_DF']
+    IDB_metadata = IDB_pack['IDB_metadata']
+    IDB_coordinates = IDB_pack['IDB_coordinates']
+    SetID = IDB_pack['SetID']
+    ancillaryStr = IDB_pack['ancillaryStr']
+    toleranceTime = IDB_pack['toleranceTime']
+
+    wfc.printSpec('Building insitu netCDF file for insitu set %s, spectrally matched to platform %s, sensor %s' % (SetID, platform, sensor))
+
     # Initialise IDB xarray file
     IDB = xr.Dataset()
 
@@ -708,7 +739,7 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
 
     # Perform spectral matching (only if insitu_spectralMatch is set to True - which is the case by default)
     if options['insitu_spectralMatch']:
-        IDB = i2s_spectral.insitu2satellite_spectralMatching_main(IDB,options)
+        IDB = i2s_spectral.insitu2satellite_spectralMatching_main(IDB, platform, sensor, options)
 
     ############## BRDF ##############
     # If BRDF_correction not specified in header of SeaBASS file, assume non-BRDF correction was applied
@@ -734,15 +765,16 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
         else:
             IDB = ApplyBRDF2IDB(IDB,insitu_BRDF)
     elif insitu_BRDF == insitu_header['BRDF_correction'] == 'noBRDF':
-        print('%s: BRDF correction not required.' % os.path.basename(insitu_input))
+        wfc.printSpec('%s: BRDF correction not required.' % os.path.basename(insitu_input))
     else:
-        print('%s: BRDF correction %s already applied to in situ data '
+        wfc.printSpec('%s: BRDF correction %s already applied to in situ data '
               'according to SeaBASS header.' % (os.path.basename(insitu_input), insitu_BRDF))
     ##################### END BRDF #####################
 
     # Reshuffle variable order and store in netcdf file
     IDB = wfc.reshuffleDatasetVariables(IDB)
-    return latLonTime, IDB
+
+    return IDB
 
 def insitu2latLonTimeRanges_batch(options):
     '''
@@ -759,69 +791,97 @@ def insitu2latLonTimeRanges_batch(options):
     if not os.path.exists(pathIDB):
         os.makedirs(pathIDB)
 
-    # Define ouput path: IDB, if exists, skip.
-    IDBfile = os.path.join(pathIDB, 'IDB_%s.nc' % SetID)
-    IDBfile_exists = wfc.exists_remove_file(IDBfile, options['overwrite_IDB'])
-    if IDBfile_exists:
-        return
+
+    # IDB will be filled with all convoluted band shifted Rrs's from all the platform/sensors detailed in satellite_datasets.csv
+    satellite_datasets = wfc.read_satellite_datasets(options['path_output'])
 
     # Check mandatory inputs in config_file.ini
-    wfc.checkrequiredFields(options, requiredFields=['insitu_input','SetID'],message='%s must be defined in config_file.ini')
+    wfc.checkrequiredFields(options, requiredFields=['insitu_input', 'SetID'],
+                            message='%s must be defined in config_file.ini')
 
-    # parse insitu_inputs and iterate in SeaBASS files.
-    insitu_inputs = wfc.splitS(options['insitu_input'])
-    for i0, insitu_input0 in enumerate(insitu_inputs):
-        # If /full/path not specified, assume the file is (or should be) located under path_output
-        if insitu_input0 == os.path.basename(insitu_input0):
-            insitu_input = os.path.join(options['path_output'],insitu_input0)
-        else:
-            insitu_input = insitu_input0
+    # TODO
+    IDB_packs = {}
+    latLonTime_saved = False
 
-        # Convert to OCDB if input comes in another format.
-        insitu_data2OCDBfile(insitu_input,options)
+    # iterate over platforms/sensors
+    for _,satVal in satellite_datasets.iterrows():
 
-        # Apply SeaBASS sanitiser (Excel sometimes adds unnecessary commas and empty lines)
-        _, insitu_input = SeaBASS_revert_Excel_changes(insitu_input)
+        platform = satVal['Platform']
+        sensor   = satVal['Sensor']
 
-        latLonTime0, IDB0 = insitu2latLonTimeRanges_IDB(insitu_input,options)
+        wfc.printSpec('insitu: Spectral matching for sensor %s and platform %s' % (sensor, platform))
 
-        # Initialize IDB and latLonTime
-        if i0 == 0:
-            latLonTime = latLonTime0.copy()
-            IDB = IDB0.copy()
+        # Define output path: IDB, if exists, skip.
+        IDBfile = os.path.join(pathIDB, 'IDB_%s_%s_%s.nc' % (SetID,platform,sensor))
+        IDBfile_exists = wfc.exists_remove_file(IDBfile, options['overwrite_IDB'])
+        if IDBfile_exists:
             continue
 
-        # Append latLonTime associated to current SeaBASS submission with previous iterations
-        latLonTime = pd.concat([latLonTime, latLonTime0])
+        # parse insitu_inputs and iterate in SeaBASS files.
+        insitu_inputs = wfc.splitS(options['insitu_input'])
+        for i0, insitu_input0 in enumerate(insitu_inputs):
+            # If /full/path not specified, assume the file is (or should be) located under path_output
+            if insitu_input0 == os.path.basename(insitu_input0):
+                insitu_input = os.path.join(options['path_output'],insitu_input0)
+            else:
+                insitu_input = insitu_input0
 
-        # Append IDB associated to current SeaBASS submission with previous iterations
-        # Create missing variables and assign missing coordinates on both new and pre-existing IDB and fill with NaN..
-        missing_vars_IDB  = set(IDB0.variables) - set(IDB.variables)  - set(IDB.coords) - set(IDB0.coords)
-        missing_vars_IDB0 = set(IDB.variables)  - set(IDB0.variables) - set(IDB.coords) - set(IDB0.coords)
-        for c in list(IDB.coords) + list(IDB0.coords):
-            if c not in IDB0.coords:
-                IDB0 = IDB0.assign_coords({c:IDB[c]})
-            if c not in IDB.coords:
-                IDB = IDB.assign_coords({c:IDB0[c]})
-        for var in missing_vars_IDB:
-            IDB[var] = xr.DataArray(np.nan * np.ones(np.shape(IDB0[var])), coords=IDB0[var].coords)
-        for var in missing_vars_IDB0:
-            IDB0[var] = xr.DataArray(np.nan * np.ones(np.shape(IDB[var])), coords=IDB[var].coords)
+            # Convert to OCDB if input comes in another format.
+            insitu_data2OCDBfile(insitu_input,options)
 
-        # Combine both with "combine_nested" approach
-        IDB = xr.combine_nested([IDB, IDB0],
-                                concat_dim="stations",
-                                fill_value=float('nan'),
-                                combine_attrs='override')
+            # Apply SeaBASS sanitiser (Excel sometimes adds unnecessary commas and empty lines)
+            _, insitu_input = SeaBASS_revert_Excel_changes(insitu_input)
 
-        # Update global attributes
-        IDB.attrs['creation_time'] = IDB0.attrs['creation_time']
-        for at in ['contact', 'investigators', 'affiliations', 'experiment', 'cruise']:
-            IDB.attrs[at] = ','.join([IDB.attrs[at],IDB0.attrs[at]])
 
-    # Save outputs
-    latLonTime.to_csv(os.path.join(options['path_output'],'latLonTimeRanges.csv'))
-    wfc.store_netcdf(IDB,IDBfile)
+
+            if i0 not in IDB_packs:
+                IDB_packs[i0] = insitu2latLonTimeRanges_IDB(insitu_input,options)
+
+            latLonTime0 = IDB_packs[i0]['latLonTime']
+            IDB0 = build_IDB(IDB_packs[i0], platform, sensor, options)
+
+
+            # Initialize IDB and latLonTime
+            if i0 == 0:
+                latLonTime = latLonTime0.copy()
+                IDB = IDB0.copy()
+                continue
+
+            # Append latLonTime associated to current SeaBASS submission with previous iterations
+            latLonTime = pd.concat([latLonTime, latLonTime0])
+
+            # Append IDB associated to current SeaBASS submission with previous iterations
+            # Create missing variables and assign missing coordinates on both new and pre-existing IDB and fill with NaN..
+            missing_vars_IDB  = set(IDB0.variables) - set(IDB.variables)  - set(IDB.coords) - set(IDB0.coords)
+            missing_vars_IDB0 = set(IDB.variables)  - set(IDB0.variables) - set(IDB.coords) - set(IDB0.coords)
+            for c in list(IDB.coords) + list(IDB0.coords):
+                if c not in IDB0.coords:
+                    IDB0 = IDB0.assign_coords({c:IDB[c]})
+                if c not in IDB.coords:
+                    IDB = IDB.assign_coords({c:IDB0[c]})
+            for var in missing_vars_IDB:
+                IDB[var] = xr.DataArray(np.nan * np.ones(np.shape(IDB0[var])), coords=IDB0[var].coords)
+            for var in missing_vars_IDB0:
+                IDB0[var] = xr.DataArray(np.nan * np.ones(np.shape(IDB[var])), coords=IDB[var].coords)
+
+            # Combine both with "combine_nested" approach
+            IDB = xr.combine_nested([IDB, IDB0],
+                                    concat_dim="stations",
+                                    fill_value=float('nan'),
+                                    combine_attrs='override')
+
+            # Update global attributes
+            IDB.attrs['creation_time'] = IDB0.attrs['creation_time']
+            for at in ['contact', 'investigators', 'affiliations', 'experiment', 'cruise']:
+                IDB.attrs[at] = ','.join([IDB.attrs[at],IDB0.attrs[at]])
+
+        # Save outputs
+        wfc.store_netcdf(IDB, IDBfile)
+
+        if not latLonTime_saved:
+            latLonTime.to_csv(os.path.join(options['path_output'],'latLonTimeRanges.csv'))
+            latLonTime_saved = True
+
 
     return
 

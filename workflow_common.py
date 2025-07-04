@@ -25,6 +25,30 @@ This script contains many of the 'common' functions used by more than one routin
 
 author: Juan Ignacio Gossn (EUMETSAT)
 '''
+break_json = os.path.join(os.path.dirname(__file__), 'ThoMaS_break.json')
+
+def ThoMaS_break_True():
+    '''TODO'''
+    data = {'ThoMaS_break': True}
+    with open(break_json, 'w') as f:
+        json.dump(data, f)
+
+def ThoMaS_break_False():
+    '''TODO'''
+    data = {'ThoMaS_break': False}
+    with open(break_json, 'w') as f:
+        json.dump(data, f)
+
+def printSpec(print_string):
+    '''TODO'''
+
+
+    if len(print_string) > 0:
+        print(print_string)
+    with open(break_json, 'r') as f:
+        ThoMaS_break = json.load(f)
+    if ThoMaS_break['ThoMaS_break']:
+        raise ValueError('ThoMaS interrupted: exiting')
 
 def set_path_CODE_HOME(options):
     '''
@@ -192,8 +216,24 @@ def append2listlog(pathFile,logfileName,fileName):
     '''
 
     file0 = os.path.join(pathFile, logfileName)
+
+    if os.path.exists(file0):
+        # delete line if already existing...
+        delete_from_listlog(pathFile, logfileName, fileName)
+
     with open(file0, 'a') as f:
         f.write('\n' + fileName)
+    return
+
+def delete_from_listlog(pathFile,logfileName,fileName):
+    file0 = os.path.join(pathFile, logfileName)
+    with open(file0, 'r') as f:
+        lines = f.readlines()
+
+    with open(file0, 'w') as f:
+        for line in lines:
+            if fileName not in line:
+                f.write(line)
     return
 
 def splitS(string):
@@ -236,18 +276,18 @@ def exists_remove_file(file,overwrite_flag,verbose=True):
             except:
                 k+=1
                 if verbose:
-                    print('Retrying k=%s' % k)
+                    printSpec('Retrying k=%s' % k)
                 sleep(10)
             else:
                 delete_status = True
 
         if verbose and not delete_status:
-            print('Cannot remove "%s". Check permissions.' % file)
+            printSpec('Cannot remove "%s". Check permissions.' % file)
 
     # If file exists (NB: after potential removal as above - triggered for the case overwrite=True), skip the process
     if os.path.exists(file):
         if verbose:
-            print('Already exists!: %s' % file)
+            printSpec('Already exists!: %s' % file)
         exists_flag = True
     else:
         exists_flag = False
@@ -891,7 +931,7 @@ def fileStruct(setInfo,options):
 
     return FS
 
-def listxDBfiles(options,xDB):
+def listxDBfiles(options,xDB, target_platform=None, target_sensor=None):
     '''
     Purpose: List available xDB files according to paths and filenames following what is specified in the options
      options: a dict, with the config options of the ThoMaS run for a given set
@@ -899,6 +939,7 @@ def listxDBfiles(options,xDB):
     return:
     xDBfiles: a list, each element being a /full/path/to/found/xDBfile
         xDBfiles are netCDFs with a defined name convention (see ThoMaS READMEs)
+    TODO
     '''
 
     # Define output list
@@ -908,24 +949,44 @@ def listxDBfiles(options,xDB):
     SetID = options['SetID']
     pathxDB = os.path.join(options['path_output'],xDB)
 
-    # List the files according to file name convention
-    if xDB == 'IDB':
-        xDBfiles = [os.path.join(pathxDB,'IDB_%s.nc' % SetID)]
-    elif xDB in ['EDB','MDB']:
-        satellite_datasets = read_satellite_datasets(options['path_output'])
-        EDB_winSizes = splitS(options['EDB_winSizes'])
-        for s0,setInfo in satellite_datasets.iterrows():
+    satellite_datasets = read_satellite_datasets(options['path_output'])
+
+    for s0, setInfo in satellite_datasets.iterrows():
+
+        platform = setInfo['Platform']
+        sensor = setInfo['Sensor']
+
+        # Filter according to target platform and sensor
+        if target_platform is not None:
+            if platform != target_platform:
+                continue
+
+        if target_sensor is not None:
+            if sensor != target_sensor:
+                continue
+
+        # List the files according to file name convention
+        if xDB == 'IDB':
+            xDBfile = os.path.join(pathxDB,'IDB_%s_%s_%s.nc' % (SetID,platform,sensor))
+            if os.path.exists(xDBfile):
+                xDBfiles += [xDBfile]
+        elif xDB in ['EDB','MDB']:
+            EDB_winSizes = splitS(options['EDB_winSizes'])
             protocols = splitS(options['EDB_protocols_%s' % setInfo['Level']])
             for protocol in protocols:
                 for EDB_winSize in EDB_winSizes:
-                    xDBfile = os.path.join(pathxDB, '%s_%s_%s_%s_%s_%s_%s_%s_%sx%s_%s.nc' % (xDB,setInfo['Platform'],
-                                                        setInfo['Sensor'],setInfo['Level'],setInfo['Processor'],
+                    xDBfile = os.path.join(pathxDB, '%s_%s_%s_%s_%s_%s_%s_%s_%sx%s_%s.nc' % (xDB,platform,
+                                                        sensor,setInfo['Level'],setInfo['Processor'],
                                                         setInfo['Collection'],setInfo['Resolution'],
                                                         protocol,EDB_winSize,EDB_winSize,SetID))
                     if os.path.exists(xDBfile):
                         xDBfiles += [xDBfile]
-    else:
-        raise ValueError('xDB should be a string, either "IDB", "EDB" or "MDB".')
+        else:
+            raise ValueError('xDB should be a string, either "IDB", "EDB" or "MDB".')
+
+    # Avoid repetition
+    xDBfiles = sorted(list(set(xDBfiles)))
+
     return xDBfiles
 
 def flag_data(flags,flags_we_want,ignore_flag_missing=False):

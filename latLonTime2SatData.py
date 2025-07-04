@@ -14,6 +14,7 @@ import eumdac
 from GetAnc_credentials import GetAnc_credentials
 
 '''
+TODO update documentation
 Purpose of this script: Creates a list of SatData from where minifiles (extractions) will be created.
 
 The option 'query_local_DB_vertices' can only be used inside EUMETSAT's offline infrastructure, and is only supported for S3 IPF data.
@@ -64,13 +65,13 @@ def download_SatData(download_specs):
                 with download_specs['product0'].open() as fsrc, open(download_specs['image_path'] + '.zip', mode='wb') as fdst:
                     shutil.copyfileobj(fsrc, fdst)
             except:
-                print('HTTP error, retrying!')
+                wfc.printSpec('HTTP error, retrying!')
                 k += 1
             else:
                 flag = False
 
         if k == kMax:
-            print('Could not download %s, skipping...' % download_specs['product'])
+            wfc.printSpec('Could not download %s, skipping...' % download_specs['product'])
             return False
 
         # Extract and remove zip file
@@ -234,12 +235,16 @@ def SatDataDownload(online_dataset, collection_IDs, platform, collection,
         # Iterate through collection IDs.
         for EUMETSATdataStore_ID in collection_IDs:
             selected_collection = datastore.get_collection(EUMETSATdataStore_ID)
+
+            wfc.printSpec('Search EUMETSAT Data Store: %s (lat=%s, lon=%s) between %s (UTC) and %s (UTC)...' % (sat, lat, lon, time_start, time_stop))
+
             try:
-                print('Search EUMETSAT Data Store: %s (lat=%s, lon=%s) between %s (UTC) and %s (UTC)...' % (sat, lat,lon,time_start,time_stop))
                 products = selected_collection.search(bbox=bbox, dtstart=time_start.replace(' ','T'), dtend=time_stop.replace(' ','T'), sat=sat)
             except:
-                print('No SatData found overpassing (lat=%s, lon=%s) between %s (UTC) and %s (UTC). Skipping...' % (lat,lon,time_start,time_stop))
                 products = []
+            finally:
+                if len(products) == 0:
+                    wfc.printSpec('No SatData found')
 
             # List NRT and NTC products
             productsNRT = [str(p)[:31] for p in products if ('_NR_' + collNum in str(p))]
@@ -247,13 +252,13 @@ def SatDataDownload(online_dataset, collection_IDs, platform, collection,
 
             # Download full products
             for product0 in products:
-                print('Downloading product %s' % product0)
+                wfc.printSpec('Downloading product %s' % product0)
                 product = str(product0)
 
                 ## TODO (to improve) remove products whose nominal acquisiton time is not between time_start and time_stop
                 product_time = datetime.strptime(product[16:31], '%Y%m%dT%H%M%S')
                 if (product_time < datetime.strptime(time_start, '%Y-%m-%dT%H:%M:%S')) or (product_time > datetime.strptime(time_stop, '%Y-%m-%dT%H:%M:%S')):
-                    print('Skipping %s because it is out of time_start-time_stop bound' % product)
+                    wfc.printSpec('Skipping %s because it is out of time_start-time_stop bound' % product)
                     continue
 
                 # If NRT product is retrieved together with the NTC equivalent, then skip...
@@ -274,7 +279,7 @@ def SatDataDownload(online_dataset, collection_IDs, platform, collection,
 
     elif online_dataset == 'NASA_OBPG':
 
-        print('Search NASA Earthaccess, sensor_level=%s, lat=%s, lon=%s, time_start=%s, time_stop=%s' % (
+        wfc.printSpec('Search NASA Earthaccess, sensor_level=%s, lat=%s, lon=%s, time_start=%s, time_stop=%s' % (
             collection_IDs[0], W, S, time_start, time_stop))
 
         # Perform search
@@ -295,8 +300,10 @@ def SatDataDownload(online_dataset, collection_IDs, platform, collection,
 
         # Perform downloads
         if len(results) > 0:
-            print('NASA Earthaccess, downloading ... ')
+            wfc.printSpec('NASA Earthaccess, downloading ... ')
             _ = ea.download(results, path_to_SatData)
+        else:
+            wfc.printSpec('No data found')
 
         # TODO implement download_extract_delete option...
         prod_catalogue = None
@@ -330,7 +337,7 @@ def latLonTime2SatData_batch(options):
     # Check consistency between download_option and satellite_source
     if options['satellite_source'] == 'local':
         if options['satellite_download_option'] != 'list_only':
-            print('satellite_download_option changed to "list_only", because satellite_source: "local"')
+            wfc.printSpec('satellite_download_option changed to "list_only", because satellite_source: "local"')
         options['satellite_download_option'] = 'list_only'
 
     # Initialize prod_catalogue
@@ -343,6 +350,7 @@ def latLonTime2SatData_batch(options):
     # Initialize latLonTimeRanges, loop according to sets in /path_output/satellite_datasets.csv
     latLonTimeRanges = {}
     for s0,setInfo in satellite_datasets.iterrows():
+        wfc.printSpec('')
         collection = setInfo['Collection']
 
         SatDataSetID = wfc.setInfo2setID(setInfo)
@@ -415,7 +423,8 @@ def latLonTime2SatData_batch(options):
                 try:
                     ea.login()
                 except:
-                    raise ValueError('Issue with NASA Earth Access credentials!')
+                    raise ValueError('Could not log in to NASA Earth Access!'
+                                     'Check connectivity and credentials under ~/.netrc (Windows: ~/_netrc)')
 
             # Get download and overwrite flags from options.
             overwrite_flag = options['overwrite_SatData']
@@ -453,6 +462,8 @@ def latLonTime2SatData_batch(options):
             # Iterate over lat-lon-time query points
             SatDataList = []
             for l0, llt in latLonTimeRanges[s0].iterrows():
+                wfc.printSpec('')
+
                 Lat        = llt['Lat']
                 Lon        = llt['Lon']
                 time_start = llt['time_start']
@@ -466,7 +477,7 @@ def latLonTime2SatData_batch(options):
                                            (searches['time_start'] == time_start) & \
                                            (searches['time_stop'] == time_stop))
                 if searchFlag:
-                    print('Search was already done, skipping...')
+                    wfc.printSpec('Search was already done, skipping...')
                     continue
                 else:
                     new_row = {  'platform': platform,
@@ -478,7 +489,7 @@ def latLonTime2SatData_batch(options):
                     # As proposed by https://stackoverflow.com/questions/75956209/error-dataframe-object-has-no-attribute-append
                     searches = pd.concat([searches, pd.DataFrame([new_row])], ignore_index=True)
 
-                # Donwload SatData, append to SatDataList, and to prod_catalogue according to options.
+                # Download SatData, append to SatDataList, and to prod_catalogue according to options.
                 SatDatas_timeRange, prod_catalogue = SatDataDownload(online_dataset, collection_IDs, platform, collection,
                                                                  Lat, Lon, time_start, time_stop, path_to_SatData,
                                                                  prod_catalogue, download_option=download_option, datastore=datastore)
@@ -519,7 +530,7 @@ def latLonTime2SatData_batch(options):
             # No SatData found
             if len(SatDataList) == 0:
                 setInfoStr = ', '.join(['%s "%s"' % (k,v) for k,v in setInfo.items()])
-                print('No SatData found locally for ' + setInfoStr)
+                wfc.printSpec('No SatData found locally for ' + setInfoStr)
 
         elif setInfo['path_to_SatData'] == 'query_local_DB_vertices:query_local_DB_vertices':
             # Option only valid at EUMETSAT's offline infrastructure
@@ -530,7 +541,7 @@ def latLonTime2SatData_batch(options):
         SatDataList = sorted(list(set(SatDataList)))
 
         # Write SatDataList
-        print('Writing SatDataList for set %s to: %s' % (SatDataSetID,path_to_SatDataList))
+        wfc.printSpec('Writing SatDataList for set %s to: %s' % (SatDataSetID,path_to_SatDataList))
 
         if not os.path.exists(path_to_SatDataList):
             with open(path_to_SatDataList, mode='wt', encoding='utf-8') as myfile:
@@ -539,7 +550,7 @@ def latLonTime2SatData_batch(options):
         # Raise error if any image is "repeated"!
         times_SatDataList = set([wfc.dateUTC(os.path.basename(img), FS, product_stage='SatData') for img in SatDataList])
         if len(times_SatDataList) < len(SatDataList):
-            print('WARNING, CRITICAL: Repeated images in "%s"!' % path_to_SatDataList)
+            wfc.printSpec('WARNING, CRITICAL: Repeated images in "%s"!' % path_to_SatDataList)
 
         if not os.path.exists(path_to_SatDataList_llt):
             latLonTimeRanges[s0].to_csv(path_to_SatDataList_llt,index=False)

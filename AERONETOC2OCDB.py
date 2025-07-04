@@ -77,9 +77,12 @@ def downloadAERONETOC(pathOut,
         raise ValueError('URL must leave a single placeholder "%s" ("%%s" in config_file.ini) to indicate the level')
 
     pathOut = os.path.join(pathOut,os.path.basename(dataLevelURL))
+    wfc.printSpec('Downloading AERONET-OC data')
     downloadFile(dataLevelURL,pathOut)
 
     file = tarfile.open(pathOut)
+
+    wfc.printSpec('AERONET-OC: Extracting .zip')
     file.extractall(pathOut[:-len('.tar.gz')])
     file.close()
 
@@ -176,7 +179,7 @@ def AERONETOC_Rrs(F0, Lwn, exact_wavelengths, FWHM=10, initial_chunk_size=2500):
         except MemoryError:
             # Reduce chunk size if memory issues occur
             chunk_size = max(1, chunk_size // 2)
-            print('Reducing chunk size to %s to avoid memory issues.' % chunk_size)
+            wfc.printSpec('Reducing chunk size to %s to avoid memory issues.' % chunk_size)
             if chunk_size == 1:
                 raise MemoryError('AERONET-OC SRF: Insufficient memory to process even a single row.')
 
@@ -339,7 +342,7 @@ def AERONETOC2OCDB(pathNative,pathOutput,station,solarSpectrumFile,dateStart,dat
         AERONETOC_OCDB = pd.concat([AERONETOC_OCDB,RrsUnc],axis=1)
         AERONETOC_OCDB_units.update({col:'1/sr' for col in RrsUnc.columns})
     except:
-        print('AERONET-OC: Issue calculating uncertainty coefficients missing for BRDF scheme "%s", skipping...' % BRDF_correction)
+        wfc.printSpec('AERONET-OC: Issue calculating uncertainty coefficients missing for BRDF scheme "%s", skipping...' % BRDF_correction)
 
     # AERONETOC HEADER: Hard-coded following the expected format of the AERONETOC input file.
 
@@ -422,7 +425,7 @@ def AERONETOC2OCDB_main(insitu_input,options):
     dataLevel_10 = int(10*float(options['AERONETOC_dataLevel']))
 
     if not options['AERONETOC_updateNative'] and os.path.exists(os.path.join(options['AERONETOC_pathNative'],'LWN_Level%i_All_Points_V3' % dataLevel_10)):
-        print('Not updating AERONET-OC download.')
+        wfc.printSpec('Not updating AERONET-OC download.')
     else:
         downloadAERONETOC(options['AERONETOC_pathNative'],
                      URL=options['AERONETOC_URL'],

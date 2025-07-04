@@ -1,6 +1,6 @@
 import argparse
 import os
-import subprocess
+import time
 
 import workflow_common as wfc
 import buildSatelliteDatasets
@@ -25,6 +25,11 @@ def ThoMaS_main(config_file):
     '''
     ThoMaS main function, execute ThoMaS following what specified in config_file
     '''
+
+    wfc.ThoMaS_break_False()
+
+    time.sleep(1)
+
     # Read config_file.ini
     options0 = wfc.config2options(config_file, import_defaults=True, overwrite_options=True)
 
@@ -35,7 +40,7 @@ def ThoMaS_main(config_file):
 
         options = options_batch[SetID]
 
-        print('\nRunning %s\n' % SetID)
+        wfc.printSpec('\nRunning %s\n' % SetID)
         # Check workflow options
         workflow_full = ['insitu', 'SatData', 'minifiles', 'EDB', 'MDB']
         wfc.checkrequiredFields(options, requiredFields=['path_CODE_HOME', 'path_output', 'workflow'],
@@ -52,7 +57,7 @@ def ThoMaS_main(config_file):
 
         # Run through all steps specified in workflow in config_file.ini
         if 'insitu' in workflow:
-
+            wfc.printSpec('')
             # Automatically populate the insitu_input if empty and insitu2OCDB= AERONETOC or MOBY
             if not options.get('insitu_input'):
                 if options.get('insitu_data2OCDBfile') == 'AERONETOC':
@@ -66,43 +71,43 @@ def ThoMaS_main(config_file):
                     raise ValueError('An insitu input file available on disk should be selected')
 
             import insitu2latLonTime as I2L
-            print('\nStep insitu\nCreating IDB (in situ database) netcdf file and calculating timeRanges and satellite '
+            wfc.printSpec('\nStep insitu\nCreating IDB (in situ database) netcdf file and calculating timeRanges and satellite '
                   'datasets from input SeaBASS/OCDB file (in situ)')
 
             try:
                 I2L.insitu2latLonTimeRanges_batch(options)
             except Exception as e:
-                print('Error processing step insitu for SetID %s: %s' % (SetID,e))
-                print('Skipping set %s' % SetID)
+                wfc.printSpec('Error processing step insitu for SetID %s: %s' % (SetID,e))
+                wfc.printSpec('Skipping set %s' % SetID)
                 continue
         if 'SatData' in workflow:
             import latLonTime2SatData as L2S
-            print('\nStep SatData\nDownloading and/or creating lists of satellite data')
+            wfc.printSpec('\nStep SatData\nDownloading and/or creating lists of satellite data')
             prod_catalogue = L2S.latLonTime2SatData_batch(options)
         if 'minifiles' in workflow:
             import SatData2minifiles as S2M
-            print('\nStep minifiles\nExtracting minifiles from satellite data')
+            wfc.printSpec('\nStep minifiles\nExtracting minifiles from satellite data')
             if not 'SatData' in workflow:
                 prod_catalogue = None
             S2M.SatData2minifiles_batch(options, prod_catalogue)
         if 'EDB' in workflow:
             import minifiles2EDB as M2E
-            print('\nStep EDB\nCreating EDB (extraction data base)')
+            wfc.printSpec('\nStep EDB\nCreating EDB (extraction data base)')
             M2E.minifiles2EDB_main(options)
         if 'MDB' in workflow:
             import IE2MDB as IE2M
-            print('\nStep MDB\nCreating MDB (matchup data base) by merging IDB (insitu) and EDB (extraction) data bases')
+            wfc.printSpec('\nStep MDB\nCreating MDB (matchup data base) by merging IDB (insitu) and EDB (extraction) data bases')
             IE2M.MDB_main(options)
 
-        print('\nRun "%s" finished\n' % SetID)
+        wfc.printSpec('\nRun "%s" finished\n' % SetID)
 
     # Merge MDBs
     if 'MDB' in workflow:
+        wfc.printSpec('')
         import MDB_merge
-        print('\nRunning MDB merger\n')
         MDB_merge.MDB_merge_main(options_batch)
 
-    print('\nThoMaS finished!')
+    wfc.printSpec('\nThoMaS finished!')
 
 if __name__ == "__main__":
 
@@ -124,4 +129,5 @@ if __name__ == "__main__":
     else:
         GetAnc_credentials.credentialsWindow('EUMETSATdataStore', PyQT_or_Tk='Tk')
         GetAnc_credentials.credentialsWindow('NASA_OBPG', PyQT_or_Tk='Tk')
-        subprocess.run(['python', os.path.join(os.path.dirname(__file__),'gui.py')])
+        import gui
+        gui.gui_main()
