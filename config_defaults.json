@@ -29,7 +29,7 @@
   "insitu_satellite_lon_tolerance_degrees": "0.00001",
   "insitu_spectralMatch": "True",
   "insitu_BRDF": "not_defined",
-  "satellite_source": "EUMETSATdataStore",
+  "satellite_source": "online",
   "satellite_download_option": "standard",
   "satellite_collections": "operational",
   "satellite_resolutions": "FR",
