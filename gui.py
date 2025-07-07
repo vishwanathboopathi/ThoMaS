@@ -667,6 +667,8 @@ class ConfigEditor:
                 combobox = ttk.Combobox(tab, values=list(self.satellite_source.keys()))
 
                 satellite_source_reversed = {v:k for k,v in self.satellite_source.items()}
+                if default_value not in satellite_source_reversed: # e.g. EUMETSATdataStore
+                    satellite_source_reversed[default_value] = 'online'
                 combobox.set(value=satellite_source_reversed[default_value])  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
                 self.entries[(section, key)] = combobox
