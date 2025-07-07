@@ -75,8 +75,8 @@ class ConfigEditor:
             "overwrite": "Overwrite outputs from previous runs\n- except satellite products and minifiles",
             "credentials_EUMETSAT": "EUMETSAT Data Store login",
             "credentials_NASA": "NASA Earthaccess Data login",
-            "insitu_input": "Input SeaBASS file (leave BLANK if online source selected)",
-            "insitu_satellite_time_tolerance_seconds": "Satellite Time Tolerance",
+            "insitu_input": "Input SeaBASS file (not needed if online source selected)",
+            "insitu_satellite_time_tolerance_seconds": "Max. time difference with satellite acquisition",
             "insitu_getAncillary": "Get Ancillary (ECMWF)",
             "insitu_BRDF": "BRDF Correction",
             "insitu_data2OCDBfile": "Online Source",
@@ -203,6 +203,15 @@ class ConfigEditor:
         sys.stdout = self.redirector
         sys.stderr = self.redirector
 
+    def validate_float(self, new_value):
+        '''TODO'''
+        if new_value == "":
+            return True
+        try:
+            float(new_value)
+            return new_value.count('.') <= 1
+        except ValueError:
+            return False
 
     def create_scrollable_frame(self, parent, section, options):
         """ Function to create a scrollable frame within a parent container."""
@@ -423,7 +432,7 @@ class ConfigEditor:
         explanation = self.section_explanations.get(section, "")
         ttk.Label(tab, text=explanation, wraplength=500).grid(column=0, row=row_idx, columnspan=3, sticky=tk.W, padx=10, pady=10)
 
-        self.time_tolerance_values = ['15 minutes','30 minutes','1 hour', '2 hours', 'Custom'] # For the time tolerance combobox
+        self.time_units_options = ['seconds', 'minutes', 'hours', 'days']
 
         self.satellite_platform_options = ['S3A', 'S3B', 'Aqua', 'Suomi-NPP', 'NOAA-20', 'PACE', 'HawkEye1']
 
@@ -537,38 +546,18 @@ class ConfigEditor:
                 self.insitu_input.grid(column=2, row=row_idx, padx=5, pady=5,sticky="w")
 
             elif key == "insitu_satellite_time_tolerance_seconds":
-                combobox_insitu = ttk.Combobox(tab, values=self.time_tolerance_values,state='readonly')
-                default_value_time_tolerance = "1 hour"
-                combobox_insitu.set(default_value_time_tolerance)  # Set the default value
-                combobox_insitu.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
-                self.entries[(section, key)] = combobox_insitu
 
-                # Custom time input
-                custom_frame = ttk.Frame(tab)
-                custom_frame.grid(column=2, row=row_idx, columnspan=3, sticky="ew", padx=10, pady=5)
-                custom_frame.columnconfigure(1, weight=1)
+                var = tk.StringVar(value=default_value)
+                self.entries[(section, key)] = var
 
-                custom_label = ttk.Label(custom_frame, text="Custom Time:")
-                custom_label.grid(column=2, row=row_idx, sticky='w', padx=5)
-                self.custom_entry = ttk.Entry(custom_frame, width=10, validate="key",
-                                              validatecommand=(self.validate_command, '%P'))
-                self.custom_entry.grid(column=3, row=row_idx, sticky="ew", padx=5)
+                vdigit = (self.root.register(self.validate_float), '%P')
 
-                unit_values = ['minutes', 'hours', 'days']
-                self.unit_combobox = ttk.Combobox(custom_frame, values=unit_values, width=10)
-                self.unit_combobox.grid(column=4, row=row_idx, sticky="w", padx=5)
+                self.time_tolerance = ttk.Entry(tab,width=40, textvariable = var, validate='key', validatecommand=vdigit)
+                self.time_tolerance.grid(column=1, row=row_idx, padx=10, pady=5,sticky='w')
 
-                def on_combobox_select(event):
-                    if combobox_insitu.get() == 'Custom':
-                        custom_frame.grid()
-                    else:
-                        custom_frame.grid_remove()
-
-                combobox_insitu.bind("<<ComboboxSelected>>", on_combobox_select)
-                if value == 'Custom':
-                    custom_frame.grid()
-                else:
-                    custom_frame.grid_remove()
+                self.time_units = ttk.Combobox(tab, values=self.time_units_options,state='readonly')
+                self.time_units.set('seconds')
+                self.time_units.grid(column=2, row=row_idx, padx=10, pady=5, sticky="w")
 
             elif key == "insitu_getAncillary":
                 var = tk.StringVar(value=default_value)
@@ -828,14 +817,18 @@ class ConfigEditor:
 
     def time_conversion(self, number, unit):
         """Function to convert time units to seconds"""
-        if unit in ['hour', 'hours']:
-            return number * 3600
-        elif unit in ['minute', 'minutes']:
-            return number * 60
-        elif unit in ['day', 'days']:
-            return number * 86400
+        if unit == 'seconds':
+            return str(round(float(number)))
+        elif unit == 'minutes':
+            return str(round(float(number) * 60))
+        elif unit == 'hours':
+            return str(round(float(number) * 3600))
+        elif unit == 'days':
+            return str(round(float(number) * 86400))
         else:
             raise ValueError(f"Unsupported time unit: {unit}")
+
+        return number
 
     def open_hyperlink(self, section):
         url_map = {
@@ -901,31 +894,9 @@ class ConfigEditor:
         for (section, key), entry in self.entries.items():
             #self.config_data.setdefault(section, {})[key] = entry.get()
             if key == "insitu_satellite_time_tolerance_seconds":
-                if entry.get() == "Custom":
-                    try:
-                        custom_value = int(self.custom_entry.get())
-                        custom_unit = self.unit_combobox.get()
 
-                        # Validate the custom unit
-                        if custom_unit not in ['minutes', 'hours', 'days']:
-                            raise ValueError(f"Unsupported time unit: {custom_unit}")
-
-                        time_in_seconds = self.time_conversion(custom_value, custom_unit)
-                        self.config_data.setdefault(section, {})[key] = time_in_seconds
-                        # print(f"Custom Time in seconds: {time_in_seconds}")
-                        # print(f"Custom Unit: {custom_unit}")
-                        # print(f"Custom Value: {custom_value}")
-                    except ValueError as e:
-                        print(f"Error: {e}")
-                else:
-                    try:
-                        time_value_str = entry.get()
-                        time_value, time_unit = time_value_str.split()
-                        time_value = int(time_value)
-                        time_in_seconds = int(self.time_conversion(time_value, time_unit))
-                        self.config_data.setdefault(section, {})[key] = time_in_seconds
-                    except ValueError as e:
-                        print(f"Error: {e}")
+                time_in_seconds = self.time_conversion(self.time_tolerance.get(), self.time_units.get())
+                self.config_data.setdefault(section, {})[key] = time_in_seconds
             elif key.startswith("workflow"):
                 steps = []
                 if self.entries[(section, "workflow_insitu")].get():
