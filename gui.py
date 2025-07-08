@@ -75,11 +75,11 @@ class ConfigEditor:
             "overwrite": "Overwrite outputs from previous runs\n- except satellite products and minifiles",
             "credentials_EUMETSAT": "EUMETSAT Data Store login",
             "credentials_NASA": "NASA Earthaccess Data login",
+            "insitu_data2OCDBfile": "Online Source",
             "insitu_input": "Input SeaBASS file (not needed if online source selected)",
             "insitu_satellite_time_tolerance_seconds": "Max. time difference with satellite acquisition",
             "insitu_getAncillary": "Get Ancillary (ECMWF)",
             "insitu_BRDF": "BRDF Correction",
-            "insitu_data2OCDBfile": "Online Source",
             "AERONETOC_pathNative": "Store AERONET-OC in native format at",
             "AERONETOC_dateStart": "AERONET-OC Start Date (e.g. 2024-01-01T00:00:00)",
             "AERONETOC_dateEnd": "AERONET-OC End Date (e.g. 2024-02-01T12:00:00)",
@@ -657,7 +657,7 @@ class ConfigEditor:
 
                 satellite_source_reversed = {v:k for k,v in self.satellite_source.items()}
                 if default_value not in satellite_source_reversed: # e.g. EUMETSATdataStore
-                    satellite_source_reversed[default_value] = 'online'
+                    satellite_source_reversed[default_value] = 'Download'
                 combobox.set(value=satellite_source_reversed[default_value])  # Set the default value
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
                 self.entries[(section, key)] = combobox
