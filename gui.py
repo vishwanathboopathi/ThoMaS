@@ -1018,6 +1018,16 @@ class ConfigEditor:
             elif isinstance(entry, tk.StringVar):
                 self.config_data.setdefault(section, {})[key] = entry.get()
 
+    def update_status(self):
+        if self.thread_finished:
+            if self.thomas_error:
+                self.status_label.config(text="ThoMaS ran with errors. Ready to re-try.")
+            else:
+                self.status_label.config(text="ThoMaS ran successfully. Ready to run again.")
+        else:
+            self.root.after(500, self.update_status)
+
+
     def run_ThoMaS(self):
         """ This function initiates the ThoMaS process. It first saves the current settings from the GUI,
             validates the output directory, and then runs ThoMaS in a separate thread to avoid freezing the GUI.
@@ -1032,8 +1042,11 @@ class ConfigEditor:
         # Update the status label to indicate the program is running
         self.status_label.config(text="ThoMaS is running...")
         # Run ThoMaS  in a separate thread to avoid window freeze
+        self.thomas_error = False
+        self.thread_finished = False
         self.thread = threading.Thread(target=self.run_ThoMaS_main, args=(config_path,),daemon=True)
         self.thread.start()
+        self.root.after(500, self.update_status)
 
     def stop_ThoMaS(self):
         self.status_label.config(text="ThoMaS will stop soon... be patient :)")
@@ -1041,15 +1054,17 @@ class ConfigEditor:
         self.stop_button.config(state='disabled')
 
     def run_ThoMaS_main(self, config_path):
+        self.thread_finished = False
         self.run_button.config(state='disabled')
         self.stop_button.config(state='enabled')
         try:
             main.ThoMaS_main(config_path)
         except Exception as e:
             print(f"An error occurred: {e}")
-            self.status_label.config(text="ThoMaS ran with errors. Ready to run again.")
+            self.thomas_error = True
         else:
-            self.status_label.config(text="ThoMaS ran without errors. Ready to run again.")
+            self.thomas_error = False
+        self.thread_finished = True
         self.run_button.config(state='enabled')
         self.stop_button.config(state='disabled')
         # Update the status label when ThoMaS completes
