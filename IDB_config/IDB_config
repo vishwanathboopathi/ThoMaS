@@ -810,6 +810,12 @@ Phytin_c_convert_units: mg.m-3
 Phytin_c_convert_units_factor: 1
 Phytin_c_dtype: float64
 
+[platform]
+platform_long_name: platform.
+platform_units: none
+platform_description: Platform from where in situ measurements were acquired.
+platform_dtype: str
+
 [Pras]
 Pras_long_name: HPLC Prasinoxanthin.
 pras_alias: Pras
