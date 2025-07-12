@@ -43,6 +43,14 @@ purposes only.
 
 * **Dirk Aurin** - NASA
 
+## Testers
+
+* **Pietro Sciuto** - JRC
+
+* **The trainees of [Copernicus FICE 2024](https://frm4soc2.eumetsat.int/copernicus-frm4soc-2024-training)**
+
+* **The trainees of [Copernicus FICE 2025](https://frm4soc2.eumetsat.int/post/copernicus-frm4soc-2025-training-above-water-radiometry)**
+
 Please see the AUTHORS.txt file for more information.
 
 ## Prerequisites
@@ -53,24 +61,19 @@ We recommend that you install the latest [Anaconda Python distribution](https://
 
 | item          | version  | licence      | package info                                    |
 |---------------|----------|--------------|-------------------------------------------------|
-| BeautifulSoup | 4.12.0   | MIT          | https://anaconda.org/conda-forge/beautifulsoup4 |
-| cdsapi        | 0.1.6    | Apache-2.0   | https://anaconda.org/conda-forge/cdsapi         |
-| ephem         | 4.1.3    | MIT          | https://pypi.org/project/ephem/                 |
-| eumdac        | 2.2.2    | MIT          | https://anaconda.org/eumetsat/eumdac            |
-| matplotlib    | 3.7.2    | PSF-based    | https://anaconda.org/conda-forge/matplotlib     |
-| netcdf4       | 1.5.8    | MIT          | https://anaconda.org/conda-forge/netcdf4        |
-| numpy         | 1.23.0   | BSD-3-Clause | https://anaconda.org/conda-forge/numpy          |
-| pandas        | 2.1.1    | BSD-3-Clause | https://anaconda.org/conda-forge/pandas         |
-| python        | 3.9      | PSF          | https://docs.python.org/3/license.html          |
-| scipy         | 1.8.1    | BSD-3-Clause | https://anaconda.org/conda-forge/scipy          |
-| xarray        | 2022.3.0 | Apache-2.0   | https://anaconda.org/conda-forge/xarray         |
-| jupyter       | 1.0.0    | Unspecified  | https://anaconda.org/anaconda/jupyter           |
-
-## ThoMaS: Training tutorial
-
-[![ThoMaS_tutorial](ThoMaS_EUMETSAT_training_20230329.JPG)](https://www.youtube.com/watch?v=OJ0JdH7ujUI&t=1s)
-
-NB: This video is partially *out of date*.
+| BeautifulSoup | 4.13.4   | MIT          | https://anaconda.org/conda-forge/beautifulsoup4 |
+| cdsapi        | 0.7.6    | Apache-2.0   | https://anaconda.org/conda-forge/cdsapi         |
+| earthaccess   | 0.14.0   | MIT          | https://anaconda.org/conda-forge/earthaccess    |
+| ephem         | 4.2      | MIT          | https://pypi.org/project/ephem/                 |
+| eumdac        | 3.0.0    | MIT          | https://anaconda.org/eumetsat/eumdac            |
+| jupyter       | 1.1.1    | Unspecified  | https://anaconda.org/anaconda/jupyter           |
+| matplotlib    | 3.10.3   | PSF-based    | https://anaconda.org/conda-forge/matplotlib     |
+| netcdf4       | 1.7.2    | MIT          | https://anaconda.org/conda-forge/netcdf4        |
+| numpy         | 2.3.1    | BSD-3-Clause | https://anaconda.org/conda-forge/numpy          |
+| pandas        | 2.3.0    | BSD-3-Clause | https://anaconda.org/conda-forge/pandas         |
+| python        | 3.13.15  | PSF          | https://docs.python.org/3/license.html          |
+| scipy         | 1.16.0   | BSD-3-Clause | https://anaconda.org/conda-forge/scipy          |
+| xarray        | 2025.6.1 | Apache-2.0   | https://anaconda.org/conda-forge/xarray         |
 
 ## Related online sources
 
@@ -97,6 +100,16 @@ NB: This video is partially *out of date*.
 **Recommendations for Sentinel-3 OLCI Ocean Colour Product Validations in comparison with in situ measurements - Matchup Protocols**:
  https://user.eumetsat.int/s3/eup-strapi-media/Recommendations_for_Sentinel_3_OLCI_Ocean_Colour_product_validations_in_comparison_with_in_situ_measurements_Matchup_Protocols_V8_B_e6c62ce677.pdf
 
+
+## ThoMaS: Try the new Graphical User Interface!
+
+![ThoMaS_GUI](ThoMaS_GUI_mainWindow.png)
+
+Run the GUI with the following command:
+
+```
+(thomas) python /path/to/ThoMaS/main.py
+```
 
 ## Usage
 
@@ -177,7 +190,7 @@ matchup statistics (see [here](README_MDB.md)).
     conda activate thomas
     ```
 
-5. [Only if downloading products from [EUMETSAT's Data Store](https://data.eumetsat.int/)] 
+5. [Only if downloading products from [EUMETSAT's Data Store](https://data.eumetsat.int/)]
 Obtain EUMETSAT's consumer key and secret.
 To do this, you must have an EO Portal user, and find out your API keys (consumer_key,consumer_secret).
 These are fix for each user.
@@ -189,15 +202,15 @@ These are fix for each user.
     c. Once you created an account, go back to https://data.eumetsat.int/ and login. You will find you credentials by 
     clicking at the user icon --> API key
     
-    d. Copy your EUMETSAT Data Store's consumer secret and key and store them in a JSON file at 
-    ```~/.eumdac_credentials.json``` (```~``` stands for your home directory, to know
+    d. [Recommendation: Use the GUI instead of doing this manually] Copy your EUMETSAT Data Store's consumer secret and key and store them in a text file at 
+    ```~/.eumdac/credentials``` (```~``` stands for your home directory, to know
      which is your home directory, type ```cd``` in your terminal)
     
-    e.g. of file: ```~/.eumdac_credentials.json```: [fake credentials for the purpose of this example]
+    e.g. of file content: ```~/.eumdac/credentials```:
 
-    {
-    "consumer_key": "sar6lgwqpcF_ArsoFc_LQan0QxEa",
-    "consumer_secret": "D1g1Lx9aIqKv7HtZzyjeoeWW7s4x"}
+    ```sar6lgwqpcF_ArsoFc_LQan0QxEa,D1g1Lx9aIqKv7HtZzyjeoeWW7s4x```
+
+     [fake consumerkey,consumer_secret for the purpose of this example]
 
 6. [Only if downloading products from [NASA's Ocean Biology Processing Group repository](https://oceancolor.gsfc.nasa.gov/)] 
 Obtain Earthdata login credentials. To do this:
@@ -206,15 +219,14 @@ Obtain Earthdata login credentials. To do this:
     
     b. In case you don't have an account, create it clicking on "REGISTER".
     
-    c. Copy your username and password and store them in a JSON file under 
-    ```~/.obpg_credentials.json``` (```~``` stands for your home directory, to know
-     which is your home directory, type ```cd``` in your terminal)
+    c. [Recommendation: Use the GUI instead of doing this manually] Copy your username and password and store them in a netrc file under 
+    ```~/.netrc``` (```~``` stands for your home directory, to know which is your home directory, type ```cd``` in your terminal)
     
-    e.g. of file: ```~/.obpg_credentials.json```:
+    e.g. of file: ```~/.netrc```:
 
-    {
-    "username": "john.doe",
-    "password": "jd_1234"}
+    ```machine urs.earthdata.nasa.gov login <<YOUR_USER>> password <<YOUR_PASSWORD>>```
+
+    NB: In Windows this file is ```_netrc``` and not ```.netrc```.
 
 7. [Only if interested in ingesting concurrent ancillary information from ECMWF when processing insitu data, as detailed [here](README_insitu.md)]
 Obtain ECMWF url and keys, both for "ads" and "cds" datasets:
@@ -258,28 +270,28 @@ the mandatory sections ```[global]``` and ```[workflow]```:
     - ```workflow``` is a list of strings separated by ', ' (COMMA+SPACE) indicating which steps you intend to perform. this example all the possible steps supported in ThoMaS are listed in the ```workflow```.
     - ```overwrite: all_except_SatData_minfiles``` determines that all ThoMaS outputs will be overwritten except for SatData and minifiles if a run is repeated in the same ```path_output``` as a previous one.
 
-9. Optional: if ingesting insitu data into your ThoMaS run (alternatively, you may be interested in getting only satellite 
+9. If ingesting insitu data into your ThoMaS run (alternatively, you may be interested in getting only satellite 
 extractions and statistics at queried lat-lon/time windows), add an ```[insitu]``` section to your ```config_file.ini``` 
 as specified [here](README_insitu.md).
 
 10. Define the ```[satellite]``` section in ```config_file.ini``` to run step ```SatData```
 as specified [here](README_SatData.md).
 
-11. Optional: If interested in extracting minifiles from the listed/downloaded SatData centred at the queried 
+11. If interested in extracting minifiles from the listed/downloaded SatData centred at the queried 
 lat/lon pairs, include the ```[minifiles]``` section in ```config_file.ini```
 as specified [here](README_minifiles.md).
 
     - [Outputs from step ```SatData```](README_SatData.md/#step-satdata-expected-outputs) must be available 
     before executing step ```minifiles```.
 
-12. Optional: If interested in generating an Extraction Data Base (EDB) file compiling all extractions and statistics, 
+12. If interested in generating an Extraction Data Base (EDB) file compiling all extractions and statistics, 
 define the ```[EDB]``` section in ```config_file.ini```
 as specified [here](README_EDB.md).
 
     - [Outputs from step ```minifiles```](README_minifiles.md/#step-minifiles-expected-outputs) must be available 
     before executing step ```EDB```.
     
-13. Optional: If interested in generating a Matchups Data Base (MDB) file compiling all insitu-satellite matchup
+13. If interested in generating a Matchups Data Base (MDB) file compiling all insitu-satellite matchup
  pairs and statistics, define the ```[MDB]``` section in ```config_file.ini```
  as specified [here](README_MDB.md).
 
@@ -293,23 +305,24 @@ as specified [here](README_EDB.md).
 python main.py -cf /path/to/config_file.ini
 ```
 
-Otherwise, execute the code with the provided jupyter notebook: ```ThoMas_overview.ipynb```.
+If no config file is specified, ThoMaS will run in GUI mode:
+
+```
+python main.py -cf /path/to/config_file.ini
+```
 
 ## Examples
 
 See several examples of how to run the code [here](README_examples.md)
 
-## ThoMaS: Try the new Graphical User Interface!
-
-![ThoMaS_GUI](ThoMaS_GUI_mainWindow.png)
-
-Run the GUI with the following command:
-
-```
-(thomas) python /path/to/ThoMaS/main.py
-```
 
 ## ThoMaS: configure batch runs for several insitu sources using different match-up configurations
 
-Please see how to build a batch configuration file (not GUI supported) and how to obtain statistics by merging match-up
+Please see how to build a batch configuration file (not supported in GUI) and how to obtain statistics by merging match-up
 results of different sets in [example 11](README_examples.md/#case-11-summary).
+
+## ThoMaS: Training tutorial
+
+[![ThoMaS_tutorial](ThoMaS_EUMETSAT_training_20230329.JPG)](https://www.youtube.com/watch?v=OJ0JdH7ujUI&t=1s)
+
+NB: This video is partially *out of date*.

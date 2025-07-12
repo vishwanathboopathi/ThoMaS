@@ -50,7 +50,7 @@ def ThoMaS_main(config_file):
             for task in workflow:
                 assert (task in workflow_full)
         except:
-            raise ValueError('%s is not an valid step in the ThoMaS workflow: %s' % (task, ', '.join(workflow_full)))
+            raise ValueError('Invalid step(s) defined in ThoMaS workflow, valid steps are: "%s" (separated by COMMA+SPACE), inputted are "%s"' % (', '.join(workflow_full), workflow.split(', ')))
 
         # Create satellite_datasets.csv, containing all the sets of interest.
         _ = buildSatelliteDatasets.buildSatelliteDatasets(options)
