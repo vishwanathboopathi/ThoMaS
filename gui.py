@@ -92,17 +92,17 @@ class ConfigEditor:
             "satellite_platforms": "Satellite platforms",
             "satellite_resolutions": "Satellite Resolution",
             "satellite_BRDF": "Apply correction for bidirectionality (BRDF)",
-            "satellite_download_option": "Download Option",
-            "workflow": "Steps to Perform",
-            "minifiles_winSize": "Select minifiles Window Size (NB: NOT the satellite extraction window as defined in step EDB, i.e. from which satellite extraction statistics are derived. Minifile window size should be larger than or equal to the extraction window size(s) defined in step EDB)",
+            "satellite_download_option": "Download option",
+            "workflow": "Steps to perform",
+            "minifiles_winSize": "Select minifile window size. This is NOT the 'extraction window' from which statistics are derived. The extraction window is defined in the step EDB. Minifile window size should be larger than or equal to the selected extraction window size(s)",
             "EDB_protocols_L1": "Select extraction protocol (L1)",
             "EDB_protocols_L2": "Select extraction protocol (L2)",
-            "EDB_winSizes": "Extraction Window (Macropixel) Sizes (from where extraction statistics will be derived). Should be less than or equal to the minifile window size defined in step minifiles",
+            "EDB_winSizes": "Extraction window (or 'macropixel') sizes, from where statistics will be derived. Should be less than or equal to the minifile window size defined in step minifiles",
             "MDB_time-interpolation": "Select satellite-to-insitu match-up temporal pairing",
             "MDB_stats_MonteCarlo": "Propagate uncertainties w/ M. Carlo (1: NO, 100: YES)",
-            "MDB_stats_plots": "Match-up Statistics and Plots",
-            "MDB_matchup_by_matchup_plots": "Individual Match-up Plots",
-            "MDB_stats_protocol": "Match-up Recommended Statistics"
+            "MDB_stats_plots": "Match-up statistics and plots",
+            "MDB_matchup_by_matchup_plots": "Individual match-up plots",
+            "MDB_stats_protocol": "Match-up recommended statistics"
         }
 
         # Set the style of the GUI
@@ -147,8 +147,8 @@ class ConfigEditor:
             "insitu":"Step description: Select insitu data in SeaBASS/OCDB format. ThoMaS will apply several transformations to make insitu comparable to satellite data (e.g. unit matching, spectral matching, BRDF correction) and ingest the results in a netCDF4 file, IDB (In situ Data Base).",
             "satellite":"Step description: Download the L1B and/or L2 satellite products (or list those available on disk) matching spatially-temporally your insitu data.",
             "minifiles":"Step description: Minifiles are extracted from the satellite products. Minfiles are satellite products sliced in horizontal dimensions, centred at the desired (in situ) location and converted to a standard format (files are grouped/unnested into a single netCDF4 file per image).",
-            "EDB":"Step description. Stack minifiles in a single netCDF4 (Extraction Data Base, EDB). ThoMaS will apply transformations to satellite data comparable to in situ (e.g. scale/unit conversion, BRDF correction). This step includes calculating statistics (stored in EDB netCDF4 and CSV) over the extraction window following EUMETSAT’s or any user-defined matchup protocol.",
-            "MDB":"Step description. Combine insitu (IDB) and satellite (EDB) information indexed into insitu-satellite matchup pairs, optionally apply time interpolation, calculate matchup statistics, and store into standard MDB (Matchup Data Base) netCDF4 and CSV files. Plot match-up results (spectra, scatterplots, individual matchup RGBs, flag prevalence, etc.)."
+            "EDB":"Step description. Stack minifiles in a single netCDF4 (Extraction Data Base, EDB). ThoMaS will apply transformations to satellite data to make it comparable to in situ (e.g. scale/unit conversion, BRDF correction). This step includes calculating statistics (stored in EDB netCDF4 and CSV) over the extraction window following an extraction protocol.",
+            "MDB":"Step description. Combine insitu (IDB) and satellite (EDB) information indexed into insitu-satellite matchup pairs, optionally apply time interpolation, calculate matchup statistics, and store into standard MDB (Matchup Data Base) netCDF4 and CSV files. Plot match-up results (spectra, scatter plots, individual match-up RGBs, flag prevalence plots, etc.)."
         }
 
         # Validation command for allowing numerical input only
