@@ -236,7 +236,7 @@ def SatDataDownload(online_dataset, collection_IDs, platform, collection,
         for EUMETSATdataStore_ID in collection_IDs:
             selected_collection = datastore.get_collection(EUMETSATdataStore_ID)
 
-            wfc.printSpec('Search EUMETSAT Data Store: %s (lat=%s, lon=%s) between %s (UTC) and %s (UTC)...' % (sat, lat, lon, time_start, time_stop))
+            wfc.printSpec('')
 
             try:
                 products = selected_collection.search(bbox=bbox, dtstart=time_start.replace(' ','T'), dtend=time_stop.replace(' ','T'), sat=sat)
@@ -244,7 +244,7 @@ def SatDataDownload(online_dataset, collection_IDs, platform, collection,
                 products = []
             finally:
                 if len(products) == 0:
-                    wfc.printSpec('No SatData found')
+                    wfc.printSpec('')
 
             # List NRT and NTC products
             productsNRT = [str(p)[:31] for p in products if ('_NR_' + collNum in str(p))]
@@ -279,31 +279,37 @@ def SatDataDownload(online_dataset, collection_IDs, platform, collection,
 
     elif online_dataset == 'NASA_OBPG':
 
-        wfc.printSpec('Search NASA Earthaccess, sensor_level=%s, lat=%s, lon=%s, time_start=%s, time_stop=%s' % (
-            collection_IDs[0], W, S, time_start, time_stop))
+        wfc.printSpec('')
 
-        # Perform search
-        results0 = ea.search_data(
-            short_name=collection_IDs[0],
-            bounding_box=(W, S, E, N), # (lower_left_lon, lower_left_lat, upper_right_lon, upper_right_lat)
-            temporal=(time_start, time_stop),
-            count=255)
+        # Perform search (check if NTC, otherwise fall back to NRT)
+        got_products = False
+        for collection_ID in collection_IDs:
+            results0 = ea.search_data(
+                short_name=collection_ID,
+                bounding_box=(W, S, E, N), # (lower_left_lon, lower_left_lat, upper_right_lon, upper_right_lat)
+                temporal=(time_start, time_stop),
+                count=255)
 
-        # Skip downloads if image already exists
-        results = []
-        SatDataList = []
-        for result in results0:
-            image = os.path.join(path_to_SatData, result.render_dict['umm']['DataGranule']['Identifiers'][0]['Identifier'])
-            SatDataList.append(image)
-            if not os.path.exists(image):
-                results.append(result)
+            # Skip downloads if image already exists
+            results = []
+            SatDataList = []
+            for result in results0:
+                image = os.path.join(path_to_SatData, result.render_dict['umm']['DataGranule']['Identifiers'][0]['Identifier'])
+                SatDataList.append(image)
+                if not os.path.exists(image):
+                    results.append(result)
 
-        # Perform downloads
-        if len(results) > 0:
-            wfc.printSpec('NASA Earthaccess, downloading ... ')
-            _ = ea.download(results, path_to_SatData)
-        else:
-            wfc.printSpec('No data found')
+            # Perform downloads
+            if len(results) > 0:
+                wfc.printSpec('NASA Earthaccess, downloading ... ')
+                _ = ea.download(results, path_to_SatData)
+                got_products = True
+            else:
+                wfc.printSpec('')
+
+            # If products obtained for NTC, then skip NRT search...
+            if got_products:
+                break
 
         # TODO implement download_extract_delete option...
         prod_catalogue = None
