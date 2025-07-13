@@ -700,7 +700,7 @@ def spectralMatch_main(RrsBandsExact,Rrs,RrsUnc,platform,sensor,pathANC):
             MC = 1
             RrsUncMatched = None
         elif np.shape(Rrs) == np.shape(RrsUnc):
-            MC = 30
+            MC = 10
             wfc.printSpec('In situ uncertainties propagated through spectral match scheme via simple Monte Carlo approach')
         else:
             raise ValueError('Rrs and RrsUnc should have the same shape!')
