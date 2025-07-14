@@ -462,7 +462,7 @@ def read_reference_dataset(pathANC, fname=None):
     if fname is None:
         fname = Path(os.path.join(pathANC,'Rrs_CNR.txt'))
 
-    with open(fname, 'r') as file:
+    with open(fname, 'r', encoding='utf-8', errors='replace') as file:
         # Read headers
         _ = file.readline().strip()
         headers = file.readline().strip()
