@@ -90,4 +90,3 @@ flags_groups_LAND: LAND
 flags_groups_GLINT: MODGLINT, HIGLINT
 flags_groups_CHLFAIL: CHLWARN, CHLFAIL
 flags_groups_ABSAER: ABSAER
-flags_groups_LAND: LAND
