@@ -187,12 +187,16 @@ class ConfigEditor:
         self.run_button=ttk.Button(root, text="Run ThoMaS", command=self.run_ThoMaS)
         self.run_button.pack(side=tk.BOTTOM, fill=tk.X, padx=2)
 
+        button_frame = ttk.Frame(root)
+        button_frame.pack(padx=5, pady=5)
+
         # Save Button
-        ttk.Button(root, text="Save Settings", command=self.save).pack(side=tk.LEFT, fill=tk.X, pady=2)
+        ttk.Button(button_frame, text="Save settings", command=self.save, padding=0).grid(row=0, column=0, sticky="ew")
+        # Reset Settings Button
+        ttk.Button(button_frame, text="Reset settings", command=self.load_defaults_button, padding=0).grid(row=0, column=1, sticky="ew")
 
         # Reset Settings Button
-        ttk.Button(root, text="Reset Settings", command=self.load_defaults_button).pack(
-            side=tk.LEFT, fill=tk.X,pady=2)
+        ttk.Button(button_frame, text="Load settings", command=self.load_config, state= 'disabled', padding=0).grid(row=0, column=2, sticky="ew")
 
         # Add a text widget to display terminal output and errors
         self.output_text = tk.Text(root, height=10, wrap='word', state='disabled')
@@ -273,6 +277,15 @@ class ConfigEditor:
     def _on_mouse_wheel(self, canvas, event):
         """ Handle mouse wheel scrolling. """
         canvas.yview_scroll(-1 * (event.delta // 120), "units")
+
+    def load_config(self):
+        file_path = filedialog.askopenfilenames(title='Select config file',
+                                               initialdir=os.path.dirname(os.path.abspath(__file__)),
+                                               multiple=False,
+                                               filetypes=[("Config file", "*.ini")])[0]
+        if file_path:
+            self.update_saved_settings(file_path)
+            self.load_config_file()
 
     def load_defaults_button(self):
         """Load default settings from the default settings file."""
@@ -580,6 +593,9 @@ class ConfigEditor:
                 self.combobox_insitu_data2OCDBfile = ttk.Combobox(tab, values=list(self.insitu_source.keys()),state='readonly')
 
                 insitu_source_reversed = {v: k for k, v in self.insitu_source.items()}
+                if default_value == '':
+                    default_value = 'None'
+
                 self.combobox_insitu_data2OCDBfile.set(value=insitu_source_reversed[default_value])  # Set the default value
                 self.combobox_insitu_data2OCDBfile.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
                 self.combobox_insitu_data2OCDBfile.bind("<<ComboboxSelected>>", self.select_insitu_source)
@@ -837,12 +853,12 @@ class ConfigEditor:
         url_map = {
             "workflow": "https://gitlab.eumetsat.int/eumetlab/oceans/ocean-science-studies/ThoMaS/-/blob/main/README.md",
             "insitu": "https://gitlab.eumetsat.int/eumetlab/oceans/ocean-science-studies/ThoMaS/-/blob/main/README_insitu.md?ref_type=heads",
-            "satellite": "https://gitlab.eumetsat.int/OC/External/ThoMaS/-/blob/main/README_SatData.md?ref_type=heads",
-            "minifiles": "https://gitlab.eumetsat.int/OC/External/ThoMaS/-/blob/main/README_minifiles.md?ref_type=heads",
-            "EDB": "https://gitlab.eumetsat.int/OC/External/ThoMaS/-/blob/main/README_EDB.md?ref_type=heads",
-            "MDB": "https://gitlab.eumetsat.int/OC/External/ThoMaS/-/blob/main/README_MDB.md?ref_type=heads"
+            "satellite": "https://gitlab.eumetsat.int/eumetlab/oceans/ocean-science-studies/ThoMaS/-/blob/main/README_SatData.md?ref_type=heads",
+            "minifiles": "https://gitlab.eumetsat.int/eumetlab/oceans/ocean-science-studies/ThoMaS/-/blob/main/README_minifiles.md?ref_type=heads",
+            "EDB": "https://gitlab.eumetsat.int/eumetlab/oceans/ocean-science-studies/ThoMaS/-/blob/main/README_EDB.md?ref_type=heads",
+            "MDB": "https://gitlab.eumetsat.int/eumetlab/oceans/ocean-science-studies/ThoMaS/-/blob/main/README_MDB.md?ref_type=heads"
         }
-        url = url_map.get(section, "https://gitlab.eumetsat.int/OC/External/ThoMaS/-/blob/main/README.md")
+        url = url_map.get(section, "https://gitlab.eumetsat.int/eumetlab/oceans/ocean-science-studies/ThoMaS/-/blob/main/README.md")
 
         print(f"Opening url: {url}")  # Debugging line
         try:
