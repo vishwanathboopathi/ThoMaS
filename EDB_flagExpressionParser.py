@@ -389,6 +389,7 @@ def evaluate_flag_or_product(flagProdStr,EDB,inputType='EDB'):
 
     # Transform to float if 1D array
     try:
+        assert(np.issubdtype(values.dtype, np.number))
         values = float(values)
     except:
         pass
