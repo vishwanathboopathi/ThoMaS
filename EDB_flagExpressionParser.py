@@ -601,8 +601,9 @@ def solve_flag_expression(flagCond,EDB,expected_size=None):
         if expected_size == (1,) and not np.shape(flagVal) == (1,):
             flagVal = np.array([flagVal])
         if np.shape(flagVal) != expected_size:
-            raise ValueError(('Flag condition "%s" yields a flag matrix of size %s, while it should be of size %s. '
-                              'Check flag expression.' % (flagCond,str(np.shape(flagVal)),str(expected_size))))
+            # Exception with the (1,1,1) case
+            if not np.shape(np.array([flagVal]))[0] == int(np.prod(expected_size)) == 1:
+                raise ValueError(('Flag condition "%s" yields a flag matrix of size %s, while it should be of size %s. Check flag expression.' % (flagCond,str(np.shape(flagVal)),str(expected_size))))
 
     return flagVal
 
