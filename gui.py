@@ -179,24 +179,28 @@ class ConfigEditor:
         self.status_label = ttk.Label(self.root, text="ThoMaS ready to run",relief="sunken", anchor="w", foreground="black")
         self.status_label.pack(side=tk.BOTTOM, fill=tk.X, padx=5, pady=5)
 
-        # Stop ThoMaS Button
-        self.stop_button=ttk.Button(root, text="Stop ThoMaS", state='disabled', command=self.stop_ThoMaS)
-        self.stop_button.pack(side=tk.BOTTOM, fill=tk.X, padx=2)
+        button_frame0 = ttk.Frame(root)
+        button_frame0.pack(side="bottom", fill="y", padx=5, pady=5)
 
         # Run ThoMaS Button
-        self.run_button=ttk.Button(root, text="Run ThoMaS", command=self.run_ThoMaS)
-        self.run_button.pack(side=tk.BOTTOM, fill=tk.X, padx=2)
+        self.run_button=ttk.Button(button_frame0, text="Run ThoMaS", command=self.run_ThoMaS)
+        self.run_button.pack(side="left", padx=5)
 
+        # Stop ThoMaS Button
+        self.stop_button=ttk.Button(button_frame0, text="Stop ThoMaS", state='disabled', command=self.stop_ThoMaS)
+        self.stop_button.pack(side="left", padx=5)
+
+        # Settings buttons
         button_frame = ttk.Frame(root)
-        button_frame.pack(padx=5, pady=5)
+        button_frame.pack(side="left", fill="y",padx=5, pady=5)
 
         # Save Button
         ttk.Button(button_frame, text="Save settings", command=self.save, padding=0).grid(row=0, column=0, sticky="ew")
         # Reset Settings Button
-        ttk.Button(button_frame, text="Reset settings", command=self.load_defaults_button, padding=0).grid(row=0, column=1, sticky="ew")
+        ttk.Button(button_frame, text="Reset settings", command=self.load_defaults_button, padding=0).grid(row=1, column=0, sticky="ew")
 
         # Reset Settings Button
-        ttk.Button(button_frame, text="Load settings", command=self.load_config, state= 'disabled', padding=0).grid(row=0, column=2, sticky="ew")
+        ttk.Button(button_frame, text="Load settings", command=self.load_config, padding=0).grid(row=2, column=0, sticky="ew")
 
         # Add a text widget to display terminal output and errors
         self.output_text = tk.Text(root, height=10, wrap='word', state='disabled')
@@ -282,10 +286,10 @@ class ConfigEditor:
         file_path = filedialog.askopenfilenames(title='Select config file',
                                                initialdir=os.path.dirname(os.path.abspath(__file__)),
                                                multiple=False,
-                                               filetypes=[("Config file", "*.ini")])[0]
+                                               filetypes=[("Config file", "*.ini")])
         if file_path:
-            self.update_saved_settings(file_path)
-            self.load_config_file()
+            self.update_saved_settings(file_path[0])
+            self.load_defaults()
 
     def load_defaults_button(self):
         """Load default settings from the default settings file."""
@@ -310,15 +314,10 @@ class ConfigEditor:
             config_path = saved_settings.get('path_to_saved_config_file', '')
 
             if config_path and os.path.exists(config_path):
-                self.default_settings = self.load_config_file(config_path)
+                self.default_settings = wfc.config2options(config_path, import_defaults=True, overwrite_options=True)
             else:
                 self.default_settings = self.load_default_settings(os.path.join(path_CODE_HOME,'config_defaults.json'))
-        # If there was no create_scrollable_frame this would work
-        # Repopulate the tabs with default settings
-        # for section, options in self.config_data.items():
-        #     tab = self.tabs.get(section)
-        #     if tab:
-        #         self.populate_tab(section, options, tab)
+
         for section, options in self.config_data.items():
             tab = self.tabs.get(section)
             if tab:
@@ -556,7 +555,7 @@ class ConfigEditor:
                 except:
                     initialdir = os.path.dirname(__file__)
 
-                initial_state = 'normal' if self.default_settings['insitu_data2OCDBfile'] == 'None' else 'disabled'
+                initial_state = 'normal' if str(self.default_settings['insitu_data2OCDBfile']) == 'None' else 'disabled'
 
                 self.insitu_input = ttk.Button(tab, text="Choose File(s)", state=initial_state, command=lambda e= entry, initialdir=initialdir: self.browse_file(e,initialdir))
                 self.insitu_input.grid(column=2, row=row_idx, padx=5, pady=5,sticky="w")
@@ -576,7 +575,7 @@ class ConfigEditor:
                 self.time_units.grid(column=2, row=row_idx, padx=10, pady=5, sticky="w")
 
             elif key == "insitu_getAncillary":
-                var = tk.StringVar(value=default_value)
+                var = tk.StringVar(value=str(default_value))
 
                 ttk.Radiobutton(tab, text="Yes", variable=var, value="True" , state="disabled").grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
                 ttk.Radiobutton(tab, text="No" , variable=var, value="False").grid(column=2, row=row_idx, padx=10, pady=5,sticky="w")
@@ -593,8 +592,8 @@ class ConfigEditor:
                 self.combobox_insitu_data2OCDBfile = ttk.Combobox(tab, values=list(self.insitu_source.keys()),state='readonly')
 
                 insitu_source_reversed = {v: k for k, v in self.insitu_source.items()}
-                if default_value == '':
-                    default_value = 'None'
+                if default_value not in insitu_source_reversed: # e.g. if loading a file that does not contain an insitu section
+                    insitu_source_reversed[default_value] = 'On disk'
 
                 self.combobox_insitu_data2OCDBfile.set(value=insitu_source_reversed[default_value])  # Set the default value
                 self.combobox_insitu_data2OCDBfile.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
@@ -614,7 +613,7 @@ class ConfigEditor:
                 self.entries[(section, key)] = var
 
                 # Setup Browse Button widget
-                initial_state = 'normal' if self.default_settings['insitu_data2OCDBfile'] == 'AERONET-OC' else 'disabled'
+                initial_state = 'normal' if self.default_settings['insitu_data2OCDBfile'] == 'AERONETOC' else 'disabled'
                 self.AERONETOC_pathNative = ttk.Button(tab, text="Browse", state=initial_state,
                                                        command=lambda e=entry, dirString='AERONET-OC in native format', initialdir=default_value: self.browse_folder(e, dirString, initialdir))
                 self.AERONETOC_pathNative.grid(column=2, row=row_idx, padx=5, pady=5, sticky='w')
@@ -624,7 +623,7 @@ class ConfigEditor:
                 var = tk.StringVar(value=default_value)
                 self.entries[(section, key)] = var
 
-                initial_state = 'normal' if self.default_settings['insitu_data2OCDBfile'] == 'AERONET-OC' else 'disabled'
+                initial_state = 'normal' if self.default_settings['insitu_data2OCDBfile'] == 'AERONETOC' else 'disabled'
 
                 self.AERONETOC_dateStart = ttk.Entry(tab,width=40, textvariable = var, state=initial_state)
                 self.AERONETOC_dateStart.grid(column=1, row=row_idx, padx=10, pady=5,sticky='w')
@@ -633,16 +632,16 @@ class ConfigEditor:
                 var = tk.StringVar(value=default_value)
                 self.entries[(section, key)] = var
 
-                initial_state = 'normal' if self.default_settings['insitu_data2OCDBfile'] == 'AERONET-OC' else 'disabled'
+                initial_state = 'normal' if self.default_settings['insitu_data2OCDBfile'] == 'AERONETOC' else 'disabled'
 
                 self.AERONETOC_dateEnd = ttk.Entry(tab,width=40, textvariable = var, state=initial_state)
                 self.AERONETOC_dateEnd.grid(column=1, row=row_idx, padx=10, pady=5,sticky='w')
 
             elif key == 'AERONETOC_dataLevel':
-                var = tk.StringVar(value=default_value)
+                var = tk.StringVar(value=str(default_value))
                 self.entries[(section, key)] = var
 
-                initial_state = 'normal' if self.default_settings['insitu_data2OCDBfile'] == 'AERONET-OC' else 'disabled'
+                initial_state = 'normal' if self.default_settings['insitu_data2OCDBfile'] == 'AERONETOC' else 'disabled'
 
                 self.AERONETOC_level15 = ttk.Radiobutton(tab, text="1.5", variable=var, value="1.5", state=initial_state)
                 self.AERONETOC_level20 = ttk.Radiobutton(tab, text="2", variable=var, value="2", state=initial_state)
@@ -652,7 +651,7 @@ class ConfigEditor:
 
 
             elif key == 'AERONETOC_station':
-                initial_state = 'normal' if self.default_settings['insitu_data2OCDBfile'] == 'AERONET-OC' else 'disabled'
+                initial_state = 'normal' if self.default_settings['insitu_data2OCDBfile'] == 'AERONETOC' else 'disabled'
                 self.AERONETOC_station = ttk.Combobox(tab,values=self.aeronetoc_station_options,state=initial_state)
 
                 if default_value not in self.aeronetoc_station_options:
@@ -682,7 +681,7 @@ class ConfigEditor:
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
                 self.entries[(section, key)] = combobox
             elif key == "satellite_collections":
-                var = tk.StringVar(value=default_value)
+                var = tk.StringVar(value=str(default_value))
                 ttk.Radiobutton(tab, text="Operational", variable=var, value="operational").grid(column=1, row=row_idx, padx=10, pady=5, sticky ='w')
                 ttk.Radiobutton(tab, text="Reprocessed", variable=var, value="reprocessed", state="disabled").grid(column=2, row=row_idx, padx=10, pady=5, sticky ="w")
                 self.entries[(section, key)] = var
@@ -710,25 +709,25 @@ class ConfigEditor:
                     self.entries[(section, f"{key}_{platform}")] = var
 
             elif key == "satellite_resolutions":
-                var = tk.StringVar(value=default_value)
+                var = tk.StringVar(value=str(default_value))
                 ttk.Radiobutton(tab, text="Full Resolution", variable=var, value="FR").grid(column=1, row=row_idx, padx=10, pady=5, sticky ='w')
                 ttk.Radiobutton(tab, text="Reduced Resolution", variable=var, value="RR").grid(column=2, row=row_idx, padx=10, pady=5, sticky ='w')
                 self.entries[(section, key)] = var
             elif key == "satellite_BRDF":
-                var = tk.StringVar(value=default_value)
+                var = tk.StringVar(value=str(default_value))
                 ttk.Radiobutton(tab, text="M02 (Morel, Antoine and Gentili 2002)", variable=var, value="M02").grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
                 ttk.Radiobutton(tab, text="L11 (Lee et al. 2011)", variable=var, value="L11").grid(column=2, row=row_idx, padx=10, pady=5,sticky="w")
                 ttk.Radiobutton(tab, text="O25 (Pitarch et al. 2025) [beta]", variable=var, value="O23").grid(column=3, row=row_idx, padx=10, pady=5,sticky="w")
                 ttk.Radiobutton(tab, text="No BRDF", variable=var, value="not_defined").grid(column=4, row=row_idx, padx=10, pady=5,sticky="w")
                 self.entries[(section, key)] = var
             elif key == "satellite_download_option":
-                var = tk.StringVar(value=default_value)
+                var = tk.StringVar(value=str(default_value))
                 ttk.Radiobutton(tab, text="Standard", variable=var, value="standard").grid(column=1, row=row_idx, padx=10, pady=5, sticky='w')
                 ttk.Radiobutton(tab, text="Delete after Extraction (EUM. only)", variable=var, value="download_extract_delete").grid(column=2, row=row_idx, padx=10, pady=5, sticky='w')
                 ttk.Radiobutton(tab, text="Only list matching images", variable=var, value="list_only").grid(column=3, row=row_idx, padx=10, pady=5, sticky='w')
                 self.entries[(section, key)] = var
             elif key == "minifiles_winSize":
-                var = tk.StringVar(value=default_value)
+                var = tk.StringVar(value=str(default_value))
                 ttk.Radiobutton(tab, text="3x3", variable=var, value="3").grid(column=1, row=row_idx, padx=10,
                                                                                         pady=5, sticky='w')
                 ttk.Radiobutton(tab, text="5x5", variable=var, value="5").grid(column=2, row=row_idx, padx=10,
@@ -770,13 +769,13 @@ class ConfigEditor:
                 combobox.grid(column=1, row=row_idx, padx=10, pady=5, sticky="w")
                 self.entries[(section, key)] = combobox
             elif key == "MDB_stats_plots":
-                var = tk.StringVar(value=default_value)
+                var = tk.StringVar(value=str(default_value))
                 ttk.Radiobutton(tab, text="Yes", variable=var, value="True", command=self.select_MbyM_plots_enable).grid(column=1, row=row_idx,padx=10, pady=5, sticky='w')
                 ttk.Radiobutton(tab, text="No", variable=var,value="False", command=self.select_MbyM_plots_disable).grid(column=2, row=row_idx, padx=10, pady=5)
                 self.entries[(section, key)] = var
             elif key == "MDB_matchup_by_matchup_plots":
-                var = tk.StringVar(value=default_value)
-                initial_state = 'disabled' if self.default_settings['MDB_stats_plots'] == 'False' else 'normal'
+                var = tk.StringVar(value=str(default_value))
+                initial_state = 'disabled' if str(self.default_settings['MDB_stats_plots']) == 'False' else 'normal'
                 self.MbyM_yes = ttk.Radiobutton(tab, text="Yes", variable=var, value="True", state=initial_state)
                 self.MbyM_yes.grid(column=1, row=row_idx,padx=10, pady=5, sticky='w')
                 self.MbyM_no = ttk.Radiobutton(tab, text="No", variable=var, value="False", state=initial_state)
@@ -1032,7 +1031,14 @@ class ConfigEditor:
             elif isinstance(entry, ttk.Combobox):
                 self.config_data.setdefault(section, {})[key] = entry.get()
             elif isinstance(entry, tk.StringVar):
-                self.config_data.setdefault(section, {})[key] = entry.get()
+                if entry.get() == '1':
+                    out0 = "True"
+                elif entry.get() == '0':
+                    out0 = "False"
+                else:
+                    out0 = entry.get()
+
+                self.config_data.setdefault(section, {})[key] = out0
 
     def update_status(self):
         if self.thread_finished:
