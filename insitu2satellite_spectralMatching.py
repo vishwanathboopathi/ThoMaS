@@ -823,7 +823,7 @@ def insitu2satellite_spectralMatching_main(DB,platform,sensor,options):
     # if multispectral = band-shifting
     spectral_quantities_type = get_spectral_type(DB)
 
-    for quantity, type in spectral_quantities_type.items():
+    for quantity, spectral_type in spectral_quantities_type.items():
         wfc.printSpec('')
 
         # Initialise quantityUncUnmatched to prevent bugs...
@@ -832,7 +832,7 @@ def insitu2satellite_spectralMatching_main(DB,platform,sensor,options):
         # Avoid doing convolution of Rrs directly if hyperspectral Ed and Lw (or Lwex) are reported,
         # following recommendation by Burggraaff 2020. Division Lw/Ed will be done afteward, as well as propagation of
         # uncertainties.
-        if quantity == 'Rrs' and type == 'hyperspectral' and 'Ed' in DB and ('Lw' in DB or 'Lwex' in DB):
+        if quantity == 'Rrs' and spectral_type == 'hyperspectral' and 'Ed' in DB and ('Lw' in DB or 'Lwex' in DB):
             continue
 
         bandsNominalUnmatched = DB['%s_bands' % quantity].values
@@ -855,14 +855,25 @@ def insitu2satellite_spectralMatching_main(DB,platform,sensor,options):
         descUnc = None
 
 
-        if type == 'hyperspectral':
+        if spectral_type == 'hyperspectral':
 
             bandsSatNominal, quantityMatched, desc, specMatch_fail, specMatch_fail_masks, specMatch_fail_meanings = hyp2satBands(bandsNominalUnmatched, quantityUnmatched, platform, sensor, pathANC)
 
             # Propagate uncertainty
             if quantityUncUnmatched is not None:
-                _, quantityUncMatched, descUnc, _, _, _ = hyp2satBands(bandsNominalUnmatched, quantityUncUnmatched, platform, sensor, pathANC, uncFlag=True)
-        elif type == 'multispectral' and quantity == 'Rrs':
+                bandsSatNominalUnc, quantityUncMatched0, descUnc, _, _, _ = hyp2satBands(bandsNominalUnmatched, quantityUncUnmatched, platform, sensor, pathANC, uncFlag=True)
+
+                # Fill holes with NaN (i.e. for those bands where unc is not reported but measured value is)
+                if len(bandsSatNominalUnc) < len(bandsSatNominal):
+                    quantityUncMatched = np.full((quantityUncMatched0.shape[0],len(bandsSatNominal)), np.nan)
+                b0_unc = 0
+                for b0,b in enumerate(bandsSatNominal):
+                    if b in bandsSatNominalUnc:
+                        quantityUncMatched[:,b0] = quantityUncMatched0[:,b0_unc]
+                        b0_unc += 1
+
+
+        elif spectral_type == 'multispectral' and quantity == 'Rrs':
             # --> quantityUnmatched = Rrs
 
             if 'Exact_Wavelength' in DB:
@@ -876,10 +887,10 @@ def insitu2satellite_spectralMatching_main(DB,platform,sensor,options):
                 # Propagation of uncertainty through band-shifting not developed so far...
                 descUnc = 'Uncertainties: %s (experimental, to be verified!)' % desc
 
-        elif type == 'multispectral' and quantity in ['bbp', 'anw', 'acdm', 'acdom', 'aphy', 'Kd']:
+        elif spectral_type == 'multispectral' and quantity in ['bbp', 'anw', 'acdm', 'acdom', 'aphy', 'Kd']:
             bandsSatNominal, quantityMatched, quantityUncMatched, desc, specMatch_fail, specMatch_fail_masks, specMatch_fail_meanings = match_to_closest_band(bandsNominalUnmatched, quantityUnmatched, quantityUncUnmatched, platform, sensor, pathANC)
 
-        # Skip if spectral matching not supported for the given quantity/type
+        # Skip if spectral matching not supported for the given quantity/spectral_type
         if desc is not None:
             # Writing spectrally-matched 'quantity' to DB
             quantitySat = '%s_%s_%s' % (quantity, platform, sensor)
