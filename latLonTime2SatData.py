@@ -429,8 +429,9 @@ def latLonTime2SatData_batch(options):
                 try:
                     ea.login()
                 except:
-                    raise ValueError('Could not log in to NASA Earth Access!'
-                                     'Check connectivity and credentials under ~/.netrc (Windows: ~/_netrc)')
+                    raise ValueError('Could not log in to NASA Earth Access! '
+                                     'Check connectivity, proxy, and firewall settings. Also check '
+                                     'credentials under ~/.netrc (Windows: ~/_netrc)')
 
             # Get download and overwrite flags from options.
             overwrite_flag = options['overwrite_SatData']

@@ -160,29 +160,33 @@ class GetAnc_credentials:
             raise ValueError(missingCredentials)
 
         # Read credentials, either from json or from netrc (according to "specs")
-        if credentialsFile.endswith('netrc'):
-            credLine = f'machine {specs["URL_string"].split("://")[-1]}'
-            os.chmod(credentialsFile, stat.S_IRUSR | stat.S_IWUSR)
+        try:
+            if credentialsFile.endswith('netrc'):
+                credLine = f'machine {specs["URL_string"].split("://")[-1]}'
+                os.chmod(credentialsFile, stat.S_IRUSR | stat.S_IWUSR)
 
-            with open(credentialsFile, 'r') as file:
-                lines = file.readlines()
+                with open(credentialsFile, 'r') as file:
+                    lines = file.readlines()
 
-            line_to_keep = [line for line in lines if credLine in line]
+                line_to_keep = [line for line in lines if credLine in line]
 
-            if len(line_to_keep) != 1:
-                raise ValueError(missingCredentials)
+                if len(line_to_keep) != 1:
+                    raise ValueError(missingCredentials)
 
-            # Search for the pattern in the line
-            match = re.search(r"%s (.*?) %s (.*)" % (specs['key_string'],specs['secret_string']), line_to_keep[0])
+                # Search for the pattern in the line
+                match = re.search(r"%s (.*?) %s (.*)" % (specs['key_string'],specs['secret_string']), line_to_keep[0])
 
-            if match:
-                key = match.group(1)  # Value after 'login'
-                secret = match.group(2)  # Value after 'password'
+                if match:
+                    key = match.group(1)  # Value after 'login'
+                    secret = match.group(2)  # Value after 'password'
+                else:
+                    raise ValueError(missingCredentials)
             else:
-                raise ValueError(missingCredentials)
-        else:
-            with open(credentialsFile, 'r') as file:
-                key,secret = file.readlines()[0].split(',')
+                with open(credentialsFile, 'r') as file:
+                    key,secret = file.readlines()[0].split(',')
+        except:
+            raise ValueError('Your credentials file seems to be wrongly formatted! Maybe you are using and old format? '
+                             'The correct updated formats are described under README.md. Please reset them and try again.')
 
         return key,secret
 
