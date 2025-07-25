@@ -72,7 +72,7 @@ def compare_collections_MDB(setInfo_A, setInfo_B, path_compare, options):
             D[d]['llt'] = np.array([D[d]['mdb_o'][            'insitu_lat'].values,D[d]['mdb_o'][            'insitu_lon'].values,insitu_times,
                                     D[d]['mdb_o']['satellite_centroid_lat'].values,D[d]['mdb_o']['satellite_centroid_lon'].values,satellite_times]).T
 
-        # Read thresholds to extablish which matchups are concurrent between A and B and which aren't.
+        # Read thresholds to establish which matchups are concurrent between A and B and which aren't.
         thresholds = np.zeros((6,))
         thresholds[3:] = wfc.compare_collections_thresholds(D['A']['setInfo']['Platform'],D['B']['setInfo']['Platform'],options)
         thresholds[:3] = thresholds[3:]
@@ -152,8 +152,8 @@ def compare_collections_flags(D,path_compare, SetID, Resolution, protocol, winSi
     '''
     Create confusion matrices for the various quality flags in the "all concurrent" (IBQ) sub-setted MDBs to understand
     the prevalence of flags for each of the two collections "cached" in D.
-    D: a dictonary, cached output of compare_collections_MDB
-    path_compare: a string, /full/path/to/comparion/directory
+    D: a dictionary, cached output of compare_collections_MDB
+    path_compare: a string, /full/path/to/comparison/directory
     SetID: a string, the MDB set ID
     Resolution: a string, the satellite resolution
     protocol: a string, the extraction protocol
@@ -347,7 +347,7 @@ def compare_collections_flags(D,path_compare, SetID, Resolution, protocol, winSi
                 plt.savefig(pathPlot, bbox_inches='tight', dpi=fig.dpi)
                 plt.close('all')
 
-def compare_collections_batch(options):
+def compare_collections_batch(options,merge_case='standard'):
     '''
     Call compare collections function in batch mode, i.e.
         - for each pair of comparable collections,
@@ -355,7 +355,9 @@ def compare_collections_batch(options):
         - each inputted window size
 
     param: options, a dict, the inputted options.
-
+    merge_case: either 'standard' or 'cameras' (default='standard')
+        if 'cameras', avoid plotting the confusion matrices (since they will be a repetition of the 'standard' case...)
+        'cameras' is only activated under the MDB_merge when options['MDB_decompose_by_camera'] = True
     '''
 
     # Get satellite datasets (either from file or directly re-compute them)
@@ -369,7 +371,7 @@ def compare_collections_batch(options):
     protocols = wfc.splitS(options['EDB_protocols_L2'])
     EDB_winSizes = wfc.splitS(options['EDB_winSizes'])
 
-    # Compare collctions for each requested extraction protocol and window size.
+    # Compare collections for each requested extraction protocol and window size.
     for protocol in protocols:
         for winSize in EDB_winSizes:
             for setsInfo in comparable_pais:
@@ -406,5 +408,5 @@ def compare_collections_batch(options):
                     # Compute the subsetted MDBs (all concurrent matchups - or IBQ, Individual Base Quality - and mutually exclusive - or CBQ, Common Base Quality)
                     D = compare_collections_MDB(setsInfo[0], setsInfo[1], path_compare, options)
 
-                    if D is not None:
+                    if (D is not None) and (merge_case == 'standard'):
                         compare_collections_flags(D, path_compare, setInfo['SetID'], setInfo['Resolution'], protocol, winSize, options)

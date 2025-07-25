@@ -135,6 +135,81 @@ def wave2rgb(wave):
 
     return f(red), f(green), f(blue)
 
+def MDB_decompose_by_camera(MDB,options):
+    '''
+    Decompose the matchup set in MDB according to the camera that contains the macropixel.
+    Sentinel-3 images are acquired by 5 different cameras. It has been observed that atmospheric corrections may be
+    sensitive to the camera number.
+    (Only supported for Sentinel-3)
+
+    This function will change the "SetID" variable according to the camera number:
+    - CAM_1, CAM_2, CAM_3, CAM_4, CAM_5
+    Please see commented section if willing to additionally distinguish macropixels falling in between cameras
+    - e.g. CAM_1.5 would mean a macropixel fell between CAM_1 and CAM_2
+    - Otherwise, the camera number is assigned according to the left part of the macropixel
+
+    This function will also compute the statistics of each of the subsets and assign them the "CAM_#" tag
+    - e.g matchup_statistics_singleBand_CAM_1, matchup_statistics_singleBand_CAM_2, etc.
+    - This is similar to what happens in MDB_merge
+    - These statistics will be stored in the MDB CSV output.
+    '''
+
+    # matchups_decomposed_by_cameras set a priori to False in the global attributes
+    MDB.attrs['matchups_decomposed_by_cameras'] = 'False'
+
+    # Decompose sets according to cameras (supported only for S3A and S3B)
+    if options['MDB_decompose_by_camera']:
+        if MDB.attrs['satellite_Platform'] in ['S3A', 'S3B']:
+
+            # detector range across macropixel
+            detector_L = MDB['satellite_detector_index'].sel({'satellite_rows': 0, 'satellite_columns': 0})
+
+            # Get camera number (Francesco D'Amico pers. comm.)
+            camera = (np.floor(detector_L / 740) + 1).values
+
+            # Uncomment in case you wish to report macropixels falling in camera boundaries
+            # e.g. CAM 1.5 (falling between CAM 1 and CAM 2)
+            # # detector range across macropixel
+            # R_corner = MDB.attrs['satellite_winSize'] - 1
+            # detector_L = MDB['satellite_detector_index'].sel({'satellite_rows': 0, 'satellite_columns': 0})
+            # detector_R = MDB['satellite_detector_index'].sel({'satellite_rows': R_corner, 'satellite_columns': R_corner})
+            #
+            # # Get camera number (Francesco D'Amico pers. comm.)
+            # camera_L = np.floor(detector_L / 740) + 1
+            # camera_R = np.floor(detector_R / 740) + 1
+            #
+            # # In principle, take the "mean of cameras" to catch cases where macropixels fall in camera boundaries...
+            # camera = np.mean([camera_L, camera_R], axis=0)
+
+            # Re-assign SetID
+            SetID_cameras = np.array([('CAM_%s' % c).replace('.0', '') for c in camera], dtype=object)
+            MDB['SetID'].values = SetID_cameras
+
+            # Record it in the global attributes of the MDB
+            MDB.attrs['matchups_decomposed_by_cameras'] = 'True'
+
+            # Compile statistics per camera
+            SetID_cameras_values = list(set(list(SetID_cameras)))
+            for SetID_camera in SetID_cameras_values:
+                MDB_camera = MDB.sel({'matchup_id': MDB['SetID'] == SetID_camera})
+                # Add matchup performance statistics to MDB
+                MDB_camera = MDBstatistics(MDB_camera, options)
+
+                # Add quality flag prevalence metrics
+                MDB_camera = MDBqualityFlags(MDB_camera)
+
+                # Change statistics variables and coordinates to contain the SetID tag
+                for var in ['matchup_statistics_singleBand', 'products_singleBand', 'statistics_singleBand',
+                            'matchup_statistics_spectral', 'products_spectral', 'statistics_spectral',
+                            'satellite_flags_prevalence', 'satellite_macropixel_screening_prevalence']:
+                    if var in MDB_camera:
+                        MDB['%s_%s' % (var, SetID_camera)] = MDB_camera[var]
+
+        else:
+            wfc.printSpec('Decompose match-ups according to camera: not supported for satellite platform %s, skipping' % MDB.attrs['satellite_Platform'])
+
+    return MDB
+
 def MDBtemporalInterpolation(MDB,options):
     '''
     Perform temporal interpolation of MDB
@@ -224,7 +299,7 @@ def MDBstatistics(MDB,options):
         the Monte-Carlo approach. Measured value and uncertainty (k=1) on the performance metrics will be assumed as the
             mean and standard deviation (resp.) of the distribution of the metrics.
         NB: Monte-Carlo sampling is done using by numpy random generator assuming normal distributions N(mean=X,std=dX)
-            where X is the original - in situ or satellite - quanititie(s) and dX the uncertainties.
+            where X is the original - in situ or satellite - quantity(ies) and dX the uncertainties.
             - If no uncertainties reported, then they will be assumed 0.
         NB1: No correlation is assumed between matchup pairs when generating the Monte-Carlo sampling!
         NB2: For spectral metrics (e.g. Spectral Angle Mapper), no correlation is assumed between bands when generating
@@ -755,15 +830,18 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
         wfc.printSpec('No matchups found! Skipping...')
         return
 
+    # Add SetID as variable if missing (not the case for merged MDBs)
+    if 'SetID' not in MDB:
+        MDB['SetID'] = 0 * MDB.matchup_id.astype(object) + [MDB.attrs['satellite_SetID']][0]
+
+    # Decompose MDB by camera... Will only alter the MDB if MDB_decompose_by_camera = True and satellite platform is Sentinel-3
+    MDB = MDB_decompose_by_camera(MDB,options)
+
     # Add matchup performance statistics to MDB
     MDB = MDBstatistics(MDB,options)
 
     # Add quality flag prevalence metrics
     MDB = MDBqualityFlags(MDB)
-
-    # Add SetID as variable if missing (not the case for merged MDBs)
-    if 'SetID' not in MDB:
-        MDB['SetID'] = 0 * MDB.matchup_id.astype(object) + [MDB.attrs['satellite_SetID']][0]
 
     # Store into netCDF4
     try:
@@ -2130,8 +2208,11 @@ def MDB_main(options):
     '''
     MDB_batch(options)
 
-    # Do not run plot/compare collections if MDB merging and grouping is requested (this will be run in the MDB_merge step).
-    if options['MDB_merge_path'] is None and options['MDB_merge_group'] is None:
+    # If merging was not requested, run plots and compare_collections
+    # If merging was requested, run plots and compare_collections only if MDB_plots_unmerged_sets = True
+    # (If merging was requested, plots and compare_collections will in any case be run after the MDB_merge step)
+    merge_not_requested = options['MDB_merge_path'] is None or options['MDB_merge_group'] is None
+    if merge_not_requested or options['MDB_plots_unmerged_sets']:
         MDB_plot_batch(options)
         if options['compare_collections']:
             import compare_collections as cc
