@@ -53,12 +53,12 @@ def compare_collections_MDB(setInfo_A, setInfo_B, path_compare, options):
     if D['A']['file_exists_a'] and D['B']['file_exists_a']:
         # Read MDBs "a"
         for d, dv in D.items():
-            D[d]['mdb_a'] = xr.open_dataset(dv['filename_a'], engine='netcdf4', decode_times=False)
+            D[d]['mdb_a'] = xr.open_dataset(dv['filename_a'], engine='netcdf4', decode_times=False, decode_timedelta=False)
     else:
         # Create MDBs "a" from MDBs "o"
         for d,dv in D.items():
             #
-            D[d]['mdb_o'] = xr.open_dataset(dv['filename_o'], engine='netcdf4', decode_times=False)
+            D[d]['mdb_o'] = xr.open_dataset(dv['filename_o'], engine='netcdf4', decode_times=False, decode_timedelta=False)
 
             # To avoid lazy reading issues from xarray
             for variable in list(D[d]['mdb_o'].variables.keys()):
@@ -89,7 +89,7 @@ def compare_collections_MDB(setInfo_A, setInfo_B, path_compare, options):
 
         # Skipping the whole comparison if no concurrent matchups found
         if len(MU) == 0:
-            print('No concurrent matchups found between %s and %s, skipping comparison..' % (os.path.basename(MDBfile_A),os.path.basename(MDBfile_B)))
+            print('No concurrent matchups found between %s and %s, skipping comparison..' % (os.path.basename(D['A']['filename_o']['setInfo_A']['MDBfile']),os.path.basename(D['B']['filename_o']['setInfo_B']['MDBfile'])))
             return
         else:
             # Create directories if non-existent
@@ -104,7 +104,7 @@ def compare_collections_MDB(setInfo_A, setInfo_B, path_compare, options):
     if D['A']['file_exists_e'] and D['B']['file_exists_e']:
         # Read MDBs "e"
         for d, dv in D.items():
-            D[d]['mdb_e'] = xr.open_dataset(dv['filename_e'], engine='netcdf4', decode_times=False)
+            D[d]['mdb_e'] = xr.open_dataset(dv['filename_e'], engine='netcdf4', decode_times=False, decode_timedelta=False)
     else:
         # Mutually valid matchups from the "a" subset...
         mutually_valid_0 = (D['A']['mdb_a']['satellite_flags_macropixel'] == 0).values & (D['B']['mdb_a']['satellite_flags_macropixel'] == 0).values
@@ -122,8 +122,9 @@ def compare_collections_MDB(setInfo_A, setInfo_B, path_compare, options):
                 continue
             # Re-compute the statistics for the subsetted MDBs (statistics will be skipped if options['MDB_stats_plots'] = False
             if not dv['file_exists_%s' % mdb_type]:
-                D[d]['mdb_%s' % mdb_type] = IE2MDB.MDBstatistics(dv['mdb_%s' % mdb_type],options).sortby(dv['mdb_%s' % mdb_type]['satellite_SatData_name'])
-                D[d]['mdb_%s' % mdb_type] = IE2MDB.MDBqualityFlags(dv['mdb_%s' % mdb_type])
+                dv['mdb_%s' % mdb_type] = IE2MDB.MDB_decompose_by_camera(dv['mdb_%s' % mdb_type], options)
+                dv['mdb_%s' % mdb_type] = IE2MDB.MDBstatistics(dv['mdb_%s' % mdb_type],options).sortby(dv['mdb_%s' % mdb_type]['satellite_SatData_name'])
+                dv['mdb_%s' % mdb_type] = IE2MDB.MDBqualityFlags(dv['mdb_%s' % mdb_type])
 
                 # Save to netCDF
                 wfc.store_netcdf(dv['mdb_%s' % mdb_type], dv['filename_%s' % mdb_type])
@@ -136,6 +137,12 @@ def compare_collections_MDB(setInfo_A, setInfo_B, path_compare, options):
             if not dv['file_exists_%s' % mdb_type]:
                 # CSV containing set-by-set and group statistics
                 IE2MDB.MDB2CSV(dv['filename_%s' % mdb_type])
+
+    # Close MDBs ... otherwise issues when trying to re-open them...
+    for d, dv in D.items():
+        for mdb_type in ['a','e','o']:
+            if dv.get('mdb_%s' % mdb_type):
+                dv['mdb_%s' % mdb_type].close()
 
     # Plots
     MDBfiles = []

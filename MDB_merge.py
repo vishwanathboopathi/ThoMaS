@@ -188,7 +188,7 @@ def MDB_merge_main(options_batch):
                 if merge_case == 'cameras':
                     platform = MDBgroupFile_type.split('_')[1]
                     if platform not in ['S3A','S3B']:
-                        continue
+                        raise ValueError('camera-by-camera decomposition not supported for platform %s' % platform)
 
                 # Skip merge if file already exists
                 MDBgroupFile = os.path.join(options['path_output'],'MDB',MDBgroupFile_type)
