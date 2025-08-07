@@ -307,7 +307,7 @@ def changeRHvalues(path0,pathAncillary,pressure_levels):
         process_Str = 'MDB: %s (%s out of %s)' % (os.path.basename(MDBfile), m0+1, N)
 
         # Read MDB
-        MDB = xr.open_dataset(MDBfile,engine='netcdf4',decode_times=False)
+        MDB = xr.open_dataset(MDBfile,engine='netcdf4',decode_times=False, decode_timedelta=False)
 
         # Replace RH
         MDB = MDB_RH(MDB,pressure_levels,pathAncillary,process_Str)
