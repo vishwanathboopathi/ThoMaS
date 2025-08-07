@@ -216,7 +216,7 @@ def readOCDBsubmission(insitu_input):
 
     # Read file with pandas
     try:
-        insitu_data = pd.read_csv(insitu_input,names=insitu_data_units.keys(),index_col=False,skiprows=line,engine='python')
+        insitu_data = pd.read_csv(insitu_input,names=insitu_data_units.keys(),index_col=False,skiprows=line,engine='python',encoding='utf-8')
     except:
         raise ValueError('Possible malformed input SeaBASS file, %s. Check for unexpected characters and well-positioned'
                          ' delimiters (delimiter character specified in SeaBASS header) ' % insitu_input)
