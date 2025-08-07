@@ -516,8 +516,6 @@ def statsMetrics2D(insitu,satell,insitu_unc,satell_unc,prod_bands,prod_chi2_band
 #
 # IDB = xr.open_dataset(path0, engine='netcdf4')
 #
-# print('Wait')
-#
 # x = IDB['Rrs'].Rrs_bands
 # y = IDB['Rrs'].values.T[:,0]
 # yunc = IDB['Rrs_unc'].values.T[:,0]

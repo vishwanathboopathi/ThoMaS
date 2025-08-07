@@ -92,9 +92,9 @@ def insitu_transform_bands(insitu_vars, M0,bandsStr,bands,fill=9.969210e+36):
 
 def MDB2MDB_old_format_main(inputFile,platform):
 
-    MDB_sample = xr.open_dataset('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/SPG_newMDB/MDB_A_L1_SPG.nc',engine='netcdf4')
+    # MDB_sample = xr.open_dataset('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/SPG_newMDB/MDB_A_L1_SPG.nc',engine='netcdf4')
 
-    MDB_in = xr.open_dataset(inputFile,engine='netcdf4')
+    MDB_in = xr.open_dataset(inputFile,engine='netcdf4', decode_times=False, decode_timedelta=False)
 
     MDB_out = xr.Dataset()
 
