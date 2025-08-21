@@ -6,7 +6,7 @@ SatData_format: multiple_netcdf
 SatData_latitude: geo_coordinates.nc:/latitude
 SatData_longitude: geo_coordinates.nc:/longitude
 SatData_expected-files: Oa01_reflectance.nc, Oa02_reflectance.nc, Oa03_reflectance.nc, Oa04_reflectance.nc, Oa05_reflectance.nc, Oa06_reflectance.nc, Oa07_reflectance.nc, Oa08_reflectance.nc, Oa09_reflectance.nc, Oa10_reflectance.nc, Oa11_reflectance.nc, Oa12_reflectance.nc, Oa16_reflectance.nc, Oa17_reflectance.nc, Oa18_reflectance.nc, Oa21_reflectance.nc, fluorescence.nc, chl_nn.nc, chlor_a.nc, geo_coordinates.nc, instrument_data.nc, iop_lsd.nc, iop_nn.nc, iwv.nc, par.nc, tie_geo_coordinates.nc, tie_geometries.nc, tie_meteo.nc, time_coordinates.nc, trsp.nc, tsm_nn.nc, w_aer.nc, wqsf.nc, xfdumanifest.xml, ol_ipf_processing.log, Job_Order.xml
-SatData_BRDF: O23
+SatData_BRDF: O25
 
 [minfiles]
 minifiles_name_format: S3B_OL_2_W?R____????????T??????_????????T??????_????????T??????_*_004.SEN3.?????????????_*x*.nc

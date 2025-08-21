@@ -585,7 +585,7 @@ class ConfigEditor:
                 var = tk.StringVar(value=default_value)
                 ttk.Radiobutton(tab, text="M02 (Morel, Antoine and Gentili 2002)", variable=var, value="M02").grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
                 ttk.Radiobutton(tab, text="L11 (Lee et al. 2011)", variable=var, value="L11").grid(column=2, row=row_idx, padx=10, pady=5,sticky="w")
-                ttk.Radiobutton(tab, text="O25 (Pitarch et al. 2025) [beta]", variable=var, value="O23").grid(column=3, row=row_idx, padx=10, pady=5,sticky="w")
+                ttk.Radiobutton(tab, text="O25 (Pitarch et al. 2025)", variable=var, value="O25").grid(column=3, row=row_idx, padx=10, pady=5,sticky="w")
                 ttk.Radiobutton(tab, text="No BRDF", variable=var, value="not_defined").grid(column=4, row=row_idx, padx=10, pady=5,sticky="w")
                 self.entries[(section, key)] = var
             elif key == 'insitu_data2OCDBfile':
@@ -717,7 +717,7 @@ class ConfigEditor:
                 var = tk.StringVar(value=str(default_value))
                 ttk.Radiobutton(tab, text="M02 (Morel, Antoine and Gentili 2002)", variable=var, value="M02").grid(column=1, row=row_idx, padx=10, pady=5,sticky="w")
                 ttk.Radiobutton(tab, text="L11 (Lee et al. 2011)", variable=var, value="L11").grid(column=2, row=row_idx, padx=10, pady=5,sticky="w")
-                ttk.Radiobutton(tab, text="O25 (Pitarch et al. 2025) [beta]", variable=var, value="O23").grid(column=3, row=row_idx, padx=10, pady=5,sticky="w")
+                ttk.Radiobutton(tab, text="O25 (Pitarch et al. 2025)", variable=var, value="O25").grid(column=3, row=row_idx, padx=10, pady=5,sticky="w")
                 ttk.Radiobutton(tab, text="No BRDF", variable=var, value="not_defined").grid(column=4, row=row_idx, padx=10, pady=5,sticky="w")
                 self.entries[(section, key)] = var
             elif key == "satellite_download_option":
