@@ -690,7 +690,7 @@ def minifiles2EDB_main(options):
                             EDB['centroid_%s' % prod].attrs['units'        ] = FS['%s_units'         % prod]
                             EDB['centroid_%s' % prod].attrs['standard-name'] = FS['%s_standard-name' % prod] + ' (at centroid of extraction window).'
 
-                    # 2) Add products in raw as they are in the minifiles (eventually apply correponding gain, offset and scale transformation).
+                    # 2) Add products in raw as they are in the minifiles (eventually apply corresponding gain, offset and scale transformation).
                     for prod in products:
                         if prod in spectral:
                             # bands
