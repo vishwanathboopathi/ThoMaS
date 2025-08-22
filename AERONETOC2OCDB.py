@@ -347,7 +347,7 @@ def AERONETOC2OCDB(pathNative,pathOutput,station,solarSpectrumFile,dateStart,dat
     # AERONETOC HEADER: Hard-coded following the expected format of the AERONETOC input file.
 
     headerLines_Original = []
-    a_file = open(inputFile, errors='ignore')
+    a_file = open(inputFile, encoding='utf-8', errors='ignore')
     for i in range(6):
         headerLines_Original.append(a_file.readline().strip())
     headerLines_OCDB = ['/begin_header',

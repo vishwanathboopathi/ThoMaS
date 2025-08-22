@@ -1112,8 +1112,7 @@ def save_config(filepath, config_data):
         an error message is shown.
         """
     try:
-        relevant_sections = ['global', 'workflow'] + wfc.splitS(config_data['workflow']['workflow'])
-        relevant_sections = [rs if rs != 'SatData' else 'satellite' for rs in relevant_sections]
+        relevant_sections = ['global', 'workflow', 'satellite'] + [rs for rs in wfc.splitS(config_data['workflow']['workflow']) if rs != 'SatData' ]
         with open(filepath, 'w') as file:
             for section, options in config_data.items():
                 if section not in relevant_sections:
