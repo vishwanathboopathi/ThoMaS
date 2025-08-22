@@ -939,11 +939,35 @@ def insitu2satellite_spectralMatching_main(DB,platform,sensor,options):
             LwXSat = LwexSat
         elif LwSat in DB:
             LwXSat = LwSat
-        Rrs = DB[LwXSat].values/DB[EdSat].values
+
+        # Define Rrs bands as Ed bands and then find best matching Lw band within 1 nm, discard Rrs band if no band found.
+
+        # Initial bands coincide with Ed
+        RrsSatBands0 = DB[EdSat + '_bands'].values.copy()
+        # Initialise Rrs
+        Rrs = np.full(np.shape(DB[EdSat].values), np.nan)
+        # Candidate LwBands that match each Ed band
+        LwBands = DB[LwXSat + '_bands'].values.copy()
+
+        # Iterate over Ed bands
+        for b0,b in enumerate(RrsSatBands0):
+            # Candidate Lw band
+            Lw_b0 = np.nanargmin(np.abs(LwBands-b))
+
+            # Only accept if within 1nm of Ed band
+            if np.abs(LwBands[Lw_b0]-b)<=1:
+                Rrs[:,b0] = DB[LwXSat].values[:,Lw_b0] / DB[EdSat].values[:,b0]
+                LwBands[Lw_b0] = np.nan
+
+        # Check valid bands in Rrs, discard other.
+        validBands = ~ np.all(np.isnan(Rrs), axis=0)
+        RrsSatBands0 = RrsSatBands0[validBands]
+        Rrs = Rrs[:,validBands]
+
         DB[RrsSat] = xr.DataArray(Rrs,
                                  dims=('stations', RrsSatBands),
                                  coords={'stations': DB.stations.values,
-                                         RrsSatBands: DB[EdSat + '_bands'].values})
+                                         RrsSatBands: RrsSatBands0})
         DB[RrsSat].attrs['units'] = 'sr-1'
         DB[RrsSat].attrs['long_name'] = 'Remote-sensing reflectance (spectrally-matched to %s/%s bands)' % (platform,sensor)
 
