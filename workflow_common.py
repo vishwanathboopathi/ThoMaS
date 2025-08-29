@@ -1074,7 +1074,7 @@ def DB_general_attributes(D):
 
     D['institution'] = 'European Agency for the Exploitation of Meteorological Satellites (EUMETSAT)'
     D['contact'] = 'Juan Ignacio Gossn, JuanIgnacio.Gossn@eumetsat.int'
-    D['creation_time'] = str(datetime.datetime.utcnow()).replace(' ', 'T')
+    D['creation_time'] = str(datetime.datetime.now(datetime.UTC)).replace(' ', 'T')
 
     return D
 

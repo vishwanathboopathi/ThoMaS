@@ -356,7 +356,7 @@ def MDB2MDB_old_format_main(inputFile,platform):
     MDB_out = MDB_out.drop('wind_vectors',dim=None)
     MDB_out = MDB_out.drop('detectors',dim=None)
 
-    MDB_out['creation_time']   =  datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%S.%f')
+    MDB_out['creation_time']   =  datetime.datetime.now(datetime.UTC).strftime('%Y-%m-%dT%H:%M:%S.%f')
     MDB_out['satellite']       = platform
     MDB_out['sensor']          = 'olci'
     MDB_out['description']     =  '%s OLCI EFR L1 - SPG Extractions Data Base' % platform
