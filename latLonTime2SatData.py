@@ -384,7 +384,7 @@ def latLonTime2SatData_batch(options):
                                                       'time_start':[setInfo['time_start']], 'time_stop':[setInfo['time_stop']]},
                                              columns=['Lat','Lon','time_start','time_stop'])
         elif ('time_start' not in setInfo) and ('time_stop' not in setInfo) and ('Lat' in setInfo) and ('Lon' in setInfo):# No time limit considered (arbitrary starting point: 1978-10-24, launch of CZCS ...)
-            now = datetime.utcnow(); now = '%s-%02d-%02dT%02d:%02d:%02d' % (now.year,now.month,now.day,now.hour,now.minute,now.second)
+            now = datetime.now(datetime.UTC); now = '%s-%02d-%02dT%02d:%02d:%02d' % (now.year,now.month,now.day,now.hour,now.minute,now.second)
             latLonTimeRanges[s0] = pd.DataFrame(data={'Lat':[setInfo['Lat']],'Lon':[setInfo['Lon']],
                                                       'time_start':['1978-10-24T00:00:00'], 'time_stop':[now]},
                                              columns=['Lat','Lon','time_start','time_stop'])

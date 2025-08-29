@@ -324,7 +324,7 @@ def MOBYnativeExtractData(pathNative,dateStart,dateEnd,wavelengthMin=350,wavelen
         lonDecimals = str(100*(metadata0['Lon'] - int(metadata0['Lon']))/60).split('.')[1]
         metadata0['Lon'] = float('%i.%s' % (int(metadata0['Lon']),lonDecimals))
 
-        # Re-sample to common spectral grid using linear interpolation, step 0.25 nm:
+        # Re-sample to common spectral grid using linear interpolation
         LwResampled.loc[fileID,:] = np.interp(wavelengthReSample, data['lambda'].to_numpy(), data['Lw'].to_numpy(),left=0,right=0)
         EdResampled.loc[fileID,:] = np.interp(wavelengthReSample, data['lambda'].to_numpy(), data['Ed'].to_numpy(),left=0,right=0)
 
@@ -340,7 +340,6 @@ def MOBYnativeExtractData(pathNative,dateStart,dateEnd,wavelengthMin=350,wavelen
 def MOBY2OCDB(pathNative,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelengthMax=750,wavelengthStep=0.125,armPreferences=[21,22,1,2,27,7]):
     '''
     Purpose: Build the SeaBASS/OCDB-compatible MOBY file.
-        This includes calculating Rrs from Lwn_IOP or Lwn_f/Q (depending on the inputted BRDF_correction)
     :param pathNative: a string, /full/path/to/the/MOBY/data in native format
     :param pathOut: a string, /full/path/to/the/output/OCDB-transformed/MOBY/data
     :param dateStart: A string, format yyyy-mm-ddThh:mm:ss
@@ -351,7 +350,7 @@ def MOBY2OCDB(pathNative,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelengthM
         Default: 750 [nm]
     :param wavelengthStep: Optional, a float or integer, step [nm] of spectral range to be used for re-sampling into SeaBASS
         Default: 0.125 [nm]
-    :param armPreferences: Optional, a list of Lw names, ordered from most to least prioritary, of MOBY Lw products
+    :param armPreferences: Optional, a list of Lw names, ordered from most to least priority, of MOBY Lw products
         defined according to the different arms, and different means to compute K_Lu to extrapolate Lu to the surface.
         Default: armPreferences = [21, 22, 1, 2, 27, 7] --> This prioritisation scheme follows the following logic:
             i. quality(Lw1)>quality(Lw2)>quality(Lw7) given that the extrapolation error increases with depth.
@@ -445,8 +444,8 @@ def MOBY2OCDB(pathNative,pathOut,dateStart,dateEnd,wavelengthMin=350,wavelengthM
                         '/data_type=in_water',
                         '/wavelength_option=hyperspectral',
                         '/BRDF_correction=noBRDF',
-                        '/start_date=' + MOBY_OCDB['date'].min(),
-                        '/end_date='   + MOBY_OCDB['date'].max(),
+                        '/start_date=%s' % MOBY_OCDB['date'].min(),
+                        '/end_date=%s'   % MOBY_OCDB['date'].max(),
                         '/north_latitude=%s' % MOBY_OCDB['lat'].max(),
                         '/south_latitude=%s' % MOBY_OCDB['lat'].min(),
                         '/east_longitude=%s' % MOBY_OCDB['lon'].max(),
@@ -485,7 +484,7 @@ def MOBY2OCDB_main(insitu_input,options):
     if options['MOBY_dateStart'] is None:
         options['MOBY_dateStart'] = '1978-01-01T00:00:00'
     if options['MOBY_dateEnd'] is None:
-        options['MOBY_dateEnd'] = str(datetime.datetime.utcnow()).replace(' ', 'T')
+        options['MOBY_dateEnd'] = str(datetime.datetime.now(datetime.UTC)).replace(' ', 'T')
 
     # Check date format
     datePattern = '[0-9]{4}[-][0-9]{2}[-][0-9]{2}[T][0-9]{2}[:][0-9]{2}[:][0-9]{2}'

@@ -11,6 +11,7 @@ import insitu2satellite_spectralMatching as i2s_spectral
 from SeaBASS_revert_Excel_changes import SeaBASS_revert_Excel_changes
 import AERONETOC2OCDB
 import MOBY2OCDB
+import MARONET2OCDB
 import ocbrdf.ocbrdf_main as oc_brdf
 from ocbrdf.brdf_utils import drop_unused_coords
 
@@ -44,6 +45,9 @@ def insitu_data2OCDBfile(insitu_input,options):
     elif options['insitu_data2OCDBfile'] == 'MOBY':
         wfc.printSpec('Downloading MOBY data from %s and converting to OCDB/SeaBASS format!' % options['MOBY_URL'])
         MOBY2OCDB.MOBY2OCDB_main(insitu_input,options)
+    elif options['insitu_data2OCDBfile'] == 'MARONET':
+        wfc.printSpec('Downloading MARONET data from %s and converting to OCDB/SeaBASS format!' % options['MARONET_URL'])
+        MARONET2OCDB.MARONET2OCDB_main(insitu_input,options)
     else:
         raise ValueError('Insitu file converter option %s not implemented yet!' % options['insitu_data2OCDBfile'])
     return
