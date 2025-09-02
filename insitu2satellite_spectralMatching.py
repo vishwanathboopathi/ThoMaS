@@ -864,8 +864,7 @@ def insitu2satellite_spectralMatching_main(DB,platform,sensor,options):
                 bandsSatNominalUnc, quantityUncMatched0, descUnc, _, _, _ = hyp2satBands(bandsNominalUnmatched, quantityUncUnmatched, platform, sensor, pathANC, uncFlag=True)
 
                 # Fill holes with NaN (i.e. for those bands where unc is not reported but measured value is)
-                if len(bandsSatNominalUnc) < len(bandsSatNominal):
-                    quantityUncMatched = np.full((quantityUncMatched0.shape[0],len(bandsSatNominal)), np.nan)
+                quantityUncMatched = np.full((quantityUncMatched0.shape[0],len(bandsSatNominal)), np.nan)
                 b0_unc = 0
                 for b0,b in enumerate(bandsSatNominal):
                     if b in bandsSatNominalUnc:
