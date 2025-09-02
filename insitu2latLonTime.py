@@ -45,6 +45,9 @@ def insitu_data2OCDBfile(insitu_input,options):
     elif options['insitu_data2OCDBfile'] == 'MOBY':
         wfc.printSpec('Downloading MOBY data from %s and converting to OCDB/SeaBASS format!' % options['MOBY_URL'])
         MOBY2OCDB.MOBY2OCDB_main(insitu_input,options)
+    elif options['insitu_data2OCDBfile'] == 'MOBYref':
+        wfc.printSpec('Downloading MOBYref data from %s and converting to OCDB/SeaBASS format!' % options['MOBYref_URL'])
+        MARONET2OCDB.MARONET2OCDB_main(insitu_input,options)
     elif options['insitu_data2OCDBfile'] == 'MARONET':
         wfc.printSpec('Downloading MARONET data from %s and converting to OCDB/SeaBASS format!' % options['MARONET_URL'])
         MARONET2OCDB.MARONET2OCDB_main(insitu_input,options)
