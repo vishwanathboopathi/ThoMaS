@@ -875,7 +875,7 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=False
     MDB_out = MDB_out.drop('tie_pressure_levels',dim=None)
     MDB_out = MDB_out.drop('wind_vectors',dim=None)
     MDB_out = MDB_out.drop('satellite_detectors',dim=None)
-    MDB_out.attrs['creation_time']   =  datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%S.%f')
+    MDB_out.attrs['creation_time']   =  datetime.datetime.now(datetime.UTC).strftime('%Y-%m-%dT%H:%M:%S.%f')
     MDB_out.attrs['MDB_version']     = '4'
     MDB_out.attrs['satellite']       = platform
     MDB_out.attrs['sensor']          = 'olci'
@@ -1523,7 +1523,7 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False
     MDB_out = MDB_out.drop('wind_vectors',dim=None)
     # MDB_out = MDB_out.drop('satellite_detectors',dim=None)
 
-    MDB_out.attrs['creation_time']   =  datetime.datetime.utcnow().strftime('%Y-%m-%dT%H:%M:%S.%f')
+    MDB_out.attrs['creation_time']   =  datetime.datetime.now(datetime.UTC).strftime('%Y-%m-%dT%H:%M:%S.%f')
     MDB_out.attrs['MDB_version']     = '4'
     MDB_out.attrs['satellite']       = platform
     MDB_out.attrs['sensor']          = 'olci'

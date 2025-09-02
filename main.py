@@ -67,6 +67,8 @@ def ThoMaS_main(config_file):
                         raise ValueError('If no insitu input file is specified and AERONET-OC option is selected, then an AERONET-OC station should be selected!')
                 elif options.get('insitu_data2OCDBfile') == 'MOBY':
                     options['insitu_input'] = os.path.join(options['path_output'],'MOBY_OCDB.sb')
+                elif options.get('insitu_data2OCDBfile') == 'MARONET':
+                    options['insitu_input'] = os.path.join(options['path_output'],'MARONET_OCDB.sb')
                 else:
                     raise ValueError('An insitu input file available on disk should be selected')
 
