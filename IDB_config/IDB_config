@@ -48,6 +48,18 @@ acquisition_time_units: yyyy-mm-ddThh:MM:ss
 acquisition_time_description: NB: Provide this time in UTC so matchups are done correctly.
 acquisition_time_dtype: str
 
+[associated_archives]
+associated_archives_long_name: Path to associated archives.
+associated_archives_units: none
+associated_archives_description:
+associated_archives_dtype: str
+
+[associated_archive_types]
+associated_archive_types_long_name: Associated archive types.
+associated_archive_types_units: none
+associated_archive_types_description:
+associated_archive_types_dtype: str
+
 [associated_files]
 associated_files_long_name: File name of an associated file. 
 associated_files_units: none
@@ -1081,6 +1093,48 @@ Viola_description:
 Viola_convert_units: mg.m-3
 Viola_convert_units_factor: 1
 Viola_dtype: float64
+
+[water_column_biogeochemical_feature]
+water_column_biogeochemical_feature_long_name: Water Column Biogeochemical Feature Subcomponent (CMECS Units, entry value should be text that does NOT contain the file's delimiter)
+water_column_biogeochemical_feature_units: none
+water_column_biogeochemical_feature_description:
+water_column_biogeochemical_feature_dtype: str
+
+[water_column_hydroform]
+water_column_hydroform_long_name: Water Column Hydroform Subcomponent level 2 (CMECS Units, entry value should be text that does NOT contain the file's delimiter)
+water_column_hydroform_units: none
+water_column_hydroform_description:
+water_column_hydroform_dtype: str
+
+[water_column_hydroform_class]
+water_column_hydroform_class_long_name: Water Column Hydroform Subcomponent level 1 (CMECS Units, entry value should be text that does NOT contain the file's delimiter)
+water_column_hydroform_class_units: none
+water_column_hydroform_class_description:
+water_column_hydroform_class_dtype: str
+
+[water_column_hydroform_type]
+water_column_hydroform_type_long_name: Water Column Hydroform Subcomponent level 3 (CMECS Units, entry value should be text that does NOT contain the file's delimiter)
+water_column_hydroform_type_units: none
+water_column_hydroform_type_description:
+water_column_hydroform_type_dtype: str
+
+[water_column_layer]
+water_column_layer_long_name: Water Column Layer Subcomponent (CMECS Units, entry value should be text that does NOT contain the file's delimiter)
+water_column_layer_units: none
+water_column_layer_description:
+water_column_layer_dtype: str
+
+[water_column_salinity]
+water_column_salinity_long_name: Water Column Salinity Subcomponent (CMECS Units, entry value should be text that does NOT contain the file's delimiter)
+water_column_salinity_units: none
+water_column_salinity_description:
+water_column_salinity_dtype: str
+
+[water_column_temperature]
+water_column_temperature_long_name: Water Column Temperature Subcomponent (CMECS Units, entry value should be text that does NOT contain the file's delimiter)
+water_column_temperature_units: none
+water_column_temperature_description:
+water_column_temperature_dtype: str
 
 [water_depth]
 water_depth_long_name: Water depth.
