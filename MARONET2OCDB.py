@@ -52,7 +52,7 @@ def downloadMARONET(pathNative, dateStart, dateEnd, URL='https://oceandata.sci.g
     zeroFiles = False
 
     # Print raw response text (same as wget -O -)
-    for native_file in native_files[:3]:
+    for native_file in native_files:
 
         # Download if still not available locally
         pathSubmission = os.path.join(pathNative, os.path.basename(native_file))
@@ -207,9 +207,9 @@ def MARONETnativeExtractData(pathNative, dateStart, dateEnd, wavelengthMin=350, 
 
         # Read netCDF, skip if issues when reading
         try:
-            fileGlobal = xr.open_dataset(MARONETnativeFile, engine='netcf4')
-            fileRed    = xr.open_dataset(MARONETnativeFile, engine='netcf4', group = 'red' )
-            fileBlue   = xr.open_dataset(MARONETnativeFile, engine='netcf4', group = 'blue')
+            fileGlobal = xr.open_dataset(MARONETnativeFile, engine='netcdf4')
+            fileRed    = xr.open_dataset(MARONETnativeFile, engine='netcdf4', group = 'red' )
+            fileBlue   = xr.open_dataset(MARONETnativeFile, engine='netcdf4', group = 'blue')
         except:
             print('Error reading: %s' % os.path.basename(MARONETnativeFile))
             LwResampled = LwResampled.drop(index=MARONETscanID)
