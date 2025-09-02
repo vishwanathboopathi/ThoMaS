@@ -12,6 +12,7 @@ from SeaBASS_revert_Excel_changes import SeaBASS_revert_Excel_changes
 import AERONETOC2OCDB
 import MOBY2OCDB
 import MARONET2OCDB
+import MOBYref2OCDB
 import ocbrdf.ocbrdf_main as oc_brdf
 from ocbrdf.brdf_utils import drop_unused_coords
 
