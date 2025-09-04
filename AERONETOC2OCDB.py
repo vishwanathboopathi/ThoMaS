@@ -412,7 +412,7 @@ def AERONETOC2OCDB_main(insitu_input,options):
     if options['AERONETOC_dateStart'] is None:
         options['AERONETOC_dateStart'] = '1978-01-01T00:00:00'
     if options['AERONETOC_dateEnd'] is None:
-        options['AERONETOC_dateEnd'] = str(datetime.datetime.now(datetime.UTC)).replace(' ', 'T')
+        options['AERONETOC_dateEnd'] = str(datetime.datetime.now(datetime.UTC)).replace(' ', 'T')[:19]
 
     # Check date format
     datePattern = '[0-9]{4}[-][0-9]{2}[-][0-9]{2}[T][0-9]{2}[:][0-9]{2}[:][0-9]{2}'
