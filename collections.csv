@@ -7,6 +7,8 @@ operational,OL__L2M.003,OLCI,L2,IPF,FR,EO:EUM:DAT:0556;EO:EUM:DAT:0407,,S3A;S3B
 operational,OL__L2M.003,OLCI,L2,IPF,RR,EO:EUM:DAT:0557;EO:EUM:DAT:0408,,S3A;S3B
 future_operational,OL__L2M.004,OLCI,L2,IPF-Coll4,FR,,,S3A;S3B
 future_operational,OL__L2M.004,OLCI,L2,IPF-Coll4,RR,,,S3A;S3B
+future_operational_B,OL__L2M.004,OLCI,L2,IPF-Coll4B,FR,,,S3A;S3B
+future_operational_B,OL__L2M.004,OLCI,L2,IPF-Coll4B,RR,,,S3A;S3B
 alternative_products,OL__L2M.004Alt,OLCI,L2,IPF-Coll4Alt,FR,,,S3A;S3B
 alternative_products,OL__L2M.004Alt,OLCI,L2,IPF-Coll4Alt,RR,,,S3A;S3B
 operational,OBPG,OCI,L2,l2gen,FR,,PACE_OCI_L2_AOP;PACE_OCI_L2_AOP_NRT,PACE
