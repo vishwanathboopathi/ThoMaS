@@ -19,7 +19,7 @@ Author: Juan Ignacio Gossn
 '''
 
 
-def downloadMARONET(pathNative, dateStart, dateEnd, URL='https://oceandata.sci.gsfc.nasa.gov/api/file_search'):
+def downloadMARONET(pathNative, dateStart, dateEnd, URL='https://oceandata.sci.gsfc.nasa.gov/api/file_search', MARONET_site='AUS'):
     '''
     Download MARONET hyperspectral files with specified data quality.
     :param pathNative: path to the downloaded MARONET hyperspectral files, a string.
@@ -54,8 +54,16 @@ def downloadMARONET(pathNative, dateStart, dateEnd, URL='https://oceandata.sci.g
     # Print raw response text (same as wget -O -)
     for native_file in native_files:
 
+        # Filter by site
+        filename = os.path.basename(native_file)
+        try:
+            file_site = filename.split('.')[1].upper()
+            assert(file_site == MARONET_site)
+        except:
+            continue
+
         # Download if still not available locally
-        pathSubmission = os.path.join(pathNative, os.path.basename(native_file))
+        pathSubmission = os.path.join(pathNative, filename)
         if os.path.exists(pathSubmission):
             wfc.printSpec('File already downloaded, skipping')
         else:
@@ -86,7 +94,7 @@ def downloadMARONET(pathNative, dateStart, dateEnd, URL='https://oceandata.sci.g
 
 
 def MARONETnativeExtractData(pathNative, dateStart, dateEnd, wavelengthMin=350, wavelengthMax=750, wavelengthStep=0.125,
-                          armPreferences=[1, 2, 7], MARONET_dataQuality=['Good', 'Questionable']):
+                          armPreferences=[1, 2, 7], MARONET_dataQuality=['Good', 'Questionable'], MARONET_site='AUS'):
     '''
     This function will take the available MARONET "native" files downloaded from the official repository of hyperspectral files
     and compile them into a master SeaBASS file.
@@ -164,7 +172,13 @@ def MARONETnativeExtractData(pathNative, dateStart, dateEnd, wavelengthMin=350, 
 
 
     # MARONET native file detection from name pattern
-    MARONETnativeFileNamePattern = '[m][a][r][o][n][e][t][\.][a][u][s][\.][0-9]{8}[_][0-9]{6}[\.][L][1][B][\.][n][c]'
+    if MARONET_site=='AUS':
+        MARONETnativeFileNamePattern = '[m][a][r][o][n][e][t][\.][a][u][s][\.][0-9]{8}[_][0-9]{6}[\.][L][1][B][\.][n][c]'
+    elif MARONET_site=='HAWMN':
+        MARONETnativeFileNamePattern = '[m][a][r][o][n][e][t][\.][h][a][w][m][n][\.][0-9]{8}[_][0-9]{6}[\.][L][1][B][\.][n][c]'
+    else:
+        raise ValueError('MARONET site should be either AUS or HAWMN, %s provided instead.' % MARONET_site)
+
     MARONETnativeFiles = glob.glob(os.path.join(pathNative, 'maronet.*.L1B.nc'))
     MARONETnativeFiles = sorted([m for m in MARONETnativeFiles if (re.match(MARONETnativeFileNamePattern, os.path.basename(m)) is not None)])
 
@@ -299,7 +313,7 @@ def MARONETnativeExtractData(pathNative, dateStart, dateEnd, wavelengthMin=350, 
 
 
 def MARONET2OCDB(pathNative, pathOut, dateStart, dateEnd, wavelengthMin=350, wavelengthMax=750, wavelengthStep=0.125,
-              armPreferences=[1, 2, 7], MARONET_dataQuality=['Good','Questionable']):
+              armPreferences=[1, 2, 7], MARONET_dataQuality=['Good','Questionable'], MARONET_site='AUS'):
     '''
     Purpose: Build the SeaBASS/OCDB-compatible MARONET file.
     :param pathNative: a string, /full/path/to/the/MARONET/data in native format
@@ -337,7 +351,8 @@ def MARONET2OCDB(pathNative, pathOut, dateStart, dateEnd, wavelengthMin=350, wav
                                                                wavelengthMin=wavelengthMin, wavelengthMax=wavelengthMax,
                                                                wavelengthStep=wavelengthStep,
                                                                armPreferences=armPreferences,
-                                                               MARONET_dataQuality=MARONET_dataQuality)
+                                                               MARONET_dataQuality=MARONET_dataQuality,
+                                                               MARONET_site=MARONET_site)
 
     # Initialize 'MARONET_OCDB' Dataframe...
     MARONET_OCDB = pd.DataFrame(index=metadata.index)
@@ -469,7 +484,8 @@ def MARONET2OCDB_main(insitu_input, options):
     downloadMARONET(options['MARONET_pathNative'],
                  options['MARONET_dateStart'],
                  options['MARONET_dateEnd'],
-                 URL=options['MARONET_URL'])
+                 URL=options['MARONET_URL'],
+                 MARONET_site=options['MARONET_site'])
 
     MARONET2OCDB(options['MARONET_pathNative'],
               insitu_input,
@@ -479,7 +495,8 @@ def MARONET2OCDB_main(insitu_input, options):
               wavelengthMax=options['MARONET_wavelengthMax'],
               wavelengthStep=options['MARONET_wavelengthStep'],
               armPreferences=options['MARONET_armPreferences'],
-              MARONET_dataQuality=options['MARONET_dataQuality'])
+              MARONET_dataQuality=options['MARONET_dataQuality'],
+              MARONET_site=options['MARONET_site'])
 
 
 if __name__ == '__main__':

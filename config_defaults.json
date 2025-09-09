@@ -33,6 +33,7 @@
   "MARONET_URL": "https://oceandata.sci.gsfc.nasa.gov/api/file_search",
   "MARONET_dateStart": "None",
   "MARONET_dateEnd": "None",
+  "MARONET_site": "AUS",
   "MARONET_wavelengthMin": "350",
   "MARONET_wavelengthMax": "750",
   "MARONET_wavelengthStep": "0.125",
