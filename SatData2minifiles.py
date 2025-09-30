@@ -381,7 +381,7 @@ def SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, F
 
     # if centroid of the window falls too close (less than minifiles_winSize//2) to the edge of the SatData raster, then
     # the extraction is considered out of scene.
-    if np.shape(lat) != np.shape(lon) != (minifiles_winSize+2*margin, minifiles_winSize+2*margin):
+    if (np.shape(lat) != (minifiles_winSize+2*margin, minifiles_winSize+2*margin)) or (np.shape(lon) != (minifiles_winSize+2*margin, minifiles_winSize+2*margin)):
         status = 'outOfScene'
         return status
 
