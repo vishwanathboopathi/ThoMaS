@@ -825,6 +825,8 @@ def insitu2latLonTimeRanges_batch(options):
         if IDBfile_exists:
             continue
 
+        latLonFlag = False
+
         # parse insitu_inputs and iterate in SeaBASS files.
         insitu_inputs = wfc.splitS(options['insitu_input'])
         for i0, insitu_input0 in enumerate(insitu_inputs):
@@ -845,14 +847,20 @@ def insitu2latLonTimeRanges_batch(options):
             if i0 not in IDB_packs:
                 IDB_packs[i0] = insitu2latLonTimeRanges_IDB(insitu_input,options)
 
+                # if empty skip
+                if len(IDB_packs[i0]['IDB_DF']['lat']) == 0:
+                    print('SeaBASS file with header but without content... skipping.')
+                    continue
+
             latLonTime0 = IDB_packs[i0]['latLonTime']
             IDB0 = build_IDB(IDB_packs[i0], platform, sensor, options)
 
 
             # Initialize IDB and latLonTime
-            if i0 == 0:
+            if not latLonFlag:
                 latLonTime = latLonTime0.copy()
                 IDB = IDB0.copy()
+                latLonFlag = True
                 continue
 
             # Append latLonTime associated to current SeaBASS submission with previous iterations
@@ -882,6 +890,9 @@ def insitu2latLonTimeRanges_batch(options):
             IDB.attrs['creation_time'] = IDB0.attrs['creation_time']
             for at in ['contact', 'investigators', 'affiliations', 'experiment', 'cruise']:
                 IDB.attrs[at] = ','.join([IDB.attrs[at],IDB0.attrs[at]])
+
+        if 'IDB' not in locals():
+            raise ValueError('No insitu data could be extracted from the SeaBASS input(s).')
 
         # Save outputs
         wfc.store_netcdf(IDB, IDBfile)
