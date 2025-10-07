@@ -203,7 +203,7 @@ def MARONETnativeExtractData(pathNative, dateStart, dateEnd, wavelengthMin=350, 
     if len(MARONETnativeFiles) == 0:
         raise ValueError('No MARONET data for the specified dates!')
 
-    # Define wavelegth re-sampling
+    # Define wavelength re-sampling
     wavelengthReSample = np.arange(wavelengthMin, wavelengthMax + wavelengthStep, wavelengthStep)
     wavelengthReSample = wavelengthReSample[(wavelengthReSample <= wavelengthMax) & (wavelengthReSample >= wavelengthMin)]
 
@@ -224,6 +224,7 @@ def MARONETnativeExtractData(pathNative, dateStart, dateEnd, wavelengthMin=350, 
             fileGlobal = xr.open_dataset(MARONETnativeFile, engine='netcdf4')
             fileRed    = xr.open_dataset(MARONETnativeFile, engine='netcdf4', group = 'red' )
             fileBlue   = xr.open_dataset(MARONETnativeFile, engine='netcdf4', group = 'blue')
+            assert(len(fileRed.variables)>0 and len(fileBlue.variables)>0)
         except:
             print('Error reading: %s' % os.path.basename(MARONETnativeFile))
             LwResampled = LwResampled.drop(index=MARONETscanID)
@@ -245,18 +246,45 @@ def MARONETnativeExtractData(pathNative, dateStart, dateEnd, wavelengthMin=350, 
         # Ed: Concat RED and BLUE channels
         Ed_wavelength_blue = fileBlue.Es_wavelength.values
         Ed_wavelength_red  = fileRed.Es_wavelength.values
+        if MARONET_site == 'HAWMN':
+            # Different format HAWMN and AUS ...
+            if np.any((Ed_wavelength_blue > 620)) | np.any((Ed_wavelength_blue < 350)) | np.any((Ed_wavelength_red > 925)) | np.any((Ed_wavelength_red < 620)):
+                print('Ed: Issue with wavelengths, skipping')
+                continue
+            Ed_wavelength_red  = fileRed.Es_wavelength.values
         Ed_wavelengths = np.concat([Ed_wavelength_blue,Ed_wavelength_red])
         Ed = xr.concat([fileBlue.Es, fileRed.Es], dim="wavelength").assign_coords(wavelength=Ed_wavelengths)
 
         # Lw: Concat RED and BLUE channels
-        Lw_wavelength_blue = fileBlue.Lw_wavelength.values
-        Lw_wavelength_red  = fileRed.Lw_wavelength.values
-        Lw_wavelengths0 = np.concat([Lw_wavelength_blue,Lw_wavelength_red], axis=1)
+        if MARONET_site == 'AUS':
+            Lw_wavelength_blue = fileBlue.Lw_wavelength.values
+            Lw_wavelength_red = fileRed.Lw_wavelength.values
+            Lw_wavelengths0 = np.concat([Lw_wavelength_blue, Lw_wavelength_red], axis=1)
+        elif MARONET_site == 'HAWMN':
+            # Different format HAWMN and AUS ...
+            # NB!!!! Lw wavelengths are always set to Fill Value... Assume they coincide with Es wavelengths for the moment ...
+            Lw_wavelengths = Ed_wavelengths
+
         Lw0 = np.concat([fileBlue.Lw.values, fileRed.Lw.values], axis=1)
 
         # Data: Choose arm according to armPreferences
         chosenArm = 0
-        for arm in armPreferences:
+
+        # Issue with arms indexing format for the HAWMN dataset
+        armPreferencesHAWMN = {1: 0, 2: 1, 7: 2}
+
+        for arm0 in armPreferences:
+
+            # Issue with format for the HAWMN dataset...
+            if MARONET_site == 'HAWMN':
+                if np.all(fileGlobal.lw_prod.values == np.array([1,2,7])):
+                    arm = arm0
+                elif np.all(fileGlobal.lw_prod.values == np.array([0,1,2])):
+                    arm = armPreferencesHAWMN[arm0]
+                else:
+                    raise ValueError('Unaccounted arm indexation....')
+            elif MARONET_site == 'AUS':
+                arm = arm0
 
             # Detect arm index
             armIdx = np.where(fileGlobal.lw_prod == arm)[0][0]
@@ -268,7 +296,8 @@ def MARONETnativeExtractData(pathNative, dateStart, dateEnd, wavelengthMin=350, 
             else:
                 chosenArm = arm
                 Lw = Lw0[armIdx,:]
-                Lw_wavelengths = Lw_wavelengths0[armIdx,:]
+                if MARONET_site == 'AUS':
+                    Lw_wavelengths = Lw_wavelengths0[armIdx,:]
                 break
 
         # Data: Skip file if no valid Lw found
