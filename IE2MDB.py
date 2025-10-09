@@ -189,7 +189,7 @@ def MDB_decompose_by_camera(MDB,options):
             MDB.attrs['matchups_decomposed_by_cameras'] = 'True'
 
             # Compile statistics per camera
-            SetID_cameras_values = list(set(list(SetID_cameras)))
+            SetID_cameras_values = list(set([s for s in SetID_cameras if s != 'CAM_nan']))
             for SetID_camera in SetID_cameras_values:
                 MDB_camera = MDB.sel({'matchup_id': MDB['SetID'] == SetID_camera})
                 # Add matchup performance statistics to MDB
@@ -296,13 +296,13 @@ def MDBtemporalInterpolation(MDB,options):
         MDB = MDB.sel({'matchup_id':NNs})
 
         # Define interpolation flags, determine bit as twice the greatest that's already present in "satellite_flags_macropixel"
-        flags_last_bit = MDB['satellite_flags_macropixel'].flag_masks[-1]
-        new_bit = np.uint64(flags_last_bit * 2)
+        flags_last_bit = len(MDB['satellite_flags_macropixel'].flag_masks)
+        new_bit = np.uint64(2 ** (flags_last_bit + 1))
 
         # Add interpolation flag to the macropixel flags.
         MDB['satellite_flags_macropixel'].loc[{'matchup_id_all':notNNs}] +=  new_bit
-        MDB['satellite_flags_macropixel'].attrs['flag_meanings'] = MDB['satellite_flags_macropixel'].attrs['flag_meanings'] + ' time_not_closest'
-        MDB['satellite_flags_macropixel'].attrs['flag_masks']    = np.append(MDB['satellite_flags_macropixel'].attrs['flag_masks'], new_bit)
+        MDB['satellite_flags_macropixel'].attrs['flag_meanings'] = (MDB['satellite_flags_macropixel'].attrs['flag_meanings'] + ' time_not_closest').strip()
+        MDB['satellite_flags_macropixel'].attrs['flag_masks']    = np.append(MDB['satellite_flags_macropixel'].attrs['flag_masks'].astype('uint64'), new_bit)
 
     else:
         raise ValueError('interpMethod %s not yet implemented!' % interpMethod)
@@ -856,6 +856,14 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
         MDB['SetID'] = 0 * MDB.matchup_id.astype(object) + [MDB.attrs['satellite_SetID']][0]
 
     # Decompose MDB by camera... Will only alter the MDB if MDB_decompose_by_camera = True and satellite platform is Sentinel-3
+    EDB_MA0 = xr.open_dataset('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/maronet/AUS/EDB/EDB_S3A_OLCI_L2_IPF_OL__L2M.003_FR_EUMETSAT_standard_L2_5x5_MARONET.nc', engine='netcdf4')
+    EDB_MA1 = xr.open_dataset('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/maronet/AUS/EDB/EDB_S3A_OLCI_L2_IPF_OL__L2M.003_FR_noOutliers_noScreening_5x5_MARONET.nc', engine='netcdf4')
+    EDB_MA2 = xr.open_dataset('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/maronet/AUS/EDB/EDB_S3A_OLCI_L2_IPF_OL__L2M.003_FR_GLINT_UNSCREENED_5x5_MARONET.nc', engine='netcdf4')
+
+    ID = xr.open_dataset('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/maronet/AUS/SatData/S3A_OL_2_WFR____20241023T011607_20241023T011907_20241024T081037_0179_118_202_3600_MAR_O_NT_003.SEN3/instrument_data.nc', engine='netcdf4')
+    ID['detector_index'].values
+
+
     MDB = MDB_decompose_by_camera(MDB,options)
 
     # Add matchup performance statistics to MDB
@@ -896,9 +904,13 @@ def MDBold_build(MDBfile,options):
         wfc.printSpec('MBD: conversion to old format only valid for protocol noOutliers_noScreening, skipping')
         return
 
-    if MDB.attrs.get('MDB_time_interpolation') != 'noTimeInterp':
+    if options['MDB_time-interpolation'] != 'noTimeInterp':
         wfc.printSpec('!!!WARNING!!! MDB: conversion to old format will be skipped because '
               'MDB_time-interpolation is not set to "noTimeInterp".')
+        return
+
+    if options['MDB_decompose_by_camera']:
+        wfc.printSpec('!!!WARNING!!! MDB: conversion to old format will be skipped because source MDB is decomposed by camera.')
         return
 
     level    = MDB.attrs['satellite_Level']
@@ -950,7 +962,8 @@ def MDB_batch(options):
                 MDB_build(IDBfile, EDBfile, MDBfile, options)
 
             # Create old-formatted MDB
-            if options['MDB_old_format'] and os.path.exists(MDBfile):
+            merge_not_requested = options['MDB_merge_path'] is None or options['MDB_merge_group'] is None
+            if options['MDB_old_format'] and merge_not_requested and os.path.exists(MDBfile):
                 MDBold_build(MDBfile,options)
 
 def MDB_plot_specs(MDBfile, options):

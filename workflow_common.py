@@ -25,6 +25,18 @@ This script contains many of the 'common' functions used by more than one routin
 
 author: Juan Ignacio Gossn (EUMETSAT)
 '''
+
+def get_last_commit():
+    '''TODO'''
+    repo_path = os.path.dirname(__file__)
+    head_file = os.path.join(repo_path, '.git', 'HEAD')
+    ref = open(head_file, 'r').readlines()[0].strip()
+    if ref.startswith("ref:"):
+        ref_path = os.path.join(repo_path, '.git', ref.split(" ")[1])
+        return open(ref_path, 'r').readlines()[0].strip()
+    else:
+        return ref
+
 break_json = os.path.join(os.path.dirname(__file__), 'ThoMaS_break.json')
 
 def ThoMaS_break_True():
