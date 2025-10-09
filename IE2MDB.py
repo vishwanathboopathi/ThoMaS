@@ -856,14 +856,6 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
         MDB['SetID'] = 0 * MDB.matchup_id.astype(object) + [MDB.attrs['satellite_SetID']][0]
 
     # Decompose MDB by camera... Will only alter the MDB if MDB_decompose_by_camera = True and satellite platform is Sentinel-3
-    EDB_MA0 = xr.open_dataset('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/maronet/AUS/EDB/EDB_S3A_OLCI_L2_IPF_OL__L2M.003_FR_EUMETSAT_standard_L2_5x5_MARONET.nc', engine='netcdf4')
-    EDB_MA1 = xr.open_dataset('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/maronet/AUS/EDB/EDB_S3A_OLCI_L2_IPF_OL__L2M.003_FR_noOutliers_noScreening_5x5_MARONET.nc', engine='netcdf4')
-    EDB_MA2 = xr.open_dataset('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/maronet/AUS/EDB/EDB_S3A_OLCI_L2_IPF_OL__L2M.003_FR_GLINT_UNSCREENED_5x5_MARONET.nc', engine='netcdf4')
-
-    ID = xr.open_dataset('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/maronet/AUS/SatData/S3A_OL_2_WFR____20241023T011607_20241023T011907_20241024T081037_0179_118_202_3600_MAR_O_NT_003.SEN3/instrument_data.nc', engine='netcdf4')
-    ID['detector_index'].values
-
-
     MDB = MDB_decompose_by_camera(MDB,options)
 
     # Add matchup performance statistics to MDB
