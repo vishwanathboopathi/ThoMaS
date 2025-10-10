@@ -1015,7 +1015,14 @@ def flag_data(flags,flags_we_want,ignore_flag_missing=False):
         flag_info: a dictionary, containing the meanings and associated bits of the input set of flags 'flag_meanings'.
     '''
 
+    # Special case: no flags
+    if flags_we_want == ['']:
+        flags_we_want = []
+
     flag_meanings = flags.flag_meanings.split(' ')
+    # Special case: no flags
+    if flag_meanings == ['']:
+        flag_meanings = []
     flag_masks = flags.flag_masks
 
     assert(len(flag_meanings) == len(flag_masks))
