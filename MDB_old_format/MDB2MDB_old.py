@@ -396,7 +396,7 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=False
         M_val[m0] = (dt - datetime.datetime(1970, 1, 1)).total_seconds()
     M[:] = M_val
     M = M.astype(np.float64)
-    M = M.rename({'matchup_id':'satellite_id'})
+    M = M.rename({'matchup_id_all':'satellite_id'})
     M = M.assign_coords({'satellite_id':('satellite_id',sat_ids)})
     M.attrs['long_name'] = 'Index with acquisition time (central pixel)'
     M.attrs['units'] = 'Seconds since 1970-1-1'
@@ -962,10 +962,7 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False
 
     M[:] = M_val
     M = M.astype(np.float64)
-    try:
-        M = M.rename({'matchup_id':'satellite_id'})
-    except:
-        M = M.rename({'matchup_id_all':'satellite_id'})
+    M = M.rename({'matchup_id_all':'satellite_id'})
 
     M = M.assign_coords({'satellite_id':('satellite_id',sat_ids)})
 
