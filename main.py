@@ -78,6 +78,9 @@ def ThoMaS_main(config_file):
             wfc.printSpec('\nStep insitu\nCreating IDB (in situ database) netcdf file and calculating timeRanges and satellite '
                   'datasets from input SeaBASS/OCDB file (in situ)')
 
+            # TEST in situ
+            # I2L.insitu2latLonTimeRanges_batch(options)
+
             try:
                 I2L.insitu2latLonTimeRanges_batch(options)
             except Exception as e:
@@ -127,6 +130,7 @@ if __name__ == "__main__":
 
     # Manually test the workflow:
     # args.config_file = '/full/path/to/config_file.ini'
+
     # If config file is given, then run main with given parameters, otherwise open GUI
     if args.config_file:
         ThoMaS_main(args.config_file)
