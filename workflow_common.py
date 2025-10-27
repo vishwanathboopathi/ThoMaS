@@ -1115,17 +1115,18 @@ def reshuffleDatasetVariables(DB):
     DB = DB[variables]
     return DB
 
-def store_netcdf(xDB, xDBfile):
+def store_netcdf(xDB, xDBfile, unlimited_dims=None):
     '''
     Store netCDF with compression options
     param xDB, an xr.Dataset, to be stored under...
     param xDBfile, a string, /full/path/to/the/netCDF
+    param unlimited_dims, a list (default None), see xarray.to_netcdf function
     '''
 
     global_encoding = {'zlib': True,'complevel': 5, 'shuffle': True}
     encoding = {var: {**global_encoding, **{'dtype': xDB[var].dtype}} for var in xDB.variables if not (np.issubdtype(xDB[var].dtype, str) or np.issubdtype(xDB[var].dtype, 'O'))}
 
-    xDB.to_netcdf(path=xDBfile,mode='w',engine='netcdf4', encoding=encoding)
+    xDB.to_netcdf(path=xDBfile,mode='w',engine='netcdf4', encoding=encoding, unlimited_dims=unlimited_dims)
     xDB.close()
     return
 

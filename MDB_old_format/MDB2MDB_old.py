@@ -15,6 +15,18 @@ import workflow_common as wfc
 Draft script to transform MDB in new format to old format.
 '''
 
+def check_NaN_detectors(test_MDB, test_variable, quality_flags):
+    if np.any(np.isnan(test_MDB[test_variable])):
+        try:
+            invalid_bit_index = np.where(np.array([flag.lower() for flag in test_MDB[quality_flags].flag_meanings.split(' ')]) == 'invalid')[0].item()
+        except:
+            raise ValueError('INVALID flag missing from flag list!')
+        invalid_bit = test_MDB[quality_flags].flag_masks[invalid_bit_index]
+        invalid_flag = test_MDB[quality_flags].sel({'rows': 0}) & invalid_bit > 0
+        check_NaN_detector = np.any(np.isnan(test_MDB[test_variable].isel({'satellite_bands': 0})) & ~invalid_flag)
+        if check_NaN_detector:
+            raise ValueError('NaN values found in %s where INVALID flag is not raised!' % test_variable)
+
 def insitu_transform(insitu_old_shape, M0,fill=-999):
     '''
     Transform insitu-related variables from new to old format
@@ -639,13 +651,14 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=False
                                 'OLCI characterised central wavelength']
     detector_vars_long_units = ['mW.m-2.nm-1','nm','nm']
 
+    # Detectors:
     for v,n,u in zip(detector_vars,detector_vars_long_names,detector_vars_long_units):
-        M = MDB_in[v].sel({'matchup_id': mu_ids_sel,
-                           'satellite_detectors':range(len(MDB_in['satellite_rows']))}).copy(deep=True)
-        M0 = MDB_in[v].sel({'matchup_id': mu_ids_sel})
+        M = MDB_in[v].sel({'matchup_id': mu_ids_sel, 'satellite_detectors':range(len(MDB_in['satellite_rows']))}).copy(deep=True)
+        M0 = MDB_in[v].sel({'matchup_id': mu_ids_sel}).copy(deep=True)
         Mval = np.zeros(M.values.shape)
+
         for mu0,mu in enumerate(mu_ids_sel):
-            detectors_mu = MDB_in['satellite_detector_index'].values[mu0,0,:]
+            detectors_mu = MDB_out['satellite_detector_index'].values[mu0,0,:]
             detectors_mu_nan = np.isnan(detectors_mu)
             Mval[mu0, :, :] = M0.sel({'matchup_id': mu, 'satellite_detectors': detectors_mu}, method='pad').values
             Mval[mu0, :, detectors_mu_nan] = np.nan
@@ -659,6 +672,9 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=False
         M.attrs['units'] = u
         MDB_out[v] = M
         MDB_out[v].values = M.values
+
+        # Check NaN detectors! Raise Error if NaN found where INVALID is not set.
+        check_NaN_detectors(MDB_out, v, 'satellite_quality_flags')
 
     # Define old-formatted shape for insitu vars:
     # Indexed by satellite id and matching (60 max) in situ
@@ -711,7 +727,7 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=False
     MDB_out['insitu_bands'].attrs['long_name'] = 'Sensor nominal central bands'
     MDB_out['insitu_bands'].attrs['units'] = 'nm'
 
-    # 22. 'insitu_Es_bands' from 'insitu_Ed_S3A_OLCI_bands'
+    # 22. 'insitu_Es_bands' from 'insitu_Ed_S3x_OLCI_bands'
     if 'insitu_Ed_%s_OLCI_bands' % platform in MDB_in:
         MDB_out = MDB_out.assign_coords({"insitu_Es_bands": MDB_in['insitu_Ed_%s_OLCI_bands' % platform].values})
         MDB_out['insitu_Es_bands'].attrs['long_name'] = 'Insitu bands central wavelengths for Es'
@@ -1298,15 +1314,14 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False
 
     bands0 = np.array([1,2,3,4,5,6,7,8,9,10,11,12,16,17,18,21]) -1
 
+    # Detectors:
     for v,n,u in zip(detector_vars,detector_vars_long_names,detector_vars_long_units):
-        M = MDB_in[v].sel({'matchup_id': mu_ids_sel,
-                           'satellite_detectors':range(len(MDB_in['satellite_rows'])),
-                           'satellite_bands':bands0}).copy(deep=True)
+        M = MDB_in[v].sel({'matchup_id': mu_ids_sel, 'satellite_detectors':range(len(MDB_in['satellite_rows'])), 'satellite_bands':bands0}).copy(deep=True)
         M0 = MDB_in[v].sel({'matchup_id': mu_ids_sel,'satellite_bands':bands0})
         Mval = np.zeros(M.values.shape)
 
         for mu0,mu in enumerate(mu_ids_sel):
-            detectors_mu = MDB_in['satellite_detector_index'].values[mu0,0,:]
+            detectors_mu = MDB_out['satellite_detector_index'].values[mu0,0,:]
             detectors_mu_nan = np.isnan(detectors_mu)
             Mval[mu0, :, :] = M0.sel({'matchup_id': mu, 'satellite_detectors': detectors_mu}, method='pad').values
             Mval[mu0, :, detectors_mu_nan] = np.nan
@@ -1324,6 +1339,10 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False
 
         MDB_out[v] = M
         MDB_out[v].values = M.values
+
+        # Check NaN detectors! Raise Error if NaN found where INVALID is not set.
+        check_NaN_detectors(MDB_out, v, 'satellite_WQSF')
+
 
     insitu_old_shape = np.zeros((len(sat_ids),60))
     insitu_old_shape = insitu_old_shape.astype(str)
@@ -1369,13 +1388,13 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False
     MDB_out['time_difference'] = M
 
     # 20.'insitu_bands',
-    MDB_out = MDB_out.assign_coords({"insitu_bands": MDB_in['insitu_Rrs_S3A_OLCI_bands'].values})
+    MDB_out = MDB_out.assign_coords({"insitu_bands": MDB_in['insitu_Rrs_%s_OLCI_bands' % platform].values})
     MDB_out['insitu_bands'].attrs['long_name'] = 'Sensor nominal central bands'
     MDB_out['insitu_bands'].attrs['units'] = 'nm'
 
-    # 21. 'insitu_Es_bands' from 'insitu_Ed_S3A_OLCI_bands'
+    # 21. 'insitu_Es_bands' from 'insitu_Ed_S3x_OLCI_bands' x = A, B
     if 'insitu_Ed_%s_OLCI_bands' % platform in MDB_in:
-        MDB_out = MDB_out.assign_coords({"insitu_Es_bands": MDB_in['insitu_Ed_S3A_OLCI_bands'].values})
+        MDB_out = MDB_out.assign_coords({"insitu_Es_bands": MDB_in['insitu_Ed_%s_OLCI_bands' % platform].values})
         MDB_out['insitu_Es_bands'].attrs['long_name'] = 'Insitu bands central wavelengths for Es'
         MDB_out['insitu_Es_bands'].attrs['units'] = 'nm'
 
@@ -1613,6 +1632,7 @@ def MDBnew2old_and_RH(inputFile,outputFile,pathAncillary,platform,level='L2',RHf
                 keep_ids[s] = False
     MDB = MDB.isel({'satellite_id':keep_ids})
 
+    unlimited_dims = ['satellite_id']
 
     # Save MDB to netCDF4 - outputFile
-    wfc.store_netcdf(MDB,outputFile)
+    wfc.store_netcdf(MDB,outputFile,unlimited_dims=["satellite_id"])
