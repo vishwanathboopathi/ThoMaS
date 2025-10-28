@@ -1,4 +1,3 @@
-import workflow_common as wfc
 import xarray as xr
 import argparse
 import numpy as np
@@ -11,6 +10,9 @@ from collections import OrderedDict
 
 matplotlib.rc('xtick', labelsize=20)
 matplotlib.rc('ytick', labelsize=20)
+
+import workflow_common as wfc
+import buildSatelliteDatasets
 
 '''
 Create MDB files and MDB plots
@@ -1871,6 +1873,8 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
         os.makedirs(pathMbyM)
 
     # Where original imagery is (or "may be") stored.
+    satellite_datasets = buildSatelliteDatasets.buildSatelliteDatasets(options, save_flag=False)
+    raise NotImplementedError("Not implemented: get satellite_path from datasets....")
     satellite_data_path = options['satellite_path-to-SatData']
 
     # Iterate along matchups
