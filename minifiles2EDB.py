@@ -618,7 +618,7 @@ def minifiles2EDB_main(options):
 
                 for extrID,imgPath in extractions.items():
                     wfc.printSpec('')
-                    latIS, lonIS, _ = wfc.minifileSuffix2latLonWinSize(imgPath)
+                    _, latIS, lonIS, _ = wfc.minifileSuffix2latLonWinSize(imgPath)
                     SatData_name = '.'.join(os.path.basename(imgPath).split('.')[:-2])
 
                     # TODO: check!

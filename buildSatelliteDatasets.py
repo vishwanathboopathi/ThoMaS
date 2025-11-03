@@ -90,7 +90,7 @@ def buildSatelliteDatasets(options, save_flag=True):
     collectionsCatalogue = wfc.read_CSV_table(collectionsPath)
 
     # Read collection hash repo
-    with open(os.path.join(os.path.dirname(__file__), 'ANC', 'five_letters.txt'), 'r', errors='ignore') as f:
+    with open(os.path.join(os.path.dirname(__file__), 'ANC', 'five_letters_inventory.txt'), 'r', errors='ignore') as f:
         hash5_repo = f.readlines()[0].split(',')
         hash5_repo = [f.upper() for f in hash5_repo]
 
@@ -248,6 +248,7 @@ def buildSatelliteDatasets(options, save_flag=True):
                     satellite_datasets.loc[setNum,'Level'                   ] = collectionsCatalogue.loc[cond,'Level'].values[0]
                     satellite_datasets.loc[setNum,'Processor'               ] = collectionsCatalogue.loc[cond,'Processor'].values[0]
                     satellite_datasets.loc[setNum,'Collection'              ] = collectionTags['name']
+                    satellite_datasets.loc[setNum,'CollectionAlias'         ] = collectionTags['alias']
                     satellite_datasets.loc[setNum,'CollectionHash'          ] = collectionTags['hash']
                     satellite_datasets.loc[setNum,'Resolution'              ] = collectionsCatalogue.loc[cond,'Resolution' ].values[0]
                     satellite_datasets.loc[setNum,'path_to_latLonTimeRanges'] = os.path.join(path_output,'latLonTimeRanges.csv')

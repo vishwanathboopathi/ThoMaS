@@ -978,7 +978,8 @@ def MDB_plot_specs(MDBfile, options):
 
     # Extract attributes
     P['setInfo'] = {'Platform': MDB.attrs['satellite_Platform'], 'Sensor': MDB.attrs['satellite_Sensor'],
-                     'Processor': MDB.attrs['satellite_Processor'], 'Level': MDB.attrs['satellite_Level']}
+                    'Processor': MDB.attrs['satellite_Processor'], 'Level': MDB.attrs['satellite_Level']}
+    P['setInfo']['CollectionHash'] = MDB.attrs.get('satellite_CollectionHash')
 
     # Update attributes with fileStruct with the attrs_dict and options
     P['setInfo'].update(wfc.fileStruct(P['setInfo'], options))
@@ -1843,6 +1844,7 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
     level      = MDB.attrs['satellite_Level']
     processor  = MDB.attrs['satellite_Processor']
     collection = MDB.attrs['satellite_Collection']
+    collecHash = MDB.attrs['satellite_Collectionhash']
     protocol   = MDB.attrs['satellite_protocol']
 
     # Calculate boundaries for zooming in

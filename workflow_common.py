@@ -333,7 +333,7 @@ def read_satellite_datasets(path_output):
 
     # Check all input fields are correct
     satellite_datasets_mandatory_columns =  ['SetID', 'Platform', 'Sensor', 'Level', 'Processor', 'Collection',
-                                             'Resolution', 'path_to_SatData']
+                                             'CollectionHash', 'CollectionAlias', 'Resolution', 'path_to_SatData']
     errorMessage = 'Mandatory field %s missing from satellite_datasets.csv'
     checkrequiredFields(satellite_datasets.columns,satellite_datasets_mandatory_columns, message=errorMessage)
 
@@ -555,8 +555,8 @@ def compare_collection_list(comparable_pais,options,step='SatData'):
 
             # If minifiles, then consider extraction location for the comparison
             if step == 'minifiles':
-                dataset_products[datasetID]['llt'][:,0] = np.array([[minifileSuffix2latLonWinSize(os.path.basename(prod))[0] for prod in dataset_products[datasetID]['products'] if len(prod) > 1]])
-                dataset_products[datasetID]['llt'][:,1] = np.array([[minifileSuffix2latLonWinSize(os.path.basename(prod))[1] for prod in dataset_products[datasetID]['products'] if len(prod) > 1]])
+                dataset_products[datasetID]['llt'][:,0] = np.array([[minifileSuffix2latLonWinSize(os.path.basename(prod))[1] for prod in dataset_products[datasetID]['products'] if len(prod) > 1]])
+                dataset_products[datasetID]['llt'][:,1] = np.array([[minifileSuffix2latLonWinSize(os.path.basename(prod))[2] for prod in dataset_products[datasetID]['products'] if len(prod) > 1]])
 
             FS = fileStruct(setInfo,options)
             dataset_products[datasetID]['llt'][:,2] = np.array([[dateUTC(os.path.basename(prod),FS,product_stage=step,outputType='timeStamp') for prod in dataset_products[datasetID]['products']]])
@@ -761,24 +761,25 @@ def setInfo2setID(setInfo):
 
     return setID
 
-def minifileSuffix(stationLat, stationLon, minifiles_winSize):
+def minifileSuffix(collectionHash, stationLat, stationLon, minifiles_winSize):
     '''
     Purpose of this function: Add minifile suffix, indicating station lat/lon and window size
 
-    e.g. of suffix: '.W01813000N2760000_5x5.nc'
+    e.g. of suffix: '.LOFTY_W01813000N2760000_5x5.nc'
 
     indicating that:
         i)   the station longitude is -18.130,
         ii)  the station latitude is 27.600, and
         iii) the minifile window size is 5x5
 
+    :param collectionHash: a string, the collection hash, a five letter word in upper case from /ANC/five_letters_inventory.txt. e.g. 'LOFTY'
     :param stationLon: a float, station longitude
     :param stationLat: a float, station latitude
     :param minifiles_winSize: an (odd) integer, indicating minifile window size
     :return:
         suffix, a string
     '''
-    suffix = '.%s%08d%s%07d_%ix%i.nc' % (
+    suffix = '.%s_%s%08d%s%07d_%ix%i.nc' % (collectionHash,
     str(int(np.sign(stationLon))).replace('-1', 'W').replace('1', 'E').replace('0', 'E'), np.abs(stationLon * 100000),
     str(int(np.sign(stationLat))).replace('-1', 'S').replace('1', 'N').replace('0', 'N'), np.abs(stationLat * 100000),
     minifiles_winSize, minifiles_winSize)
@@ -796,19 +797,23 @@ def minifileSuffix2latLonWinSize(minifile):
     '''
 
     try:
+        # minifile suffix: '.LOFTY_W01813000N2760000_5x5.nc'
+        # suffixPattern = ['LOFTY','W01813000N2760000','5x5']
         suffixPattern = minifile.split('.')[-2].split('_')
-        assert(len(suffixPattern) == 2)
+        assert(len(suffixPattern) == 3)
 
-        latIS = int(suffixPattern[0][9:].replace('N', '').replace('S', '-'))/100000
-        lonIS = int(suffixPattern[0][:9].replace('E', '').replace('W', '-'))/100000
+        collectionHash = suffixPattern[0]
 
-        minifiles_winSizePattern = suffixPattern[1].split('x')
+        latIS = int(suffixPattern[1][9:].replace('N', '').replace('S', '-'))/100000
+        lonIS = int(suffixPattern[1][:9].replace('E', '').replace('W', '-'))/100000
+
+        minifiles_winSizePattern = suffixPattern[2].split('x')
         assert(minifiles_winSizePattern[0] == minifiles_winSizePattern[1])
         minifiles_winSize = int(minifiles_winSizePattern[0])
     except:
         raise ValueError('Check if input string is actually the name of a minifile: %s' % minifile)
 
-    return latIS, lonIS, minifiles_winSize
+    return collectionHash, latIS, lonIS, minifiles_winSize
 
 def extractionSuffix2latLonWinSize(extractionID):
     '''
@@ -925,6 +930,11 @@ def fileStruct(setInfo,options):
     processor = setInfo['Processor']
     level     = setInfo['Level']
 
+    # collHash may not be present in old versions of setInfo ...
+    collHash  = setInfo.get('CollectionHash')
+    if not collHash:
+        collHash = '?????'
+
     try:
         minifiles_winSize = options['minifiles_winSize']
     except:
@@ -939,7 +949,8 @@ def fileStruct(setInfo,options):
     FS = config2options(fileStructConfigFile)
     if not FS:
         raise ValueError('Minifile/EDB creation not supported for processor %s, level %s, platform %s, sensor %s' % (processor,level,platform,sensor))
-    FS['minifiles_name_format'] = FS['minifiles_name_format'].replace('_?x?.', '_%sx%s.' % (minifiles_winSize,minifiles_winSize))
+
+    FS['minifiles_name_format'] = FS['minifiles_name_format'].replace('_cHash_*x*.', '_%s_%sx%s.' % (collHash,minifiles_winSize,minifiles_winSize))
 
     return FS
 

@@ -254,11 +254,12 @@ def MFspecifications(minifile, setInfo, FS):
 
     return MF_Global_attrs0, MF_Source_attrs0
 
-def minifileName(SatData,stationLat,stationLon,options):
+def minifileName(SatData,collectionHash,stationLat,stationLon,options):
     '''
     Returns /full/path/to/minifile according to the inputs...
 
     :param SatData: a string, /full/path/to/SatData
+    :param collectionHash: a string, the collection hash, a five letter word in upper case from /ANC/five_letters_inventory.txt. e.g. 'LOFTY'
     :param stationLat: a float, latitude of station, degrees North
     :param stationLon: a float, longitude of station, degrees East
     :param FS: dictionary, containing info on SatData and minifile file structure.
@@ -278,7 +279,7 @@ def minifileName(SatData,stationLat,stationLon,options):
     if minifiles_prefix.endswith('.nc'):
         minifiles_prefix = minifiles_prefix[:-len('.nc')]
 
-    minifiles_suffix = wfc.minifileSuffix(stationLat,stationLon,int(options['minifiles_winSize']))
+    minifiles_suffix = wfc.minifileSuffix(collectionHash,stationLat,stationLon,int(options['minifiles_winSize']))
     minifile = minifiles_prefix + minifiles_suffix
 
     minifile = os.path.join(pathOut,minifile)
@@ -578,11 +579,12 @@ def SatData2minifiles_batch(options, prod_catalogue):
         FS = wfc.fileStruct(setInfo,options)
 
         SatDataSetID = wfc.setInfo2setID(setInfo)
+        collectionHash = setInfo['CollectionHash']
 
         # MinifileLists: Overwrite only if "list file" exists and either overwrite_minifilesLists or overwrite_minifiles are ON
         for mfList in ['outOfSceneLog','errorSceneLog','minifilesList']:
             mfListFile = os.path.join(path_to_minifilesLists, '%s_%s.txt' % (mfList,SatDataSetID))
-            _ = wfc.exists_remove_file(mfListFile, options['overwrite_minifilesLists'] or options['overwrite_minifiles'],verbose=False)
+            _ = wfc.exists_remove_file(mfListFile, options['overwrite_minifilesLists'] or options['overwrite_minifiles'],verbose=True)
 
         path_to_SatDataList = os.path.join(path_to_SatDataLists,'SatDataList_%s.txt' % SatDataSetID)
 
@@ -611,7 +613,7 @@ def SatData2minifiles_batch(options, prod_catalogue):
                 raise ValueError('Either "path_to_SatDataList_llt" or both "Lat" and "Lon" fields must be determined in satellite_datasets.csv')
 
             for stationLat,stationLon in zip(stationLats,stationLons):
-                minifile = minifileName(SatData,stationLat,stationLon,options)
+                minifile = minifileName(SatData,collectionHash,stationLat,stationLon,options)
 
                 outOfScene = wfc.listlog(path_to_minifilesLists, 'outOfSceneLog_%s.txt' % SatDataSetID, minifile)
                 errorScene = wfc.listlog(path_to_minifilesLists, 'errorSceneLog_%s.txt' % SatDataSetID, minifile)
