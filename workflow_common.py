@@ -517,15 +517,20 @@ def compare_collection_list(comparable_pais,options,step='SatData'):
     Saves lists into .txt files in the given lists directory showing which products are in a given collection and not in other.
 
     e.g.
-        For the case of a comparison between SatData of S3A/OLCI Collection 3 (L2_IPF_OL__L2M.003) vs. 4 (L2_IPF_OL__L2M.004) for SetID='Gironde',
+        For the case of a comparison between SatData for SetID='Gironde' of
+            - S3A/OLCI L2 FR Collection 3 (L2_IPF_OL__L2M.003_FR) vs.
+            - S3A/OLCI L2 FR Collection 4 (L2_IPF-Coll4_OL__L2M.004_FR),
 
-        The original lists of SatData in each set and for each collection will be read:
-            SatDataList_COMPARE_S3A_OLCI_FR_Gironde__IN__L2_IPF_OL__L2M.003.txt
-            SatDataList_COMPARE_S3A_OLCI_FR_Gironde__IN__L2_IPF_OL__L2M.004.txt
+        ... the original lists of SatData in each set and for each collection will be read:
+            SatDataList_S3A_LOFTY_OLCI_L2_IPF_OL__L2M.003_FR_Gironde.txt
+            SatDataList_S3A_RIOJA_OLCI_L2_IPF-Coll4_OL__L2M.004_FR_Gironde.txt
 
-        And two extra lists will be produced:
-            SatDataList_COMPARE_S3A_OLCI_FR_Gironde__IN__L2_IPF_OL__L2M.003_________________notIN__L2_IPF_OL__L2M.004_________________.txt
-            SatDataList_COMPARE_S3A_OLCI_FR_Gironde__IN__L2_IPF_OL__L2M.004_________________notIN__L2_IPF_OL__L2M.003_________________.txt
+        ... and two extra lists will be produced:
+            SatDataCOMP_S3A_LOFTY_notIN_S3A_RIOJA_Gironde.txt
+            SatDataCOMP_S3A_RIOJA_notIN_S3A_LOFTY_Gironde.txt
+
+            LOFTY = collection hash for S3 L2 FR Collection 3
+            RIOJA = collection hash for S3 L2 FR Collection 4
 
         - If the two original lists have the "same" images (in the sense of "get_matching_pairs"), then the COMPARE lists will be empty.
     '''
@@ -587,24 +592,14 @@ def compare_collection_list(comparable_pais,options,step='SatData'):
             prod_in_1_not_in_2 = [os.path.basename(prod) for (p0, prod) in enumerate(dataset1['products']) if p0 not in dataset1['matching']]
 
             # Define the tags to create the comparison list name
-            dataset1Tag = '%s_%s_%s_%s_%s' % (dataset1['setInfo']['Platform'  ], dataset1['setInfo']['Sensor'   ],
-                                              dataset1['setInfo']['Level'     ], dataset1['setInfo']['Processor'],
-                                              dataset1['setInfo']['Collection'])
-            dataset2Tag = '%s_%s_%s_%s_%s' % (dataset2['setInfo']['Platform'  ], dataset2['setInfo']['Sensor'   ],
-                                              dataset2['setInfo']['Level'     ], dataset2['setInfo']['Processor'],
-                                              dataset2['setInfo']['Collection'])
-
-            # Keep some underscores to make the comparison lists easier to read ...
-            dataset1Tag = dataset1Tag + (45-len(dataset1Tag))*'_'
-            dataset2Tag = dataset2Tag + (45-len(dataset2Tag))*'_'
+            dataset1Tag = '%s_%s' % (dataset1['setInfo']['Platform'],dataset1['setInfo']['CollectionHash'])
+            dataset2Tag = '%s_%s' % (dataset2['setInfo']['Platform'],dataset2['setInfo']['CollectionHash'])
 
             # Define tag of the list
-            fileTag_in_1_not_in_2 = 'COMPARE_%s_%s__IN__%s__notIN__%s' % (dataset1['setInfo']['SetID'],
-                                                                                dataset1['setInfo']['Resolution'],
-                                                                                dataset1Tag, dataset2Tag)
+            fileTag_in_1_not_in_2 = '%s_notIN_%s_%s' % (dataset1Tag, dataset2Tag, dataset1['setInfo']['SetID'])
 
             # Define absolute path of the list
-            path_in_1_not_in_2 = os.path.join(path_output,'%sList_%s.txt' % (step,fileTag_in_1_not_in_2))
+            path_in_1_not_in_2 = os.path.join(path_output,'%sCOMP_%s.txt' % (step,fileTag_in_1_not_in_2))
 
             # Always replace if already existing
             exists_in_1_not_in_2 = exists_remove_file(path_in_1_not_in_2, True,verbose=False)
@@ -752,6 +747,7 @@ def setInfo2setID(setInfo):
     setID, a string, the ID of the set...
     '''
     setID = '_'.join([setInfo['Platform'],
+                      setInfo['CollectionHash'],
                       setInfo['Sensor'],
                       setInfo['Level'],
                       setInfo['Processor'],
