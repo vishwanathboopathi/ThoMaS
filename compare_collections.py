@@ -374,14 +374,14 @@ def compare_collections_batch(options,merge_case='standard'):
         satellite_datasets = buildSatelliteDatasets.buildSatelliteDatasets(options, save_flag=False)
 
     # Get pairs of comparable collections, extraction protocols and window sizes.
-    comparable_pais = wfc.get_collection_pairs(satellite_datasets,options)
+    comparable_pairs = wfc.get_collection_pairs(satellite_datasets,options)
     protocols = wfc.splitS(options['EDB_protocols_L2'])
     EDB_winSizes = wfc.splitS(options['EDB_winSizes'])
 
     # Compare collections for each requested extraction protocol and window size.
     for protocol in protocols:
         for winSize in EDB_winSizes:
-            for setsInfo in comparable_pais:
+            for setsInfo in comparable_pairs:
 
                 # Define a collection tag for each of the two collections, and check whether the required MDBs exist
                 MDBfiles_exist = True

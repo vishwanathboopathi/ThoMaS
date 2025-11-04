@@ -428,14 +428,14 @@ def get_collection_pairs(satellite_datasets, options):
     param options: a dictionary, the options.
 
     Returns:
-        comparable_pais, a list of tuples of size (2,1) with all pairs of comparable collections according to satellite_datasets.
+        comparable_pairs, a list of tuples of size (2,1) with all pairs of comparable collections according to satellite_datasets.
     '''
 
     # Find the available resolutions in satellite_datasets
     resolutions = satellite_datasets['Resolution'].unique()
 
     # Initialize output
-    comparable_pais = []
+    comparable_pairs = []
 
     # Find matching pairs for each resolution.
     for resolution in resolutions:
@@ -444,13 +444,13 @@ def get_collection_pairs(satellite_datasets, options):
 
         matching_datasets_index = matching_datasets.index.tolist()
 
-        comparable_pais = comparable_pais + [(matching_datasets.loc[i], matching_datasets.loc[j]) for i, j in list(combinations(matching_datasets_index, 2))]
+        comparable_pairs = comparable_pairs + [(matching_datasets.loc[i], matching_datasets.loc[j]) for i, j in list(combinations(matching_datasets_index, 2))]
 
     if not options['compare_collections_different_platforms']:
-        comparable_pais = [c for c in comparable_pais if c[0]['Platform'] == c[1]['Platform']]
+        comparable_pairs = [c for c in comparable_pairs if c[0]['Platform'] == c[1]['Platform']]
 
 
-    return comparable_pais
+    return comparable_pairs
 
 def compare_collections_thresholds(platform_A, platform_B, options):
     '''
@@ -504,12 +504,12 @@ def compare_collections_thresholds(platform_A, platform_B, options):
 
     return thresholds_out
 
-def compare_collection_list(comparable_pais,options,step='SatData'):
+def compare_collection_list(comparable_pairs,options,step='SatData'):
     '''
     Given a pair of satellite collections (e.g. "OL__L2M.003" and "OL__L2M.004", see ThoMaS/collections.csv), compare the
     listed available products (either "SatDataLists" or "minifilesLists") and
 
-    param comparable_pais: a list of tuples size (2,1) with all comparable pairs of collections (output of get_collection_pairs)
+    param comparable_pairs: a list of tuples size (2,1) with all comparable pairs of collections (output of get_collection_pairs)
     param options: a dict, with the config options of the ThoMaS run
     param step: a string, either 'SatData' or 'minifiles' (default 'SatData')
 
@@ -538,7 +538,7 @@ def compare_collection_list(comparable_pais,options,step='SatData'):
     path_output=os.path.join(options['path_output'],'%sLists' % step)
 
     # Loop for collection pairs
-    for setsInfo in comparable_pais:
+    for setsInfo in comparable_pairs:
         # Initialise dictionary that will contain key info on both sets
         dataset_products = {}
 
