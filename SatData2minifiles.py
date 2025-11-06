@@ -386,6 +386,11 @@ def SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, F
         status = 'outOfScene'
         return status
 
+    # if any NaN detected in lat or lon extractions, then assume outOfScene (e.g. block processing)
+    if np.any(np.isnan(lat)) or np.any(np.isnan(lon)):
+        status = 'outOfScene'
+        return status
+
     MF = Dataset(minifile, 'w') # the output netCDF
 
     #################### Tie ##############################
