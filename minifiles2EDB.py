@@ -408,6 +408,7 @@ def minifiles2EDB_main(options):
         sensor    = setInfo['Sensor']
         level     = setInfo['Level']
         processor = setInfo['Processor']
+        collHash  = setInfo['CollectionHash']
         coll      = setInfo['Collection']
         res       = setInfo['Resolution']
         setID     = setInfo['SetID']
@@ -419,8 +420,8 @@ def minifiles2EDB_main(options):
 
         # Load list of matching minifiles
         path_to_minifilesLists = os.path.join(options['path_output'], 'minifilesLists')
-        minifilesList0 = os.path.join(path_to_minifilesLists, '_'.join(['minifilesList', platform, sensor, level, processor, coll, res, setID]) + '.txt')
-        minifilesError = os.path.join(path_to_minifilesLists, '_'.join(['errorSceneLog', platform, sensor, level, processor, coll, res, setID]) + '.txt')
+        minifilesList0 = os.path.join(path_to_minifilesLists, '_'.join(['minifilesList', platform, collHash, sensor, level, processor, coll, res, setID]) + '.txt')
+        minifilesError = os.path.join(path_to_minifilesLists, '_'.join(['errorSceneLog', platform, collHash, sensor, level, processor, coll, res, setID]) + '.txt')
         try:
             minifilesList = sorted([minifile.replace('\n', '') for minifile in open(minifilesList0, 'r').readlines()])
         except:
