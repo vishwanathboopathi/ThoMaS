@@ -417,7 +417,7 @@ def get_matching_pairs(A, B, thresholds, unique=True):
 
     return pairs_idx
 
-def get_collection_pairs(satellite_datasets, options):
+def get_collection_tuples(satellite_datasets, options, mode='pairs'):
     '''
     Get list of comparable collection pairs. "Comparable" here means
         - same platform e.g. S3A
@@ -428,29 +428,61 @@ def get_collection_pairs(satellite_datasets, options):
     param options: a dictionary, the options.
 
     Returns:
-        comparable_pairs, a list of tuples of size (2,1) with all pairs of comparable collections according to satellite_datasets.
+        mode: pairs
+            comparable_tuples, a list of pairs of size (2,1) with all pairs of comparable collections according to satellite_datasets.
+        moe: tuples
+            comparable_tuples, a list of tuples with all maximal tuples of comparable collections according to satellite_datasets.
     '''
+
+    # Initialize output
+    comparable_tuples = []
 
     # Find the available resolutions in satellite_datasets
     resolutions = satellite_datasets['Resolution'].unique()
 
-    # Initialize output
-    comparable_pairs = []
+    # Define collection tag
+    satellite_datasets['collection_tag'] = satellite_datasets[['Platform', 'Sensor', 'Level', 'Processor', 'Collection']].apply('_'.join, axis=1)
+
+    # Sort by collection tag and re-index
+    satellite_datasets = satellite_datasets.sort_values(['collection_tag']).reset_index(drop=True)
 
     # Find matching pairs for each resolution.
     for resolution in resolutions:
-        matching_datasets = satellite_datasets[((satellite_datasets['SetID'     ] == options['SetID']) &
-                                                (satellite_datasets['Resolution'] == resolution))]
 
-        matching_datasets_index = matching_datasets.index.tolist()
+        cond0 = (satellite_datasets['SetID'] == options['SetID']) & (satellite_datasets['Resolution'] == resolution)
 
-        comparable_pairs = comparable_pairs + [(matching_datasets.loc[i], matching_datasets.loc[j]) for i, j in list(combinations(matching_datasets_index, 2))]
+        if mode == 'pairs':
 
-    if not options['compare_collections_different_platforms']:
-        comparable_pairs = [c for c in comparable_pairs if c[0]['Platform'] == c[1]['Platform']]
+            matching_datasets = satellite_datasets[cond0]
+            matching_datasets_index = matching_datasets.index.tolist()
+            comparable_tuples = comparable_tuples + [(matching_datasets.loc[i], matching_datasets.loc[j]) for i, j in list(combinations(matching_datasets_index, 2))]
 
+            if not options['compare_collections_different_platforms']:
+                comparable_tuples = [c for c in comparable_tuples if c[0]['Platform'] == c[1]['Platform']]
 
-    return comparable_pairs
+        elif mode == 'tuples':
+
+            if not options['compare_collections_different_platforms']:
+                platforms = satellite_datasets['Platform'].unique()
+            else:
+                platforms = [None]
+
+            for platform in platforms:
+
+                if platform:
+                    cond1 = cond0 & (satellite_datasets['Platform'] == platform)
+                else:
+                    cond1 = cond0
+
+                matching_datasets = satellite_datasets[cond1]
+
+                matching_datasets_index = matching_datasets.index.tolist()
+
+                # The case "2" belongs to mode='pairs'
+                if len(matching_datasets_index) >= 3:
+                    comparable_tuples = comparable_tuples + [tuple([matching_datasets.loc[i] for i in matching_datasets_index])]
+
+    return comparable_tuples
 
 def compare_collections_thresholds(platform_A, platform_B, options):
     '''
@@ -544,7 +576,7 @@ def compare_collection_list(comparable_pairs,options,step='SatData'):
 
         # setsInfo = the info of both collections within the pair
         for setInfo in setsInfo:
-            datasetID = '%s_%s_%s_%s_%s_%s_%s' % (setInfo['Platform'], setInfo['Sensor'], setInfo['Level'], setInfo['Processor'], setInfo['Collection'], setInfo['Resolution'], setInfo['SetID'])
+            datasetID = '%s_%s_%s_%s_%s_%s_%s_%s' % (setInfo['Platform'], setInfo['CollectionHash'], setInfo['Sensor'], setInfo['Level'], setInfo['Processor'], setInfo['Collection'], setInfo['Resolution'], setInfo['SetID'])
             dataset_products[datasetID] = {'setInfo':setInfo}
 
             path_list = os.path.join(path_output,'%sList_%s.txt' % (step,datasetID))

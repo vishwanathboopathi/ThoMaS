@@ -564,7 +564,7 @@ def latLonTime2SatData_batch(options):
 
     # Compare SatDataLists according to comparable collections in satellite_datasets
     if options['compare_collections']:
-        comparable_pairs = wfc.get_collection_pairs(satellite_datasets, options)
+        comparable_pairs = wfc.get_collection_tuples(satellite_datasets, options, mode='pairs')
         wfc.compare_collection_list(comparable_pairs, options, step='SatData')
 
     return prod_catalogue

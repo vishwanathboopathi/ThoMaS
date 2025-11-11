@@ -687,7 +687,7 @@ def SatData2minifiles_batch(options, prod_catalogue):
 
     # Compare minifilesLists according to comparable collections in satellite_datasets
     if options['compare_collections']:
-        comparable_pairs = wfc.get_collection_pairs(satellite_datasets, options)
+        comparable_pairs = wfc.get_collection_tuples(satellite_datasets, options, mode='pairs')
         wfc.compare_collection_list(comparable_pairs, options, step='minifiles')
 
     # Once all extractions performed, delete product_catalogue (it may contain username and password ...)
