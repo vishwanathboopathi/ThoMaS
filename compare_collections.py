@@ -77,7 +77,7 @@ def compare_collections_get_matching_tuples(sets, platforms, options):
     return matching_tuples
 
 
-def compare_collections_MDB(setsInfo, path_compare, options):
+def compare_collections_MDB(setsInfo, path_compare, options, merge_case='standard'):
     '''
     Create MDBs for all concurrent and mutually exclusive matchups of sets contained in setsInfo.
     setsInfo: a tuple, each element containing a dict, containing the information of each set
@@ -188,7 +188,8 @@ def compare_collections_MDB(setsInfo, path_compare, options):
                 continue
             # Re-compute the statistics for the subsetted MDBs (statistics will be skipped if options['MDB_stats_plots'] = False
             if not dv['file_exists_%s' % mdb_type]:
-                dv['mdb_%s' % mdb_type] = IE2MDB.MDB_decompose_by_camera(dv['mdb_%s' % mdb_type], options)
+                if merge_case == 'cameras':
+                    dv['mdb_%s' % mdb_type] = IE2MDB.MDB_decompose_by_camera(dv['mdb_%s' % mdb_type], options)
                 dv['mdb_%s' % mdb_type] = IE2MDB.MDBstatistics(dv['mdb_%s' % mdb_type],options).sortby(dv['mdb_%s' % mdb_type]['satellite_SatData_name'])
                 dv['mdb_%s' % mdb_type] = IE2MDB.MDBqualityFlags(dv['mdb_%s' % mdb_type])
 
@@ -472,14 +473,13 @@ def compare_collections_batch(options,merge_case='standard'):
                     collections_tag1 = '_VS_'.join(['%s_%s' % (setsInfo[i]['Platform'],setsInfo[i]['CollectionHash']) for i in range(len(setsInfo))])
 
                     print('compare collections: Protocol: %s, Window size: %s. Collections: %s' % (protocol, winSize, collections_tag0))
-
-                    print(protocol + '\n' + winSize + '\n' + collections_tag0 + '\n' + collections_tag1)
+                    print('compare collections: Collection hashes: %s' % collections_tag1)
 
                     # Path for all the comparison outputs
                     path_compare = os.path.join(options['path_output'], 'compare_collections', collections_tag1)
 
                     # Compute the subsetted MDBs (all concurrent matchups - or IBQ, Individual Base Quality - and mutually exclusive - or CBQ, Common Base Quality)
-                    D = compare_collections_MDB(setsInfo, path_compare, options)
+                    D = compare_collections_MDB(setsInfo, path_compare, options, merge_case=merge_case)
 
                     if (D is not None) and (merge_case == 'standard') and (len(setsInfo) ==  2):
                         compare_collections_flags(D, path_compare, setsInfo[0]['SetID'], setsInfo[0]['Resolution'], protocol, winSize, options)
