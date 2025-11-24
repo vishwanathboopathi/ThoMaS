@@ -226,7 +226,11 @@ def MDB_decompose_by_camera(MDB,options):
 
                     # Rename adding camera tag
                     if var1 in MDB_camera:
-                        MDB[var1] = MDB_camera[var1]
+                        try:
+                            MDB[var1] = MDB_camera[var1]
+                        except:
+                            MDB = MDB.set_coords(list(MDB_camera[var1].dims))
+                            MDB[var1] = MDB_camera[var1]
 
         else:
             raise ValueError('Decompose match-ups according to camera: not supported for satellite platform %s, skipping' % MDB.attrs['satellite_Platform'])
