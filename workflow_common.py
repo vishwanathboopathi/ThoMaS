@@ -58,7 +58,10 @@ def printSpec(print_string):
     if len(print_string) > 0:
         print(print_string)
     with open(break_json, 'r') as f:
-        ThoMaS_break = json.load(f)
+        try:
+            ThoMaS_break = json.load(f)
+        except:
+            ThoMaS_break = {'ThoMaS_break': False}
     if ThoMaS_break['ThoMaS_break']:
         raise ValueError('ThoMaS interrupted: exiting')
 
