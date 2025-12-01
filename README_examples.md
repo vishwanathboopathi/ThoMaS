@@ -29,14 +29,14 @@ I have my own scripts to compute the statistics of the extractions and the compa
 5. I already created successfully the thomas conda environment from the provided ```environment.yml```, 
 and activated this environment (```conda activate thomas```).
 
-6. My EUMETSAT Data Store credentials are already stored at ```~/.eumdac_credentials.json``` and my Earth Data Access
-credentials stored at ```~/.obpg_credentials.json```.
+6. My EUMETSAT Data Store credentials are already stored at ```~/.eumdac/credentials``` and my Earth Data Access
+credentials stored at ```~/.netrc```.
 
 8. I want everything related to the run to be stored at ```/home/myName/Gironde```
 
 **Solution**:
 
-1. Create the file ```latLonTimeRanges.csv``` containing my query lot/lon/times.
+1. Create the file ```latLonTimeRanges_Gironde.csv``` containing my query lot/lon/times.
 My file must look like:
 
 | Lat   | Lon   | time_start          | time_stop            |
@@ -45,7 +45,7 @@ My file must look like:
 
 Store it at ```/home/myName/Gironde``` for convenience.
 
-- The file ```latLonTimeRanges.csv``` must be created only because this example skips the ```insitu``` step. 
+- The file ```latLonTimeRanges_Gironde.csv``` must be created only because this example skips the ```insitu``` step. 
 If ```insitu``` step were executed, this file will be an output of this step, taking the Lat/Lon values reported in the
 inputted SeaBASS insitu file, and ```time_start``` and ```time_stop``` taken from ```date``` and ```time``` in SeaBASS 
 &plusmn; the time difference tolerance defined in the ThoMaS' configuration file 
@@ -107,7 +107,7 @@ and I want to test several window sizes: 3x3, 5x5, 7x7.
 
 **Solution**
 
-1. My ```latLonTimeRanges.csv``` file is the same as before (naturally, since this hasn't changed).
+1. My ```latLonTimeRanges_Gironde.csv``` file is the same as before (naturally, since this hasn't changed).
 
 2. My configuration file ```config_file02.ini``` must now have some additional sections:
 
@@ -237,7 +237,7 @@ exactly the same as in case 2. I'm not interested in processing my insitu data w
 
 **Solution**
 
-1. My ```latLonTimeRanges.csv``` file should now look like:
+1. My ```latLonTimeRanges_Gironde.csv``` file should now look like:
 
     Lat  | Lon  |      time_start    |      time_stop    
     ---  | ---  |         ---        |         ---
@@ -276,7 +276,7 @@ Same as case 4, but now my instrument is on a buoy that is drifting...
 
 **Solution**
 
-1. Create a separate file ```latLonTimeRanges.csv``` and store it under ```/home/myName/Gironde```:
+1. Create a separate file ```latLonTimeRanges_Gironde.csv``` and store it under ```/home/myName/Gironde```:
 
 | StationID  | Lat  | Lon  | time_start          | time_stop           |
 |------------|------|------|---------------------|---------------------| 
@@ -379,7 +379,7 @@ MDB_stats_protocol: EUMETSAT_standard_L2
 ```
 
 NB: When running the ```insitu``` step, ThoMaS will determine the lat-lon and time ranges
-consistent with my insitu input and create the ```latLonTimeRanges.csv``` file as an intermediate output of the insitu step.
+consistent with my insitu input and create the ```latLonTimeRanges_MOBY.csv``` file as an intermediate output of the insitu step.
 
 2. Run the code in the exact same way as previous cases:
 

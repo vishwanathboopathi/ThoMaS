@@ -129,7 +129,7 @@ correction over Rrs (remote sensing reflectance, only for L2 products), please p
    ```insitu_input``` file, specified in ```config_file.ini``` and time windows given by these time stamps and the 
    parameter ```insitu_satellite_time_tolerance_seconds```.
 
-   - If _not_ running the step ```insitu```, create a a CSV file ```latLonTimeRanges.csv``` and store it under 
+   - If _not_ running the step ```insitu```, create a a CSV file ```latLonTimeRanges_SetID.csv``` and store it under 
    ```path_output``` specified in  ```config_file.ini```.
    
    e.g.
@@ -168,12 +168,12 @@ step "SatData" - ```satellite_datasets.csv``` under ```path_output``` specified 
 
     Example of possible content of ```satellite_datasets.csv``` file:
     
-    SetID        | Region | Country  | path_to_latLonTimeRanges.csv        | Platform | Sensor | Level | Processor | Collection  | Resolution | path_to_SatData
-    ---          | ---    | ---      | ---                                 | ---      | ---    | ---   | ---       | ---         | ---        | --- 
-    North_Azores | Azores | Portugal | /full/path/to/latLonTimeRanges.csv  | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/path/to/SatDataDirectory(1)
-    North_Azores | Azores | Portugal | /full/path/to/latLonTimeRanges.csv  | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/path/to/SatDataDirectory(2)
-    South_Azores | Azores | Portugal | /full/path/to/latLonTimeRanges.csv  | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/path/to/SatDataDirectory(3)
-    South_Azores | Azores | Portugal | /full/path/to/latLonTimeRanges.csv  | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/path/to/SatDataDirectory(4)
+    SetID        | Region | Country  | path_to_latLonTimeRanges                        | Platform | Sensor | Level | Processor | Collection  | Resolution | path_to_SatData
+    ---          | ---    | ---      |-------------------------------------------------| ---      | ---    | ---   | ---       | ---         | ---        | --- 
+    North_Azores | Azores | Portugal | /full/path/to/latLonTimeRanges_North_Azores.csv | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/path/to/SatDataDirectory(1)
+    North_Azores | Azores | Portugal | /full/path/to/latLonTimeRanges_North_Azores.csv | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/path/to/SatDataDirectory(2)
+    South_Azores | Azores | Portugal | /full/path/to/latLonTimeRanges_North_Azores.csv | S3A      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/path/to/SatDataDirectory(3)
+    South_Azores | Azores | Portugal | /full/path/to/latLonTimeRanges_North_Azores.csv | S3B      | OLCI   | L2    | IPF       | OL__L2M.003 | FR         | EUMETSATdataStore:/path/to/SatDataDirectory(4)
 
     where
     
@@ -229,7 +229,7 @@ step "SatData" - ```satellite_datasets.csv``` under ```path_output``` specified 
     South_Azores | Azores | Portugal | 37.012345 | -27.783415 | 2022-06-20T12:00:00 | 2022-06-30T15:00:00 | S3A      | ...
     South_Azores | Azores | Portugal | 37.012345 | -27.783415 | 2022-06-20T12:00:00 | 2022-06-30T15:00:00 | S3B      | ...
 
-    In this case, ```latLonTimeRanges.csv``` is not required.
+    In this case, ```latLonTimeRanges_SetID.csv``` is not required.
 
 - Alternative manual definition of ```satellite_datasets.csv``` (simple lat/lon but composite time_windows, step ```insitu``` not runned):
 
@@ -240,7 +240,7 @@ step "SatData" - ```satellite_datasets.csv``` under ```path_output``` specified 
     South_Azores | Azores | Portugal | 37.012345 | -27.783415 | /full/path/to/timeRanges.csv  | S3A      | ...
     South_Azores | Azores | Portugal | 37.012345 | -27.783415 | /full/path/to/timeRanges.csv  | S3B      | ...
     
-    In this case, ```timeRanges.csv``` is required instead of ```latLonTimeRanges.csv```:
+    In this case, ```timeRanges.csv``` is required instead of ```latLonTimeRanges_SetID.csv```:
     
     time_start          | time_stop
     ---                 | ---

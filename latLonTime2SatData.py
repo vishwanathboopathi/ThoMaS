@@ -330,7 +330,7 @@ def latLonTime2SatData_batch(options):
             None
 
     Creates:
-        1) latLonTimeRanges.csv, a CSV containing queried lat/lon and time ranges
+        1) latLonTimeRanges_SetID.csv, a CSV containing queried lat/lon and time ranges
         2) SatDataLists directory with lists of satellite data...
     '''
 
