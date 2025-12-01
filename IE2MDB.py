@@ -1848,7 +1848,7 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
     level      = MDB.attrs['satellite_Level']
     processor  = MDB.attrs['satellite_Processor']
     collection = MDB.attrs['satellite_Collection']
-    collecHash = MDB.attrs['satellite_Collectionhash']
+    collecHash = MDB.attrs['satellite_CollectionHash']
     protocol   = MDB.attrs['satellite_protocol']
 
     # Calculate boundaries for zooming in
@@ -1880,8 +1880,19 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
 
     # Where original imagery is (or "may be") stored.
     satellite_datasets = buildSatelliteDatasets.buildSatelliteDatasets(options, save_flag=False)
-    raise NotImplementedError("Not implemented: get satellite_path from datasets....")
-    satellite_data_path = options['satellite_path-to-SatData']
+    satellite_datasets = satellite_datasets.loc[satellite_datasets['CollectionHash'] == collecHash,:]
+
+    pathSatData_suffix_options = ['_%s' % satellite_datasets['Collection'     ].values[0],
+                                  '_%s' % satellite_datasets['CollectionAlias'].values[0],
+                                  '_%s' % satellite_datasets['CollectionHash' ].values[0],
+                                  '']
+
+    satellite_data_path = None
+    for suffOpt in pathSatData_suffix_options:
+        satellite_data_path = options.get('satellite_path-to-SatData' + suffOpt)
+        if satellite_data_path:
+            break
+
 
     # Iterate along matchups
     for mu in MDB.matchup_id:
