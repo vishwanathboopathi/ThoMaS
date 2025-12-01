@@ -65,6 +65,11 @@ def ThoMaS_main(config_file):
                         options['insitu_input'] = os.path.join(options['path_output'],'%s_OCDB.sb' % options['AERONETOC_station'])
                     else:
                         raise ValueError('If no insitu input file is specified and AERONET-OC option is selected, then an AERONET-OC station should be selected!')
+                if options.get('insitu_data2OCDBfile') == 'WHYPERNET':
+                    if options.get('WHYPERNET_station') and (options.get('WHYPERNET_station') != 'Choose WHYPERNET station'):
+                        options['insitu_input'] = os.path.join(options['path_output'],'%s_OCDB.sb' % options['WHYPERNET_station'])
+                    else:
+                        raise ValueError('If no insitu input file is specified and WHYPERNET option is selected, then an WHYPERNET station should be selected!')
                 elif options.get('insitu_data2OCDBfile') == 'MOBY':
                     options['insitu_input'] = os.path.join(options['path_output'],'MOBY_OCDB.sb')
                 elif options.get('insitu_data2OCDBfile') == 'MOBYref':
@@ -129,7 +134,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     # Manually test the workflow:
-    # args.config_file = '/full/path/to/config_file.ini'
+    # args.config_file = '/full/path/to/config_file.
 
     # If config file is given, then run main with given parameters, otherwise open GUI
     if args.config_file:
