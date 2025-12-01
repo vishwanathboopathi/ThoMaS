@@ -500,7 +500,7 @@ def MARONET2OCDB_main(insitu_input, options):
     if options['MARONET_dateStart'] is None:
         options['MARONET_dateStart'] = '1978-01-01T00:00:00'
     if options['MARONET_dateEnd'] is None:
-        options['MARONET_dateEnd'] = str(datetime.datetime.now(datetime.UTC)).replace(' ', 'T')
+        options['MARONET_dateEnd'] = str(datetime.datetime.now(datetime.UTC)).replace(' ', 'T')[:19]
 
     # Check date format
     datePattern = '[0-9]{4}[-][0-9]{2}[-][0-9]{2}[T][0-9]{2}[:][0-9]{2}[:][0-9]{2}'
