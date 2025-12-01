@@ -772,9 +772,17 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=False
 
     # 'SetID', MDB_in['SetID']
     M0 = MDB_in['SetID'].copy(deep=True).load()
-    M = insitu_transform(insitu_old_shape, M0, fill='')
+    insitu_sets = {str(k):v for (v,k) in enumerate(list(set([s for s in M0.values])))}
+
+    M1 = np.zeros(np.shape(M0), dtype=int)
+    for m0, m in enumerate(M0.values):
+        M1[m0] = insitu_sets[str(m)]
+    M0[:] = 0
+    M0 = M0.astype(int)
+    M0[:] = M1
+    M = insitu_transform(insitu_old_shape, M0, fill=-999)
     M.attrs['units'] = '-'
-    M.attrs['long_name'] = 'Insitu instrument'
+    M.attrs['long_name'] = 'Insitu instrument: (%s)' % ', '.join(['%s: %s' % (v,k) for (k,v) in insitu_sets.items()])
     MDB_out['insitu_instrument'] = M
 
     # 27. 'insitu_available_measurements',
@@ -862,16 +870,16 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=False
         M0 = MDB_in['insitu_status'].copy(deep=True).load()
         M1 = np.zeros(np.shape(M0),dtype=np.float64)
         for m0,m in enumerate(M0.values):
-            if m == 'Good':
+            if 'good' in m.lower():
                 M1[m0] = 1
-            elif m == 'Questionable':
+            elif 'ques' in m.lower():
                 M1[m0] = 2
         M0[:] = 0
-        M0 = M0.astype(np.float64)
+        M0 = M0.astype(int)
         M0[:] = M1
         M = insitu_transform(insitu_old_shape, M0,fill=-999)
         M.attrs['units'] = '-'
-        M.attrs['long_name'] = 'Data status (1 = Good and 2 = Questionable)'
+        M.attrs['long_name'] = 'Data status (0= Neither Good nor Questionable, 1 = Good and 2 = Questionable)'
         MDB_out['insitu_status'] = M
 
     #  'insitu_arm', 'insitu_comment',
@@ -1437,9 +1445,17 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False
 
     # 'SetID', MDB_in['SetID']
     M0 = MDB_in['SetID'].copy(deep=True).load()
-    M = insitu_transform(insitu_old_shape, M0, fill='')
+    insitu_sets = {str(k): v for (v, k) in enumerate(list(set([s for s in M0.values])))}
+
+    M1 = np.zeros(np.shape(M0), dtype=int)
+    for m0, m in enumerate(M0.values):
+        M1[m0] = insitu_sets[str(m)]
+    M0[:] = 0
+    M0 = M0.astype(int)
+    M0[:] = M1
+    M = insitu_transform(insitu_old_shape, M0, fill=-999)
     M.attrs['units'] = '-'
-    M.attrs['long_name'] = 'Insitu instrument'
+    M.attrs['long_name'] = 'Insitu instrument: (%s)' % ', '.join(['%s: %s' % (v, k) for (k, v) in insitu_sets.items()])
     MDB_out['insitu_instrument'] = M
 
     # 26. 'insitu_available_measurements',
@@ -1525,16 +1541,16 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False
         M0 = MDB_in['insitu_status'].copy(deep=True).load()
         M1 = np.zeros(np.shape(M0),dtype=np.float64)
         for m0,m in enumerate(M0.values):
-            if m == 'Good':
+            if 'good' in m.lower():
                 M1[m0] = 1
-            elif m == 'Questionable':
+            elif 'ques' in m.lower():
                 M1[m0] = 2
         M0[:] = 0
-        M0 = M0.astype(np.float64)
+        M0 = M0.astype(int)
         M0[:] = M1
         M = insitu_transform(insitu_old_shape, M0,fill=-999)
         M.attrs['units'] = '-'
-        M.attrs['long_name'] = 'Insitu data status (1 = Good and 2 = Questionable)'
+        M.attrs['long_name'] = 'Data status (0= Neither Good nor Questionable, 1 = Good and 2 = Questionable)'
         MDB_out['insitu_status'] = M
 
     try:
