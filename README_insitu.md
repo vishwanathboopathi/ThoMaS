@@ -125,7 +125,7 @@ After running through the step **insitu** the expected outputs under ```path_out
    - subdirectories contained in the IDB directory with ECMWF datasets (data also included in IDB), 
    only if ```insitu_getAncillary: True```.
 
-- a file ```latLonTimeRanges.csv``` containing details of geographic location of each inputted "station" in the 
+- a file ```latLonTimeRanges_SetID.csv``` containing details of geographic location of each inputted "station" in the 
 SeaBASS/OCDB file and time window to be considered for the matchup, centred at the given in situ time stamp and of
 duration _double_ of ```insitu_satellite_time_tolerance_seconds```. See example in the ```examples``` directory.
 

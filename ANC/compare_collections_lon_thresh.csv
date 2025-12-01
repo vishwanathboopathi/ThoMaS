@@ -1,6 +1,6 @@
 Platform  , S3A     , S3B     , PACE , Aqua , Suomi-NPP , NOAA-20 , SeaHawk1 , MSG1 , MSG2 , MSG3 , MSG4
-S3A       , 0.00001 ,         ,      ,      ,           ,         ,          ,      ,      ,      ,
-S3B       ,       1 , 0.00001 ,      ,      ,           ,         ,          ,      ,      ,      ,
+S3A       ,0.005,         ,      ,      ,           ,         ,          ,      ,      ,      ,
+S3B       ,       1 ,0.005,      ,      ,           ,         ,          ,      ,      ,      ,
 PACE      ,       1 ,       1 ,    0 ,      ,           ,         ,          ,      ,      ,      ,
 Aqua      ,       1 ,       1 ,    1 ,    0 ,           ,         ,          ,      ,      ,      ,
 Suomi-NPP ,       1 ,       1 ,    1 ,    1 ,         0 ,         ,          ,      ,      ,      ,

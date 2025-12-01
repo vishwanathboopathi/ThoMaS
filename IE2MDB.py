@@ -1,4 +1,3 @@
-import workflow_common as wfc
 import xarray as xr
 import argparse
 import numpy as np
@@ -11,6 +10,9 @@ from collections import OrderedDict
 
 matplotlib.rc('xtick', labelsize=20)
 matplotlib.rc('ytick', labelsize=20)
+
+import workflow_common as wfc
+import buildSatelliteDatasets
 
 '''
 Create MDB files and MDB plots
@@ -189,7 +191,7 @@ def MDB_decompose_by_camera(MDB,options):
             MDB.attrs['matchups_decomposed_by_cameras'] = 'True'
 
             # Compile statistics per camera
-            SetID_cameras_values = list(set(list(SetID_cameras)))
+            SetID_cameras_values = list(set([s for s in SetID_cameras if s != 'CAM_nan']))
             for SetID_camera in SetID_cameras_values:
                 MDB_camera = MDB.sel({'matchup_id': MDB['SetID'] == SetID_camera})
                 # Add matchup performance statistics to MDB
@@ -224,7 +226,11 @@ def MDB_decompose_by_camera(MDB,options):
 
                     # Rename adding camera tag
                     if var1 in MDB_camera:
-                        MDB[var1] = MDB_camera[var1]
+                        try:
+                            MDB[var1] = MDB_camera[var1]
+                        except:
+                            MDB = MDB.set_coords(list(MDB_camera[var1].dims))
+                            MDB[var1] = MDB_camera[var1]
 
         else:
             raise ValueError('Decompose match-ups according to camera: not supported for satellite platform %s, skipping' % MDB.attrs['satellite_Platform'])
@@ -296,13 +302,13 @@ def MDBtemporalInterpolation(MDB,options):
         MDB = MDB.sel({'matchup_id':NNs})
 
         # Define interpolation flags, determine bit as twice the greatest that's already present in "satellite_flags_macropixel"
-        flags_last_bit = MDB['satellite_flags_macropixel'].flag_masks[-1]
-        new_bit = np.uint64(flags_last_bit * 2)
+        flags_last_bit = len(MDB['satellite_flags_macropixel'].flag_masks)
+        new_bit = np.uint64(2 ** (flags_last_bit + 1))
 
         # Add interpolation flag to the macropixel flags.
         MDB['satellite_flags_macropixel'].loc[{'matchup_id_all':notNNs}] +=  new_bit
-        MDB['satellite_flags_macropixel'].attrs['flag_meanings'] = MDB['satellite_flags_macropixel'].attrs['flag_meanings'] + ' time_not_closest'
-        MDB['satellite_flags_macropixel'].attrs['flag_masks']    = np.append(MDB['satellite_flags_macropixel'].attrs['flag_masks'], new_bit)
+        MDB['satellite_flags_macropixel'].attrs['flag_meanings'] = (MDB['satellite_flags_macropixel'].attrs['flag_meanings'] + ' time_not_closest').strip()
+        MDB['satellite_flags_macropixel'].attrs['flag_masks']    = np.append(MDB['satellite_flags_macropixel'].attrs['flag_masks'].astype('uint64'), new_bit)
 
     else:
         raise ValueError('interpMethod %s not yet implemented!' % interpMethod)
@@ -896,9 +902,13 @@ def MDBold_build(MDBfile,options):
         wfc.printSpec('MBD: conversion to old format only valid for protocol noOutliers_noScreening, skipping')
         return
 
-    if MDB.attrs.get('MDB_time_interpolation') != 'noTimeInterp':
+    if options['MDB_time-interpolation'] != 'noTimeInterp':
         wfc.printSpec('!!!WARNING!!! MDB: conversion to old format will be skipped because '
               'MDB_time-interpolation is not set to "noTimeInterp".')
+        return
+
+    if options['MDB_decompose_by_camera']:
+        wfc.printSpec('!!!WARNING!!! MDB: conversion to old format will be skipped because source MDB is decomposed by camera.')
         return
 
     level    = MDB.attrs['satellite_Level']
@@ -950,7 +960,8 @@ def MDB_batch(options):
                 MDB_build(IDBfile, EDBfile, MDBfile, options)
 
             # Create old-formatted MDB
-            if options['MDB_old_format'] and os.path.exists(MDBfile):
+            merge_not_requested = options['MDB_merge_path'] is None or options['MDB_merge_group'] is None
+            if options['MDB_old_format'] and merge_not_requested and os.path.exists(MDBfile):
                 MDBold_build(MDBfile,options)
 
 def MDB_plot_specs(MDBfile, options):
@@ -971,7 +982,8 @@ def MDB_plot_specs(MDBfile, options):
 
     # Extract attributes
     P['setInfo'] = {'Platform': MDB.attrs['satellite_Platform'], 'Sensor': MDB.attrs['satellite_Sensor'],
-                     'Processor': MDB.attrs['satellite_Processor'], 'Level': MDB.attrs['satellite_Level']}
+                    'Processor': MDB.attrs['satellite_Processor'], 'Level': MDB.attrs['satellite_Level']}
+    P['setInfo']['CollectionHash'] = MDB.attrs.get('satellite_CollectionHash')
 
     # Update attributes with fileStruct with the attrs_dict and options
     P['setInfo'].update(wfc.fileStruct(P['setInfo'], options))
@@ -1836,6 +1848,7 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
     level      = MDB.attrs['satellite_Level']
     processor  = MDB.attrs['satellite_Processor']
     collection = MDB.attrs['satellite_Collection']
+    collecHash = MDB.attrs['satellite_CollectionHash']
     protocol   = MDB.attrs['satellite_protocol']
 
     # Calculate boundaries for zooming in
@@ -1866,7 +1879,20 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
         os.makedirs(pathMbyM)
 
     # Where original imagery is (or "may be") stored.
-    satellite_data_path = options['satellite_path-to-SatData']
+    satellite_datasets = buildSatelliteDatasets.buildSatelliteDatasets(options, save_flag=False)
+    satellite_datasets = satellite_datasets.loc[satellite_datasets['CollectionHash'] == collecHash,:]
+
+    pathSatData_suffix_options = ['_%s' % satellite_datasets['Collection'     ].values[0],
+                                  '_%s' % satellite_datasets['CollectionAlias'].values[0],
+                                  '_%s' % satellite_datasets['CollectionHash' ].values[0],
+                                  '']
+
+    satellite_data_path = None
+    for suffOpt in pathSatData_suffix_options:
+        satellite_data_path = options.get('satellite_path-to-SatData' + suffOpt)
+        if satellite_data_path:
+            break
+
 
     # Iterate along matchups
     for mu in MDB.matchup_id:

@@ -15,21 +15,33 @@ import workflow_common as wfc
 Draft script to transform MDB in new format to old format.
 '''
 
-def insitu_transform(insitu_old_shape, M0,fill=9.969210e+36):
+def check_NaN_detectors(test_MDB, test_variable, quality_flags):
+    if np.any(np.isnan(test_MDB[test_variable])):
+        try:
+            invalid_bit_index = np.where(np.array([flag.lower() for flag in test_MDB[quality_flags].flag_meanings.split(' ')]) == 'invalid')[0].item()
+        except:
+            raise ValueError('INVALID flag missing from flag list!')
+        invalid_bit = test_MDB[quality_flags].flag_masks[invalid_bit_index]
+        invalid_flag = test_MDB[quality_flags].sel({'rows': 0}) & invalid_bit > 0
+        check_NaN_detector = np.any(np.isnan(test_MDB[test_variable].isel({'satellite_bands': 0})) & ~invalid_flag)
+        if check_NaN_detector:
+            raise ValueError('NaN values found in %s where INVALID flag is not raised!' % test_variable)
+
+def insitu_transform(insitu_old_shape, M0,fill=-999):
     '''
     Transform insitu-related variables from new to old format
     param: insitu_old_shape, a np.array of strings, containing how matchup ids are reshuffled following
            the old format indexation, i.e. (satellite_id,insitu_id), the insitu being ordered in increasing
            temporal difference.
     param: M0, a xr.dataArray containing the insitu data ordered according to matchup pairs (new format).
-    param: fill, a float. It's the fill value to be assigned in the old formatted MDB.. default: 9.969210e+36
+    param: fill, a float. It's the fill value to be assigned in the old formatted MDB.. default: -999
 
     returns:
     M, a xr.dataArray containing the insitu data indexed according to the old format
     '''
 
     # define the output (np.array)
-    M_array = np.zeros(np.shape(insitu_old_shape))
+    M_array = np.zeros(np.shape(insitu_old_shape),dtype=M0.dtype)
     M_array[:] = fill
 
     # Convert to xr and assign values
@@ -38,13 +50,16 @@ def insitu_transform(insitu_old_shape, M0,fill=9.969210e+36):
         for i in range(M_array.shape[1]):
             mu = insitu_old_shape[s, i]
             if mu:
-                M.loc[{'satellite_id': s, 'insitu_id': i}] = M0.sel({'matchup_id': mu}).values
+                try:
+                    M.loc[{'satellite_id': s, 'insitu_id': i}] = M0.sel({'matchup_id': mu}).values
+                except:
+                    M.loc[{'satellite_id': s, 'insitu_id': i}] = M0.sel({'matchup_id_all': mu}).values
             else:
                 continue
 
     return M
 
-def insitu_transform_bands(insitu_old_shape, M0,bandsStr,bands,fill=9.969210e+36):
+def insitu_transform_bands(insitu_old_shape, M0,bandsStr,bands,fill=-999):
     '''
     Transform new-formatted (spectral) insitu data array (M0) to old format (M).
     param: insitu_old_shape, a np.array containing info on the correspondence between new and old indexation
@@ -54,7 +69,7 @@ def insitu_transform_bands(insitu_old_shape, M0,bandsStr,bands,fill=9.969210e+36
     param: M0, a xr.dataArray, containing the insitu variable in the new format.
     param: bandsStr, a string, the name of the band dimension in the old format.
     param: bands, a np.array, containing the bands (nm).
-    param: fill, a float. It's the fill value to be assigned in the old formatted MDB.. default: 9.969210e+36
+    param: fill, a float. It's the fill value to be assigned in the old formatted MDB.. default: -999
 
     returns:
     M, a xr.dataArray containing the insitu data indexed according to the old format
@@ -355,14 +370,14 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=False
     '''
 
     # Open input - new formatted MDB
-    MDB_in = xr.open_dataset(inputFile,engine='netcdf4')
+    MDB_in = xr.open_dataset(inputFile, engine='netcdf4', decode_times=False, decode_timedelta=False).load()
 
     # Initialise output - old formatted MDB
     MDB_out = xr.Dataset()
 
     # MOBY: Add calibration status, HARDCODED!...
-    if 'MOBY' in os.path.basename(inputFile):
-        deployments = [m[6:9] for m in MDB_in['insitu_stations'].values.flatten()]
+    if 'MOBY' in MDB_in['SetID'].values:
+        deployments = [m[6:9] if s == 'MOBY' else 'notMOBY' for m,s in zip(MDB_in['insitu_stations'].values.flatten(),MDB_in['SetID'].values.flatten())]
         status = np.array([0 if d == '271' else 1 for d in deployments],dtype='uint8')
 
         MDB_in['insitu_process_status'] = xr.DataArray(status,dims=('matchup_id'))
@@ -373,22 +388,27 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=False
     # sat_ids = !!!a given EXTRACTION and not a given PDU!!!
     mu_ids = MDB_in['matchup_id'].values
     mu_ids_sel = []
-    sat_ids = []
+    sat_ids0 = []
+
     for mu_id in mu_ids:
-        sat_id = int(mu_id.split('_')[1][1:])
-        if sat_id not in sat_ids:
-            sat_ids.append(sat_id)
+        if mu_id.startswith('Set'):
+            sat_id0 = '_'.join([mu_id.split('_')[0], mu_id.split('_')[2]])
+        else:
+            sat_id0 = mu_id.split('_')[1]
+        if sat_id0 not in sat_ids0:
+            sat_ids0.append(sat_id0)
             mu_ids_sel.append(mu_id)
+    sat_ids = list(range(1, len(sat_ids0) + 1))
 
     # 1. 'satellite_time' from 'satellite_acquisition_time'
-    M = MDB_in['satellite_acquisition_time'].sel({'matchup_id':mu_ids_sel})
+    M = MDB_in['satellite_acquisition_time'].sel({'matchup_id_all':mu_ids_sel})
     M_val = np.zeros(np.shape(M))
     for m0,m in enumerate(M.values):
         dt = datetime.datetime.fromisoformat(str(m))
         M_val[m0] = (dt - datetime.datetime(1970, 1, 1)).total_seconds()
     M[:] = M_val
     M = M.astype(np.float64)
-    M = M.rename({'matchup_id':'satellite_id'})
+    M = M.rename({'matchup_id_all':'satellite_id'})
     M = M.assign_coords({'satellite_id':('satellite_id',sat_ids)})
     M.attrs['long_name'] = 'Index with acquisition time (central pixel)'
     M.attrs['units'] = 'Seconds since 1970-1-1'
@@ -631,13 +651,14 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=False
                                 'OLCI characterised central wavelength']
     detector_vars_long_units = ['mW.m-2.nm-1','nm','nm']
 
+    # Detectors:
     for v,n,u in zip(detector_vars,detector_vars_long_names,detector_vars_long_units):
-        M = MDB_in[v].sel({'matchup_id': mu_ids_sel,
-                           'satellite_detectors':range(len(MDB_in['satellite_rows']))})
-        M0 = MDB_in[v].sel({'matchup_id': mu_ids_sel})
+        M = MDB_in[v].sel({'matchup_id': mu_ids_sel, 'satellite_detectors':range(len(MDB_in['satellite_rows']))}).copy(deep=True)
+        M0 = MDB_in[v].sel({'matchup_id': mu_ids_sel}).copy(deep=True)
         Mval = np.zeros(M.values.shape)
+
         for mu0,mu in enumerate(mu_ids_sel):
-            detectors_mu = MDB_in['satellite_detector_index'].values[mu0,0,:]
+            detectors_mu = MDB_out['satellite_detector_index'].values[mu0,0,:]
             detectors_mu_nan = np.isnan(detectors_mu)
             Mval[mu0, :, :] = M0.sel({'matchup_id': mu, 'satellite_detectors': detectors_mu}, method='pad').values
             Mval[mu0, :, detectors_mu_nan] = np.nan
@@ -651,6 +672,9 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=False
         M.attrs['units'] = u
         MDB_out[v] = M
         MDB_out[v].values = M.values
+
+        # Check NaN detectors! Raise Error if NaN found where INVALID is not set.
+        check_NaN_detectors(MDB_out, v, 'satellite_quality_flags')
 
     # Define old-formatted shape for insitu vars:
     # Indexed by satellite id and matching (60 max) in situ
@@ -666,32 +690,35 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=False
 
     # Identify which insitu correspond to which sat id and order in increasing temporal difference..
     mu_ids = MDB_in['matchup_id']
-    for s0,s in enumerate(sat_ids):
-        mu0 = [mu for mu in mu_ids.values if (mu.split('_')[1] == 'S%04d' % s)]
+    for s0, (sat_id, sat_id0) in enumerate(zip(sat_ids, sat_ids0)):
+        if mu_ids.values[0].startswith('Set'):
+            mu0 = [mu for mu in mu_ids.values if ('_'.join([mu.split('_')[0], mu.split('_')[2]]) == sat_id0)]
+        else:
+            mu0 = [mu for mu in mu_ids.values if (mu.split('_')[-1] == 'S%04d' % sat_id)]
         times_0 = np.abs(MDB_in['time_difference'].sel({'matchup_id': mu0}))
         mu0 = times_0.sortby(times_0).matchup_id.values
-        for m0,m in enumerate(mu0):
-            insitu_old_shape[s0,m0] = m
+        for m0, m in enumerate(mu0):
+            insitu_old_shape[s0, m0] = m
 
     # 19. 'insitu_time', 'insitu_acquisition_time',
-    M0 = MDB_in['insitu_acquisition_time'].copy()
+    M0 = MDB_in['insitu_acquisition_time'].copy(deep=True).load()
     M1 = np.zeros(np.shape(M0))
     for m0,m in enumerate(M0.values):
         dt = datetime.datetime.fromisoformat(str(m))
         M1[m0] = (dt - datetime.datetime(1970, 1, 1)).total_seconds()
     M0[:] = 0
-    M0 = M0.astype(np.float64)
+    M0 = M0.astype(int)
     M0[:] = M1
-    M = insitu_transform(insitu_old_shape, M0,fill=9.969210e+36)
+    M = insitu_transform(insitu_old_shape, M0,fill=-999)
     M.attrs['units'] = 'Seconds since 1970-1-1'
-    M.attrs['long_name'] = 'Observation MOBY time'
+    M.attrs['long_name'] = 'Insitu observation time'
     MDB_out['insitu_time'] = M
 
 
     # 20. 'time_difference' from 'time_difference'
     M0 = -(10**-9)*MDB_in['time_difference'].astype(np.float64)
     M = insitu_transform(insitu_old_shape, M0,fill=9.969210e+36)
-    M.attrs['long_name'] = 'Absolute time difference between satellite acquisition and MOBY'
+    M.attrs['long_name'] = 'Absolute time difference between satellite acquisition and insitu'
     M.attrs['units'] = 'seconds'
     MDB_out['time_difference'] = M
 
@@ -700,10 +727,10 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=False
     MDB_out['insitu_bands'].attrs['long_name'] = 'Sensor nominal central bands'
     MDB_out['insitu_bands'].attrs['units'] = 'nm'
 
-    # 22. 'insitu_Es_bands' from 'insitu_Ed_S3A_OLCI_bands'
+    # 22. 'insitu_Es_bands' from 'insitu_Ed_S3x_OLCI_bands'
     if 'insitu_Ed_%s_OLCI_bands' % platform in MDB_in:
         MDB_out = MDB_out.assign_coords({"insitu_Es_bands": MDB_in['insitu_Ed_%s_OLCI_bands' % platform].values})
-        MDB_out['insitu_Es_bands'].attrs['long_name'] = 'MOBY bands central wavelengths for Es'
+        MDB_out['insitu_Es_bands'].attrs['long_name'] = 'Insitu bands central wavelengths for Es'
         MDB_out['insitu_Es_bands'].attrs['units'] = 'nm'
 
     # 23. insitu_Rrs
@@ -716,7 +743,7 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=False
         except:
             M0 = MDB_in['insitu_Rrs_%s_OLCI' % platform].sel({insitu_bands0: 400.0}).drop_vars(insitu_bands0)
             M0[:] = -9999
-        M = insitu_transform(insitu_old_shape, M0,fill=9.969210e+36)
+        M = insitu_transform(insitu_old_shape, M0,fill=-9999)
         M.attrs['long_name'] = 'Remote Sensing Reflectance at %s nm' % b
         M.attrs['units'] = 'sr-1'
         MDB_out['insitu_Oa%s_Rrs' % bStr] = M
@@ -743,6 +770,21 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=False
         M.attrs['units'] = 'uW.cm-2.nm-1'
         MDB_out['insitu_Es'] = M
 
+    # 'SetID', MDB_in['SetID']
+    M0 = MDB_in['SetID'].copy(deep=True).load()
+    insitu_sets = {str(k):v for (v,k) in enumerate(list(set([s for s in M0.values])))}
+
+    M1 = np.zeros(np.shape(M0), dtype=int)
+    for m0, m in enumerate(M0.values):
+        M1[m0] = insitu_sets[str(m)]
+    M0[:] = 0
+    M0 = M0.astype(int)
+    M0[:] = M1
+    M = insitu_transform(insitu_old_shape, M0, fill=-999)
+    M.attrs['units'] = '-'
+    M.attrs['long_name'] = 'Insitu instrument: (%s)' % ', '.join(['%s: %s' % (v,k) for (k,v) in insitu_sets.items()])
+    MDB_out['insitu_instrument'] = M
+
     # 27. 'insitu_available_measurements',
     insitu_num = np.zeros(len(sat_ids),dtype=int)
     for s in range(insitu_old_shape.shape[0]):
@@ -758,7 +800,7 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=False
     MDB_out['insitu_available_measurements'].attrs['units'] = '-'
 
     # 28. 'insitu_Year' from 'insitu_acquisition_time'
-    M0 = MDB_in['insitu_acquisition_time'].copy()
+    M0 = MDB_in['insitu_acquisition_time'].copy(deep=True).load()
     M1 = np.zeros(np.shape(M0))
     for m0,m in enumerate(M0.values):
         dt = datetime.datetime.fromisoformat(str(m))
@@ -766,26 +808,26 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=False
     M0[:] = 0
     M0 = M0.astype(int)
     M0[:] = M1
-    M = insitu_transform(insitu_old_shape, M0,fill=9.969210e+36)
+    M = insitu_transform(insitu_old_shape, M0,fill=-999)
     M.attrs['units'] = 'years'
-    M.attrs['long_name'] = 'Year of the corresponding MOBY acquisition'
+    M.attrs['long_name'] = 'Year of the corresponding insitu acquisition'
     MDB_out['insitu_Year'] = M
 
     # 29. 'insitu_JDay' from 'insitu_acquisition_time'
-    M0 = MDB_in['insitu_acquisition_time'].copy()
+    M0 = MDB_in['insitu_acquisition_time'].copy(deep=True).load()
     M1 = np.zeros(np.shape(M0))
-    for m0,m in enumerate(M0.values):
+    for m0, m in enumerate(M0.values):
         M1[m0] = datetime.datetime.fromisoformat(str(m)).toordinal() + 1721424
     M0[:] = 0
     M0 = M0.astype(int)
     M0[:] = M1
-    M = insitu_transform(insitu_old_shape, M0,fill=9.969210e+36)
-    M.attrs['units'] = 'years'
-    M.attrs['long_name'] = 'Year of the corresponding MOBY acquisition'
-    MDB_out['insitu_Year'] = M
+    M = insitu_transform(insitu_old_shape, M0, fill=-999)
+    M.attrs['units'] = 'days'
+    M.attrs['long_name'] = 'Julian day according to the proleptic calendar (1 = January 1 4713 BC) of the corresponding insitu acquisition'
+    MDB_out['insitu_JDay'] = M
 
     #  'insitu_Deploy', MDB_in['insitu_stations']
-    M0 = MDB_in['insitu_stations'].copy()
+    M0 = MDB_in['insitu_stations'].copy(deep=True).load()
     M1 = np.zeros(np.shape(M0))
     for m0,m in enumerate(M0.values):
         try:
@@ -795,75 +837,77 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=False
     M0[:] = 0
     M0 = M0.astype(np.float64)
     M0[:] = M1
-    M = insitu_transform(insitu_old_shape, M0,fill=9.969210e+36)
+    M = insitu_transform(insitu_old_shape, M0,fill=-999)
     M.attrs['units'] = '-'
     M.attrs['long_name'] = 'Deployment identification number'
     MDB_out['insitu_Deploy'] = M
-    if 'MOBY' in os.path.basename(inputFile):
+
+
+    if 'MOBY' in MDB_in['SetID'].values:
         #  'insitu_process_status', MDB_in['insitu_process_status']
-        M0 = MDB_in['insitu_process_status'].copy()
-        M = insitu_transform(insitu_old_shape, M0,fill=9.969210e+36)
-        M.attrs['long_name'] = "Data reprocessing status: pre (0) or post (1) deployment calibration"
+        M0 = MDB_in['insitu_process_status'].copy(deep=True).load()
+        M = insitu_transform(insitu_old_shape, M0,fill=99)
+        M.attrs['long_name'] = "Insitu data reprocessing status: pre (0) or post (1) deployment calibration"
         M.attrs['units'] = "-"
         MDB_out['insitu_process_status'] = M
 
     #  'insitu_latitude','insitu_lat',
-    M0 = MDB_in['insitu_lat'].copy()
-    M = insitu_transform(insitu_old_shape, M0,fill=9.969210e+36)
+    M0 = MDB_in['insitu_lat'].copy(deep=True).load()
+    M = insitu_transform(insitu_old_shape, M0,fill=-999)
     M.attrs['units'] = 'degrees_north'
     M.attrs['long_name'] = 'Latitude'
     MDB_out['insitu_latitude'] = M
 
     #  'insitu_longitude','insitu_lon',
-    M0 = MDB_in['insitu_lon'].copy()
-    M = insitu_transform(insitu_old_shape, M0,fill=9.969210e+36)
+    M0 = MDB_in['insitu_lon'].copy(deep=True).load()
+    M = insitu_transform(insitu_old_shape, M0,fill=-999)
     M.attrs['units'] = 'degrees_east'
     M.attrs['long_name'] = 'Longitude'
     MDB_out['insitu_longitude'] = M
 
     #  'insitu_status', 'insitu_status',
     if 'insitu_status' in MDB_in:
-        M0 = MDB_in['insitu_status'].copy()
+        M0 = MDB_in['insitu_status'].copy(deep=True).load()
         M1 = np.zeros(np.shape(M0),dtype=np.float64)
         for m0,m in enumerate(M0.values):
-            if m == 'Good':
+            if 'good' in m.lower():
                 M1[m0] = 1
-            elif m == 'Questionable':
+            elif 'ques' in m.lower():
                 M1[m0] = 2
         M0[:] = 0
-        M0 = M0.astype(np.float64)
+        M0 = M0.astype(int)
         M0[:] = M1
-        M = insitu_transform(insitu_old_shape, M0,fill=9.969210e+36)
+        M = insitu_transform(insitu_old_shape, M0,fill=-999)
         M.attrs['units'] = '-'
-        M.attrs['long_name'] = 'MOBY data status (1 = Good and 2 = Questionable)'
+        M.attrs['long_name'] = 'Data status (0= Neither Good nor Questionable, 1 = Good and 2 = Questionable)'
         MDB_out['insitu_status'] = M
 
     #  'insitu_arm', 'insitu_comment',
     try:
         if 'insitu_comment' in MDB_in:
-            M0 = MDB_in['insitu_comment'].copy()
+            M0 = MDB_in['insitu_comment'].copy(deep=True).load()
             M1 = np.zeros(np.shape(M0),dtype=np.float64)
             for m0,m in enumerate(M0.values):
                 M1[m0] = float(m.split(': ')[1])
             M0[:] = 0
             M0 = M0.astype(np.float64)
             M0[:] = M1
-            M = insitu_transform(insitu_old_shape, M0,fill=9.969210e+36)
+            M = insitu_transform(insitu_old_shape, M0,fill=-999)
             M.attrs['units'] = '-'
-            M.attrs['long_name'] = 'MOBY arms used: 1 = LuTop-LuMid, 2 = LuTop-LuBot, 7 = LuMid-LuBot'
+            M.attrs['long_name'] = 'Fixed arms used: 1 = LuTop-LuMid, 2 = LuTop-LuBot, 7 = LuMid-LuBot'
             MDB_out['insitu_arm'] = M
     
             #  'insitu_process_status',????????????????????????????]
-            M0 = MDB_in['insitu_comment'].copy()
+            M0 = MDB_in['insitu_comment'].copy(deep=True).load()
             M1 = np.zeros(np.shape(M0),dtype=np.float64)
             for m0,m in enumerate(M0.values):
                 M1[m0] = 1 # Discuss with Constant...
             M0[:] = 0
             M0 = M0.astype(np.float64)
             M0[:] = M1
-            M = insitu_transform(insitu_old_shape, M0,fill=9.969210e+36)
+            M = insitu_transform(insitu_old_shape, M0,fill=-999)
             M.attrs['units'] = '-'
-            M.attrs['long_name'] = 'MOBY data reprocessing status: pre (0) or post (1) deployment calibration'
+            M.attrs['long_name'] = 'In situ reprocessing status: pre (0) or post (1) deployment calibration'
     
             MDB_out['insitu_process_status'] = M
     except:
@@ -876,14 +920,17 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=False
     MDB_out = MDB_out.drop('wind_vectors',dim=None)
     MDB_out = MDB_out.drop('satellite_detectors',dim=None)
     MDB_out.attrs['creation_time']   =  datetime.datetime.now(datetime.UTC).strftime('%Y-%m-%dT%H:%M:%S.%f')
-    MDB_out.attrs['MDB_version']     = '4'
+    MDB_out.attrs['MDB_version']     = wfc.get_last_commit()
     MDB_out.attrs['satellite']       = platform
     MDB_out.attrs['sensor']          = 'olci'
-    site = os.path.basename(outputFile).split('_')[-1]
+    site = os.path.basename(outputFile).split('_')[-1].split('.')[0]
     MDB_out.attrs['description']     =  '%s OLCI EFR L1 - %s Matchups Data Base' % (platform,site)
-    if site == 'MOBY':
-        MDB_out.attrs['moby_processing'] =  'Oct 2016'
-        MDB_out.attrs['data_policy']     =  'MOBY data have been downloaded from https://www.star.nesdis.noaa.gov/sod/moby/gold/. We acknowledge NOAA CoastWatch/OceanWatch for them. The applicable data policies must be followed. Please check at https://www.mlml.calstate.edu/moby/ about data usage policy.'
+    if 'MOBY' in MDB_in['SetID'].values:
+        MDB_out.attrs['data_policy'] =  ('MOBY data have been downloaded from https://www.star.nesdis.noaa.gov/sod/moby/gold/. '
+                                         'We acknowledge NOAA CoastWatch/OceanWatch for them. The applicable data policies must be followed. '
+                                         'Please check at https://www.mlml.calstate.edu/moby/ about data usage policy.'
+                                         'MOBY-Refresh and MARONET data have been downloaded from https://oceandata.sci.gsfc.nasa.gov'
+                                         )
     MDB_out.attrs['site'] = site
 
     return MDB_out
@@ -901,15 +948,12 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False
     '''
 
 
-    MDB_in = xr.open_dataset(inputFile,engine='netcdf4')
-
-    # MDB_sample = xr.open_dataset('/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/MOBY_newMDB/MDB/MDB_S3A_OLCI_L2_MOBY.nc',engine='netcdf4',decode_times=False)
-
+    MDB_in = xr.open_dataset(inputFile, engine='netcdf4', decode_times=False, decode_timedelta=False).load()
     MDB_out = xr.Dataset()
 
     # Add calibration status HARDCODED!...
-    if 'MOBY' in os.path.basename(inputFile):
-        deployments = [m[6:9] for m in MDB_in['insitu_stations'].values.flatten()]
+    if 'MOBY' in MDB_in['SetID'].values:
+        deployments = [m[6:9] if s == 'MOBY' else 'notMOBY' for m,s in zip(MDB_in['insitu_stations'].values.flatten(),MDB_in['SetID'].values.flatten())]
         status = np.array([0 if d == '271' else 1 for d in deployments],dtype='uint8')
 
         MDB_in['insitu_process_status'] = xr.DataArray(status,dims=('matchup_id'))
@@ -920,17 +964,20 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False
     # sat_ids = !!!a given EXTRACTION and not a given PDU!!!
     mu_ids = MDB_in['matchup_id'].values
     mu_ids_sel = []
-    sat_ids = []
+    sat_ids0 = []
 
     for mu_id in mu_ids:
-        sat_id = int(mu_id.split('_')[1][1:])
-        if sat_id not in sat_ids:
-            sat_ids.append(sat_id)
+        if mu_id.startswith('Set'):
+            sat_id0 = '_'.join([mu_id.split('_')[0],mu_id.split('_')[2]])
+        else:
+            sat_id0 = mu_id.split('_')[1]
+        if sat_id0 not in sat_ids0:
+            sat_ids0.append(sat_id0)
             mu_ids_sel.append(mu_id)
+    sat_ids = list(range(1,len(sat_ids0)+1))
 
     # 1. 'satellite_time' from 'satellite_acquisition_time'
-
-    M = MDB_in['satellite_acquisition_time'].sel({'matchup_id':mu_ids_sel})
+    M = MDB_in['satellite_acquisition_time'].sel({'matchup_id_all':mu_ids_sel})
     M_val = np.zeros(np.shape(M))
 
     for m0,m in enumerate(M.values):
@@ -939,7 +986,8 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False
 
     M[:] = M_val
     M = M.astype(np.float64)
-    M = M.rename({'matchup_id':'satellite_id'})
+    M = M.rename({'matchup_id_all':'satellite_id'})
+
     M = M.assign_coords({'satellite_id':('satellite_id',sat_ids)})
 
     M.attrs['long_name'] = 'Index with acquisition time (central pixel)'
@@ -1274,16 +1322,14 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False
 
     bands0 = np.array([1,2,3,4,5,6,7,8,9,10,11,12,16,17,18,21]) -1
 
+    # Detectors:
     for v,n,u in zip(detector_vars,detector_vars_long_names,detector_vars_long_units):
-        M = MDB_in[v].sel({'matchup_id': mu_ids_sel,
-                           'satellite_detectors':range(len(MDB_in['satellite_rows'])),
-                           'satellite_bands':bands0})
-
+        M = MDB_in[v].sel({'matchup_id': mu_ids_sel, 'satellite_detectors':range(len(MDB_in['satellite_rows'])), 'satellite_bands':bands0}).copy(deep=True)
         M0 = MDB_in[v].sel({'matchup_id': mu_ids_sel,'satellite_bands':bands0})
         Mval = np.zeros(M.values.shape)
 
         for mu0,mu in enumerate(mu_ids_sel):
-            detectors_mu = MDB_in['satellite_detector_index'].values[mu0,0,:]
+            detectors_mu = MDB_out['satellite_detector_index'].values[mu0,0,:]
             detectors_mu_nan = np.isnan(detectors_mu)
             Mval[mu0, :, :] = M0.sel({'matchup_id': mu, 'satellite_detectors': detectors_mu}, method='pad').values
             Mval[mu0, :, detectors_mu_nan] = np.nan
@@ -1302,9 +1348,13 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False
         MDB_out[v] = M
         MDB_out[v].values = M.values
 
-    insitu_vars = np.zeros((len(sat_ids),60))
-    insitu_vars = insitu_vars.astype(str)
-    insitu_vars[:] = ''
+        # Check NaN detectors! Raise Error if NaN found where INVALID is not set.
+        check_NaN_detectors(MDB_out, v, 'satellite_WQSF')
+
+
+    insitu_old_shape = np.zeros((len(sat_ids),60))
+    insitu_old_shape = insitu_old_shape.astype(str)
+    insitu_old_shape[:] = ''
 
     # If requested, Set time difference to 0
     # NB Used if fictional in situ timestamps where used just to produce an MDB format, like SPG for SVC gains
@@ -1313,44 +1363,47 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False
 
     #
     mu_ids = MDB_in['matchup_id']
-    for s0,s in enumerate(sat_ids):
-        mu0 = [mu for mu in mu_ids.values if (mu.split('_')[1] == 'S%04d' % s)]
+    for s0,(sat_id,sat_id0) in enumerate(zip(sat_ids,sat_ids0)):
+        if mu_ids.values[0].startswith('Set'):
+            mu0 = [mu for mu in mu_ids.values if ('_'.join([mu.split('_')[0],mu.split('_')[2]]) == sat_id0)]
+        else:
+            mu0 = [mu for mu in mu_ids.values if (mu.split('_')[-1] == 'S%04d' % sat_id)]
         times_0 = np.abs(MDB_in['time_difference'].sel({'matchup_id': mu0}))
         mu0 = times_0.sortby(times_0).matchup_id.values
         for m0,m in enumerate(mu0):
-            insitu_vars[s0,m0] = m
+            insitu_old_shape[s0,m0] = m
 
     # 18. 'insitu_time', 'insitu_acquisition_time',
 
-    M0 = MDB_in['insitu_acquisition_time'].copy()
+    M0 = MDB_in['insitu_acquisition_time'].copy(deep=True).load()
     M1 = np.zeros(np.shape(M0))
     for m0,m in enumerate(M0.values):
         dt = datetime.datetime.fromisoformat(str(m))
         M1[m0] = (dt - datetime.datetime(1970, 1, 1)).total_seconds()
     M0[:] = 0
-    M0 = M0.astype(np.float64)
+    M0 = M0.astype(int)
     M0[:] = M1
-    M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
+    M = insitu_transform(insitu_old_shape, M0,fill=-999)
     M.attrs['units'] = 'Seconds since 1970-1-1'
-    M.attrs['long_name'] = 'Observation MOBY time'
+    M.attrs['long_name'] = 'Insitu observation time'
     MDB_out['insitu_time'] = M
 
     # 19. 'time_difference' from 'time_difference'
     M0 = -(10**-9)*MDB_in['time_difference'].astype(np.float64)
-    M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
-    M.attrs['long_name'] = 'Absolute time difference between satellite acquisition and MOBY'
+    M = insitu_transform(insitu_old_shape, M0,fill=9.969210e+36)
+    M.attrs['long_name'] = 'Absolute time difference between satellite acquisition and insitu'
     M.attrs['units'] = 'seconds'
     MDB_out['time_difference'] = M
 
     # 20.'insitu_bands',
-    MDB_out = MDB_out.assign_coords({"insitu_bands": MDB_in['insitu_Rrs_S3A_OLCI_bands'].values})
+    MDB_out = MDB_out.assign_coords({"insitu_bands": MDB_in['insitu_Rrs_%s_OLCI_bands' % platform].values})
     MDB_out['insitu_bands'].attrs['long_name'] = 'Sensor nominal central bands'
     MDB_out['insitu_bands'].attrs['units'] = 'nm'
 
-    # 21. 'insitu_Es_bands' from 'insitu_Ed_S3A_OLCI_bands'
+    # 21. 'insitu_Es_bands' from 'insitu_Ed_S3x_OLCI_bands' x = A, B
     if 'insitu_Ed_%s_OLCI_bands' % platform in MDB_in:
-        MDB_out = MDB_out.assign_coords({"insitu_Es_bands": MDB_in['insitu_Ed_S3A_OLCI_bands'].values})
-        MDB_out['insitu_Es_bands'].attrs['long_name'] = 'MOBY bands central wavelengths for Es'
+        MDB_out = MDB_out.assign_coords({"insitu_Es_bands": MDB_in['insitu_Ed_%s_OLCI_bands' % platform].values})
+        MDB_out['insitu_Es_bands'].attrs['long_name'] = 'Insitu bands central wavelengths for Es'
         MDB_out['insitu_Es_bands'].attrs['units'] = 'nm'
 
     # 22. insitu_Rrs
@@ -1362,8 +1415,8 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False
             M0 = MDB_in['insitu_Rrs_%s_OLCI' % platform].sel({insitu_bands0: b}).drop_vars(insitu_bands0)
         except:
             M0 = MDB_in['insitu_Rrs_%s_OLCI' % platform].sel({insitu_bands0: 400.0}).drop_vars(insitu_bands0)
-            M0[:] = -9999
-        M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
+            M0[:] = -999
+        M = insitu_transform(insitu_old_shape, M0,fill=-999)
         M.attrs['long_name'] = 'Remote Sensing Reflectance at %s nm' % b
         M.attrs['units'] = 'sr-1'
         MDB_out['insitu_Oa%s_Rrs' % bStr] = M
@@ -1375,7 +1428,7 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False
         bandsStr = 'insitu_Lw_%s_OLCI_bands' % platform
         bands = MDB_out['satellite_bands'].values
         M0 = MDB_in['insitu_Lw_%s_OLCI' % platform]
-        M = insitu_transform_bands(insitu_vars, M0,bandsStr,bands)
+        M = insitu_transform_bands(insitu_old_shape, M0,bandsStr,bands)
         M.attrs['long_name'] = 'Water Leaving Radiance'
         M.attrs['units'] = 'uW.cm-2.sr-1.nm-1'
         MDB_out['insitu_Lw'] = M
@@ -1385,26 +1438,41 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False
         bandsStr = 'insitu_Ed_%s_OLCI_bands' % platform
         bands = MDB_out['satellite_bands'].values
         M0 = MDB_in['insitu_Ed_%s_OLCI' % platform]
-        M = insitu_transform_bands(insitu_vars, M0,bandsStr,bands)
+        M = insitu_transform_bands(insitu_old_shape, M0,bandsStr,bands)
         M.attrs['long_name'] = 'Surface Irradiance'
         M.attrs['units'] = 'uW.cm-2.nm-1'
         MDB_out['insitu_Es'] = M
 
+    # 'SetID', MDB_in['SetID']
+    M0 = MDB_in['SetID'].copy(deep=True).load()
+    insitu_sets = {str(k): v for (v, k) in enumerate(list(set([s for s in M0.values])))}
+
+    M1 = np.zeros(np.shape(M0), dtype=int)
+    for m0, m in enumerate(M0.values):
+        M1[m0] = insitu_sets[str(m)]
+    M0[:] = 0
+    M0 = M0.astype(int)
+    M0[:] = M1
+    M = insitu_transform(insitu_old_shape, M0, fill=-999)
+    M.attrs['units'] = '-'
+    M.attrs['long_name'] = 'Insitu instrument: (%s)' % ', '.join(['%s: %s' % (v, k) for (k, v) in insitu_sets.items()])
+    MDB_out['insitu_instrument'] = M
+
     # 26. 'insitu_available_measurements',
     insitu_num = np.zeros(len(sat_ids),dtype=int)
-    for s in range(insitu_vars.shape[0]):
+    for s in range(insitu_old_shape.shape[0]):
         insitu_num[s] = 0
-        for m in range(insitu_vars.shape[1]):
-            if insitu_vars[s,m]:
+        for m in range(insitu_old_shape.shape[1]):
+            if insitu_old_shape[s,m]:
                 insitu_num[s] += 1
             else:
                 continue
     MDB_out['insitu_available_measurements'] = xr.DataArray(insitu_num,dims='satellite_id')
-    MDB_out['insitu_available_measurements'].attrs['long_name'] = 'Number of MOBY available measurements within +/- 24 hours from satellite overpassing time'
+    MDB_out['insitu_available_measurements'].attrs['long_name'] = 'Number of insitu available measurements within +/- 24 hours from satellite overpassing time'
     MDB_out['insitu_available_measurements'].attrs['units'] = '-'
 
     # 27. 'insitu_Year' from 'insitu_acquisition_time'
-    M0 = MDB_in['insitu_acquisition_time'].copy()
+    M0 = MDB_in['insitu_acquisition_time'].copy(deep=True).load()
     M1 = np.zeros(np.shape(M0))
     for m0,m in enumerate(M0.values):
         dt = datetime.datetime.fromisoformat(str(m))
@@ -1412,26 +1480,26 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False
     M0[:] = 0
     M0 = M0.astype(int)
     M0[:] = M1
-    M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
+    M = insitu_transform(insitu_old_shape, M0,fill=-999)
     M.attrs['units'] = 'years'
-    M.attrs['long_name'] = 'Year of the corresponding MOBY acquisition'
+    M.attrs['long_name'] = 'Year of the corresponding insitu acquisition'
     MDB_out['insitu_Year'] = M
 
     # 28. 'insitu_JDay' from 'insitu_acquisition_time'
-    M0 = MDB_in['insitu_acquisition_time'].copy()
+    M0 = MDB_in['insitu_acquisition_time'].copy(deep=True).load()
     M1 = np.zeros(np.shape(M0))
     for m0,m in enumerate(M0.values):
         M1[m0] = datetime.datetime.fromisoformat(str(m)).toordinal() + 1721424
     M0[:] = 0
     M0 = M0.astype(int)
     M0[:] = M1
-    M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
-    M.attrs['units'] = 'years'
-    M.attrs['long_name'] = 'Year of the corresponding MOBY acquisition'
-    MDB_out['insitu_Year'] = M
+    M = insitu_transform(insitu_old_shape, M0,fill=-999)
+    M.attrs['units'] = 'days'
+    M.attrs['long_name'] = 'Julian day according to the proleptic calendar (1 = January 1 4713 BC) of the corresponding insitu acquisition'
+    MDB_out['insitu_JDay'] = M
 
     # 29. 'insitu_Deploy', MDB_in['insitu_stations']
-    M0 = MDB_in['insitu_stations'].copy()
+    M0 = MDB_in['insitu_stations'].copy(deep=True).load()
     M1 = np.zeros(np.shape(M0))
     for m0,m in enumerate(M0.values):
         try:
@@ -1441,54 +1509,54 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False
     M0[:] = 0
     M0 = M0.astype(np.float64)
     M0[:] = M1
-    M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
+    M = insitu_transform(insitu_old_shape, M0,fill=-999)
     M.attrs['units'] = '-'
-    M.attrs['long_name'] = 'MOBY deployment identification number'
+    M.attrs['long_name'] = 'Insitu deployment identification number'
     MDB_out['insitu_Deploy'] = M
 
-    if 'MOBY' in os.path.basename(inputFile):
+    if 'MOBY' in MDB_in['SetID'].values:
         # 30. 'insitu_process_status', MDB_in['insitu_process_status']
-        M0 = MDB_in['insitu_process_status'].copy()
-        M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
-        M.attrs['long_name'] = "MOBY data reprocessing status: pre (0) or post (1) deployment calibration"
+        M0 = MDB_in['insitu_process_status'].copy(deep=True).load()
+        M = insitu_transform(insitu_old_shape, M0,fill=99)
+        M.attrs['long_name'] = "Insitu data reprocessing status: pre (0) or post (1) deployment calibration"
         M.attrs['units'] = "-"
         MDB_out['insitu_process_status'] = M
 
     # 31. 'insitu_latitude','insitu_lat',
-    M0 = MDB_in['insitu_lat'].copy()
-    M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
+    M0 = MDB_in['insitu_lat'].copy(deep=True).load()
+    M = insitu_transform(insitu_old_shape, M0,fill=-999)
     M.attrs['units'] = 'degrees_north'
     M.attrs['long_name'] = 'Latitude'
     MDB_out['insitu_latitude'] = M
 
     # 32. 'insitu_longitude','insitu_lon',
-    M0 = MDB_in['insitu_lon'].copy()
-    M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
+    M0 = MDB_in['insitu_lon'].copy(deep=True).load()
+    M = insitu_transform(insitu_old_shape, M0,fill=-999)
     M.attrs['units'] = 'degrees_east'
     M.attrs['long_name'] = 'Longitude'
     MDB_out['insitu_longitude'] = M
 
     # 33. 'insitu_status', 'insitu_status',
     if 'insitu_status' in MDB_in:
-        M0 = MDB_in['insitu_status'].copy()
+        M0 = MDB_in['insitu_status'].copy(deep=True).load()
         M1 = np.zeros(np.shape(M0),dtype=np.float64)
         for m0,m in enumerate(M0.values):
-            if m == 'Good':
+            if 'good' in m.lower():
                 M1[m0] = 1
-            elif m == 'Questionable':
+            elif 'ques' in m.lower():
                 M1[m0] = 2
         M0[:] = 0
-        M0 = M0.astype(np.float64)
+        M0 = M0.astype(int)
         M0[:] = M1
-        M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
+        M = insitu_transform(insitu_old_shape, M0,fill=-999)
         M.attrs['units'] = '-'
-        M.attrs['long_name'] = 'MOBY data status (1 = Good and 2 = Questionable)'
+        M.attrs['long_name'] = 'Data status (0= Neither Good nor Questionable, 1 = Good and 2 = Questionable)'
         MDB_out['insitu_status'] = M
 
     try:
         if 'insitu_comment' in MDB_in:
             #  'insitu_arm', 'insitu_comment',
-            M0 = MDB_in['insitu_comment'].copy()
+            M0 = MDB_in['insitu_comment'].copy(deep=True).load()
             M1 = np.zeros(np.shape(M0),dtype=np.float64)
             for m0,m in enumerate(M0.values):
                 M1[m0] = float(m.split(': ')[1])
@@ -1496,22 +1564,22 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False
             M0[:] = 0
             M0 = M0.astype(np.float64)
             M0[:] = M1
-            M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
+            M = insitu_transform(insitu_old_shape, M0,fill=-999)
             M.attrs['units'] = '-'
-            M.attrs['long_name'] = 'MOBY arms used: 1 = LuTop-LuMid, 2 = LuTop-LuBot, 7 = LuMid-LuBot'
+            M.attrs['long_name'] = 'Fixed arms used: 1 = LuTop-LuMid, 2 = LuTop-LuBot, 7 = LuMid-LuBot'
             MDB_out['insitu_arm'] = M
 
             #  'insitu_process_status',????????????????????????????]
-            M0 = MDB_in['insitu_comment'].copy()
+            M0 = MDB_in['insitu_comment'].copy(deep=True).load()
             M1 = np.zeros(np.shape(M0),dtype=np.float64)
             for m0,m in enumerate(M0.values):
                 M1[m0] = 1 # Discuss with Constant...
             M0[:] = 0
             M0 = M0.astype(np.float64)
             M0[:] = M1
-            M = insitu_transform(insitu_vars, M0,fill=9.969210e+36)
+            M = insitu_transform(insitu_old_shape, M0,fill=-999)
             M.attrs['units'] = '-'
-            M.attrs['long_name'] = 'MOBY data reprocessing status: pre (0) or post (1) deployment calibration'
+            M.attrs['long_name'] = 'Insitu data reprocessing status: pre (0) or post (1) deployment calibration'
             MDB_out['insitu_process_status'] = M
     except:
         pass
@@ -1524,14 +1592,17 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False
     # MDB_out = MDB_out.drop('satellite_detectors',dim=None)
 
     MDB_out.attrs['creation_time']   =  datetime.datetime.now(datetime.UTC).strftime('%Y-%m-%dT%H:%M:%S.%f')
-    MDB_out.attrs['MDB_version']     = '4'
+    MDB_out.attrs['MDB_version']     = wfc.get_last_commit()
     MDB_out.attrs['satellite']       = platform
     MDB_out.attrs['sensor']          = 'olci'
-    site = os.path.basename(outputFile).split('_')[-1]
+    site = os.path.basename(outputFile).split('_')[-1].split('.')[0]
     MDB_out.attrs['description']     =  '%s OLCI WFR L2 - %s Matchups Data Base' % (platform,site)
-    if site == 'MOBY':
-        MDB_out.attrs['moby_processing'] =  'Oct 2016'
-        MDB_out.attrs['data_policy']     =  'MOBY data have been downloaded from https://www.star.nesdis.noaa.gov/sod/moby/gold/. We acknowledge NOAA CoastWatch/OceanWatch for them. The applicable data policies must be followed. Please check at https://www.mlml.calstate.edu/moby/ about data usage policy.'
+    if 'MOBY' in MDB_in['SetID'].values:
+        MDB_out.attrs['data_policy'] =  ('MOBY data have been downloaded from https://www.star.nesdis.noaa.gov/sod/moby/gold/. '
+                                         'We acknowledge NOAA CoastWatch/OceanWatch for them. The applicable data policies must be followed. '
+                                         'Please check at https://www.mlml.calstate.edu/moby/ about data usage policy.'
+                                         'MOBY-Refresh and MARONET data have been downloaded from https://oceandata.sci.gsfc.nasa.gov'
+                                         )
     MDB_out.attrs['site'] = site
 
     return MDB_out
@@ -1577,6 +1648,7 @@ def MDBnew2old_and_RH(inputFile,outputFile,pathAncillary,platform,level='L2',RHf
                 keep_ids[s] = False
     MDB = MDB.isel({'satellite_id':keep_ids})
 
+    unlimited_dims = ['satellite_id']
 
     # Save MDB to netCDF4 - outputFile
-    wfc.store_netcdf(MDB,outputFile)
+    wfc.store_netcdf(MDB,outputFile,unlimited_dims=["satellite_id"])

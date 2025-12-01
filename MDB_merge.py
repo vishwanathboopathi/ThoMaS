@@ -193,56 +193,59 @@ def MDB_merge_main(options_batch):
                 # Skip merge if file already exists
                 MDBgroupFile = os.path.join(options['path_output'],'MDB',MDBgroupFile_type)
                 MDBgroupFile_exists = wfc.exists_remove_file(MDBgroupFile, options['overwrite_MDB'])
-                if MDBgroupFile_exists:
-                    continue
 
-                wfc.printSpec('Creating merged MDB for group "%s"' % groupID)
+                if not MDBgroupFile_exists:
 
-                # Merge list of MDBs, e.g. [MDB1,MDB2,MDB3]
-                MDB = xr.merge(MDBgroupsFiles[groupID][MDBgroupFile_type])
+                    wfc.printSpec('Creating merged MDB for group "%s"' % groupID)
 
-                # xarray: solve dtype issues:
-                varList = []
-                for mdb in MDBgroupsFiles[groupID][MDBgroupFile_type]:
-                    for mdb_var in mdb.variables.keys():
-                        if mdb_var not in varList:
-                            MDB[mdb_var] = MDB[mdb_var].astype(mdb[mdb_var].dtype)
-                            varList.append(mdb_var)
+                    # Merge list of MDBs, e.g. [MDB1,MDB2,MDB3]
+                    MDB = xr.merge(MDBgroupsFiles[groupID][MDBgroupFile_type])
 
-                # Fix issues with mixture of arrays and strings (bug produced when merging)
-                for v in list(MDB.variables.keys()):
-                    if MDB[v].dtype == "O":
-                        try:
-                            MDB[v].values = np.array([str(d.item() if isinstance(d, np.ndarray) else d) for d in MDB[v].values])
-                        except:
-                            pass
+                    # xarray: solve dtype issues:
+                    varList = []
+                    for mdb in MDBgroupsFiles[groupID][MDBgroupFile_type]:
+                        for mdb_var in mdb.variables.keys():
+                            if mdb_var not in varList:
+                                MDB[mdb_var] = MDB[mdb_var].astype(mdb[mdb_var].dtype)
+                                varList.append(mdb_var)
 
-                # Decompose MDB by camera...
-                if merge_case == 'cameras':
-                    MDB = IE2MDB.MDB_decompose_by_camera(MDB, options)
+                    # Fix issues with mixture of arrays and strings (bug produced when merging)
+                    for v in list(MDB.variables.keys()):
+                        if MDB[v].dtype == "O":
+                            try:
+                                MDB[v].values = np.array([str(d.item() if isinstance(d, np.ndarray) else d) for d in MDB[v].values])
+                            except:
+                                pass
 
-                # Compute statistics
-                MDB = IE2MDB.MDBstatistics(MDB, options)
+                    # Decompose MDB by camera...
+                    if merge_case == 'cameras':
+                        MDB = IE2MDB.MDB_decompose_by_camera(MDB, options)
 
-                # Add quality flag prevalence metrics
-                MDB = IE2MDB.MDBqualityFlags(MDB)
+                    # Compute statistics
+                    MDB = IE2MDB.MDBstatistics(MDB, options)
 
-                # Define global attributes
-                MDB.attrs['description'] = 'Matchup Data Base (MDB) file for group "%s" (merged)' % groupID
-                MDB.attrs = wfc.DB_general_attributes(MDB.attrs)
-                attrs = list(MDB.attrs.keys())
+                    # Add quality flag prevalence metrics
+                    MDB = IE2MDB.MDBqualityFlags(MDB)
 
-                # Delete insitu- and MDB-specific attributes
-                for attr in attrs:
-                    if attr.startswith('insitu_') or attr.startswith('MDB_'):
-                        del MDB.attrs[attr]
+                    # Define global attributes
+                    MDB.attrs['description'] = 'Matchup Data Base (MDB) file for group "%s" (merged)' % groupID
+                    MDB.attrs = wfc.DB_general_attributes(MDB.attrs)
+                    attrs = list(MDB.attrs.keys())
 
-                # Save to netCDF
-                wfc.store_netcdf(MDB,MDBgroupFile)
+                    # Delete insitu- and MDB-specific attributes
+                    for attr in attrs:
+                        if attr.startswith('insitu_') or attr.startswith('MDB_'):
+                            del MDB.attrs[attr]
 
-                # CSV containing set-by-set and group statistics
-                if options['MDB_stats_plots']:
-                    IE2MDB.MDB2CSV(MDBgroupFile)
+                    # Save to netCDF
+                    wfc.store_netcdf(MDB,MDBgroupFile)
+
+                    # CSV containing set-by-set and group statistics
+                    if options['MDB_stats_plots']:
+                        IE2MDB.MDB2CSV(MDBgroupFile)
+
+                if options['MDB_old_format'] and os.path.exists(MDBgroupFile) and merge_case == 'standard':
+                    IE2MDB.MDBold_build(MDBgroupFile,options)
 
             # Do not plot if compare_collections = True (it will be done for the CBQ and IBQ cases)
             # Exception: if MDB_plots_uncompared_sets = True

@@ -19,5 +19,6 @@ dependencies:
   - conda-forge::ephem
   - conda-forge::jupyter
   - conda-forge::seaborn
-  - eumetsat::eumdac
+  - conda-forge::networkx
   - conda-forge::urllib3
+  - eumetsat::eumdac

@@ -241,9 +241,10 @@ def ApplyBRDF2EDB(EDB,satellite_BRDF):
 
     return EDB
 
-def flagMatrices_combine(minifile, FS):
+def flagMatrices_combine(minifileName, minifile, FS):
     '''
     Fuse two flag matrices if required
+    :param minifileName: an string, /full/path/to/minifile.nc
     :param minifile: an xarray dataset, a minifile
     :param FS: dictionary, containing info on SatData and minifile file structure
     :return:
@@ -253,7 +254,8 @@ def flagMatrices_combine(minifile, FS):
     flags_name = wfc.splitS(FS['flags_name'])
     for flags_name_set in flags_name:
         if flags_name_set not in minifile:
-            raise ValueError('flag variable %s not found in minifile. Please check input in SatData_minifiles_config' % flags_name_set)
+            raise ValueError('flag variable %s not found in minifile:\n%s\n'
+                             'Please check if minifile is corrupted and the definition of the "flags_name" parameter in SatData_minifiles_config' % (flags_name_set, minifileName))
 
         if FS.get('flag_meanings') != 'standard':
             minifile[flags_name_set].flag_meanings = FS['flag_meanings_%s' % flags_name_set]
@@ -408,6 +410,7 @@ def minifiles2EDB_main(options):
         sensor    = setInfo['Sensor']
         level     = setInfo['Level']
         processor = setInfo['Processor']
+        collHash  = setInfo['CollectionHash']
         coll      = setInfo['Collection']
         res       = setInfo['Resolution']
         setID     = setInfo['SetID']
@@ -419,8 +422,8 @@ def minifiles2EDB_main(options):
 
         # Load list of matching minifiles
         path_to_minifilesLists = os.path.join(options['path_output'], 'minifilesLists')
-        minifilesList0 = os.path.join(path_to_minifilesLists, '_'.join(['minifilesList', platform, sensor, level, processor, coll, res, setID]) + '.txt')
-        minifilesError = os.path.join(path_to_minifilesLists, '_'.join(['errorSceneLog', platform, sensor, level, processor, coll, res, setID]) + '.txt')
+        minifilesList0 = os.path.join(path_to_minifilesLists, '_'.join(['minifilesList', platform, collHash, sensor, level, processor, coll, res, setID]) + '.txt')
+        minifilesError = os.path.join(path_to_minifilesLists, '_'.join(['errorSceneLog', platform, collHash, sensor, level, processor, coll, res, setID]) + '.txt')
         try:
             minifilesList = sorted([minifile.replace('\n', '') for minifile in open(minifilesList0, 'r').readlines()])
         except:
@@ -616,16 +619,16 @@ def minifiles2EDB_main(options):
                 # List of extrIDs for which the corresponding minifile is found to be corrupted
                 extrID_corrupted = []
 
-                for extrID,imgPath in extractions.items():
+                for extrID,minifileName in extractions.items():
                     wfc.printSpec('')
-                    latIS, lonIS, _ = wfc.minifileSuffix2latLonWinSize(imgPath)
-                    SatData_name = '.'.join(os.path.basename(imgPath).split('.')[:-2])
+                    _, latIS, lonIS, _ = wfc.minifileSuffix2latLonWinSize(minifileName)
+                    SatData_name = '.'.join(os.path.basename(minifileName).split('.')[:-2])
 
                     # TODO: check!
                     minifiles_winSize = int(options['minifiles_winSize'])
                     try:
                         # minifile in its original size
-                        minifile0 = xr.open_dataset(imgPath, engine='netcdf4') # pre-sliced minifile
+                        minifile0 = xr.open_dataset(minifileName, engine='netcdf4') # pre-sliced minifile
 
                         winSizeMF = len(minifile0.rows)
 
@@ -636,17 +639,17 @@ def minifiles2EDB_main(options):
 
                         assert (len(minifile0.rows) == len(minifile0.columns) == minifiles_winSize)
                     except:
-                        wfc.printSpec('Corrupted minifile %s, removing from Extraction Data Base' % os.path.basename(imgPath))
+                        wfc.printSpec('Corrupted minifile %s, removing from Extraction Data Base' % os.path.basename(minifileName))
 
                         # Mark extrID as corrupted
                         extrID_corrupted.append(extrID)
 
                         # Remove from minifilesList log and add to error log
-                        wfc.append2listlog(os.path.dirname(minifilesError),os.path.basename(minifilesError),imgPath)
-                        wfc.delete_from_listlog(os.path.dirname(minifilesList0),os.path.basename(minifilesList0),imgPath)
+                        wfc.append2listlog(os.path.dirname(minifilesError),os.path.basename(minifilesError),minifileName)
+                        wfc.delete_from_listlog(os.path.dirname(minifilesList0),os.path.basename(minifilesList0),minifileName)
 
                         # remove from minifilesList
-                        minifilesList = [mf for mf in minifilesList if mf != imgPath]
+                        minifilesList = [mf for mf in minifilesList if mf != minifileName]
 
                         # Abort EDB creation if no un-corrupted minfiles are left...
                         if len(minifilesList) == 0:
@@ -664,7 +667,7 @@ def minifiles2EDB_main(options):
                     # Fill EDB with data...
                     # 1) Ancillary info
                     # 1.1) Acquisition time
-                    EDB['acquisition_time'].loc[{'extractions': extrID}] = wfc.dateUTC(os.path.basename(imgPath), FS, product_stage='minifiles').replace(' ','T')
+                    EDB['acquisition_time'].loc[{'extractions': extrID}] = wfc.dateUTC(os.path.basename(minifileName), FS, product_stage='minifiles').replace(' ','T')
                     # 1.2) lat, lon of station, i.e. as reported in the minifile suffix
                     EDB['query_lat'].loc[{'extractions': extrID}] = latIS
                     EDB['query_lon'].loc[{'extractions': extrID}] = lonIS
@@ -681,7 +684,7 @@ def minifiles2EDB_main(options):
                         EDB['query_lon'].attrs['standard-name'] = 'Queried longitude (e.g. of insitu measurement).'
                         EDB['SatData_name'].attrs['standard-name'] = 'SatData name.'
 
-                    minifile = flagMatrices_combine(minifile, FS)
+                    minifile = flagMatrices_combine(minifileName, minifile, FS)
                     # 1.3) values of all ancillary products at the centroid of the macropixel
                     for prod in ancillary:
                         if prod + '_special-dimensions' not in FS:

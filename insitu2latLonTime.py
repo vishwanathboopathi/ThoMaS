@@ -10,6 +10,7 @@ import get_ancillary as anc
 import insitu2satellite_spectralMatching as i2s_spectral
 from SeaBASS_revert_Excel_changes import SeaBASS_revert_Excel_changes
 import AERONETOC2OCDB
+import WHYPERNET2OCDB
 import MOBY2OCDB
 import MARONET2OCDB
 import MOBYref2OCDB
@@ -43,6 +44,9 @@ def insitu_data2OCDBfile(insitu_input,options):
         wfc.printSpec('Downloading AERONET-OC data from %s and converting to OCDB/SeaBASS format!' % (
             options['AERONETOC_URL'].replace('%%s',options['AERONETOC_dataLevel'].replace('.',''))))
         AERONETOC2OCDB.AERONETOC2OCDB_main(insitu_input,options)
+    if options['insitu_data2OCDBfile'] == 'WHYPERNET':
+        wfc.printSpec('Converting WHYPERNET data to OCDB/SeaBASS format!')
+        WHYPERNET2OCDB.WHYPERNET2OCDB_main(insitu_input,options)
     elif options['insitu_data2OCDBfile'] == 'MOBY':
         wfc.printSpec('Downloading MOBY data from %s and converting to OCDB/SeaBASS format!' % options['MOBY_URL'])
         MOBY2OCDB.MOBY2OCDB_main(insitu_input,options)
@@ -439,14 +443,14 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF):
 
 def insitu2latLonTimeRanges_IDB(insitu_input,options):
     '''
-    Create Insitu Data Base file and a latLonTimeRanges.csv, corresponding to the inputted insitu submission in OCDB format
+    Create Insitu Data Base file and a latLonTimeRanges_SetID.csv file, corresponding to the inputted insitu submission in OCDB format
 
     :param insitu_input: a string, /full/path/to/SeaBASS_file.sb
     :param options: dictionary, containing the info of config_file.ini.
     :return:
     latLonTime: a pd.DataFrame, with lat-lon and time windows associated to each station in insitu_input
     IDB: Insitu Data Base xr.Dataset, with all the information contained in insitu_input.
-        - saves the IDB netCDF file and a latLonTimeRanges.csv file
+        - saves the IDB netCDF file and a latLonTimeRanges_SetID.csv file
     '''
 
     SetID = options['SetID']
@@ -631,7 +635,7 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
         else:
             insitu_data[field] = insitu_data[field].astype(IDB_config[fieldSuffix + '_dtype'])
 
-    # Create latLonTimeRanges.csv
+    # Create latLonTimeRanges_SetID.csv
     latLonTime = insitu_data[['lat','lon','time_start','time_stop']]
     latLonTime = latLonTime.rename({'lat': 'Lat', 'lon': 'Lon'}, axis=1)
     latLonTime.index.name = 'StationID'
@@ -786,7 +790,7 @@ def build_IDB(IDB_pack, platform, sensor, options):
 
 def insitu2latLonTimeRanges_batch(options):
     '''
-    Create IDB netCDF file and latLonTimeRanges.csv file by concatenating all SeaBASS files inputted in
+    Create IDB netCDF file and latLonTimeRanges_SetID.csv file by concatenating all SeaBASS files inputted in
     options['insitu_input'].
     param: options: a dictionary, the options specified in config_file.ini + config_defaults.json
     '''
@@ -825,6 +829,8 @@ def insitu2latLonTimeRanges_batch(options):
         if IDBfile_exists:
             continue
 
+        latLonFlag = False
+
         # parse insitu_inputs and iterate in SeaBASS files.
         insitu_inputs = wfc.splitS(options['insitu_input'])
         for i0, insitu_input0 in enumerate(insitu_inputs):
@@ -845,14 +851,20 @@ def insitu2latLonTimeRanges_batch(options):
             if i0 not in IDB_packs:
                 IDB_packs[i0] = insitu2latLonTimeRanges_IDB(insitu_input,options)
 
+                # if empty skip
+                if len(IDB_packs[i0]['IDB_DF']['lat']) == 0:
+                    print('SeaBASS file with header but without content... skipping.')
+                    continue
+
             latLonTime0 = IDB_packs[i0]['latLonTime']
             IDB0 = build_IDB(IDB_packs[i0], platform, sensor, options)
 
 
             # Initialize IDB and latLonTime
-            if i0 == 0:
+            if not latLonFlag:
                 latLonTime = latLonTime0.copy()
                 IDB = IDB0.copy()
+                latLonFlag = True
                 continue
 
             # Append latLonTime associated to current SeaBASS submission with previous iterations
@@ -883,11 +895,14 @@ def insitu2latLonTimeRanges_batch(options):
             for at in ['contact', 'investigators', 'affiliations', 'experiment', 'cruise']:
                 IDB.attrs[at] = ','.join([IDB.attrs[at],IDB0.attrs[at]])
 
+        if 'IDB' not in locals():
+            raise ValueError('No insitu data could be extracted from the SeaBASS input(s).')
+
         # Save outputs
         wfc.store_netcdf(IDB, IDBfile)
 
         if not latLonTime_saved:
-            latLonTime.to_csv(os.path.join(options['path_output'],'latLonTimeRanges.csv'))
+            latLonTime.to_csv(os.path.join(options['path_output'],'latLonTimeRanges_%s.csv' % SetID))
             latLonTime_saved = True
 
 

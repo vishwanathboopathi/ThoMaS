@@ -173,7 +173,7 @@ e.g.
 		:satellite_Processor = "IPF" ;
 		:satellite_Collection = "OL__L2M.003" ;
 		:satellite_Resolution = "FR" ;
-		:satellite_path_to_latLonTimeRanges = "/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/OC_IMP/PS113a/latLonTimeRanges.csv" ;
+		:satellite_path_to_latLonTimeRanges = "/tcenas/s3optcal/workdata/ocean_colour/EXTRACTIONS/OC_IMP/PS113a/latLonTimeRanges_OCIMP.csv" ;
 		:satellite_path_to_SatData = "local:/tcenas/s3optcal/workdata/ocean_colour/oc-imp/iop_astrid/LSD" ;
 		:satellite_BRDF = "M02" ;
 		:satellite_stats_stages = "final" ;

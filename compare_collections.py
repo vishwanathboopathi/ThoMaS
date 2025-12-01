@@ -2,7 +2,8 @@ import xarray as xr
 import os
 import numpy as np
 import seaborn as sns
-from collections import OrderedDict
+import networkx as nx
+from itertools import combinations
 import pandas as pd
 import matplotlib.pyplot as plt
 import datetime
@@ -12,11 +13,74 @@ import buildSatelliteDatasets
 import workflow_common as wfc
 
 
-def compare_collections_MDB(setInfo_A, setInfo_B, path_compare, options):
+def compare_collections_get_matching_tuples(sets, platforms, options):
     '''
-    Create MDBs for all concurrent and mutually exclusive matchups of sets A and B.
-    setInfo_A: a dict, containing the information of set A
-    setInfo_B: a dict, containing the information of set B
+    Get matching tuples when comparing N collections.
+    - lat-lon-time coordinates from a given point match another one if thresholds are not exceeded. Then an "edge" is established
+    - A tuple of matching points (each belonging to a different set) is found when they form a "clique", i.e. they all match within the given thresholds.
+        e.g. Let A be a lat-lon-time point for Collection A, B be a lat-lon-time point for Collection B, same for C and D
+            Then (A,B,C,D) is a matching tuple if A<->B, A<->C, A<->D, B<->C, B<->D, C<->D
+    - If a given tuple shares any point with another tuple, then only the one with less "dispersion" (standard deviation) is kept.
+        e.g. Let (A1,B1,C1,D1), and (A1,B2,C2,D2) be two matching tuples, for which
+            std(A1,B1,C1,D1) = 1
+            std(A1,B2,C2,D2) = 2
+            Then, as they share D1, only (A1,B1,C1,D1) is kept (they are "closest" as std is lower).
+    '''
+
+    #### Define graph edges
+    # Number of sets
+    N = len(sets)
+
+    # Combinations of sets
+    set_combinations = list(combinations(range(N), 2))
+
+    # Define graph "edges" for each set pair
+    matching_pairs = []
+    for (s0,s1) in set_combinations:
+        # Read thresholds to establish which matchups are concurrent between sets and which aren't.
+        thresholds = np.zeros((6,))  # 6 = (lat+lon+time) * (insitu+satellite). In principle, threshold are the same for both satellite and insitu
+        thresholds[3:] = wfc.compare_collections_thresholds(platforms[s0], platforms[s1], options)
+        thresholds[:3] = thresholds[3:]
+
+        # matching pairs between set s0 and set s1
+        matching_pairs0 = np.atleast_2d(wfc.get_matching_pairs(sets[s0], sets[s1], thresholds, unique=False))
+
+        # If no edges found for a given combination, then cliques won't exist, i.e. no matching tuples
+        if np.size(matching_pairs0) == 0:
+            return np.array([])
+
+        # Transform to dsitinctive strings before composing graph
+        matching_pairs = matching_pairs + [['Coll%s_Node%s' % (s0, i), 'Coll%s_Node%s' % (s1, j)] for (i, j) in matching_pairs0]
+
+    # Create graph from the edges found.
+    G = nx.Graph(matching_pairs)
+
+    # Find all cliques and keep those with size N (larger should not exist, smaller are not relevant)
+    cliques_size_N = [sorted(clique) for clique in list(nx.find_cliques(G)) if len(clique) == N]
+    cliques_size_N = np.atleast_2d(np.array([[int(n.split('_Node')[1]) for n in clique] for clique in cliques_size_N]))
+
+    # Find dispersion
+    cliques_dispersion = np.atleast_2d(np.array([np.array([sets[s][node] for s, node in enumerate(clique)]) for clique in cliques_size_N]))
+    cliques_dispersion = np.linalg.norm(np.std(cliques_dispersion, axis=1), axis=-1)
+
+    # Transform to dataframe
+    cliques_df = pd.DataFrame(cliques_size_N)
+    cliques_df['norm'] = cliques_dispersion
+
+    # When two or more cliques share a node, then keep only the clique with lowest norm
+    for s in range(N):
+        cliques_df = cliques_df.loc[cliques_df.groupby(s)['norm'].idxmin(),:]
+
+    # Sort by first collection, transform to np.array
+    matching_tuples = cliques_df[list(range(N))].sort_values(by=0, inplace=False).to_numpy()
+
+    return matching_tuples
+
+
+def compare_collections_MDB(setsInfo, path_compare, options, merge_case='standard'):
+    '''
+    Create MDBs for all concurrent and mutually exclusive matchups of sets contained in setsInfo.
+    setsInfo: a tuple, each element containing a dict, containing the information of each set
     path_compare: a string, /full/path/to/compare/collections/path
     options: a dict, the options.
 
@@ -24,15 +88,15 @@ def compare_collections_MDB(setInfo_A, setInfo_B, path_compare, options):
     D, a dictionary, with everything cached for the comparison.
     If no concurrent matchups, return None
 
-    # Name convention for the subsets of collections A and B:
+    # Name convention for the subsets of the collections:
     # o = original (e.g. the original MDB of the collection)
     # a = all concurrent (i.e. sub-setted for the concurrent matchups, also IBQ Individual Based Quality)
     # e = mutually excluded (i.e. sub-setted for the mutually valid matchups, also CBQ Common Based Quality)
 
     # Name convention for the iteration variables
-    # d0: 0 or 1
-    # d: 'A' or 'B'
-    # dv: values of D['A'} and D['B']
+    # d0: 0, 1, ...
+    # d: 'set00', 'set01', ...
+    # dv: values of D['set00'], D['set01'], ...
     '''
 
     # Define output paths for sets a and e
@@ -40,8 +104,7 @@ def compare_collections_MDB(setInfo_A, setInfo_B, path_compare, options):
     path_mutually_valid = os.path.join(path_compare, 'mutually_valid_matchups_CBQ')
 
     # Initialise output dictionary
-    D = {'A': {'filename_o':setInfo_A['MDBfile'],'setInfo':setInfo_A, 'filestruct':wfc.fileStruct(setInfo_A, options)},
-         'B': {'filename_o':setInfo_B['MDBfile'],'setInfo':setInfo_B, 'filestruct':wfc.fileStruct(setInfo_B, options)}}
+    D = {('set%02d' % d0): {'filename_o':setInfo['MDBfile'],'setInfo':setInfo, 'filestruct':wfc.fileStruct(setInfo, options)} for d0,setInfo in enumerate(setsInfo)}
 
     # Check if MDBs A/B o/a/e exist...
     for d,dv in D.items():
@@ -49,8 +112,10 @@ def compare_collections_MDB(setInfo_A, setInfo_B, path_compare, options):
             D[d]['filename_%s'    % mdb_type] = os.path.join(mdb_type_path, 'MDB', '%s_%s.nc' % (os.path.basename(dv['filename_o'])[:-len('.nc')],mdb_type_path.split('_')[-1]))
             D[d]['file_exists_%s' % mdb_type] = wfc.exists_remove_file(dv['filename_%s' % mdb_type], options['overwrite_MDB'], verbose=False)
 
+    MDB_a_exists_all = np.all([v['file_exists_a'] for v in D.values()])
+
     # If both MDB_a exist, read them into D, otherwise create them
-    if D['A']['file_exists_a'] and D['B']['file_exists_a']:
+    if MDB_a_exists_all:
         # Read MDBs "a"
         for d, dv in D.items():
             D[d]['mdb_a'] = xr.open_dataset(dv['filename_a'], engine='netcdf4', decode_times=False, decode_timedelta=False)
@@ -72,26 +137,26 @@ def compare_collections_MDB(setInfo_A, setInfo_B, path_compare, options):
             D[d]['llt'] = np.array([D[d]['mdb_o'][            'insitu_lat'].values,D[d]['mdb_o'][            'insitu_lon'].values,insitu_times,
                                     D[d]['mdb_o']['satellite_centroid_lat'].values,D[d]['mdb_o']['satellite_centroid_lon'].values,satellite_times]).T
 
-        # Read thresholds to establish which matchups are concurrent between A and B and which aren't.
-        thresholds = np.zeros((6,))
-        thresholds[3:] = wfc.compare_collections_thresholds(D['A']['setInfo']['Platform'],D['B']['setInfo']['Platform'],options)
-        thresholds[:3] = thresholds[3:]
+
+        sets = tuple([D[d]['llt'] for d in D.keys()])
+        platforms = tuple([D[d]['setInfo']['Platform'] for d in D.keys()])
 
         # Get list of concurrent matchups
-        MU = wfc.get_matching_pairs(D['A']['llt'], D['B']['llt'], thresholds, unique=True)
-
-        # Create MDB "a" by subsetting MDB "o"
-        for d0,d in enumerate(D.keys()):
-            mu_all = D[d]['mdb_o'].matchup_id_all.values[MU[:,d0]]
-            mu_only_valid = np.array([mu for mu in mu_all if mu in D[d]['mdb_o'].matchup_id], dtype='object')
-            D[d]['mdb_a'] = D[d]['mdb_o'].sel({'matchup_id_all':mu_all, 'matchup_id':mu_only_valid})
-            D[d]['mdb_a'].attrs['Subsetting'] = 'IBQ'
+        MU = compare_collections_get_matching_tuples(sets,platforms, options)
 
         # Skipping the whole comparison if no concurrent matchups found
         if len(MU) == 0:
-            print('No concurrent matchups found between %s and %s, skipping comparison..' % (os.path.basename(D['A']['filename_o']['setInfo_A']['MDBfile']),os.path.basename(D['B']['filename_o']['setInfo_B']['MDBfile'])))
+            print('No concurrent matchups found, skipping comparison..')
             return
         else:
+
+            # Create MDB "a" by subsetting MDB "o"
+            for d0, d in enumerate(D.keys()):
+                mu_all = D[d]['mdb_o'].matchup_id_all.values[MU[:, d0]]
+                mu_only_valid = np.array([mu for mu in mu_all if mu in D[d]['mdb_o'].matchup_id], dtype='object')
+                D[d]['mdb_a'] = D[d]['mdb_o'].sel({'matchup_id_all': mu_all, 'matchup_id': mu_only_valid})
+                D[d]['mdb_a'].attrs['Subsetting'] = 'IBQ'
+
             # Create directories if non-existent
             if not os.path.exists(path_all_concurrent):
                 os.makedirs(os.path.join(path_all_concurrent,'MDB'))
@@ -101,13 +166,14 @@ def compare_collections_MDB(setInfo_A, setInfo_B, path_compare, options):
     # Build MDB for mutually valid matchups (MDB "e")
 
     # If existing, read them, otherwise find mutually valid sets with "satellite_flags_macropixel"
-    if D['A']['file_exists_e'] and D['B']['file_exists_e']:
+    MDB_e_exists_all = np.all([v['file_exists_e'] for v in D.values()])
+    if MDB_e_exists_all:
         # Read MDBs "e"
         for d, dv in D.items():
             D[d]['mdb_e'] = xr.open_dataset(dv['filename_e'], engine='netcdf4', decode_times=False, decode_timedelta=False)
     else:
         # Mutually valid matchups from the "a" subset...
-        mutually_valid_0 = (D['A']['mdb_a']['satellite_flags_macropixel'] == 0).values & (D['B']['mdb_a']['satellite_flags_macropixel'] == 0).values
+        mutually_valid_0 = np.all(np.atleast_2d(np.array([(D[d]['mdb_a']['satellite_flags_macropixel'] == 0).values for d in D.keys()])), axis=0)
         for d0, d in enumerate(D.keys()):
             mu_all = D[d]['mdb_a'].matchup_id_all[mutually_valid_0]
             mu_only_valid = np.array([mu for mu in mu_all.values if mu in D[d]['mdb_a'].matchup_id.values], dtype='object')
@@ -122,7 +188,8 @@ def compare_collections_MDB(setInfo_A, setInfo_B, path_compare, options):
                 continue
             # Re-compute the statistics for the subsetted MDBs (statistics will be skipped if options['MDB_stats_plots'] = False
             if not dv['file_exists_%s' % mdb_type]:
-                dv['mdb_%s' % mdb_type] = IE2MDB.MDB_decompose_by_camera(dv['mdb_%s' % mdb_type], options)
+                if merge_case == 'cameras':
+                    dv['mdb_%s' % mdb_type] = IE2MDB.MDB_decompose_by_camera(dv['mdb_%s' % mdb_type], options)
                 dv['mdb_%s' % mdb_type] = IE2MDB.MDBstatistics(dv['mdb_%s' % mdb_type],options).sortby(dv['mdb_%s' % mdb_type]['satellite_SatData_name'])
                 dv['mdb_%s' % mdb_type] = IE2MDB.MDBqualityFlags(dv['mdb_%s' % mdb_type])
 
@@ -170,7 +237,7 @@ def compare_collections_flags(D,path_compare, SetID, Resolution, protocol, winSi
 
     # tags to define file names and titles
     output_tag0 = '%s_%s_%s_%sx%s' % (SetID, Resolution, protocol, winSize, winSize)
-    output_tag = '%s__%s__VS__%s' % (output_tag0,D['A']['setInfo']['collection_tag'],D['B']['setInfo']['collection_tag'])
+    output_tag = '%s__%s__VS__%s' % (output_tag0,D['set00']['setInfo']['collection_tag'],D['set01']['setInfo']['collection_tag'])
 
     # Define paths
     path_compare_flags = os.path.join(path_compare,'compare_flags_and_screening',output_tag0)
@@ -187,7 +254,7 @@ def compare_collections_flags(D,path_compare, SetID, Resolution, protocol, winSi
         os.makedirs(os.path.join(path_compare_flags))
 
     # Extract number of concurrent matchups
-    N = len(D['A']['mdb_a'].matchup_id_all)
+    N = len(D['set00']['mdb_a'].matchup_id_all)
 
     # Compile flag prevalence into D for both collections
     for d, dv in D.items():
@@ -243,7 +310,7 @@ def compare_collections_flags(D,path_compare, SetID, Resolution, protocol, winSi
     for flag_type in flag_confusion_matrices.keys():
 
         # Initialise confusion matrices only for those flags which are common to both collections
-        flag_confusion_matrices[flag_type] = {f:pd.DataFrame(index=['YES/ON', 'NO/OFF'], columns=['YES/ON', 'NO/OFF'],dtype=int) for f in D['A'][flag_type]['bitmap'].keys() if f in D['B'][flag_type]['bitmap'].keys()}
+        flag_confusion_matrices[flag_type] = {f:pd.DataFrame(index=['YES/ON', 'NO/OFF'], columns=['YES/ON', 'NO/OFF'],dtype=int) for f in D['set00'][flag_type]['bitmap'].keys() if f in D['set01'][flag_type]['bitmap'].keys()}
 
         # Loop for each flag in the given flag group
         for flag in flag_confusion_matrices[flag_type].keys():
@@ -286,15 +353,15 @@ def compare_collections_flags(D,path_compare, SetID, Resolution, protocol, winSi
 
         f.write('\n\nCOLLECTIONS INFO\n\n')
         f.write('%s,%s,%s\n' % ('Collection Nr.', '1 (rows)'                         , '2 (columns)'                      ))
-        f.write('%s,%s,%s\n' % ('Collection Tag', D['A']['setInfo']['collection_tag'], D['B']['setInfo']['collection_tag']))
-        f.write('%s,%s,%s\n' % ('Platform'      , D['A']['setInfo']['Platform'      ], D['B']['setInfo']['Platform'      ]))
-        f.write('%s,%s,%s\n' % ('Sensor'        , D['A']['setInfo']['Sensor'        ], D['B']['setInfo']['Sensor'        ]))
-        f.write('%s,%s,%s\n' % ('Level'         , D['A']['setInfo']['Level'         ], D['B']['setInfo']['Level'         ]))
-        f.write('%s,%s,%s\n' % ('Processor'     , D['A']['setInfo']['Processor'     ], D['B']['setInfo']['Processor'     ]))
-        f.write('%s,%s,%s\n' % ('Collection'    , D['A']['setInfo']['Collection'    ], D['B']['setInfo']['Collection'    ]))
+        f.write('%s,%s,%s\n' % ('Collection Tag', D['set00']['setInfo']['collection_tag'], D['set01']['setInfo']['collection_tag']))
+        f.write('%s,%s,%s\n' % ('Platform'      , D['set00']['setInfo']['Platform'      ], D['set01']['setInfo']['Platform'      ]))
+        f.write('%s,%s,%s\n' % ('Sensor'        , D['set00']['setInfo']['Sensor'        ], D['set01']['setInfo']['Sensor'        ]))
+        f.write('%s,%s,%s\n' % ('Level'         , D['set00']['setInfo']['Level'         ], D['set01']['setInfo']['Level'         ]))
+        f.write('%s,%s,%s\n' % ('Processor'     , D['set00']['setInfo']['Processor'     ], D['set01']['setInfo']['Processor'     ]))
+        f.write('%s,%s,%s\n' % ('Collection'    , D['set00']['setInfo']['Collection'    ], D['set01']['setInfo']['Collection'    ]))
 
-        f.write('\n\nCONFUSION MATRICES\nCollection %s in rows\nCollection %s in columns\n\n' % (D['A']['setInfo']['collection_tag'],
-                                                                                                 D['B']['setInfo']['collection_tag']))
+        f.write('\n\nCONFUSION MATRICES\nCollection %s in rows\nCollection %s in columns\n\n' % (D['set00']['setInfo']['collection_tag'],
+                                                                                                 D['set01']['setInfo']['collection_tag']))
     f.close()
 
     # Append each confusion matrix to CSV
@@ -336,10 +403,10 @@ def compare_collections_flags(D,path_compare, SetID, Resolution, protocol, winSi
                     flagStr_A =  '%s (N=%s)' % (flag, N)
                     flagStr_B =  '%s (N=%s)' % (flag, N)
                 elif flag_type  == 'flags_groups':
-                    flagStr_A = '%s (N=%s)\n[=%s]' % (flag, N, ' + '.join(D['A']['flags_groups']['flags_in_group'][flag]))
-                    flagStr_B = '%s (N=%s)\n[=%s]' % (flag, N, ' + '.join(D['B']['flags_groups']['flags_in_group'][flag]))
-                ax_label_A = '%s\n%s' % (D['A']['setInfo']['collection_tag'], flagStr_A)
-                ax_label_B = '%s\n%s' % (D['B']['setInfo']['collection_tag'], flagStr_B)
+                    flagStr_A = '%s (N=%s)\n[=%s]' % (flag, N, ' + '.join(D['set00']['flags_groups']['flags_in_group'][flag]))
+                    flagStr_B = '%s (N=%s)\n[=%s]' % (flag, N, ' + '.join(D['set01']['flags_groups']['flags_in_group'][flag]))
+                ax_label_A = '%s\n%s' % (D['set00']['setInfo']['collection_tag'], flagStr_A)
+                ax_label_B = '%s\n%s' % (D['set01']['setInfo']['collection_tag'], flagStr_B)
 
                 # Plot...
                 fig, ax = plt.subplots(figsize=(10, 10), dpi=300)
@@ -374,14 +441,16 @@ def compare_collections_batch(options,merge_case='standard'):
         satellite_datasets = buildSatelliteDatasets.buildSatelliteDatasets(options, save_flag=False)
 
     # Get pairs of comparable collections, extraction protocols and window sizes.
-    comparable_pais = wfc.get_collection_pairs(satellite_datasets,options)
+    comparable_pairs  = wfc.get_collection_tuples(satellite_datasets, options, mode='pairs')
+    comparable_tuples = wfc.get_collection_tuples(satellite_datasets, options, mode='tuples')
+
     protocols = wfc.splitS(options['EDB_protocols_L2'])
     EDB_winSizes = wfc.splitS(options['EDB_winSizes'])
 
     # Compare collections for each requested extraction protocol and window size.
     for protocol in protocols:
         for winSize in EDB_winSizes:
-            for setsInfo in comparable_pais:
+            for setsInfo in comparable_pairs + comparable_tuples:
 
                 # Define a collection tag for each of the two collections, and check whether the required MDBs exist
                 MDBfiles_exist = True
@@ -400,20 +469,17 @@ def compare_collections_batch(options,merge_case='standard'):
                 # If source MDB does not exist for any of the two collections, skip comparison
                 if MDBfiles_exist:
 
-                    # Ensure that same order is used to avoid unnecessary differences in the confusion matrices, etc.
-                    if setsInfo[0]['collection_tag'] > setsInfo[1]['collection_tag']:
-                        setsInfo = (setsInfo[1], setsInfo[0])
+                    collections_tag0 = ' vs. '.join([setsInfo[i]['collection_tag'] for i in range(len(setsInfo))])
+                    collections_tag1 = '_VS_'.join(['%s_%s' % (setsInfo[i]['Platform'],setsInfo[i]['CollectionHash']) for i in range(len(setsInfo))])
 
-                    print('compare collections: Protocol: %s, Window size: %s. Collections: %s vs. %s' % (protocol, winSize, setsInfo[0]['collection_tag'],setsInfo[1]['collection_tag']))
+                    print('compare collections: Protocol: %s, Window size: %s. Collections: %s' % (protocol, winSize, collections_tag0))
+                    print('compare collections: Collection hashes: %s' % collections_tag1)
 
                     # Path for all the comparison outputs
-                    path_compare = os.path.join(options['path_output'], 'compare_collections', '%s%s___VS___%s' % (
-                                                setsInfo[0]['collection_tag'],
-                                                (40 - len(setsInfo[0]['collection_tag']))*'_',
-                                                setsInfo[1]['collection_tag']))
+                    path_compare = os.path.join(options['path_output'], 'compare_collections', collections_tag1)
 
                     # Compute the subsetted MDBs (all concurrent matchups - or IBQ, Individual Base Quality - and mutually exclusive - or CBQ, Common Base Quality)
-                    D = compare_collections_MDB(setsInfo[0], setsInfo[1], path_compare, options)
+                    D = compare_collections_MDB(setsInfo, path_compare, options, merge_case=merge_case)
 
-                    if (D is not None) and (merge_case == 'standard'):
-                        compare_collections_flags(D, path_compare, setInfo['SetID'], setInfo['Resolution'], protocol, winSize, options)
+                    if (D is not None) and (merge_case == 'standard') and (len(setsInfo) ==  2):
+                        compare_collections_flags(D, path_compare, setsInfo[0]['SetID'], setsInfo[0]['Resolution'], protocol, winSize, options)

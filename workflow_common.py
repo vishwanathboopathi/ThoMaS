@@ -25,6 +25,18 @@ This script contains many of the 'common' functions used by more than one routin
 
 author: Juan Ignacio Gossn (EUMETSAT)
 '''
+
+def get_last_commit():
+    '''TODO'''
+    repo_path = os.path.dirname(__file__)
+    head_file = os.path.join(repo_path, '.git', 'HEAD')
+    ref = open(head_file, 'r').readlines()[0].strip()
+    if ref.startswith("ref:"):
+        ref_path = os.path.join(repo_path, '.git', ref.split(" ")[1])
+        return open(ref_path, 'r').readlines()[0].strip()
+    else:
+        return ref
+
 break_json = os.path.join(os.path.dirname(__file__), 'ThoMaS_break.json')
 
 def ThoMaS_break_True():
@@ -46,7 +58,10 @@ def printSpec(print_string):
     if len(print_string) > 0:
         print(print_string)
     with open(break_json, 'r') as f:
-        ThoMaS_break = json.load(f)
+        try:
+            ThoMaS_break = json.load(f)
+        except:
+            ThoMaS_break = {'ThoMaS_break': False}
     if ThoMaS_break['ThoMaS_break']:
         raise ValueError('ThoMaS interrupted: exiting')
 
@@ -321,7 +336,7 @@ def read_satellite_datasets(path_output):
 
     # Check all input fields are correct
     satellite_datasets_mandatory_columns =  ['SetID', 'Platform', 'Sensor', 'Level', 'Processor', 'Collection',
-                                             'Resolution', 'path_to_SatData']
+                                             'CollectionHash', 'CollectionAlias', 'Resolution', 'path_to_SatData']
     errorMessage = 'Mandatory field %s missing from satellite_datasets.csv'
     checkrequiredFields(satellite_datasets.columns,satellite_datasets_mandatory_columns, message=errorMessage)
 
@@ -405,7 +420,7 @@ def get_matching_pairs(A, B, thresholds, unique=True):
 
     return pairs_idx
 
-def get_collection_pairs(satellite_datasets, options):
+def get_collection_tuples(satellite_datasets, options, mode='pairs'):
     '''
     Get list of comparable collection pairs. "Comparable" here means
         - same platform e.g. S3A
@@ -416,29 +431,61 @@ def get_collection_pairs(satellite_datasets, options):
     param options: a dictionary, the options.
 
     Returns:
-        comparable_pais, a list of tuples of size (2,1) with all pairs of comparable collections according to satellite_datasets.
+        mode: pairs
+            comparable_tuples, a list of pairs of size (2,1) with all pairs of comparable collections according to satellite_datasets.
+        moe: tuples
+            comparable_tuples, a list of tuples with all maximal tuples of comparable collections according to satellite_datasets.
     '''
+
+    # Initialize output
+    comparable_tuples = []
 
     # Find the available resolutions in satellite_datasets
     resolutions = satellite_datasets['Resolution'].unique()
 
-    # Initialize output
-    comparable_pais = []
+    # Define collection tag
+    satellite_datasets['collection_tag'] = satellite_datasets[['Platform', 'Sensor', 'Level', 'Processor', 'Collection']].apply('_'.join, axis=1)
+
+    # Sort by collection tag and re-index
+    satellite_datasets = satellite_datasets.sort_values(['collection_tag']).reset_index(drop=True)
 
     # Find matching pairs for each resolution.
     for resolution in resolutions:
-        matching_datasets = satellite_datasets[((satellite_datasets['SetID'     ] == options['SetID']) &
-                                                (satellite_datasets['Resolution'] == resolution))]
 
-        matching_datasets_index = matching_datasets.index.tolist()
+        cond0 = (satellite_datasets['SetID'] == options['SetID']) & (satellite_datasets['Resolution'] == resolution)
 
-        comparable_pais = comparable_pais + [(matching_datasets.loc[i], matching_datasets.loc[j]) for i, j in list(combinations(matching_datasets_index, 2))]
+        if mode == 'pairs':
 
-    if not options['compare_collections_different_platforms']:
-        comparable_pais = [c for c in comparable_pais if c[0]['Platform'] == c[1]['Platform']]
+            matching_datasets = satellite_datasets[cond0]
+            matching_datasets_index = matching_datasets.index.tolist()
+            comparable_tuples = comparable_tuples + [(matching_datasets.loc[i], matching_datasets.loc[j]) for i, j in list(combinations(matching_datasets_index, 2))]
 
+            if not options['compare_collections_different_platforms']:
+                comparable_tuples = [c for c in comparable_tuples if c[0]['Platform'] == c[1]['Platform']]
 
-    return comparable_pais
+        elif mode == 'tuples':
+
+            if not options['compare_collections_different_platforms']:
+                platforms = satellite_datasets['Platform'].unique()
+            else:
+                platforms = [None]
+
+            for platform in platforms:
+
+                if platform:
+                    cond1 = cond0 & (satellite_datasets['Platform'] == platform)
+                else:
+                    cond1 = cond0
+
+                matching_datasets = satellite_datasets[cond1]
+
+                matching_datasets_index = matching_datasets.index.tolist()
+
+                # The case "2" belongs to mode='pairs'
+                if len(matching_datasets_index) >= 3:
+                    comparable_tuples = comparable_tuples + [tuple([matching_datasets.loc[i] for i in matching_datasets_index])]
+
+    return comparable_tuples
 
 def compare_collections_thresholds(platform_A, platform_B, options):
     '''
@@ -492,12 +539,12 @@ def compare_collections_thresholds(platform_A, platform_B, options):
 
     return thresholds_out
 
-def compare_collection_list(comparable_pais,options,step='SatData'):
+def compare_collection_list(comparable_pairs,options,step='SatData'):
     '''
     Given a pair of satellite collections (e.g. "OL__L2M.003" and "OL__L2M.004", see ThoMaS/collections.csv), compare the
     listed available products (either "SatDataLists" or "minifilesLists") and
 
-    param comparable_pais: a list of tuples size (2,1) with all comparable pairs of collections (output of get_collection_pairs)
+    param comparable_pairs: a list of tuples size (2,1) with all comparable pairs of collections (output of get_collection_pairs)
     param options: a dict, with the config options of the ThoMaS run
     param step: a string, either 'SatData' or 'minifiles' (default 'SatData')
 
@@ -505,15 +552,20 @@ def compare_collection_list(comparable_pais,options,step='SatData'):
     Saves lists into .txt files in the given lists directory showing which products are in a given collection and not in other.
 
     e.g.
-        For the case of a comparison between SatData of S3A/OLCI Collection 3 (L2_IPF_OL__L2M.003) vs. 4 (L2_IPF_OL__L2M.004) for SetID='Gironde',
+        For the case of a comparison between SatData for SetID='Gironde' of
+            - S3A/OLCI L2 FR Collection 3 (L2_IPF_OL__L2M.003_FR) vs.
+            - S3A/OLCI L2 FR Collection 4 (L2_IPF-Coll4_OL__L2M.004_FR),
 
-        The original lists of SatData in each set and for each collection will be read:
-            SatDataList_COMPARE_S3A_OLCI_FR_Gironde__IN__L2_IPF_OL__L2M.003.txt
-            SatDataList_COMPARE_S3A_OLCI_FR_Gironde__IN__L2_IPF_OL__L2M.004.txt
+        ... the original lists of SatData in each set and for each collection will be read:
+            SatDataList_S3A_LOFTY_OLCI_L2_IPF_OL__L2M.003_FR_Gironde.txt
+            SatDataList_S3A_RIOJA_OLCI_L2_IPF-Coll4_OL__L2M.004_FR_Gironde.txt
 
-        And two extra lists will be produced:
-            SatDataList_COMPARE_S3A_OLCI_FR_Gironde__IN__L2_IPF_OL__L2M.003_________________notIN__L2_IPF_OL__L2M.004_________________.txt
-            SatDataList_COMPARE_S3A_OLCI_FR_Gironde__IN__L2_IPF_OL__L2M.004_________________notIN__L2_IPF_OL__L2M.003_________________.txt
+        ... and two extra lists will be produced:
+            SatDataCOMP_S3A_LOFTY_notIN_S3A_RIOJA_Gironde.txt
+            SatDataCOMP_S3A_RIOJA_notIN_S3A_LOFTY_Gironde.txt
+
+            LOFTY = collection hash for S3 L2 FR Collection 3
+            RIOJA = collection hash for S3 L2 FR Collection 4
 
         - If the two original lists have the "same" images (in the sense of "get_matching_pairs"), then the COMPARE lists will be empty.
     '''
@@ -521,13 +573,13 @@ def compare_collection_list(comparable_pais,options,step='SatData'):
     path_output=os.path.join(options['path_output'],'%sLists' % step)
 
     # Loop for collection pairs
-    for setsInfo in comparable_pais:
+    for setsInfo in comparable_pairs:
         # Initialise dictionary that will contain key info on both sets
         dataset_products = {}
 
         # setsInfo = the info of both collections within the pair
         for setInfo in setsInfo:
-            datasetID = '%s_%s_%s_%s_%s_%s_%s' % (setInfo['Platform'], setInfo['Sensor'], setInfo['Level'], setInfo['Processor'], setInfo['Collection'], setInfo['Resolution'], setInfo['SetID'])
+            datasetID = '%s_%s_%s_%s_%s_%s_%s_%s' % (setInfo['Platform'], setInfo['CollectionHash'], setInfo['Sensor'], setInfo['Level'], setInfo['Processor'], setInfo['Collection'], setInfo['Resolution'], setInfo['SetID'])
             dataset_products[datasetID] = {'setInfo':setInfo}
 
             path_list = os.path.join(path_output,'%sList_%s.txt' % (step,datasetID))
@@ -543,8 +595,8 @@ def compare_collection_list(comparable_pais,options,step='SatData'):
 
             # If minifiles, then consider extraction location for the comparison
             if step == 'minifiles':
-                dataset_products[datasetID]['llt'][:,0] = np.array([[minifileSuffix2latLonWinSize(os.path.basename(prod))[0] for prod in dataset_products[datasetID]['products'] if len(prod) > 1]])
-                dataset_products[datasetID]['llt'][:,1] = np.array([[minifileSuffix2latLonWinSize(os.path.basename(prod))[1] for prod in dataset_products[datasetID]['products'] if len(prod) > 1]])
+                dataset_products[datasetID]['llt'][:,0] = np.array([[minifileSuffix2latLonWinSize(os.path.basename(prod))[1] for prod in dataset_products[datasetID]['products'] if len(prod) > 1]])
+                dataset_products[datasetID]['llt'][:,1] = np.array([[minifileSuffix2latLonWinSize(os.path.basename(prod))[2] for prod in dataset_products[datasetID]['products'] if len(prod) > 1]])
 
             FS = fileStruct(setInfo,options)
             dataset_products[datasetID]['llt'][:,2] = np.array([[dateUTC(os.path.basename(prod),FS,product_stage=step,outputType='timeStamp') for prod in dataset_products[datasetID]['products']]])
@@ -575,24 +627,14 @@ def compare_collection_list(comparable_pais,options,step='SatData'):
             prod_in_1_not_in_2 = [os.path.basename(prod) for (p0, prod) in enumerate(dataset1['products']) if p0 not in dataset1['matching']]
 
             # Define the tags to create the comparison list name
-            dataset1Tag = '%s_%s_%s_%s_%s' % (dataset1['setInfo']['Platform'  ], dataset1['setInfo']['Sensor'   ],
-                                              dataset1['setInfo']['Level'     ], dataset1['setInfo']['Processor'],
-                                              dataset1['setInfo']['Collection'])
-            dataset2Tag = '%s_%s_%s_%s_%s' % (dataset2['setInfo']['Platform'  ], dataset2['setInfo']['Sensor'   ],
-                                              dataset2['setInfo']['Level'     ], dataset2['setInfo']['Processor'],
-                                              dataset2['setInfo']['Collection'])
-
-            # Keep some underscores to make the comparison lists easier to read ...
-            dataset1Tag = dataset1Tag + (45-len(dataset1Tag))*'_'
-            dataset2Tag = dataset2Tag + (45-len(dataset2Tag))*'_'
+            dataset1Tag = '%s_%s' % (dataset1['setInfo']['Platform'],dataset1['setInfo']['CollectionHash'])
+            dataset2Tag = '%s_%s' % (dataset2['setInfo']['Platform'],dataset2['setInfo']['CollectionHash'])
 
             # Define tag of the list
-            fileTag_in_1_not_in_2 = 'COMPARE_%s_%s__IN__%s__notIN__%s' % (dataset1['setInfo']['SetID'],
-                                                                                dataset1['setInfo']['Resolution'],
-                                                                                dataset1Tag, dataset2Tag)
+            fileTag_in_1_not_in_2 = '%s_notIN_%s_%s' % (dataset1Tag, dataset2Tag, dataset1['setInfo']['SetID'])
 
             # Define absolute path of the list
-            path_in_1_not_in_2 = os.path.join(path_output,'%sList_%s.txt' % (step,fileTag_in_1_not_in_2))
+            path_in_1_not_in_2 = os.path.join(path_output,'%sCOMP_%s.txt' % (step,fileTag_in_1_not_in_2))
 
             # Always replace if already existing
             exists_in_1_not_in_2 = exists_remove_file(path_in_1_not_in_2, True,verbose=False)
@@ -740,6 +782,7 @@ def setInfo2setID(setInfo):
     setID, a string, the ID of the set...
     '''
     setID = '_'.join([setInfo['Platform'],
+                      setInfo['CollectionHash'],
                       setInfo['Sensor'],
                       setInfo['Level'],
                       setInfo['Processor'],
@@ -749,24 +792,25 @@ def setInfo2setID(setInfo):
 
     return setID
 
-def minifileSuffix(stationLat, stationLon, minifiles_winSize):
+def minifileSuffix(collectionHash, stationLat, stationLon, minifiles_winSize):
     '''
     Purpose of this function: Add minifile suffix, indicating station lat/lon and window size
 
-    e.g. of suffix: '.W01813000N2760000_5x5.nc'
+    e.g. of suffix: '.LOFTY_W01813000N2760000_5x5.nc'
 
     indicating that:
         i)   the station longitude is -18.130,
         ii)  the station latitude is 27.600, and
         iii) the minifile window size is 5x5
 
+    :param collectionHash: a string, the collection hash, a five letter word in upper case from /ANC/five_letters_inventory.txt. e.g. 'LOFTY'
     :param stationLon: a float, station longitude
     :param stationLat: a float, station latitude
     :param minifiles_winSize: an (odd) integer, indicating minifile window size
     :return:
         suffix, a string
     '''
-    suffix = '.%s%08d%s%07d_%ix%i.nc' % (
+    suffix = '.%s_%s%08d%s%07d_%ix%i.nc' % (collectionHash,
     str(int(np.sign(stationLon))).replace('-1', 'W').replace('1', 'E').replace('0', 'E'), np.abs(stationLon * 100000),
     str(int(np.sign(stationLat))).replace('-1', 'S').replace('1', 'N').replace('0', 'N'), np.abs(stationLat * 100000),
     minifiles_winSize, minifiles_winSize)
@@ -784,19 +828,23 @@ def minifileSuffix2latLonWinSize(minifile):
     '''
 
     try:
+        # minifile suffix: '.LOFTY_W01813000N2760000_5x5.nc'
+        # suffixPattern = ['LOFTY','W01813000N2760000','5x5']
         suffixPattern = minifile.split('.')[-2].split('_')
-        assert(len(suffixPattern) == 2)
+        assert(len(suffixPattern) == 3)
 
-        latIS = int(suffixPattern[0][9:].replace('N', '').replace('S', '-'))/100000
-        lonIS = int(suffixPattern[0][:9].replace('E', '').replace('W', '-'))/100000
+        collectionHash = suffixPattern[0]
 
-        minifiles_winSizePattern = suffixPattern[1].split('x')
+        latIS = int(suffixPattern[1][9:].replace('N', '').replace('S', '-'))/100000
+        lonIS = int(suffixPattern[1][:9].replace('E', '').replace('W', '-'))/100000
+
+        minifiles_winSizePattern = suffixPattern[2].split('x')
         assert(minifiles_winSizePattern[0] == minifiles_winSizePattern[1])
         minifiles_winSize = int(minifiles_winSizePattern[0])
     except:
         raise ValueError('Check if input string is actually the name of a minifile: %s' % minifile)
 
-    return latIS, lonIS, minifiles_winSize
+    return collectionHash, latIS, lonIS, minifiles_winSize
 
 def extractionSuffix2latLonWinSize(extractionID):
     '''
@@ -913,6 +961,11 @@ def fileStruct(setInfo,options):
     processor = setInfo['Processor']
     level     = setInfo['Level']
 
+    # collHash may not be present in old versions of setInfo ...
+    collHash  = setInfo.get('CollectionHash')
+    if not collHash:
+        collHash = '?????'
+
     try:
         minifiles_winSize = options['minifiles_winSize']
     except:
@@ -927,7 +980,8 @@ def fileStruct(setInfo,options):
     FS = config2options(fileStructConfigFile)
     if not FS:
         raise ValueError('Minifile/EDB creation not supported for processor %s, level %s, platform %s, sensor %s' % (processor,level,platform,sensor))
-    FS['minifiles_name_format'] = FS['minifiles_name_format'].replace('_?x?.', '_%sx%s.' % (minifiles_winSize,minifiles_winSize))
+
+    FS['minifiles_name_format'] = FS['minifiles_name_format'].replace('_cHash_*x*.', '_%s_%sx%s.' % (collHash,minifiles_winSize,minifiles_winSize))
 
     return FS
 
@@ -1003,7 +1057,14 @@ def flag_data(flags,flags_we_want,ignore_flag_missing=False):
         flag_info: a dictionary, containing the meanings and associated bits of the input set of flags 'flag_meanings'.
     '''
 
+    # Special case: no flags
+    if flags_we_want == ['']:
+        flags_we_want = []
+
     flag_meanings = flags.flag_meanings.split(' ')
+    # Special case: no flags
+    if flag_meanings == ['']:
+        flag_meanings = []
     flag_masks = flags.flag_masks
 
     assert(len(flag_meanings) == len(flag_masks))
@@ -1096,17 +1157,18 @@ def reshuffleDatasetVariables(DB):
     DB = DB[variables]
     return DB
 
-def store_netcdf(xDB, xDBfile):
+def store_netcdf(xDB, xDBfile, unlimited_dims=None):
     '''
     Store netCDF with compression options
     param xDB, an xr.Dataset, to be stored under...
     param xDBfile, a string, /full/path/to/the/netCDF
+    param unlimited_dims, a list (default None), see xarray.to_netcdf function
     '''
 
     global_encoding = {'zlib': True,'complevel': 5, 'shuffle': True}
     encoding = {var: {**global_encoding, **{'dtype': xDB[var].dtype}} for var in xDB.variables if not (np.issubdtype(xDB[var].dtype, str) or np.issubdtype(xDB[var].dtype, 'O'))}
 
-    xDB.to_netcdf(path=xDBfile,mode='w',engine='netcdf4', encoding=encoding)
+    xDB.to_netcdf(path=xDBfile,mode='w',engine='netcdf4', encoding=encoding, unlimited_dims=unlimited_dims)
     xDB.close()
     return
 

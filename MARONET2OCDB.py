@@ -19,7 +19,7 @@ Author: Juan Ignacio Gossn
 '''
 
 
-def downloadMARONET(pathNative, dateStart, dateEnd, URL='https://oceandata.sci.gsfc.nasa.gov/api/file_search'):
+def downloadMARONET(pathNative, dateStart, dateEnd, URL='https://oceandata.sci.gsfc.nasa.gov/api/file_search', MARONET_site='AUS'):
     '''
     Download MARONET hyperspectral files with specified data quality.
     :param pathNative: path to the downloaded MARONET hyperspectral files, a string.
@@ -54,8 +54,16 @@ def downloadMARONET(pathNative, dateStart, dateEnd, URL='https://oceandata.sci.g
     # Print raw response text (same as wget -O -)
     for native_file in native_files:
 
+        # Filter by site
+        filename = os.path.basename(native_file)
+        try:
+            file_site = filename.split('.')[1].upper()
+            assert(file_site == MARONET_site)
+        except:
+            continue
+
         # Download if still not available locally
-        pathSubmission = os.path.join(pathNative, os.path.basename(native_file))
+        pathSubmission = os.path.join(pathNative, filename)
         if os.path.exists(pathSubmission):
             wfc.printSpec('File already downloaded, skipping')
         else:
@@ -86,7 +94,7 @@ def downloadMARONET(pathNative, dateStart, dateEnd, URL='https://oceandata.sci.g
 
 
 def MARONETnativeExtractData(pathNative, dateStart, dateEnd, wavelengthMin=350, wavelengthMax=750, wavelengthStep=0.125,
-                          armPreferences=[1, 2, 7], MARONET_dataQuality=['Good', 'Questionable']):
+                          armPreferences=[1, 2, 7], MARONET_dataQuality=['Good', 'Questionable'], MARONET_site='AUS'):
     '''
     This function will take the available MARONET "native" files downloaded from the official repository of hyperspectral files
     and compile them into a master SeaBASS file.
@@ -164,7 +172,13 @@ def MARONETnativeExtractData(pathNative, dateStart, dateEnd, wavelengthMin=350, 
 
 
     # MARONET native file detection from name pattern
-    MARONETnativeFileNamePattern = '[m][a][r][o][n][e][t][\.][a][u][s][\.][0-9]{8}[_][0-9]{6}[\.][L][1][B][\.][n][c]'
+    if MARONET_site=='AUS':
+        MARONETnativeFileNamePattern = '[m][a][r][o][n][e][t][\.][a][u][s][\.][0-9]{8}[_][0-9]{6}[\.][L][1][B][\.][n][c]'
+    elif MARONET_site=='HAWMN':
+        MARONETnativeFileNamePattern = '[m][a][r][o][n][e][t][\.][h][a][w][m][n][\.][0-9]{8}[_][0-9]{6}[\.][L][1][B][\.][n][c]'
+    else:
+        raise ValueError('MARONET site should be either AUS or HAWMN, %s provided instead.' % MARONET_site)
+
     MARONETnativeFiles = glob.glob(os.path.join(pathNative, 'maronet.*.L1B.nc'))
     MARONETnativeFiles = sorted([m for m in MARONETnativeFiles if (re.match(MARONETnativeFileNamePattern, os.path.basename(m)) is not None)])
 
@@ -189,7 +203,7 @@ def MARONETnativeExtractData(pathNative, dateStart, dateEnd, wavelengthMin=350, 
     if len(MARONETnativeFiles) == 0:
         raise ValueError('No MARONET data for the specified dates!')
 
-    # Define wavelegth re-sampling
+    # Define wavelength re-sampling
     wavelengthReSample = np.arange(wavelengthMin, wavelengthMax + wavelengthStep, wavelengthStep)
     wavelengthReSample = wavelengthReSample[(wavelengthReSample <= wavelengthMax) & (wavelengthReSample >= wavelengthMin)]
 
@@ -210,6 +224,7 @@ def MARONETnativeExtractData(pathNative, dateStart, dateEnd, wavelengthMin=350, 
             fileGlobal = xr.open_dataset(MARONETnativeFile, engine='netcdf4')
             fileRed    = xr.open_dataset(MARONETnativeFile, engine='netcdf4', group = 'red' )
             fileBlue   = xr.open_dataset(MARONETnativeFile, engine='netcdf4', group = 'blue')
+            assert(len(fileRed.variables)>0 and len(fileBlue.variables)>0)
         except:
             print('Error reading: %s' % os.path.basename(MARONETnativeFile))
             LwResampled = LwResampled.drop(index=MARONETscanID)
@@ -231,18 +246,45 @@ def MARONETnativeExtractData(pathNative, dateStart, dateEnd, wavelengthMin=350, 
         # Ed: Concat RED and BLUE channels
         Ed_wavelength_blue = fileBlue.Es_wavelength.values
         Ed_wavelength_red  = fileRed.Es_wavelength.values
+        if MARONET_site == 'HAWMN':
+            # Different format HAWMN and AUS ...
+            if np.any((Ed_wavelength_blue > 620)) | np.any((Ed_wavelength_blue < 350)) | np.any((Ed_wavelength_red > 925)) | np.any((Ed_wavelength_red < 620)):
+                print('Ed: Issue with wavelengths, skipping')
+                continue
+            Ed_wavelength_red  = fileRed.Es_wavelength.values
         Ed_wavelengths = np.concat([Ed_wavelength_blue,Ed_wavelength_red])
         Ed = xr.concat([fileBlue.Es, fileRed.Es], dim="wavelength").assign_coords(wavelength=Ed_wavelengths)
 
         # Lw: Concat RED and BLUE channels
-        Lw_wavelength_blue = fileBlue.Lw_wavelength.values
-        Lw_wavelength_red  = fileRed.Lw_wavelength.values
-        Lw_wavelengths0 = np.concat([Lw_wavelength_blue,Lw_wavelength_red], axis=1)
+        if MARONET_site == 'AUS':
+            Lw_wavelength_blue = fileBlue.Lw_wavelength.values
+            Lw_wavelength_red = fileRed.Lw_wavelength.values
+            Lw_wavelengths0 = np.concat([Lw_wavelength_blue, Lw_wavelength_red], axis=1)
+        elif MARONET_site == 'HAWMN':
+            # Different format HAWMN and AUS ...
+            # NB!!!! Lw wavelengths are always set to Fill Value... Assume they coincide with Es wavelengths for the moment ...
+            Lw_wavelengths = Ed_wavelengths
+
         Lw0 = np.concat([fileBlue.Lw.values, fileRed.Lw.values], axis=1)
 
         # Data: Choose arm according to armPreferences
         chosenArm = 0
-        for arm in armPreferences:
+
+        # Issue with arms indexing format for the HAWMN dataset
+        armPreferencesHAWMN = {1: 0, 2: 1, 7: 2}
+
+        for arm0 in armPreferences:
+
+            # Issue with format for the HAWMN dataset...
+            if MARONET_site == 'HAWMN':
+                if np.all(fileGlobal.lw_prod.values == np.array([1,2,7])):
+                    arm = arm0
+                elif np.all(fileGlobal.lw_prod.values == np.array([0,1,2])):
+                    arm = armPreferencesHAWMN[arm0]
+                else:
+                    raise ValueError('Unaccounted arm indexation....')
+            elif MARONET_site == 'AUS':
+                arm = arm0
 
             # Detect arm index
             armIdx = np.where(fileGlobal.lw_prod == arm)[0][0]
@@ -254,7 +296,8 @@ def MARONETnativeExtractData(pathNative, dateStart, dateEnd, wavelengthMin=350, 
             else:
                 chosenArm = arm
                 Lw = Lw0[armIdx,:]
-                Lw_wavelengths = Lw_wavelengths0[armIdx,:]
+                if MARONET_site == 'AUS':
+                    Lw_wavelengths = Lw_wavelengths0[armIdx,:]
                 break
 
         # Data: Skip file if no valid Lw found
@@ -299,7 +342,7 @@ def MARONETnativeExtractData(pathNative, dateStart, dateEnd, wavelengthMin=350, 
 
 
 def MARONET2OCDB(pathNative, pathOut, dateStart, dateEnd, wavelengthMin=350, wavelengthMax=750, wavelengthStep=0.125,
-              armPreferences=[1, 2, 7], MARONET_dataQuality=['Good','Questionable']):
+              armPreferences=[1, 2, 7], MARONET_dataQuality=['Good','Questionable'], MARONET_site='AUS'):
     '''
     Purpose: Build the SeaBASS/OCDB-compatible MARONET file.
     :param pathNative: a string, /full/path/to/the/MARONET/data in native format
@@ -337,7 +380,8 @@ def MARONET2OCDB(pathNative, pathOut, dateStart, dateEnd, wavelengthMin=350, wav
                                                                wavelengthMin=wavelengthMin, wavelengthMax=wavelengthMax,
                                                                wavelengthStep=wavelengthStep,
                                                                armPreferences=armPreferences,
-                                                               MARONET_dataQuality=MARONET_dataQuality)
+                                                               MARONET_dataQuality=MARONET_dataQuality,
+                                                               MARONET_site=MARONET_site)
 
     # Initialize 'MARONET_OCDB' Dataframe...
     MARONET_OCDB = pd.DataFrame(index=metadata.index)
@@ -469,7 +513,8 @@ def MARONET2OCDB_main(insitu_input, options):
     downloadMARONET(options['MARONET_pathNative'],
                  options['MARONET_dateStart'],
                  options['MARONET_dateEnd'],
-                 URL=options['MARONET_URL'])
+                 URL=options['MARONET_URL'],
+                 MARONET_site=options['MARONET_site'])
 
     MARONET2OCDB(options['MARONET_pathNative'],
               insitu_input,
@@ -479,7 +524,8 @@ def MARONET2OCDB_main(insitu_input, options):
               wavelengthMax=options['MARONET_wavelengthMax'],
               wavelengthStep=options['MARONET_wavelengthStep'],
               armPreferences=options['MARONET_armPreferences'],
-              MARONET_dataQuality=options['MARONET_dataQuality'])
+              MARONET_dataQuality=options['MARONET_dataQuality'],
+              MARONET_site=options['MARONET_site'])
 
 
 if __name__ == '__main__':

@@ -330,7 +330,7 @@ def latLonTime2SatData_batch(options):
             None
 
     Creates:
-        1) latLonTimeRanges.csv, a CSV containing queried lat/lon and time ranges
+        1) latLonTimeRanges_SetID.csv, a CSV containing queried lat/lon and time ranges
         2) SatDataLists directory with lists of satellite data...
     '''
 
@@ -517,7 +517,7 @@ def latLonTime2SatData_batch(options):
                 imgPaths = wfc.list_files_in_directory(path_to_SatData)
             # else list only sub-directories containing just files (e.g. OLCI standard EUM product)
             elif FS['SatData_format'] == 'multiple_netcdf':
-                imgPaths = wfc.get_dirs_with_only_files(path_to_SatData)
+                imgPaths = wfc.get_dirs_with_only_files(path_to_SatData,result=list())
 
             imgPaths_checked = wfc.check_image_names(imgPaths, setInfo, FS)
 
@@ -564,8 +564,8 @@ def latLonTime2SatData_batch(options):
 
     # Compare SatDataLists according to comparable collections in satellite_datasets
     if options['compare_collections']:
-        comparable_pais = wfc.get_collection_pairs(satellite_datasets, options)
-        wfc.compare_collection_list(comparable_pais, options, step='SatData')
+        comparable_pairs = wfc.get_collection_tuples(satellite_datasets, options, mode='pairs')
+        wfc.compare_collection_list(comparable_pairs, options, step='SatData')
 
     return prod_catalogue
 

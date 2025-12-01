@@ -164,8 +164,8 @@ def MOBYrefnativeExtractData(pathNative, dateStart, dateEnd, wavelengthMin=350, 
 
 
     # MOBYref native file detection from name pattern
-    MOBYrefnativeFileNamePattern = '[m][a][r][o][n][e][t][\.][a][u][s][\.][0-9]{8}[_][0-9]{6}[\.][L][1][B][\.][n][c]'
-    MOBYrefnativeFiles = glob.glob(os.path.join(pathNative, 'MOBYref.*.L1B.nc'))
+    MOBYrefnativeFileNamePattern = '[m][o][b][y][r][e][f][r][e][s][h][\.][h][a][w][m][o][\.][0-9]{8}[_][0-9]{6}[\.][L][1][B][\.][n][c]'
+    MOBYrefnativeFiles = glob.glob(os.path.join(pathNative, 'mobyrefresh.*.L1B.nc'))
     MOBYrefnativeFiles = sorted([m for m in MOBYrefnativeFiles if (re.match(MOBYrefnativeFileNamePattern, os.path.basename(m)) is not None)])
 
     # Retrieve error if no file found

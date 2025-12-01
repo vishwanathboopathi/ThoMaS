@@ -205,7 +205,7 @@ will retrieve...
 :Processor = "IPF" ;
 :Collection = "OL__L2M.003" ;
 :Resolution = "FR" ;
-:path_to_latLonTimeRanges = "/path/to/latLonTimeRanges.csv" ;
+:path_to_latLonTimeRanges = "/path/to/latLonTimeRanges_Helsinki_Lighthouse.csv" ;
 :path_to_SatData = "EUMETSATdataStore:/path/to/SatData" ;
 :BRDF = "noBRDF" ;
 
