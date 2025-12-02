@@ -494,7 +494,7 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
                 insitu_data[field] = np.array(value, dtype=field_dtype).item()
                 insitu_data_units[field] = IDB_config[field + '_units']
             except:
-                wfc.printSpec('Header "%s" could not be converted to body field, check header value.' % field)
+                wfc.printSpec('Warning: header "%s" could not be converted to body field, check header value.' % field)
 
     # Check that units are correct
     for field in insitu_data.columns:

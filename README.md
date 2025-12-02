@@ -228,78 +228,133 @@ Obtain Earthdata login credentials. To do this:
 
     NB: In Windows this file is ```_netrc``` and not ```.netrc```.
 
-7. [Only if interested in ingesting concurrent ancillary information from ECMWF when processing insitu data, as detailed [here](README_insitu.md)]
-Obtain ECMWF url and keys, both for "ads" and "cds" datasets:
+[//]: # (7. [Only if interested in ingesting concurrent ancillary information from ECMWF when processing insitu data, as detailed [here]&#40;README_insitu.md&#41;])
 
-    a. Obtain your cds url, ads url and API key, please read
-    [here](https://confluence.ecmwf.int/display/CKB/Please+read%3A+CDS+and+ADS+migrating+to+new+infrastructure%3A+Common+Data+Store+%28CDS%29+Engine). 
-    NB: The cds/ads API was recently updated, including an udpate in the authentication process.
+[//]: # (Obtain ECMWF url and keys, both for "ads" and "cds" datasets:)
 
-    b. Store this information in a file in your HOME directory: ```~/.ecmwf_api_config.txt``` (```~``` stands for your home 
-    directory, type ```cd``` in your terminal to go to your HOME directory), with the following structure:
-    
-    ```
-    [cds]
-    cds_url: CDS_URL
-    cds_key: YOUR_API_KEY
+[//]: # ()
+[//]: # (    a. Obtain your cds url, ads url and API key, please read)
 
-    [ads]
-    ads_url: ADS_URL
-    ads_key: YOUR_API_KEY
-    ```
+[//]: # (    [here]&#40;https://confluence.ecmwf.int/display/CKB/Please+read%3A+CDS+and+ADS+migrating+to+new+infrastructure%3A+Common+Data+Store+%28CDS%29+Engine&#41;. )
 
-    NB: This step does not currently affect any of the further processing, it is temporarily kept as a placeholder for when 
-    new functionalities relying on meteorological ancillary information become supported.
+[//]: # (    NB: The cds/ads API was recently updated, including an udpate in the authentication process.)
 
-8. Define the configuration of your run in a configuration file ```config_file.ini``` and save it somewhere 
-in your local system (read the [examples](README_examples.md)). The file structure must contain 
-the mandatory sections ```[global]``` and ```[workflow]```:
+[//]: # ()
+[//]: # (    b. Store this information in a file in your HOME directory: ```~/.ecmwf_api_config.txt``` &#40;```~``` stands for your home )
 
-    ```
-    [global]
-    path_output: /full/path/to/output_dir
-    SetID: Your_set_name
-    overwrite: all_except_SatData_minfiles
+[//]: # (    directory, type ```cd``` in your terminal to go to your HOME directory&#41;, with the following structure:)
 
-    [workflow]
-    workflow: insitu, SatData, minifiles, EDB, MDB
-    ```
+[//]: # (    )
+[//]: # (    ```)
 
-    ... where
+[//]: # (    [cds])
 
-    - ```workflow``` is a list of strings separated by ', ' (COMMA+SPACE) indicating which steps you intend to perform. this example all the possible steps supported in ThoMaS are listed in the ```workflow```.
-    - ```overwrite: all_except_SatData_minfiles``` determines that all ThoMaS outputs will be overwritten except for SatData and minifiles if a run is repeated in the same ```path_output``` as a previous one.
+[//]: # (    cds_url: CDS_URL)
 
-9. If ingesting insitu data into your ThoMaS run (alternatively, you may be interested in getting only satellite 
-extractions and statistics at queried lat-lon/time windows), add an ```[insitu]``` section to your ```config_file.ini``` 
-as specified [here](README_insitu.md).
+[//]: # (    cds_key: YOUR_API_KEY)
 
-10. Define the ```[satellite]``` section in ```config_file.ini``` to run step ```SatData```
-as specified [here](README_SatData.md).
+[//]: # ()
+[//]: # (    [ads])
 
-11. If interested in extracting minifiles from the listed/downloaded SatData centred at the queried 
-lat/lon pairs, include the ```[minifiles]``` section in ```config_file.ini```
-as specified [here](README_minifiles.md).
+[//]: # (    ads_url: ADS_URL)
 
-    - [Outputs from step ```SatData```](README_SatData.md/#step-satdata-expected-outputs) must be available 
-    before executing step ```minifiles```.
+[//]: # (    ads_key: YOUR_API_KEY)
 
-12. If interested in generating an Extraction Data Base (EDB) file compiling all extractions and statistics, 
-define the ```[EDB]``` section in ```config_file.ini```
-as specified [here](README_EDB.md).
+[//]: # (    ```)
 
-    - [Outputs from step ```minifiles```](README_minifiles.md/#step-minifiles-expected-outputs) must be available 
-    before executing step ```EDB```.
-    
-13. If interested in generating a Matchups Data Base (MDB) file compiling all insitu-satellite matchup
- pairs and statistics, define the ```[MDB]``` section in ```config_file.ini```
- as specified [here](README_MDB.md).
+[//]: # ()
+[//]: # (    NB: This step does not currently affect any of the further processing, it is temporarily kept as a placeholder for when )
 
-    - [Outputs from step ```EDB```](README_EDB.md/#step-edb-expected-outputs) and 
-    [from step ```insitu```](README_insitu.md/#step-insitu-expected-outputs) must be available 
-    before executing step ```MDB```.
+[//]: # (    new functionalities relying on meteorological ancillary information become supported.)
 
-14. To execute the code from the command line (from ```ThoMaS``` directory, with ```thomas``` environment activated):
+[//]: # (9. Define the configuration of your run in a configuration file ```config_file.ini``` and save it somewhere )
+
+[//]: # (in your local system &#40;read the [examples]&#40;README_examples.md&#41;&#41;. The file structure must contain )
+
+[//]: # (the mandatory sections ```[global]``` and ```[workflow]```:)
+
+[//]: # ()
+[//]: # (    ```)
+
+[//]: # (    [global])
+
+[//]: # (    path_output: /full/path/to/output_dir)
+
+[//]: # (    SetID: Your_set_name)
+
+[//]: # (    overwrite: all_except_SatData_minfiles)
+
+[//]: # ()
+[//]: # (    [workflow])
+
+[//]: # (    workflow: insitu, SatData, minifiles, EDB, MDB)
+
+[//]: # (    ```)
+
+[//]: # ()
+[//]: # (    ... where)
+
+[//]: # ()
+[//]: # (    - ```workflow``` is a list of strings separated by ', ' &#40;COMMA+SPACE&#41; indicating which steps you intend to perform. this example all the possible steps supported in ThoMaS are listed in the ```workflow```.)
+
+[//]: # (    - ```overwrite: all_except_SatData_minfiles``` determines that all ThoMaS outputs will be overwritten except for SatData and minifiles if a run is repeated in the same ```path_output``` as a previous one.)
+
+[//]: # ()
+[//]: # (9. If ingesting insitu data into your ThoMaS run &#40;alternatively, you may be interested in getting only satellite )
+
+[//]: # (extractions and statistics at queried lat-lon/time windows&#41;, add an ```[insitu]``` section to your ```config_file.ini``` )
+
+[//]: # (as specified [here]&#40;README_insitu.md&#41;.)
+
+[//]: # ()
+[//]: # (10. Define the ```[satellite]``` section in ```config_file.ini``` to run step ```SatData```)
+
+[//]: # (as specified [here]&#40;README_SatData.md&#41;.)
+
+[//]: # ()
+[//]: # (11. If interested in extracting minifiles from the listed/downloaded SatData centred at the queried )
+
+[//]: # (lat/lon pairs, include the ```[minifiles]``` section in ```config_file.ini```)
+
+[//]: # (as specified [here]&#40;README_minifiles.md&#41;.)
+
+[//]: # ()
+[//]: # (    - [Outputs from step ```SatData```]&#40;README_SatData.md/#step-satdata-expected-outputs&#41; must be available )
+
+[//]: # (    before executing step ```minifiles```.)
+
+[//]: # ()
+[//]: # (12. If interested in generating an Extraction Data Base &#40;EDB&#41; file compiling all extractions and statistics, )
+
+[//]: # (define the ```[EDB]``` section in ```config_file.ini```)
+
+[//]: # (as specified [here]&#40;README_EDB.md&#41;.)
+
+[//]: # ()
+[//]: # (    - [Outputs from step ```minifiles```]&#40;README_minifiles.md/#step-minifiles-expected-outputs&#41; must be available )
+
+[//]: # (    before executing step ```EDB```.)
+
+[//]: # (    )
+[//]: # (13. If interested in generating a Matchups Data Base &#40;MDB&#41; file compiling all insitu-satellite matchup)
+
+[//]: # ( pairs and statistics, define the ```[MDB]``` section in ```config_file.ini```)
+
+[//]: # ( as specified [here]&#40;README_MDB.md&#41;.)
+
+[//]: # ()
+[//]: # (    - [Outputs from step ```EDB```]&#40;README_EDB.md/#step-edb-expected-outputs&#41; and )
+
+[//]: # (    [from step ```insitu```]&#40;README_insitu.md/#step-insitu-expected-outputs&#41; must be available )
+
+[//]: # (    before executing step ```MDB```.)
+
+[//]: # ()
+
+10. Define the configuration of your run in a configuration file ```config_file.ini``` and save it somewhere.
+See several examples of how to run the code [here](README_examples.md), example 6 is an interesting case to start with.
+
+11. To execute the code from the command line (from ```ThoMaS``` directory, with ```thomas``` environment activated):
 
 ```
 python main.py -cf /path/to/config_file.ini
@@ -311,18 +366,15 @@ If no config file is specified, ThoMaS will run in GUI mode:
 python main.py -cf /path/to/config_file.ini
 ```
 
-## Examples
-
-See several examples of how to run the code [here](README_examples.md)
-
-
 ## ThoMaS: configure batch runs for several insitu sources using different match-up configurations
 
 Please see how to build a batch configuration file (not supported in GUI) and how to obtain statistics by merging match-up
 results of different sets in [example 11](README_examples.md/#case-11-summary).
 
-## ThoMaS: Training tutorial
+[//]: # (## ThoMaS: Training tutorial)
 
-[![ThoMaS_tutorial](ThoMaS_EUMETSAT_training_20230329.JPG)](https://www.youtube.com/watch?v=OJ0JdH7ujUI&t=1s)
+[//]: # ()
+[//]: # ([![ThoMaS_tutorial]&#40;ThoMaS_EUMETSAT_training_20230329.JPG&#41;]&#40;https://www.youtube.com/watch?v=OJ0JdH7ujUI&t=1s&#41;)
 
-NB: This video is partially *out of date*.
+[//]: # ()
+[//]: # (NB: This video is partially *out of date*.)
