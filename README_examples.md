@@ -51,7 +51,7 @@ inputted SeaBASS insitu file, and ```time_start``` and ```time_stop``` taken fro
 &plusmn; the time difference tolerance defined in the ThoMaS' configuration file 
 (see [example 06](README_examples.md/#case-6-summary)).
 
-2. Create configuration file ```config_file01.ini```. Store it at ```/home/myName/Gironde```.
+2. Create configuration file ```config_file.ini```. Store it at ```/home/myName/Gironde```.
 
 ```
 [global]
@@ -73,7 +73,7 @@ satellite_resolutions: FR
 3. Run the code:
 
 ```
-python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file01.ini
+python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
 ```
 
 ### Example case 2 (see ```examples/02_satellite_download_extraction_statistics```):
@@ -109,7 +109,7 @@ and I want to test several window sizes: 3x3, 5x5, 7x7.
 
 1. My ```latLonTimeRanges_Gironde.csv``` file is the same as before (naturally, since this hasn't changed).
 
-2. My configuration file ```config_file02.ini``` must now have some additional sections:
+2. My configuration file ```config_file.ini``` must now have some additional sections:
 
 ```
 [global]
@@ -150,7 +150,7 @@ EDB_winSizes: 3, 5, 7
 3. Run the code in the exact same way as in Case 1:
 
 ```
-python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file02.ini
+python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
 ```
 
 ### Example case 3 (see ```examples/03_custom_extraction_protocol```):
@@ -194,7 +194,7 @@ extraction protocol.
     macropixel-screening: Rrs:flag_free_fraction<1, Rrs:cv{560.0}>15, chl:median>0.1
     ```
 
-2. My configuration file ```config_file03.ini``` must look exactly the same as in case 2,
+2. My configuration file ```config_file.ini``` must look exactly the same as in case 2,
  except that now:
  
 ```
@@ -210,7 +210,7 @@ EDB_protocols_L2: EUMETSAT_standard_L2, myProtocol
 4. Run the code in the exact same way as in Cases 1 and 2:
 
 ```
-python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file03.ini
+python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
 ```
 
 ### Example case 4 (see ```examples/04_satellite_extractions_no_insitu_multiple_stations_1```):
@@ -247,13 +247,13 @@ exactly the same as in case 2. I'm not interested in processing my insitu data w
     45.6 | -1.6 |2021-09-04T07:30:00 | 2021-09-04T13:30:00
     45.6 | -1.6 |2021-09-05T07:30:00 | 2021-09-05T13:30:00
 
-2. My configuration file ```config_file04.ini``` must look exactly the same as in case 3, excluding the extraction 
+2. My configuration file ```config_file.ini``` must look exactly the same as in case 3, excluding the extraction 
 protocol ```myProtocol```.
  
 3. Run the code in the exact same way as previous cases:
 
 ```
-python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file04.ini
+python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
 ```
 
 ### Example case 5 (see ```examples/05_satellite_extractions_no_insitu_multiple_stations_2```):
@@ -286,12 +286,12 @@ Same as case 4, but now my instrument is on a buoy that is drifting...
 | Gironde4   | 45.9 | -1.9 | 2021-09-04T07:30:00 | 2021-09-04T13:30:00 |
 | Gironde5   | 46.0 | -2.0 | 2021-09-05T07:30:00 | 2021-09-05T13:30:00 |
     
-2. My configuration file ```config_file05.ini``` must look exactly the same as in case 4:
+2. My configuration file ```config_file.ini``` must look exactly the same as in case 4:
 
 3. Run the code in the exact same way as previous cases:
 
 ```
-python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file05.ini
+python /home/myName/ThoMaS/main.py -cf /home/myName/Gironde/config_file.ini
 ```
 
 ### Example case 6 (see ```examples/06_full_matchup_workflow_MOBY_SeaBASS```):
@@ -340,7 +340,7 @@ Run ThoMaS for:
 
 **Solution**
 
-1. My ```config_file06.ini``` must be as follows:
+1. My ```config_file.ini``` must be as follows:
 
 ```
 [global]
@@ -384,7 +384,7 @@ consistent with my insitu input and create the ```latLonTimeRanges_MOBY.csv``` f
 2. Run the code in the exact same way as previous cases:
 
 ```
-python /home/myName/ThoMaS/main.py -cf /home/myName/MOBY/config_file06.ini
+python /home/myName/ThoMaS/main.py -cf /home/myName/MOBY/config_file.ini
 ```
 
 ### Example case 7 (see ```examples/07_full_matchup_workflow_AERONET_OC_SeaBASS```):
@@ -406,7 +406,7 @@ station (PI Giuseppe Zibordi), stored in a OCDB/SeaBASS-compatible file in my lo
 
 **Solution**
 
-1. My ```config_file07.ini``` must look exactly the same as in case 6, but now I should change the ```SetID``` 
+1. My ```config_file.ini``` must look exactly the same as in case 6, but now I should change the ```SetID``` 
 and the paths to give them a more meaningful name, e.g.
 
 ```
@@ -426,7 +426,7 @@ insitu_input: home/myName/Venise/Venise_OCDB.sb
 2. Run the code in the exact same way as previous cases:
 
 ```
-python /home/myName/ThoMaS/main.py -cf /home/myName/Venise/config_file07.ini
+python /home/myName/ThoMaS/main.py -cf /home/myName/Venise/config_file.ini
 ```
 
 ### Example case 8 (see ```examples/08_full_matchup_workflow_AERONET_OC_from_source```):
@@ -452,7 +452,7 @@ station (PI Young-Je Park) during March 2021, but
 
 **Solution**
 
-1. My ```config_file08.ini``` shall look the same as in Case 7 but now an ```[AERONETOC]```
+1. My ```config_file.ini``` shall look the same as in Case 7 but now an ```[AERONETOC]```
 section must be added to specify the required dataset that I wish to download and convert.
 Please read [this](README_insitu.md/#aeronet-oc-converter) for more details.
 
@@ -484,7 +484,7 @@ insitu_BRDF: M02
 2. Now run the code in the exact same way as previous cases:
 
 ```
-python /home/myName/ThoMaS/main.py -cf /home/myName/Socheongcho/config_file08.ini
+python /home/myName/ThoMaS/main.py -cf /home/myName/Socheongcho/config_file.ini
 ```
 ### Example case 9 (see ```examples/09_full_matchup_workflow_AERONET_OC_Casablanca_PACE_VIIRS```):
 
@@ -502,7 +502,7 @@ l2gen-processed NOAA-20/VIIRS and PACE/OCI data.
 
 **Solution**
 
-1. My ```config_file09.ini``` shall look very similar to Case 8
+1. My ```config_file.ini``` shall look very similar to Case 8
 
 ```
 [global]
@@ -550,7 +550,7 @@ MDB_stats_protocol: EUMETSAT_standard_L2
 2. Now run the code in the exact same way as previous cases:
 
 ```
-python /home/myName/ThoMaS/main.py -cf /home/myName/Casablanca_Platform/config_file09.ini
+python /home/myName/ThoMaS/main.py -cf /home/myName/Casablanca_Platform/config_file.ini
 ```
 
 ### Example case 10 (see ```examples/10_full_matchup_workflow_merge_SeaBASS_files```):
@@ -604,7 +604,7 @@ statistics for this single merged set (see next example to get site-by-site stat
 
 **Solution**
 
-1. My ```config_file10.ini``` must be as follows:
+1. My ```config_file.ini``` must be as follows:
 
 ```
 [global]
@@ -646,7 +646,7 @@ Comments:
 - Run the code in the exact same way as previous cases:
 
 ```
-python /home/myName/ThoMaS/main.py -cf /home/myName/Venise_Socheongcho_Casablanca/config_file10.ini
+python /home/myName/ThoMaS/main.py -cf /home/myName/Venise_Socheongcho_Casablanca/config_file.ini
 ```
 
 ### Example case 11 (see ```examples/11_batch_run_group_and_global_statistics```):
@@ -694,7 +694,7 @@ for the processing baseline considered in the paper. I want to consider the full
 
 **Solution**
 
-My ```config_file11.ini``` will look a bit different from the previous ones:
+My ```config_file.ini``` will look a bit different from the previous ones:
 
 ```
 [global]
@@ -815,5 +815,88 @@ must be defined in dedicated sections entitled ```[SetID:<Name od the set>]```.
 - Run the code in the exact same way as previous cases:
 
 ```
-python /home/myName/ThoMaS/main.py -cf /home/myName/Sites_A_and_B/config_file11.ini
+python /home/myName/ThoMaS/main.py -cf /home/myName/Sites_A_and_B/config_file.ini
+```
+
+
+### Example case 12 (see ```examples/12_batch_run_AAOT_AERONET_HYPERNETS```):
+
+#### Case 12 summary:
+
+Run ThoMaS for:
+
+- The three radiometric systems operating at Acqua Alta Oceanographic Tower: WATER-HYPERNET HYPSTAR, WATER-HYPERNET PANTHYR and AERONET-OC. 
+- full matchup exercise with Sentinel 3 A, B, VIIRS NOAA-20, VIIRS Suomi-NPP, PACE OCI (operational atmospheric corrections)
+
+#### Case 12 description:
+
+- Please note: HYPERNETS Dataset must be downloaded manually to your local environment.
+  - Create an account and log in to the [WATERHYPERNET official SFTP](https://ftp.waterhypernet.org/web/client/login?next=%2Fweb%2Fclient%2Ffiles%3Fpath%3D%252Fwaterhypernet%26_%3D1763542849).
+  - Select your stations of interest and download. ThoMaS will unzip the file and transform the insitu data to a SeaBASS format readable to ThoMaS.
+
+- The following config file can be used to run your three sets:
+
+```
+[global]
+path_output: /home/myName/WATERHYPERNET_VEIT
+
+[workflow]
+workflow: insitu, SatData, minifiles, EDB, MDB
+
+[AERONETOC]
+AERONETOC_pathNative: /home/myName/AERONET_NATIVE
+AERONETOC_dataLevel: 2
+
+[WHYPERNET]
+WHYPERNET_pathNative: /home/myName/WATERHYPERNET_VEIT/datauserXY-download.zip
+WHYPERNET_NIR_similarity_spectrum: False
+
+[insitu]
+insitu_satellite_time_tolerance_seconds: 7200
+insitu_BRDF: O25
+
+[satellite]
+satellite_source: online
+satellite_collections: operational
+satellite_path-to-SatData: /home/myName/WATERHYPERNET_VEIT/SatData/
+satellite_levels: L2
+satellite_platforms: S3A, S3B, Suomi-NPP, NOAA-20, PACE
+satellite_resolutions: FR
+satellite_BRDF: O25
+
+[minifiles]
+minifiles_winSize: 3
+
+[EDB]
+EDB_protocols_L2: EUMETSAT_standard_L2
+EDB_winSizes: 3
+
+[MDB]
+MDB_time-interpolation: insitu2satellite_NN
+MDB_stats_plots: True
+MDB_stats_MonteCarlo: 100
+MDB_stats_protocol: EUMETSAT_standard_L2
+MDB_plots_same_ranges: True
+MDB_matchup_by_matchup_plots: False
+
+[SetID:AERONETOC_AAOT]
+insitu_data2OCDBfile: AERONETOC
+AERONETOC_station: AAOT
+insitu_input: AAOT.sb
+
+[SetID:Venice_HYPSTAR]
+insitu_data2OCDBfile: WHYPERNET
+WHYPERNET_station: VEIT_H
+insitu_input: VEIT_H.sb
+
+[SetID:Venice_PANTHYR]
+insitu_data2OCDBfile: WHYPERNET
+WHYPERNET_station: VEIT_P
+insitu_input: VEIT_P.sb
+```
+
+- Run the code in the exact same way as previous cases:
+
+```
+python /home/myName/ThoMaS/main.py -cf /home/myName/WATERHYPERNET_VEIT/config_file.ini
 ```
