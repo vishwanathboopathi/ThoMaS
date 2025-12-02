@@ -351,10 +351,10 @@ Obtain Earthdata login credentials. To do this:
 
 [//]: # ()
 
-10. Define the configuration of your run in a configuration file ```config_file.ini``` and save it somewhere.
+7. Define the configuration of your run in a configuration file ```config_file.ini``` and save it somewhere.
 See several examples of how to run the code [here](README_examples.md), example 6 is an interesting case to start with.
 
-11. To execute the code from the command line (from ```ThoMaS``` directory, with ```thomas``` environment activated):
+8. To execute the code from the command line (from ```ThoMaS``` directory, with ```thomas``` environment activated):
 
 ```
 python main.py -cf /path/to/config_file.ini
