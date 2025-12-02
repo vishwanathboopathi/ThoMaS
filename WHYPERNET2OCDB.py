@@ -96,7 +96,8 @@ def WHYPERNET2OCDB(pathNative,pathOutput,station,dateStart,dateEnd,NIRsimilarity
         else:
             df.loc[station, 'lat'] = file0.attrs['site_latitude']
             df.loc[station, 'lon'] = file0.attrs['site_longitude']
-            df.loc[station, 'RelAz'] = (dset.solar_azimuth_angle - dset.viewing_azimuth_angle).values[0]
+            df.loc[station, 'SZA'] = dset.solar_zenith_angle.values[0]
+            df.loc[station, 'RelAz'] = (dset.solar_azimuth_angle - dset.pointing_azimuth_angle).values[0]
             df.loc[station, 'SenZ'] = dset.viewing_zenith_angle.values[0]
 
         if NIRsimilaritySpectrum:
