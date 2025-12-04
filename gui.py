@@ -453,7 +453,7 @@ class ConfigEditor:
 
         self.edb_protocols_L2_options = ['Bailey_and_Werdell_2006','EUMETSAT_standard_L2','SVC_VIS_PP','SVC_VIS_PP_50',
                                            'SVC_VIS_PP_ANG-1','SVC_VIS_PP_AOTNIR-0.1','SVC_VIS_PP_CHL-0.1',
-                                           'SVC_VIS_PP_CHL-0.3','SVC_VIS_PP_flagSet1','SVC_VIS_PP_strict','SVC_VIS_PP_newUniform']
+                                           'SVC_VIS_PP_CHL-0.3','SVC_VIS_PP_flagSet1','SVC_VIS_PP_strict','SVC_VIS_PP_newUniform', 'noOutliers_noScreening']
         self.edb_protocols_L1_OLCI = ['noOutliers_noScreening','test_protocol_L1']
         self.edb_protocols_L2_OLCI = ['EUMETSAT_standard_L2', 'Zibordi']
         self.edb_protocols_L2_AquaMODIS = ['Bailey_and_Werdell_2006','EUMETSAT_standard_L2','SVC_VIS_PP','SVC_VIS_PP_50',
