@@ -1900,7 +1900,10 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
         # Do not plot if time_not_closest flag is raised
         flag_list = MDB['satellite_flags_macropixel'].flag_meanings.split(' ')
         if 'time_not_closest' in flag_list:
-            bit = [b for b0,b in enumerate(MDB['satellite_flags_macropixel'].flag_masks) if flag_list[b0] == 'time_not_closest'][0]
+            if len(MDB['satellite_flags_macropixel'].flag_masks) == 1:
+                bit = 1
+            else:
+                bit = [b for b0,b in enumerate(MDB['satellite_flags_macropixel'].flag_masks) if flag_list[b0] == 'time_not_closest'][0]
             flagged_tint = bool(MDB['satellite_flags_macropixel'].sel({'matchup_id_all': mu}).values & bit > 0)
             if flagged_tint:
                 continue
