@@ -486,12 +486,12 @@ insitu_BRDF: M02
 ```
 python /home/myName/ThoMaS/main.py -cf /home/myName/Socheongcho/config_file.ini
 ```
-### Example case 9 (see ```examples/09_full_matchup_workflow_AERONET_OC_Casablanca_PACE_VIIRS```):
+### Example case 9 (see ```examples/09_full_matchup_workflow_AERONET_OC_Casablanca_S3_PACE_VIIRS```):
 
 #### Case 9 description:
 
 1. Run ThoMaS using the same conditions of case 8 but now with a subset of AERONET-OC data belonging to the Casablanca_Platform 
-station (PI Marco Talone and Frederic Melin) during March-July 2024, and matching with EUMETSAT-processed OLCI A&B and
+station (PI Marco Talone and Frederic Melin) during March-July 2024, and matching with EUMETSAT-processed OLCI A and
 l2gen-processed NOAA-20/VIIRS and PACE/OCI data.
 
 2. I am interested in using AERONET-OC data of quality level 1.5.
@@ -529,7 +529,7 @@ insitu_BRDF: M02
 [satellite]
 satellite_path-to-SatData: /home/myName/Casablanca_Platform/SatData
 satellite_source: online
-satellite_platforms: S3A, S3B, PACE, NOAA-20
+satellite_platforms: S3A, PACE, NOAA-20
 satellite_resolutions: FR
 satellite_BRDF: M02
 

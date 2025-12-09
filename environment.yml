@@ -21,4 +21,4 @@ dependencies:
   - conda-forge::seaborn
   - conda-forge::networkx
   - conda-forge::urllib3
-  - eumetsat::eumdac
+  - eumetsat::eumdac=3.0.0
