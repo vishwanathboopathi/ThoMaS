@@ -65,7 +65,7 @@ def ThoMaS_main(config_file):
                         options['insitu_input'] = os.path.join(options['path_output'],'%s_OCDB.sb' % options['AERONETOC_station'])
                     else:
                         raise ValueError('If no insitu input file is specified and AERONET-OC option is selected, then an AERONET-OC station should be selected!')
-                if options.get('insitu_data2OCDBfile') == 'WHYPERNET':
+                elif options.get('insitu_data2OCDBfile') == 'WHYPERNET':
                     if options.get('WHYPERNET_station') and (options.get('WHYPERNET_station') != 'Choose WHYPERNET station'):
                         options['insitu_input'] = os.path.join(options['path_output'],'%s_OCDB.sb' % options['WHYPERNET_station'])
                     else:
