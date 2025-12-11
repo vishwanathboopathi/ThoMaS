@@ -44,7 +44,7 @@ def insitu_data2OCDBfile(insitu_input,options):
         wfc.printSpec('Downloading AERONET-OC data from %s and converting to OCDB/SeaBASS format!' % (
             options['AERONETOC_URL'].replace('%%s',options['AERONETOC_dataLevel'].replace('.',''))))
         AERONETOC2OCDB.AERONETOC2OCDB_main(insitu_input,options)
-    if options['insitu_data2OCDBfile'] == 'WHYPERNET':
+    elif options['insitu_data2OCDBfile'] == 'WHYPERNET':
         wfc.printSpec('Converting WHYPERNET data to OCDB/SeaBASS format!')
         WHYPERNET2OCDB.WHYPERNET2OCDB_main(insitu_input,options)
     elif options['insitu_data2OCDBfile'] == 'MOBY':
