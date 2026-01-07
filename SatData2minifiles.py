@@ -654,7 +654,6 @@ def SatData2minifiles_batch(options, prod_catalogue):
                 #     wfc.printSpec('minifile window falls partially/totally out of satellite product!')
                 #     wfc.append2listlog(path_to_minifilesLists, 'outOfSceneLog_%s.txt' % SatDataSetID, minifile)
 
-                status = SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
                 try:
                     status = SatData2minifiles_main(SatData, minifile, stationLat, stationLon, setInfo, FS, options)
                     if status == 'outOfScene':
