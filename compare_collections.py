@@ -49,7 +49,7 @@ def compare_collections_get_matching_tuples(sets, platforms, options):
         if np.size(matching_pairs0) == 0:
             return np.array([])
 
-        # Transform to dsitinctive strings before composing graph
+        # Transform to distinctive strings before composing graph
         matching_pairs = matching_pairs + [['Coll%s_Node%s' % (s0, i), 'Coll%s_Node%s' % (s1, j)] for (i, j) in matching_pairs0]
 
     # Create graph from the edges found.
@@ -316,9 +316,11 @@ def compare_collections_flags(D,path_compare, SetID, Resolution, protocol, winSi
         for flag in flag_confusion_matrices[flag_type].keys():
 
             # Establish if flag is "ON" or "OFF" for the concurrent matchups according to flag type and collection d
-            flag_bit = D[d][flag_type]['bitmap'][flag]
             flagON = np.array([None,None])
             for d0, d in enumerate(D.keys()):
+
+                # Flag bit depends on the set!!
+                flag_bit = D[d][flag_type]['bitmap'][flag]; print(flag_bit)
 
                 if flag_type in ['flags_protocol', 'flags_groups']:
                     flagON[d0] = (np.sum(D[d]['flags_raster'] & flag_bit > 0, axis=(1,2))>(int(winSize)**2)//2).values
