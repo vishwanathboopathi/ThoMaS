@@ -320,7 +320,7 @@ def compare_collections_flags(D,path_compare, SetID, Resolution, protocol, winSi
             for d0, d in enumerate(D.keys()):
 
                 # Flag bit depends on the set!!
-                flag_bit = D[d][flag_type]['bitmap'][flag]; print(flag_bit)
+                flag_bit = D[d][flag_type]['bitmap'][flag]
 
                 if flag_type in ['flags_protocol', 'flags_groups']:
                     flagON[d0] = (np.sum(D[d]['flags_raster'] & flag_bit > 0, axis=(1,2))>(int(winSize)**2)//2).values

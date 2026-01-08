@@ -651,6 +651,15 @@ Lt_convert_units_factor: 1
 Lt_dtype: float64
 Lt_threshMin: 0
 
+[Lu]
+Lu_long_name: Upwelling radiance.
+Lu_units: uW/cm^2/nm/sr
+Lu_description:
+Lu_convert_units: uW.cm-2.nm-1.sr-1
+Lu_convert_units_factor: 1
+Lu_dtype: float64
+Lu_threshMin: 0
+
 [Lut]
 Lut_long_name: HPLC Lutein.
 lut_alias: Lut
