@@ -23,8 +23,8 @@ minifiles_source-attribute-list: absolute_orbit_number, ac_subsampling_factor, a
 
 [products]
 products_spectral: acdm
-products_nonSpectral: chl
-products_ancillary: lat, lon, alt, flags
+products_nonSpectral: chl, tsm
+products_ancillary: lat, lon, alt, flags, detector_index
 
 [bands]
 bands: 442.5
@@ -35,6 +35,12 @@ acdm_442.5_name: ADG443_NN
 acdm_scale: log-10
 acdm_units: m-1
 acdm_standard-name: (Zhang et al modified) CDM absorption coefficient (Neural Network)
+
+[tsm]
+tsm_name: TSM_NN
+tsm_scale: log-10
+tsm_units: g.m-3
+tsm_standard-name: Total suspended matter mass-to-volume concentration
 
 [chl]
 chl_name: CHL_NN
@@ -56,6 +62,11 @@ lon_standard-name: DEM-corrected longitude
 alt_name: altitude
 alt_units: m
 alt_standard-name: DEM-corrected altitude
+
+[detector_index]
+detector_index_name: detector_index
+detector_index_units: none
+detector_index_standard-name: Detector index
 
 [flags]
 flags_name: WQSF
