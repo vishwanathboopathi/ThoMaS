@@ -327,7 +327,7 @@ def statsMetrics1D(insitu,satell,insitu_unc,satell_unc,prod,stats_prod_singleBan
         R2_sampled[:] = np.nan
         slope_TS_sampled[:] = np.nan
         intercept_TS_sampled[:] = np.nan
-        print('%s: cannot perform linear regression with less than 3 points' % prod)
+        # print('%s: cannot perform linear regression with less than 3 points' % prod)
     else:
         LinRegressFlag = True
 
