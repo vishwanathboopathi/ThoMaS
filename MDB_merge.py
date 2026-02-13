@@ -7,6 +7,7 @@ import workflow_common as wfc
 
 def MDB_adapt_to_group(MDBfile,SetNum,SetID,groupID):
     '''
+    TODO check function
     Purpose: Adapt set MDB to make it easily mergeable with other sets.
     Steps:
         - Add SetID variable
@@ -35,28 +36,23 @@ def MDB_adapt_to_group(MDBfile,SetNum,SetID,groupID):
     MDB['matchup_id'    ] = ('Set%02d_' % SetNum) + MDB['matchup_id'    ]
     MDB['matchup_id_all'] = ('Set%02d_' % SetNum) + MDB['matchup_id_all']
 
-    # Change statistics variables and coordinates to contain the SetID tag
-    for var in ['matchup_statistics_singleBand','products_singleBand','statistics_singleBand',
-                'matchup_statistics_spectral'  ,'products_spectral'  ,'statistics_spectral'  ,
-                'satellite_flags_prevalence', 'satellite_macropixel_screening_prevalence']:
+    # Delete all vars to be recomputed.
+    vars_to_replace = ['matchup_statistics_singleBand', 'products_singleBand', 'statistics_singleBand',
+                       'matchup_statistics_spectral', 'products_spectral', 'statistics_spectral',
+                       'satellite_flags_prevalence', 'satellite_macropixel_screening_prevalence', 'flag_num', 'number_of_pixels']
 
-        # Keep SetID tag in the variable name
-        if var in MDB:
-            MDB = MDB.rename({var:'%s_%s' % (var,SetID)})
+    MDB_vars = list(MDB.variables.keys())
 
-        # Remove statistics of the camera-by-camera sets (they will be recomputed once MDB is merged...)
-        if MDB.attrs.get('matchups_decomposed_by_cameras') == 'True':
-            # Should be set to np.arange(1, 5.1, 0.5) if commented section in function IE2MDB.MDB_decompose_by_camera is uncommented
-            # i.e. if you report macropixels in camera boundaries as e.g. CAM 1.5 (macropixel falling between cameras 1 and 2)
-            for camera in np.arange(1, 5.1, 1):
-                camera_tag = ('_CAM_%s' % camera).replace('.0','')
-                if var + camera_tag in MDB:
-                    MDB = MDB.drop_vars(var + camera_tag)
+    for MDB_var in MDB_vars:
+        for var_to_replace in vars_to_replace:
+            if MDB_var.startswith(var_to_replace):
+                del MDB[MDB_var]
 
     return MDB
 
 def MDB_merge_main(options_batch):
     '''
+    TODO check function
     Purpose:
     Merge MDBs outcomes from each individual run (associated with specific SetIDs) specified at options_batch
     inputs:
@@ -166,98 +162,78 @@ def MDB_merge_main(options_batch):
     # - 'standard': sets and statistics are divided according to the original tags (original MDBs that are merged), is always ON
     # - 'cameras': sets and statistics are divided according to cameras (only supported for S3)
     #              will be ON only if MDB_decompose_by_camera = True
-    merge_cases = ['standard']
-    if options['MDB_decompose_by_camera']:
-        merge_cases = merge_cases + ['cameras']
 
     # Create merging for the given merge cases...
-    for merge_case in merge_cases:
 
-        # For the "cameras" case, the tag "_CAMERAS" is appended to the group ID...
-        if merge_case == 'cameras':
-            MDBgroupsFiles = {(groupID + '_CAMERAS'): {(MDBgroupFile_type.replace('_%s.nc' % groupID,'_%s.nc' % (groupID + '_CAMERAS'))):MDB_list for MDBgroupFile_type,MDB_list in MDBgroupFile_types.items()} for groupID,MDBgroupFile_types in MDBgroupsFiles.items()}
+    # Merge MDBs for each identified group
+    for groupID in sorted(MDBgroupsFiles.keys()):
+        options['SetID'] = groupID
 
-        # Merge MDBs for each identified group
+        #
+        for MDBgroupFile_type in sorted(MDBgroupsFiles[groupID].keys()):
+
+
+            # Skip merge if file already exists
+            MDBgroupFile = os.path.join(options['path_output'],'MDB',MDBgroupFile_type)
+            MDBgroupFile_exists = wfc.exists_remove_file(MDBgroupFile, options['overwrite_MDB'])
+
+            if not MDBgroupFile_exists:
+
+                wfc.printSpec('Creating merged MDB for group "%s"' % groupID)
+
+                # Merge list of MDBs, e.g. [MDB1,MDB2,MDB3]
+                MDB = xr.merge(MDBgroupsFiles[groupID][MDBgroupFile_type])
+
+                # xarray: solve dtype issues:
+                varList = []
+                for mdb in MDBgroupsFiles[groupID][MDBgroupFile_type]:
+                    for mdb_var in mdb.variables.keys():
+                        if mdb_var not in varList:
+                            MDB[mdb_var] = MDB[mdb_var].astype(mdb[mdb_var].dtype)
+                            varList.append(mdb_var)
+
+                # Fix issues with mixture of arrays and strings (bug produced when merging)
+                for v in list(MDB.variables.keys()):
+                    if MDB[v].dtype == "O":
+                        try:
+                            MDB[v].values = np.array([str(d.item() if isinstance(d, np.ndarray) else d) for d in MDB[v].values])
+                        except:
+                            pass
+
+                # Define global attributes
+                MDB.attrs['description'] = 'Matchup Data Base (MDB) file for group "%s" (merged)' % groupID
+                MDB.attrs = wfc.DB_general_attributes(MDB.attrs)
+                attrs = list(MDB.attrs.keys())
+
+                # Delete insitu- and MDB-specific attributes
+                for attr in attrs:
+                    if attr.startswith('insitu_'):
+                        del MDB.attrs[attr]
+
+                # Compute statistics
+                MDB = IE2MDB.MDB_statistics_qualityFlags(MDB,options)
+
+                # Save to netCDF
+                wfc.store_netcdf(MDB,MDBgroupFile)
+
+                # CSV containing set-by-set and group statistics
+                if options['MDB_stats_plots']:
+                    IE2MDB.MDB2CSV(MDBgroupFile)
+
+            if options['MDB_old_format'] and os.path.exists(MDBgroupFile):
+                IE2MDB.MDBold_build(MDBgroupFile,options)
+
+        # Do not plot if compare_collections = True (it will be done for the CBQ and IBQ cases)
+        # Exception: if MDB_plots_uncompared_sets = True
+        if not options['compare_collections'] or options['MDB_plots_merged_uncompared_sets']:
+            # MDB: Merged plots
+            # Plots scatter points and scatter spectra are coloured according to the different sets composing the merged MDB.
+            MDBfiles = [os.path.join(options['path_output'],'MDB',MDBfile) for MDBfile in sorted(MDBgroupsFiles[groupID].keys())]
+            IE2MDB.MDB_plot_batch(options,MDBfiles=MDBfiles)
+
+    # Trigger compare collections
+    if options['compare_collections']:
+        import compare_collections as cc
         for groupID in sorted(MDBgroupsFiles.keys()):
             options['SetID'] = groupID
-
-            #
-            for MDBgroupFile_type in sorted(MDBgroupsFiles[groupID].keys()):
-
-                # Skip the merging according to cameras if satellite platform is not Sentinel 3...
-                if merge_case == 'cameras':
-                    platform = MDBgroupFile_type.split('_')[1]
-                    if platform not in ['S3A','S3B']:
-                        raise ValueError('camera-by-camera decomposition not supported for platform %s' % platform)
-
-                # Skip merge if file already exists
-                MDBgroupFile = os.path.join(options['path_output'],'MDB',MDBgroupFile_type)
-                MDBgroupFile_exists = wfc.exists_remove_file(MDBgroupFile, options['overwrite_MDB'])
-
-                if not MDBgroupFile_exists:
-
-                    wfc.printSpec('Creating merged MDB for group "%s"' % groupID)
-
-                    # Merge list of MDBs, e.g. [MDB1,MDB2,MDB3]
-                    MDB = xr.merge(MDBgroupsFiles[groupID][MDBgroupFile_type])
-
-                    # xarray: solve dtype issues:
-                    varList = []
-                    for mdb in MDBgroupsFiles[groupID][MDBgroupFile_type]:
-                        for mdb_var in mdb.variables.keys():
-                            if mdb_var not in varList:
-                                MDB[mdb_var] = MDB[mdb_var].astype(mdb[mdb_var].dtype)
-                                varList.append(mdb_var)
-
-                    # Fix issues with mixture of arrays and strings (bug produced when merging)
-                    for v in list(MDB.variables.keys()):
-                        if MDB[v].dtype == "O":
-                            try:
-                                MDB[v].values = np.array([str(d.item() if isinstance(d, np.ndarray) else d) for d in MDB[v].values])
-                            except:
-                                pass
-
-                    # Decompose MDB by camera...
-                    if merge_case == 'cameras':
-                        MDB = IE2MDB.MDB_decompose_by_camera(MDB, options)
-
-                    # Compute statistics
-                    MDB = IE2MDB.MDBstatistics(MDB, options)
-
-                    # Add quality flag prevalence metrics
-                    MDB = IE2MDB.MDBqualityFlags(MDB)
-
-                    # Define global attributes
-                    MDB.attrs['description'] = 'Matchup Data Base (MDB) file for group "%s" (merged)' % groupID
-                    MDB.attrs = wfc.DB_general_attributes(MDB.attrs)
-                    attrs = list(MDB.attrs.keys())
-
-                    # Delete insitu- and MDB-specific attributes
-                    for attr in attrs:
-                        if attr.startswith('insitu_') or attr.startswith('MDB_'):
-                            del MDB.attrs[attr]
-
-                    # Save to netCDF
-                    wfc.store_netcdf(MDB,MDBgroupFile)
-
-                    # CSV containing set-by-set and group statistics
-                    if options['MDB_stats_plots']:
-                        IE2MDB.MDB2CSV(MDBgroupFile)
-
-                if options['MDB_old_format'] and os.path.exists(MDBgroupFile) and merge_case == 'standard':
-                    IE2MDB.MDBold_build(MDBgroupFile,options)
-
-            # Do not plot if compare_collections = True (it will be done for the CBQ and IBQ cases)
-            # Exception: if MDB_plots_uncompared_sets = True
-            if not options['compare_collections'] or options['MDB_plots_merged_uncompared_sets']:
-                # MDB: Merged plots
-                # Plots scatter points and scatter spectra are coloured according to the different sets composing the merged MDB.
-                MDBfiles = [os.path.join(options['path_output'],'MDB',MDBfile) for MDBfile in sorted(MDBgroupsFiles[groupID].keys())]
-                IE2MDB.MDB_plot_batch(options,MDBfiles=MDBfiles)
-
-        # Trigger compare collections
-        if options['compare_collections']:
-            import compare_collections as cc
-            for groupID in sorted(MDBgroupsFiles.keys()):
-                options['SetID'] = groupID
-                cc.compare_collections_batch(options,merge_case=merge_case)
+            cc.compare_collections_batch(options)

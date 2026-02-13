@@ -15,6 +15,7 @@ import workflow_common as wfc
 
 def compare_collections_get_matching_tuples(sets, platforms, options):
     '''
+    TODO check function
     Get matching tuples when comparing N collections.
     - lat-lon-time coordinates from a given point match another one if thresholds are not exceeded. Then an "edge" is established
     - A tuple of matching points (each belonging to a different set) is found when they form a "clique", i.e. they all match within the given thresholds.
@@ -77,8 +78,9 @@ def compare_collections_get_matching_tuples(sets, platforms, options):
     return matching_tuples
 
 
-def compare_collections_MDB(setsInfo, path_compare, options, merge_case='standard'):
+def compare_collections_MDB(setsInfo, path_compare, options):
     '''
+    TODO check function
     Create MDBs for all concurrent and mutually exclusive matchups of sets contained in setsInfo.
     setsInfo: a tuple, each element containing a dict, containing the information of each set
     path_compare: a string, /full/path/to/compare/collections/path
@@ -188,10 +190,7 @@ def compare_collections_MDB(setsInfo, path_compare, options, merge_case='standar
                 continue
             # Re-compute the statistics for the subsetted MDBs (statistics will be skipped if options['MDB_stats_plots'] = False
             if not dv['file_exists_%s' % mdb_type]:
-                if merge_case == 'cameras':
-                    dv['mdb_%s' % mdb_type] = IE2MDB.MDB_decompose_by_camera(dv['mdb_%s' % mdb_type], options)
-                dv['mdb_%s' % mdb_type] = IE2MDB.MDBstatistics(dv['mdb_%s' % mdb_type],options).sortby(dv['mdb_%s' % mdb_type]['satellite_SatData_name'])
-                dv['mdb_%s' % mdb_type] = IE2MDB.MDBqualityFlags(dv['mdb_%s' % mdb_type])
+                dv['mdb_%s' % mdb_type] = IE2MDB.MDB_statistics_qualityFlags(dv['mdb_%s' % mdb_type],options).sortby(dv['mdb_%s' % mdb_type]['satellite_SatData_name'])
 
                 # Save to netCDF
                 wfc.store_netcdf(dv['mdb_%s' % mdb_type], dv['filename_%s' % mdb_type])
@@ -224,6 +223,7 @@ def compare_collections_MDB(setsInfo, path_compare, options, merge_case='standar
 
 def compare_collections_flags(D,path_compare, SetID, Resolution, protocol, winSize, options):
     '''
+    TODO check function
     Create confusion matrices for the various quality flags in the "all concurrent" (IBQ) sub-setted MDBs to understand
     the prevalence of flags for each of the two collections "cached" in D.
     D: a dictionary, cached output of compare_collections_MDB
@@ -423,17 +423,15 @@ def compare_collections_flags(D,path_compare, SetID, Resolution, protocol, winSi
                 plt.savefig(pathPlot, bbox_inches='tight', dpi=fig.dpi)
                 plt.close('all')
 
-def compare_collections_batch(options,merge_case='standard'):
+def compare_collections_batch(options):
     '''
+    TODO check function
     Call compare collections function in batch mode, i.e.
         - for each pair of comparable collections,
         - each inputted protocol,
         - each inputted window size
 
     param: options, a dict, the inputted options.
-    merge_case: either 'standard' or 'cameras' (default='standard')
-        if 'cameras', avoid plotting the confusion matrices (since they will be a repetition of the 'standard' case...)
-        'cameras' is only activated under the MDB_merge when options['MDB_decompose_by_camera'] = True
     '''
 
     # Get satellite datasets (either from file or directly re-compute them)
@@ -481,7 +479,7 @@ def compare_collections_batch(options,merge_case='standard'):
                     path_compare = os.path.join(options['path_output'], 'compare_collections', collections_tag1)
 
                     # Compute the subsetted MDBs (all concurrent matchups - or IBQ, Individual Base Quality - and mutually exclusive - or CBQ, Common Base Quality)
-                    D = compare_collections_MDB(setsInfo, path_compare, options, merge_case=merge_case)
+                    D = compare_collections_MDB(setsInfo, path_compare, options)
 
-                    if (D is not None) and (merge_case == 'standard') and (len(setsInfo) ==  2):
+                    if (D is not None) and (len(setsInfo) ==  2):
                         compare_collections_flags(D, path_compare, setsInfo[0]['SetID'], setsInfo[0]['Resolution'], protocol, winSize, options)
