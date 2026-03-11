@@ -29,7 +29,7 @@ _sd_dtype: keep
 [fields_specifications]
 
 [a]
-a_long_name: Total absorption coefficient (aw + adt + aphy + ag).
+a_long_name: Total absorption coefficient (aw + ad + aphy + ag).
 a_units: 1/m
 a_description:
 a_convert_units: m-1
@@ -72,8 +72,16 @@ associated_file_types_units: none
 associated_file_types_description: Please contact SeaBASS staff before using this field to verify that your file type is supported.
 associated_file_types_dtype: str
 
+[ad]
+ad_long_name: Absorption coefficient of non-algal detritus (ad, or a_NAP).
+ad_units: 1/m
+ad_description:
+ad_convert_units: m-1
+ad_convert_units_factor: 1
+ad_dtype: float64
+
 [adg]
-adg_long_name: Absorption coefficient of non-algal detritus + Gelbstoff (adt + ag = adg).
+adg_long_name: Absorption coefficient of non-algal detritus + Gelbstoff (ad + ag = adg).
 adg_units: 1/m
 adg_description:
 adg_convert_name: acdm
@@ -960,6 +968,13 @@ sample_units: none
 sample_description: sample ID.
 sample_dtype: str
 
+[sal]
+sal_long_name: Salinity [PSU]
+sal_description: Salinity [PSU]
+sal_units: PSU
+sal_dtype: float64
+sal_threshMin: 0
+
 [SAZ]
 SAZ_long_name: Solar Azimuth Angle (horizontal angle clockwise from north).
 SAZ_description: SAZ is defined as the angle subtended between azimuthal projections of vector pointing from insitu location to North and from insitu location to Sun.
@@ -1017,6 +1032,13 @@ status_long_name: Status of measurement.
 status_units: none
 status_description: Unspecific tag to identify status of measurement.
 status_dtype: str
+
+[SST]
+SST_long_name: Sea surface temperature [degrees Celsius]
+SST_description: Sea surface temperature [degrees Celsius]
+SST_units: degreesC
+SST_dtype: float64
+SST_threshMin: 0
 
 [sza]
 sza_long_name: Solar Zenith Angle.
@@ -1093,6 +1115,13 @@ time_start_dtype: str
 time_stop_long_name: Final time (in UTC) to look for matchup satellite data according to acquisiton time and tolerance.
 time_stop_units: yyyy-mm-dd hh:mm:ss
 time_stop_dtype: str
+
+[turbidityFNU]
+turbidityFNU_long_name: Nephelometric turbidity [FNU]
+turbidityFNU_description: Side-scattering-derived turbidity, calibrated with Formazine.
+turbidityFNU_units: FNU
+turbidityFNU_dtype: float64
+turbidityFNU_threshMin: 0
 
 [Viola]
 Viola_long_name: HPLC Violaxanthin.

@@ -179,6 +179,12 @@ def readOCDBsubmission(insitu_input):
         insitu_lines = file.readlines()
         insitu_lines = [line.replace('\n','') for line in insitu_lines]
 
+    mandatory_in_header = ['/begin_header', '/end_header', '/fields', '/units']
+    for m in mandatory_in_header:
+        is_line = [h for h in insitu_lines if h.startswith(m)]
+        if not is_line:
+            raise ValueError('%s should be defined in SeaBASS file header, check %s' % (m, insitu_input))
+
     header  = True
     line    = 0
     comment = ''

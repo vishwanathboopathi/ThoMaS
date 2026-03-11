@@ -6,10 +6,10 @@ import pandas as pd
 import numpy as np
 import argparse
 import xarray as xr
+
 import workflow_common as wfc
 import EDB_flagExpressionParser as fep
-
-import operator
+import EDB_add_products
 
 import ocbrdf.ocbrdf_main as oc_brdf
 from ocbrdf.brdf_utils import drop_unused_coords
@@ -794,6 +794,9 @@ def minifiles2EDB_main(options):
                     # BRDF correction already applied to SatData according to SatData structure file.'
                     pass
                 ##################### END BRDF #####################
+
+                # Add requested products
+                EDB = EDB_add_products.EDB_add_products_main(EDB, options)
 
                 # 6) FLAGS! PIXEL BY PIXEL
                 EDB['flags_protocol'].attrs['flag_meanings'] = ''

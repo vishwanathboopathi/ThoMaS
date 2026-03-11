@@ -1,5 +1,5 @@
 [pixel-by-pixel-screening]
-global_flags-exclude: !(WATER|INLAND_WATER), CLOUD, CLOUD_AMBIGUOUS, CLOUD_MARGIN, INVALID, COSMETIC, SATURATED, SUSPECT, HISOLZEN, HIGHGLINT, SNOW_ICE
+global_flags-exclude: !(WATER|INLAND_WATER), CLOUD, CLOUD_AMBIGUOUS, CLOUD_MARGIN, INVALID, COSMETIC, SATURATED, SUSPECT, HISOLZEN, UNCORR_GLINT, SNOW_ICE
 chl_flags-exclude: OCNN_FAIL
 acdm_flags-exclude: OCNN_FAIL
 global_outliers: above_mean_1.5_std, below_mean_1.5_std

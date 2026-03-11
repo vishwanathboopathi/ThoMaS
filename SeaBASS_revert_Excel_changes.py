@@ -24,7 +24,7 @@ def SeaBASS_revert_Excel_changes(inputFile, outputFile=None):
     sanitFlag = True
 
     # Read input file line by line.
-    with open(inputFile) as file:
+    with open(inputFile, "r", encoding="utf-8", errors="ignore") as file:
         input_lines = file.readlines()
         input_lines = [line.replace('\n', '') for line in input_lines]
 
@@ -47,7 +47,7 @@ def SeaBASS_revert_Excel_changes(inputFile, outputFile=None):
             for line0 in input_lines:
                 line = line0.replace('"','')
                 # Skip empty lines
-                if not line:
+                if not line.replace(',',''):
                     continue
                 if header:
                     # Remove all unnecessary commas from header..

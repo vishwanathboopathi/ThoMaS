@@ -1,5 +1,5 @@
 [pixel-by-pixel-screening]
-global_flags-exclude: sza>70, oza>60, !(WATER|INLAND_WATER), CLOUD, CLOUD_AMBIGUOUS, CLOUD_MARGIN, INVALID, COSMETIC, SATURATED, SUSPECT, HISOLZEN, HIGHGLINT, UNCORR_GLINT, SNOW_ICE
+global_flags-exclude: sza>70, oza>60, !(WATER|INLAND_WATER), CLOUD, CLOUD_AMBIGUOUS, CLOUD_MARGIN, INVALID, COSMETIC, SATURATED, SUSPECT, HISOLZEN, UNCORR_GLINT, SNOW_ICE
 Rrs_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8
 chl_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, CHLOR_A_FAIL
 tsm_flags-exclude: OCNN_FAIL
@@ -12,7 +12,7 @@ aphy_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWN
 acdm_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, IOP_LSD_FAIL
 acdom_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, IOP_LSD_FAIL
 RetDiff_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, IOP_LSD_FAIL
-OWC_flags-exclude: central_pixel, AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8, IOP_LSD_FAIL
+OWC_flags-exclude: AC_FAIL, WHITECAPS, ADJAC, RWNEG_O2, RWNEG_O3, RWNEG_O4, RWNEG_O5, RWNEG_O6, RWNEG_O7, RWNEG_O8
 global_outliers: above_mean_1.5_std, below_mean_1.5_std
 
 [stats]
@@ -20,6 +20,10 @@ global_stats: mean, median, std, cv, N_flagged, N_outliers
 global_stats_central: median
 global_stats_dispersion: std
 global_stats_percentual-dispersion: cv
+OWC_stats: mean, std, mode, std_categorical, non_mode_proportion
+OWC_stats_central: mode
+OWC_stats_dispersion: std_categorical
+OWC_stats_percentual-dispersion: non_mode_proportion
 
 [macropixel-screening]
 macropixel-screening: Rrs:flag_free_fraction<0.5, Rrs:cv{560.0}>20

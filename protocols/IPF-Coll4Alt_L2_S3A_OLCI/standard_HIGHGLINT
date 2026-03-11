@@ -1,0 +1,14 @@
+[pixel-by-pixel-screening]
+global_flags-exclude: !(WATER|INLAND_WATER), CLOUD, CLOUD_AMBIGUOUS, CLOUD_MARGIN, INVALID, COSMETIC, SATURATED, SUSPECT, HISOLZEN, HIGHGLINT, UNCORR_GLINT, SNOW_ICE
+chl_flags-exclude: OCNN_FAIL
+acdm_flags-exclude: OCNN_FAIL
+global_outliers: above_mean_1.5_std, below_mean_1.5_std
+
+[stats]
+global_stats: mean, median, std, cv, N_flagged, N_outliers
+global_stats_central: median
+global_stats_dispersion: std
+global_stats_percentual-dispersion: cv
+
+[macropixel-screening]
+macropixel-screening: chl:flag_free_fraction<0.5, chl:cv>20

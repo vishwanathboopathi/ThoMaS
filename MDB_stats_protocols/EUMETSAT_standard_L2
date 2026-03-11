@@ -38,3 +38,13 @@ acdm_bandChi2: 560.0
 acdom_spectral: N, Nbands, SAM, chi2
 acdom_bandChi2: 560.0
 highlight_spectral: SAM
+
+[MDB_stats_grouping]
+stats_by_camera_categories: 1, 2, 3, 4, 5
+stats_by_OWC_categories: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17
+stats_by_aot_bands: 865.0
+stats_by_aot_ranges: 0.01, 0.05, 0.1, 0.3, 0.5
+stats_by_ang_bands: 865.0
+stats_by_ang_ranges: 0.5, 1, 1.3, 1.5, 1.7
+stats_by_sza_ranges: 15, 30, 45, 60, 70
+stats_by_oza_ranges: 15, 30, 45, 60, 70
