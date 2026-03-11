@@ -177,7 +177,7 @@ def MDB_decompose_by_camera(MDB):
     # camera = np.mean([camera_L, camera_R], axis=0)
 
     # Re-assign SetID
-    MDB['satellite_camera'] = camera.astype('int')
+    MDB['satellite_camera'] = camera
 
     return MDB
 
@@ -482,12 +482,16 @@ def MDB_statistics_qualityFlags(MDB,options):
     MDB_stats_plots = options['MDB_stats_plots']
     MDB.attrs['MDB_stats_plots'] = str(MDB_stats_plots)
 
+    prod_spectral    = wfc.splitS(MDB.attrs['satellite_products_spectral'])
+    prod_nonSpectral = wfc.splitS(MDB.attrs['satellite_products_nonSpectral'])
+    prod_ancillary   = wfc.splitS(MDB.attrs['satellite_products_ancillary'])
+
     if not MDB_stats_plots:
         return MDB
 
 
-    # Delete all vars to be recomputed.
-    vars_to_replace = ['matchup_statistics_singleBand', 'products_singleBand', 'statistics_singleBand',
+    # Delete all variables related to statistics or flag prevalence that are already present in MDB.
+    vars_to_delete = ['matchup_statistics_singleBand', 'products_singleBand', 'statistics_singleBand',
                        'matchup_statistics_spectral'  , 'products_spectral'  , 'statistics_spectral'  ,
                        'satellite_flags_prevalence'   , 'satellite_macropixel_screening_prevalence',
                        'flag_num', 'number_of_pixels']
@@ -495,8 +499,8 @@ def MDB_statistics_qualityFlags(MDB,options):
     MDB_vars = list(MDB.variables.keys())
 
     for MDB_var in MDB_vars:
-        for var_to_replace in vars_to_replace:
-            if MDB_var.startswith(var_to_replace):
+        for var_to_delete in vars_to_delete:
+            if MDB_var.startswith(var_to_delete):
                 del MDB[MDB_var]
 
     # Number of Monte-Carlo iterations (default: 1, i.e. no iterations)
@@ -510,10 +514,11 @@ def MDB_statistics_qualityFlags(MDB,options):
         raise ValueError('MDB_stats_protocol must be defined in config_file.ini if MDB_stats_plots = True.'
                          'Check valid protocols under ThoMaS/MDB_stats_protocols')
     try:
-        MDBstatsOptions = wfc.config2options(os.path.join(options['path_CODE_HOME'], 'MDB_stats_protocols', options['MDB_stats_protocol']))
+        path_stats_options = os.path.join(options['path_CODE_HOME'], 'MDB_stats_protocols', options['MDB_stats_protocol'])
+        MDBstatsOptions = wfc.config2options(path_stats_options)
     except:
         raise ValueError('%s defined in config_file.ini is not a valid MDB statistics protocol.'
-                         'Check valid protocols under ThoMaS/MDB_stats_protocols' % options['MDB_stats_protocol'])
+                         'A file should exist called %s. Check valid protocols under ThoMaS/MDB_stats_protocols' % (options['MDB_stats_protocol'],path_stats_options))
 
     # global stats and quality flags
     MDB = MDBstatistics(MDB, MC, MDBstatsOptions)
@@ -526,57 +531,106 @@ def MDB_statistics_qualityFlags(MDB,options):
     group_criteria_not_applicable = []
 
     for group_criterion in group_criteria:
-
         if group_criterion == 'SetID':
-            group_values_0 = np.unique(MDB['SetID'].values)
-            if len(group_values_0) == 1:
-                print('SetID decomposition not possible as only one set available in MDB')
-                group_criteria_not_applicable = group_criteria_not_applicable + ['SetID']
-                group_values_0 = []
-            Ngroup = len(group_values_0)
-            leading_zeros = int(np.ceil(np.log10(Ngroup + 1)))
-            group_values = {('%0*d' % (leading_zeros, g_num)): g_val for g_num, g_val in enumerate(group_values_0)}
+            prod_val1 = MDB['SetID']
+            group_type = 'categories'
         elif group_criterion == 'camera':
             # Decompose sets according to cameras (supported only for S3A and S3B)
             if MDB.attrs['satellite_Platform'] not in ['S3A', 'S3B']:
                 print('Camera decomposition not supported for %s' % MDB.attrs['satellite_Platform'])
                 group_criteria_not_applicable = group_criteria_not_applicable + ['camera']
+                continue
+            MDB = MDB_decompose_by_camera(MDB)
+            prod_val1 = MDB['satellite_camera']
+            group_type = 'categories'
+            prod_categories = [1, 2, 3, 4, 5]
+        else:# product case
+            if group_criterion in prod_ancillary:
+                prod_val0 = 'satellite_centroid_%s' % group_criterion
+            elif group_criterion in prod_spectral + prod_nonSpectral:
+                prod_val0 = 'satellite_%s_%s' % (group_criterion, MDB.attrs.get('satellite_%s_central' % group_criterion))
             else:
-                MDB = MDB_decompose_by_camera(MDB)
-                group_values_0 = np.unique(MDB['satellite_camera'].values[~np.isnan(MDB['satellite_camera'].values)])
-                Ngroup = 5
-                leading_zeros = 1
-                group_values = {('%0*d' % (leading_zeros, g_val)): g_val for g_val in group_values_0}
-        elif group_criterion == 'OWC':
-            if 'satellite_OWC_mean' not in MDB:
-                print('OWC decomposition not possible as OWC not in MDB')
-                group_criteria_not_applicable = group_criteria_not_applicable + ['OWC']
-                group_values_0 = []
-            else:
-                group_values_0 = np.unique(MDB['satellite_OWC_mean'].values[~np.isnan(MDB['satellite_OWC_mean'].values)])
-                Ngroup = 17
-                leading_zeros = 2
-                group_values = {('%0*d' % (leading_zeros, g_val)): g_val for g_val in group_values_0}
+                prod_val0 = None # product not there...
+
+            if (prod_val0 is None) or (prod_val0 not in MDB):
+                print('MDB decomposition by %s not possible as not a product in MDB. skipping...' % (group_criterion))
+                group_criteria_not_applicable = group_criteria_not_applicable + [group_criterion]
+                continue
+
+            prod_val1 = MDB[prod_val0]
+
+            if group_criterion in prod_spectral:
+                prod_band = np.float64(MDBstatsOptions.get('stats_by_%s_bands' % group_criterion))
+                if prod_band is None:
+                    raise ValueError('Please specify band to be used for matchup decomposition by "%s": '
+                                     'Define new entry "stats_by_%s_bands" in file %s' % (group_criterion,group_criterion,path_stats_options))
+                prod_val1 = MDB[prod_val0].sel({'satellite_%s_bands' % group_criterion: prod_band})
+
+            prod_ranges = [np.dtype(prod_val1.dtype).type(value_str) for value_str in wfc.splitS(MDBstatsOptions.get('stats_by_%s_ranges' % group_criterion))]
+            prod_categories = [np.dtype(prod_val1.dtype).type(value_str) for value_str in wfc.splitS(MDBstatsOptions.get('stats_by_%s_categories' % group_criterion))]
+
+            if prod_ranges and prod_categories:
+                raise ValueError('Product "%s" cannot be split in both ranges and categories. '
+                                 'Define either "stats_by_%s_ranges" or "stats_by_%s_categories" (not both) in %s' %
+                                 (group_criterion, group_criterion, group_criterion, path_stats_options))
+            elif not prod_ranges and not prod_categories:
+                raise ValueError('Define either "stats_by_%s_ranges" or "stats_by_%s_categories" (not both) in %s' %
+                                 (group_criterion, group_criterion, path_stats_options))
+            elif prod_categories:
+                group_type = 'categories'
+            elif prod_ranges:
+                group_type = 'ranges'
+
+        if group_criterion == 'SetID':
+            if len(np.unique(prod_val1.values)) == 1:
+                print('SetID decomposition meaningless as only one set available in MDB')
+                group_criteria_not_applicable = group_criteria_not_applicable + ['SetID']
+                continue
+
+            setID2int = {g_val: (g_num+1) for g_num, g_val in enumerate(np.unique(prod_val1))}
+            MDB['grouping_SetID'] = xr.DataArray([setID2int[v] for v in prod_val1.values],dims=prod_val1.dims,coords=prod_val1.coords)
+            MDB.attrs['grouping_SetID_bins'] = [b for b in setID2int.values()]
+            MDB.attrs['grouping_SetID_bins_meanings'] = ' '.join([('SetID=%s' % str(k)) for k in setID2int.keys()])
+            MDB.attrs['grouping_SetID_bins_N'] = len(MDB.attrs['grouping_SetID_bins_meanings'])
         else:
-            raise NotImplementedError('MDB grouping by %s not implemented' % group_criterion)
-
-        if group_criterion in group_criteria_not_applicable:
-            continue
-
-        MDB.attrs['grouping_%s_%s' % (group_criterion, 'num')] = np.array(list(group_values.keys()))
-        MDB.attrs['grouping_%s'    %  group_criterion        ] = np.array(list(group_values.values()))
-
-        for group_num,group_value in group_values.items():
-            if group_criterion == 'SetID':
-                MDB_subset = MDB.sel({'matchup_id': MDB['SetID'] == group_value})
-            elif group_criterion == 'camera':
-                MDB_subset = MDB.sel({'matchup_id': MDB['satellite_camera'] == group_value})
-            elif group_criterion == 'OWC':
-                MDB_subset = MDB.sel({'matchup_id': MDB['satellite_OWC_mean'] == group_value})
+            if group_type == 'ranges':
+                bin_edges = prod_ranges
             else:
-                raise NotImplementedError('MDB grouping by %s not implemented' % group_criterion)
+                bin_edges = prod_categories
 
-            group = {'MDB_subset': MDB_subset, 'group_criterion': group_criterion, 'group_num': group_num}
+            MDB['grouping_%s' % group_criterion] = xr.DataArray(np.digitize(prod_val1.values, bin_edges), dims=prod_val1.dims,coords=prod_val1.coords)
+            MDB['grouping_%s' % group_criterion][np.isnan(prod_val1.values)] = -1
+
+            MDB.attrs['grouping_%s_bins' % group_criterion] = [g for g in np.unique(MDB['grouping_%s' % group_criterion].values) if g != -1]
+            bin_meanings = ''
+
+            for binNum in MDB.attrs['grouping_%s_bins' % group_criterion]:
+                if group_type == 'categories':
+                    try:
+                        bin_meanings += '%s=%g ' % (group_criterion,bin_edges[binNum-1])
+                    except:
+                        raise ValueError('Category missing?')
+                elif group_type == 'ranges':
+                    if binNum == 0:
+                        bin_meanings += '%s<%g ' % (group_criterion, bin_edges[0])
+                    elif binNum < len(bin_edges):
+                        bin_meanings += '%g<=%s<%g ' % (bin_edges[binNum-1], group_criterion, bin_edges[binNum])
+                    elif binNum == len(bin_edges):
+                        bin_meanings += '%g<=%s ' % (bin_edges[0], group_criterion)
+                    else:
+                        raise ValueError('Category missing?')
+
+            bin_meanings = bin_meanings.strip(' ')
+            MDB.attrs['grouping_%s_bins_meanings' % group_criterion] = bin_meanings
+
+            if group_type == 'ranges':
+                MDB.attrs['grouping_%s_bins_N' % group_criterion] = len(bin_edges)+1
+            else:
+                MDB.attrs['grouping_%s_bins_N' % group_criterion] = len(bin_edges)
+        for group_value in MDB.attrs['grouping_%s_bins' % group_criterion]:
+            MDB_subset = MDB.sel({'matchup_id': MDB['grouping_%s' % group_criterion] == group_value})
+
+            group = {'MDB_subset': MDB_subset, 'group_criterion': group_criterion, 'group_num': group_value}
 
             MDB = MDBstatistics(MDB, MC, MDBstatsOptions,group=group)
             MDB = MDBqualityFlags(MDB,group=group)
@@ -626,29 +680,33 @@ def MDB2CSV(MDBfile):
     # If only one set, then just take global statistics...
 
     # Global + set-specific statistics
-    statsSets = {'global':(('set','set'),)}
+    statsSets = OrderedDict({'global':{'set':'global set'}})
 
     grouping_criteria = wfc.splitS(MDB.attrs['MDB_stats_plots_group'])
 
     for group_criterion in grouping_criteria:
-        statsSets[group_criterion] = tuple(zip(np.atleast_1d(MDB.attrs['grouping_%s_num' % group_criterion]),
-                                               np.atleast_1d(MDB.attrs['grouping_%s'     % group_criterion])))
+        statsSets[group_criterion] = OrderedDict(zip(np.atleast_1d(MDB.attrs['grouping_%s_bins' % group_criterion]),
+                                               np.atleast_1d(MDB.attrs['grouping_%s_bins_meanings' % group_criterion].split(' '))))
 
     # Write down all statistics
-    for group_criterion,group_stats_categories in statsSets.items():
+    for group_criterion,group_clusters in statsSets.items():
 
-        for group_stats_category in group_stats_categories:
-
-            statsSetLabel = ' %s %s' % (group_criterion, str(group_stats_category[1]))
+        for cluster_bin, cluster_label in group_clusters.items():
+            statsSetLabel = ' %s' % cluster_label
 
             with open(pathOut, 'a') as f:
                 f.write('\n\nSTATISTICS: BAND PER BAND%s\n\n' % statsSetLabel)
             f.close()
 
+            if cluster_bin == 'set':
+                cluster_bin_str = 'set'
+            else:#global case
+                cluster_bin_str = '%i' % cluster_bin
+
             # MDB main statistics to pandas dataframe: single band statistics
             df_single = pd.DataFrame(index=MDB['products_singleBand'],columns=MDB['statistics_singleBand'])
             df_single.index.name = 'Product'
-            df_single[:] = MDB['matchup_statistics_singleBand_%s_%s' % (group_criterion,group_stats_category[0])].values
+            df_single[:] = MDB['matchup_statistics_singleBand_%s_%s' % (group_criterion,cluster_bin_str)].values
             df_single = df_single.drop(columns=['spectral'],errors='ignore')
 
             df_single.to_csv(pathOut,mode='a')
@@ -660,7 +718,7 @@ def MDB2CSV(MDBfile):
 
             df_spectral = pd.DataFrame(index=MDB['products_spectral'],columns=MDB['statistics_spectral'])
             df_spectral.index.name = 'Product'
-            df_spectral[:] = MDB['matchup_statistics_spectral_%s_%s' % (group_criterion,group_stats_category[0])].values
+            df_spectral[:] = MDB['matchup_statistics_spectral_%s_%s' % (group_criterion,cluster_bin_str)].values
 
             df_spectral.to_csv(pathOut,mode='a')
 
@@ -1053,6 +1111,8 @@ def MDB_plot_specs(MDBfile, options):
     grouping0 = ['global'] + wfc.splitS(MDB.attrs['MDB_stats_plots_group'])
     P['grouping'] = {g:{'color_assigned': False} for g in grouping0}
 
+    P['grouping_paths'] = {g: os.path.join(options['path_output'], 'MDB', 'plots_%s' % g) for g in grouping0}
+
     # Lists of spectral and non-spectral products according to MDB attributes and performance metrics
     P['spectral'] = [prod for prod in wfc.splitS(MDB.satellite_products_spectral) if prod in MDB.products_spectral]
     P['nonSpectral'] = [prod for prod in wfc.splitS(MDB.satellite_products_nonSpectral) if prod in MDB.products_singleBand]
@@ -1254,32 +1314,21 @@ def MDB_plot_specs(MDBfile, options):
                         continue
 
                 else:
-                    if group_criterion == 'SetID':
-                        SetIDs = np.unique(MDB['SetID'].values)
-                        spectra_colors0 = [wave2rgb(w) for w in np.linspace(400, 700, len(SetIDs))]
-                        sorted_indexes = range(N)
-                        group_colors['spectra_colors_sets'] = {SetID: m0 for SetID, m0 in zip(SetIDs, spectra_colors0)}
-                        group_colors['spectra_colors'] = np.array([group_colors['spectra_colors_sets'][MDB['SetID'].values[s0]] for s0 in range(N)])
-                    elif group_criterion == 'camera':
-                        spectra_colors0 = [wave2rgb(w) for w in np.linspace(400, 700, 5)]
-                        sorted_indexes = range(N)
-                        group_colors['spectra_colors_sets'] = {camera: m0 for camera, m0 in zip(range(1,6), spectra_colors0)}
-                        group_colors['spectra_colors_sets'][-999] = (np.float64(0.5), np.float64(0.5), np.float64(0.5))
+                    grouping = MDB['grouping_%s' % group_criterion].values
+                    grouping_bins = np.atleast_1d(MDB.attrs['grouping_%s_bins' % group_criterion])
+                    grouping_bins_names = MDB.attrs['grouping_%s_bins_meanings' % group_criterion].split(' ')
+                    grouping_N = MDB.attrs['grouping_%s_bins_N' % group_criterion]
 
-                        group_colors['spectra_colors'] = np.array([group_colors['spectra_colors_sets'][np.nan_to_num(MDB['satellite_camera'].values[s0], nan=int(-999))] for s0 in range(N)])
-                    elif group_criterion == 'OWC':
-                        spectra_colors0 = [wave2rgb(w) for w in np.linspace(700, 400, 17)]
-                        sorted_indexes = range(N)
-                        group_colors['spectra_colors_sets'] = {owc: m0 for owc, m0 in zip(range(1,18), spectra_colors0)}
-                        group_colors['spectra_colors_sets'][-999] = (np.float64(0.5), np.float64(0.5), np.float64(0.5))
+                    spectra_colors0 = [tuple(o[:-1]) for o in plt.cm.turbo(np.linspace(0, 1, grouping_N))]
+                    try:
+                        group_colors['spectra_colors_sets'] = {b: m0 for b, m0 in zip(grouping_bins, spectra_colors0)}
+                    except:
+                        print('Wait')
+                    group_colors['spectra_colors_sets'][-1] = (np.float64(0.5), np.float64(0.5), np.float64(0.5))
+                    group_colors['spectra_colors'] = np.array([group_colors['spectra_colors_sets'][g] for g in grouping])
 
-                        group_colors['spectra_colors'] = np.array([group_colors['spectra_colors_sets'][np.nan_to_num(MDB['satellite_OWC_mean'].values[s0], nan=int(-999))] for s0 in range(N)])
-                    else:
-                        raise NotImplementedError
 
-                    group_colors['name2num'] = {name: num for name, num in
-                                                zip(np.atleast_1d(MDB.attrs['grouping_%s' % group_criterion]),
-                                                    np.atleast_1d(MDB.attrs['grouping_%s_num' % group_criterion]))}
+                    group_colors['name2num'] = {name: num for name, num in zip(grouping_bins, grouping_bins_names)}
 
                 group_colors['num2name'] = {v: k for k,v in group_colors['name2num'].items()}
 
@@ -1356,7 +1405,7 @@ def MDB_plot_specs(MDBfile, options):
             if group_criterion == 'global':
                 prod_v['sets_stats'][group_criterion] = OrderedDict([('set', {})])
             else:
-                prod_v['sets_stats'][group_criterion] = OrderedDict((k, {}) for k in np.atleast_1d(MDB.attrs['grouping_%s_num' % group_criterion]))
+                prod_v['sets_stats'][group_criterion] = OrderedDict((k, {}) for k in np.atleast_1d(MDB.attrs['grouping_%s_bins' % group_criterion]))
 
             for stat_set_name in prod_v['sets_stats'][group_criterion].keys():
                 # Statistics (matchup performance metrics): cache and define how they will be printed in the plots.
@@ -1399,7 +1448,6 @@ def MDB_plot_specs(MDBfile, options):
                             prod_sel = ['%s_%s' % (prod, band) for band in bands0_str]
 
                         # Get values
-                        stat_set_suffix = '_%s%s' % (stat_type,stat_set_name[len('stats'):])
                         values0 = MDB['matchup_statistics_%s_%s_%s' % (stat_type, group_criterion, stat_set_name)].sel({'products_%s' % stat_type: prod_sel,'statistics_%s' % stat_type: stat}).values
 
                         # Transform to array if needed
@@ -1468,19 +1516,19 @@ def MDB_plot_specs(MDBfile, options):
             for group_criterion in P['grouping'].keys():
                 prod_v['paths_spectral'][group_criterion] = {}
                 # Common name to all
-                path0 = os.path.join(options['path_output'], 'MDB', group_criterion, '%s_AllBands_01_Spectra_%s.png' % (prod, P['plot_title_suffix']))
+                path0 = os.path.join(P['grouping_paths'][group_criterion], '%s_AllBands_01_Spectra_%s.png' % (prod, P['plot_title_suffix']))
 
                 # Spectral plots of insitu, satellite, and difference
                 for s0, source in enumerate(P['sources'].keys()):
                     prod_v['paths_spectral'][group_criterion]['01_%s' % source] = path0.replace('_01_Spectra', '_01_Spectra_%i_%s' % (s0, source))
 
                 # Scatter plot of all bands
-                prod_v['paths_spectral'][group_criterion]['02'] = os.path.join(options['path_output'], 'MDB', group_criterion, '%s_AllBands_02_Scatter_%s.png' % (prod, P['plot_title_suffix']))
+                prod_v['paths_spectral'][group_criterion]['02'] = os.path.join(P['grouping_paths'][group_criterion], '%s_AllBands_02_Scatter_%s.png' % (prod, P['plot_title_suffix']))
 
                 # Spectral plot of single band metrics
                 for p0, plotType in enumerate(P['stats_spectral_plots'].keys()):
                     pNum = '%02d' % (p0+3)
-                    prod_v['paths_spectral'][group_criterion]['%s_%s' % (pNum,plotType)] = os.path.join(options['path_output'], 'MDB', group_criterion, '%s_AllBands_%s_%s_%s.png' % (prod, pNum, plotType, P['plot_title_suffix']))
+                    prod_v['paths_spectral'][group_criterion]['%s_%s' % (pNum,plotType)] = os.path.join(P['grouping_paths'][group_criterion], '%s_AllBands_%s_%s_%s.png' % (prod, pNum, plotType, P['plot_title_suffix']))
 
         # Compose the names and full paths of the MDB plots (single band plots)
         if prod_v['plot_flag_singleBand']:
@@ -1496,7 +1544,7 @@ def MDB_plot_specs(MDBfile, options):
                     else:
                         # Avoid including band in name if dummy value "0" was used.
                         prod_band = prod
-                    prod_v['paths_singleBand'][group_criterion][prod_band] = os.path.join(options['path_output'], 'MDB', group_criterion, '%s_%s.png' % (prod_band, P['plot_title_suffix']))
+                    prod_v['paths_singleBand'][group_criterion][prod_band] = os.path.join(P['grouping_paths'][group_criterion], '%s_%s.png' % (prod_band, P['plot_title_suffix']))
 
     # Close MDB to avoid issues....
     MDB.close()
@@ -1524,7 +1572,7 @@ def MDB_plot_spectral_main(P, options):
 
         for group_criterion in P['grouping'].keys():
 
-            path_group = os.path.join(options['path_output'], 'MDB', group_criterion)
+            path_group = P['grouping_paths'][group_criterion]
             if not os.path.exists(path_group):
                 os.mkdir(path_group)
 
@@ -1576,10 +1624,10 @@ def MDB_plot_spectral_main(P, options):
                 plt.plot(np.nan, np.nan, '-ok', label=source_label)
                 if group_criterion != 'global':
                     for group,color in P['grouping'][group_criterion]['spectra_colors_sets'].items():
-                        num=P['grouping'][group_criterion]['name2num'].get(group)
-                        if num:
-                            N_set = prod_v['sets_stats'][group_criterion][num]['spectral']['values_str']['N'].item()
-                            plt.plot(np.nan, np.nan, '-o',c=color, label='%s=%s (%s)' % (group_criterion, group, N_set))
+                        group_label=P['grouping'][group_criterion]['name2num'].get(group)
+                        if group_label:
+                            N_set = prod_v['sets_stats'][group_criterion][group]['spectral']['values_str']['N'].item()
+                            plt.plot(np.nan, np.nan, '-o',c=color, label='%s (%s)' % (group_label, N_set))
                 plt.legend(fontsize=14)
                 plt.title(P['plot_title_suffix'],fontsize=20)
                 if source != 'difference':
@@ -1679,10 +1727,10 @@ def MDB_plot_spectral_main(P, options):
                         for stat, stat_line in zip(plotStats, plotStats_Line):
                             plt.plot(np.nan, np.nan, c=col, label='%s: %s (%s)' % ('Global ', stat, N_set), linestyle=stat_line, lw=lw)
                     else:
-                        set_name = P['grouping'][group_criterion]['num2name'][set_stat[1]]
-                        col = P['grouping'][group_criterion]['spectra_colors_sets'][set_name]
-                        lw=1
-                        plt.plot(np.nan, np.nan, c=col, label='%s=%s: %s (%s)' % (group_criterion, set_name, stat, N_set), lw=lw)
+                        col = P['grouping'][group_criterion]['spectra_colors_sets'][set_stat[1]]
+                        set_name = P['grouping'][group_criterion]['name2num'][set_stat[1]]
+                        lw = 1
+                        plt.plot(np.nan, np.nan, c=col, label='%s: (%s)' % (set_name, N_set), lw=lw)
 
                     for stat,stat_line in zip(plotStats,plotStats_Line):
                         y = prod_v['sets_stats'][set_stat[0]][set_stat[1]]['singleBand']['values'][stat].values
@@ -1729,7 +1777,7 @@ def MDB_plot_nonSpectral_main(P,options):
         # Get product statistics
         for group_criterion in P['grouping'].keys():
 
-            path_group = os.path.join(options['path_output'], 'MDB', group_criterion)
+            path_group = P['grouping_paths'][group_criterion]
             if not os.path.exists(path_group):
                 os.mkdir(path_group)
 
@@ -1804,10 +1852,10 @@ def MDB_plot_nonSpectral_main(P,options):
                 # Legend and title, labels, plot range, etc
                 if group_criterion != 'global':
                     for group,color in P['grouping'][group_criterion]['spectra_colors_sets'].items():
-                        num=P['grouping'][group_criterion]['name2num'].get(group)
-                        if num:
-                            N_set = prod_v['sets_stats'][group_criterion][num]['singleBand']['values_str']['N'].loc[band]
-                            plt.plot(np.nan, np.nan, '-o',c=color, label='%s=%s (%s)' % (group_criterion, group, N_set))
+                        group_label=P['grouping'][group_criterion]['name2num'].get(group)
+                        if group_label:
+                            N_set = prod_v['sets_stats'][group_criterion][group]['singleBand']['values_str']['N'][band]
+                            plt.plot(np.nan, np.nan, '-o',c=color, label='%s (%s)' % (group_label, N_set))
                 plt.title(P['plot_title_suffix'], fontsize=20)
                 xMin = prod_v['plotRangeMin'][bRed]; xMin = None if np.isnan(xMin) else xMin
                 xMax = prod_v['plotRangeMax'][bRed]; xMax = None if np.isnan(xMax) else xMax
