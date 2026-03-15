@@ -240,6 +240,7 @@ def SatDataDownload(online_dataset, collection_IDs, platform, collection,
 
             try:
                 products = selected_collection.search(bbox=bbox, dtstart=time_start.replace(' ','T'), dtend=time_stop.replace(' ','T'), sat=sat)
+                products = list(products)
             except:
                 products = []
             finally:
