@@ -1,11 +1,9 @@
-import matplotlib.pyplot as plt
 import xarray as xr
 import numpy as np
 import datetime
 import os
 import cdsapi
 import pandas as pd
-import math
 import configparser
 import decimal
 
@@ -644,7 +642,7 @@ def old2new_and_RH(path0,pathAncillary):
         # plt.legend()
         #
         # plt.savefig(os.path.join(path0,'IPFvsERA5_RH.png'), bbox_inches='tight',dpi=fig.dpi)
-        # plt.close('all')
+        # plt.clf(); plt.close()
 
 if __name__ == "__main__":
 

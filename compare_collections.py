@@ -5,6 +5,8 @@ import seaborn as sns
 import networkx as nx
 from itertools import combinations
 import pandas as pd
+import matplotlib
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 import datetime
 
@@ -421,7 +423,7 @@ def compare_collections_flags(D,path_compare, SetID, Resolution, protocol, winSi
                 ax.xaxis.set_label_position("top")
                 ax.xaxis.tick_top()
                 plt.savefig(pathPlot, bbox_inches='tight', dpi=fig.dpi)
-                plt.close('all')
+                plt.close(fig); del fig, ax
 
 def compare_collections_batch(options):
     '''

@@ -5,11 +5,11 @@ import pandas as pd
 import datetime
 import os
 import matplotlib
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-from collections import OrderedDict
-
 matplotlib.rc('xtick', labelsize=20)
 matplotlib.rc('ytick', labelsize=20)
+from collections import OrderedDict
 
 import workflow_common as wfc
 import buildSatelliteDatasets
@@ -1592,24 +1592,24 @@ def MDB_plot_spectral_main(P, options):
                 wfc.printSpec('Creating MDB plot: %s' % pathPlot)
 
                 # Initialise figure
-                fig = plt.figure(figsize=(10, 10), dpi=300)
+                fig, ax = plt.subplots(figsize=(10, 10), dpi=300)
 
                 # Plot values and uncertainty "envelopes" (shaded areas)
                 for s0 in range(prod_v['N']):
 
                     # Remove NaN to avoid holes in envelopes
                     notNansBandsScan = ~ np.isnan(prod_v['%s_values' % source][s0,:])
-                    plt.plot(prod_v['commonBands'][notNansBandsScan], prod_v['%s_values' % source][s0,notNansBandsScan], color=prod_v['spectra_colors'][group_criterion][s0], lw=1,alpha=0.7,zorder=2)
-                    plt.fill_between(prod_v['commonBands'][notNansBandsScan],
+                    ax.plot(prod_v['commonBands'][notNansBandsScan], prod_v['%s_values' % source][s0,notNansBandsScan], color=prod_v['spectra_colors'][group_criterion][s0], lw=1,alpha=0.7,zorder=2)
+                    ax.fill_between(prod_v['commonBands'][notNansBandsScan],
                                      prod_v['%s_values' % source][s0,notNansBandsScan] - prod_v['%s_values_unc' % source][s0,notNansBandsScan],
                                      prod_v['%s_values' % source][s0,notNansBandsScan] + prod_v['%s_values_unc' % source][s0,notNansBandsScan],
                                      color=prod_v['spectra_colors'][group_criterion][s0], edgecolor=None, alpha=0.1,zorder=1)
 
                 # Plot median and median+/-std
                 notNansBands = np.any(~ np.isnan(prod_v['%s_values' % source]), axis=0)
-                plt.plot(prod_v['commonBands'][notNansBands], prod_v['%s_median' % source][notNansBands],'-k',label=source_label + ': Median',lw=3)
-                plt.plot(prod_v['commonBands'][notNansBands], prod_v['%s_median' % source][notNansBands]+prod_v['%s_std' % source][notNansBands],'--k',label=source_label + ': Median '+r'$\pm$'+' Std',lw=2)
-                plt.plot(prod_v['commonBands'][notNansBands], prod_v['%s_median' % source][notNansBands]-prod_v['%s_std' % source][notNansBands],'--k',lw=2)
+                ax.plot(prod_v['commonBands'][notNansBands], prod_v['%s_median' % source][notNansBands],'-k',label=source_label + ': Median',lw=3)
+                ax.plot(prod_v['commonBands'][notNansBands], prod_v['%s_median' % source][notNansBands]+prod_v['%s_std' % source][notNansBands],'--k',label=source_label + ': Median '+r'$\pm$'+' Std',lw=2)
+                ax.plot(prod_v['commonBands'][notNansBands], prod_v['%s_median' % source][notNansBands]-prod_v['%s_std' % source][notNansBands],'--k',lw=2)
 
                 # Print spectral statistics to a side
                 for stat in  list(stats_spectral['values'].columns):
@@ -1617,28 +1617,28 @@ def MDB_plot_spectral_main(P, options):
                     pos_y = stats_spectral['pos_y'][stat].values[0]
                     values_str = stats_spectral['values_str'][stat].values[0]
                     fontWeight = stats_spectral['fontWeight'][stat].values[0]
-                    plt.text(pos_x,pos_y,values_str, ha='left', va='top', fontsize=20,transform=plt.gca().transAxes, weight=fontWeight)
+                    ax.text(pos_x,pos_y,values_str, ha='left', va='top', fontsize=20,transform=ax.transAxes, weight=fontWeight)
 
                 # Legend and title, labels, plot range, etc
-                plt.plot(plt.xlim(), np.array([0, 0]), '--', color=(0.5,0.5,0.5))
-                plt.plot(np.nan, np.nan, '-ok', label=source_label)
+                ax.plot(ax.set_xlim(), np.array([0, 0]), '--', color=(0.5,0.5,0.5))
+                ax.plot(np.nan, np.nan, '-ok', label=source_label)
                 if group_criterion != 'global':
                     for group,color in P['grouping'][group_criterion]['spectra_colors_sets'].items():
                         group_label=P['grouping'][group_criterion]['name2num'].get(group)
                         if group_label:
                             N_set = prod_v['sets_stats'][group_criterion][group]['spectral']['values_str']['N'].item()
-                            plt.plot(np.nan, np.nan, '-o',c=color, label='%s (%s)' % (group_label, N_set))
-                plt.legend(fontsize=14)
-                plt.title(P['plot_title_suffix'],fontsize=20)
+                            ax.plot(np.nan, np.nan, '-o',c=color, label='%s (%s)' % (group_label, N_set))
+                ax.legend(fontsize=14)
+                ax.set_title(P['plot_title_suffix'],fontsize=20)
                 if source != 'difference':
-                    plt.ylim(prod_v['plotRangeMin_spectral'], prod_v['plotRangeMax_spectral'])
-                plt.xticks(rotation=35)
-                plt.ylabel('%s [%s]' % (prod,prod_v['units']),fontsize=20)
-                plt.xlabel('Wavelength [nm]',fontsize=20)
+                    ax.set_ylim(prod_v['plotRangeMin_spectral'], prod_v['plotRangeMax_spectral'])
+                ax.tick_params(axis='x', rotation=35)
+                ax.set_ylabel('%s [%s]' % (prod,prod_v['units']),fontsize=20)
+                ax.set_xlabel('Wavelength [nm]',fontsize=20)
 
                 # Save and close fig
-                plt.savefig(pathPlot, bbox_inches='tight',dpi=fig.dpi)
-                plt.close('all')
+                fig.savefig(pathPlot, bbox_inches='tight',dpi=fig.dpi)
+                plt.close(fig); del fig, ax
 
             # Plot set 02: Scatter plot of all bands
             # Get path, check whether file exists (remove old if requested)
@@ -1649,12 +1649,12 @@ def MDB_plot_spectral_main(P, options):
                     wfc.printSpec('Creating MDB plot: %s' % pathPlot)
 
                     # Initialise figure
-                    fig = plt.figure(figsize=(10, 10), dpi=300)
+                    fig, ax = plt.subplots(figsize=(10, 10), dpi=300)
 
                     # Plot only for a reduced set of bands
                     for band in prod_v['commonBandsReduced']:
                         b = np.where(prod_v['commonBands'] == band)[0].item()
-                        plt.errorbar(prod_v['insitu_values'][:,b],
+                        ax.errorbar(prod_v['insitu_values'][:,b],
                                      prod_v['satellite_values'][:,b],
                                      xerr=prod_v['insitu_values_unc'][:,b],
                                      yerr=prod_v['satellite_values_unc'][:,b], fmt="or",
@@ -1669,7 +1669,7 @@ def MDB_plot_spectral_main(P, options):
                         pos_y = stats_spectral['pos_y'][stat].values[0]
                         values_str = stats_spectral['values_str'][stat].values[0]
                         fontWeight = stats_spectral['fontWeight'][stat].values[0]
-                        plt.text(pos_x, pos_y, values_str, ha='left', va='top', fontsize=20, transform=plt.gca().transAxes, weight=fontWeight)
+                        ax.text(pos_x, pos_y, values_str, ha='left', va='top', fontsize=20, transform=ax.transAxes, weight=fontWeight)
 
                     # Set log scale
                     if prod_v['logscale']:
@@ -1677,20 +1677,20 @@ def MDB_plot_spectral_main(P, options):
                         plt.yscale('log')
 
                     # Legend and title, labels, plot range, etc
-                    plt.legend(fontsize=14)
+                    ax.legend(fontsize=14)
                     xMin = prod_v['plotRangeMin_spectral']; xMin = None if np.isnan(xMin) else xMin
                     xMax = prod_v['plotRangeMax_spectral']; xMax = None if np.isnan(xMax) else xMax
-                    plt.xlim(xMin, xMax)
-                    plt.ylim(xMin, xMax)
-                    plt.xticks(rotation=35)
-                    plt.title(P['plot_title_suffix'],fontsize=20)
-                    plt.plot(np.array([prod_v['plotRangeMin'], prod_v['plotRangeMax']]), np.array([prod_v['plotRangeMin'], prod_v['plotRangeMax']]), '--k', linewidth=1)
-                    plt.ylabel('Satellite %s [%s]' % (prod, prod_v['units']), fontsize=20)
-                    plt.xlabel('In situ %s [%s]'   % (prod, prod_v['units']), fontsize=20)
+                    ax.set_xlim(xMin, xMax)
+                    ax.set_ylim(xMin, xMax)
+                    ax.tick_params(axis='x', rotation=35)
+                    ax.set_title(P['plot_title_suffix'],fontsize=20)
+                    ax.plot(np.array([prod_v['plotRangeMin'], prod_v['plotRangeMax']]), np.array([prod_v['plotRangeMin'], prod_v['plotRangeMax']]), '--k', linewidth=1)
+                    ax.set_ylabel('Satellite %s [%s]' % (prod, prod_v['units']), fontsize=20)
+                    ax.set_xlabel('In situ %s [%s]'   % (prod, prod_v['units']), fontsize=20)
 
                     # Save and close fig
-                    plt.savefig(pathPlot, bbox_inches='tight',dpi=fig.dpi)
-                    plt.close('all')
+                    fig.savefig(pathPlot, bbox_inches='tight',dpi=fig.dpi)
+                    plt.close(fig); del fig, ax
 
             # Plot sets: single band statistics (e.g. RMSE) plotted spectrally across common bands
             for p0, (stat_plot, stat_plot_units) in enumerate(P['stats_spectral_plots'].items()):
@@ -1711,7 +1711,7 @@ def MDB_plot_spectral_main(P, options):
                 plotStats_Line = P['lineStyles'][:len(plotStats)]
 
                 # Initialise figure
-                fig = plt.figure(figsize=(10, 10), dpi=300)
+                fig, ax = plt.subplots(figsize=(10, 10), dpi=300)
 
                 # Leave global stats to the end so that they are plotted in the foreground.
                 sets_stats = [(group_criterion,k) for k in prod_v['sets_stats'][group_criterion].keys()]
@@ -1725,38 +1725,38 @@ def MDB_plot_spectral_main(P, options):
                         col = 'k'
                         lw = 3
                         for stat, stat_line in zip(plotStats, plotStats_Line):
-                            plt.plot(np.nan, np.nan, c=col, label='%s: %s (%s)' % ('Global ', stat, N_set), linestyle=stat_line, lw=lw)
+                            ax.plot(np.nan, np.nan, c=col, label='%s: %s (%s)' % ('Global ', stat, N_set), linestyle=stat_line, lw=lw)
                     else:
                         col = P['grouping'][group_criterion]['spectra_colors_sets'][set_stat[1]]
                         set_name = P['grouping'][group_criterion]['name2num'][set_stat[1]]
                         lw = 1
-                        plt.plot(np.nan, np.nan, c=col, label='%s: (%s)' % (set_name, N_set), lw=lw)
+                        ax.plot(np.nan, np.nan, c=col, label='%s: (%s)' % (set_name, N_set), lw=lw)
 
                     for stat,stat_line in zip(plotStats,plotStats_Line):
                         y = prod_v['sets_stats'][set_stat[0]][set_stat[1]]['singleBand']['values'][stat].values
                         y_unc = prod_v['sets_stats'][set_stat[0]][set_stat[1]]['singleBand']['values_std'][stat].values
-                        plt.plot(prod_v['commonBands'],y,c=col, linestyle=stat_line, lw=lw, zorder=2*s0+2)
-                        plt.fill_between(prod_v['commonBands'], y - y_unc, y + y_unc, color=col, edgecolor=None, alpha=0.2, zorder=2*s0+1)
+                        ax.plot(prod_v['commonBands'],y,c=col, linestyle=stat_line, lw=lw, zorder=2*s0+2)
+                        ax.fill_between(prod_v['commonBands'], y - y_unc, y + y_unc, color=col, edgecolor=None, alpha=0.2, zorder=2*s0+1)
 
                 # Legend and title, labels, plot range, etc
                 xMin = prod_v['plotRangeMin_%s' % stat_plot]; xMin = None if np.isnan(xMin) else xMin
                 xMax = prod_v['plotRangeMax_%s' % stat_plot]; xMax = None if np.isnan(xMax) else xMax
-                plt.ylim(xMin, xMax)
+                ax.set_ylim(xMin, xMax)
                 if 'Deviations' in stat_plot:
-                    plt.plot(plt.xlim(),np.array([0,0]),'--k')
+                    ax.plot(ax.set_xlim(),np.array([0,0]),'--k')
                 if 'Metrologically_Compatible_Fraction' in stat_plot:
-                    plt.plot(plt.xlim(),np.array([0,0]),'--k')
-                    plt.plot(plt.xlim(),np.array([1,1]),'--k')
-                plt.legend(fontsize=14)
-                plt.title(P['plot_title_suffix'],fontsize=20)
-                plt.xticks(rotation=35)
+                    ax.plot(ax.set_xlim(),np.array([0,0]),'--k')
+                    ax.plot(ax.set_xlim(),np.array([1,1]),'--k')
+                ax.legend(fontsize=14)
+                ax.set_title(P['plot_title_suffix'],fontsize=20)
+                ax.tick_params(axis='x', rotation=35)
                 stat_plot_units_prod = stat_plot_units[1].replace('prodUnits',prod_v['units'])
-                plt.ylabel('%s: %s [%s]' % (prod,stat_plot.replace('_',' '),stat_plot_units_prod),fontsize=20)
-                plt.xlabel('Wavelength [nm]',fontsize=20)
+                ax.set_ylabel('%s: %s [%s]' % (prod,stat_plot.replace('_',' '),stat_plot_units_prod),fontsize=20)
+                ax.set_xlabel('Wavelength [nm]',fontsize=20)
 
                 # Save and close fig
-                plt.savefig(pathPlot, bbox_inches='tight',dpi=fig.dpi)
-                plt.close('all')
+                fig.savefig(pathPlot, bbox_inches='tight',dpi=fig.dpi)
+                plt.close(fig); del fig, ax
 
 def MDB_plot_nonSpectral_main(P,options):
     '''
@@ -1805,10 +1805,10 @@ def MDB_plot_nonSpectral_main(P,options):
                 wfc.printSpec('Creating MDB plot: %s' % pathPlot)
 
 
-                fig = plt.figure(figsize=(10, 10), dpi=300)
+                fig, ax = plt.subplots(figsize=(10, 10), dpi=300)
 
                 for s0 in range(prod_v['N']):
-                    plt.errorbar(prod_v['insitu_values'][s0, b],
+                    ax.errorbar(prod_v['insitu_values'][s0, b],
                                  prod_v['satellite_values'][s0, b],
                                  xerr=prod_v['insitu_values_unc'][s0, b],
                                  yerr=prod_v['satellite_values_unc'][s0, b], fmt="or",
@@ -1818,7 +1818,7 @@ def MDB_plot_nonSpectral_main(P,options):
                                  color=prod_v['spectra_colors'][group_criterion][s0])
 
                 # 1:1 line
-                plt.plot(np.array([prod_v['plotRangeMin'][bRed],prod_v['plotRangeMax'][bRed]]),
+                ax.plot(np.array([prod_v['plotRangeMin'][bRed],prod_v['plotRangeMax'][bRed]]),
                          np.array([prod_v['plotRangeMin'][bRed],prod_v['plotRangeMax'][bRed]]),'-k',linewidth=1)
                 if prod_v['logscale']:
                     linearFitGrid = np.logspace(np.log10(prod_v['plotRangeMin'][bRed]), np.log10(prod_v['plotRangeMax'][bRed]),num=50)
@@ -1828,12 +1828,12 @@ def MDB_plot_nonSpectral_main(P,options):
                 # Standard least squares plotting
                 slope = stats_singleBand['values'].loc[band,'slope']
                 intercept = stats_singleBand['values'].loc[band,'intercept']
-                plt.plot(linearFitGrid, slope * linearFitGrid + intercept   , '--k', linewidth=1,label='Linear fit (Least Squares)')
+                ax.plot(linearFitGrid, slope * linearFitGrid + intercept   , '--k', linewidth=1,label='Linear fit (Least Squares)')
 
                 # Theil Sen linear regressor plotting
                 slope_TS = stats_singleBand['values'].loc[band,'slope_TS']
                 intercept_TS = stats_singleBand['values'].loc[band,'intercept_TS']
-                plt.plot(linearFitGrid, slope_TS * linearFitGrid + intercept_TS, '-.k', linewidth=1,label='Linear fit (Theil-Sen)')
+                ax.plot(linearFitGrid, slope_TS * linearFitGrid + intercept_TS, '-.k', linewidth=1,label='Linear fit (Theil-Sen)')
 
                 # Print spectral statistics to a side
                 for stat in list(stats_singleBand['values'].columns):
@@ -1841,13 +1841,13 @@ def MDB_plot_nonSpectral_main(P,options):
                     pos_y = stats_singleBand['pos_y'].loc[band,stat]
                     values_str = stats_singleBand['values_str'].loc[band,stat]
                     fontWeight = stats_singleBand['fontWeight'].loc[band,stat]
-                    plt.text(pos_x, pos_y, values_str, ha='left', va='top', fontsize=20, transform=plt.gca().transAxes,
+                    ax.text(pos_x, pos_y, values_str, ha='left', va='top', fontsize=20, transform=ax.transAxes,
                              weight=fontWeight)
 
                 # Set log scale
                 if prod_v['logscale']:
-                    plt.xscale('log')
-                    plt.yscale('log')
+                    ax.set_xscale('log')
+                    ax.set_yscale('log')
 
                 # Legend and title, labels, plot range, etc
                 if group_criterion != 'global':
@@ -1855,20 +1855,20 @@ def MDB_plot_nonSpectral_main(P,options):
                         group_label=P['grouping'][group_criterion]['name2num'].get(group)
                         if group_label:
                             N_set = prod_v['sets_stats'][group_criterion][group]['singleBand']['values_str']['N'][band]
-                            plt.plot(np.nan, np.nan, '-o',c=color, label='%s (%s)' % (group_label, N_set))
-                plt.title(P['plot_title_suffix'], fontsize=20)
+                            ax.plot(np.nan, np.nan, '-o',c=color, label='%s (%s)' % (group_label, N_set))
+                ax.set_title(P['plot_title_suffix'], fontsize=20)
                 xMin = prod_v['plotRangeMin'][bRed]; xMin = None if np.isnan(xMin) else xMin
                 xMax = prod_v['plotRangeMax'][bRed]; xMax = None if np.isnan(xMax) else xMax
-                plt.xlim(xMin, xMax)
-                plt.ylim(xMin, xMax)
-                plt.xticks(rotation=35)
-                plt.ylabel('Satellite %s [%s]' % (prod_band,prod_v['units']),fontsize=20)
-                plt.xlabel('In situ %s [%s]'   % (prod_band,prod_v['units']),fontsize=20)
-                plt.legend(fontsize=14)
+                ax.set_xlim(xMin, xMax)
+                ax.set_ylim(xMin, xMax)
+                ax.tick_params(axis='x', rotation=35)
+                ax.set_ylabel('Satellite %s [%s]' % (prod_band,prod_v['units']),fontsize=20)
+                ax.set_xlabel('In situ %s [%s]'   % (prod_band,prod_v['units']),fontsize=20)
+                ax.legend(fontsize=14)
 
                 # Save and close fig
-                plt.savefig(pathPlot, bbox_inches='tight',dpi=fig.dpi)
-                plt.close('all')
+                fig.savefig(pathPlot, bbox_inches='tight',dpi=fig.dpi)
+                plt.close(fig); del fig, ax
 
 def MDB_plot_quality_flags_main(MDBfile, options):
     '''
@@ -1927,7 +1927,7 @@ def MDB_plot_quality_flags_main(MDBfile, options):
     #     plt.ylabel('Occurrences (N=%s)' % (N,), fontsize=20)
     #     plt.xlabel('Number of flagged pixels within macropixel', fontsize=20)
     #     plt.savefig(pathPlot, bbox_inches='tight', dpi=fig.dpi)
-    #     plt.close('all')
+    #     plt.clf(); plt.close()
 
     # Plot overall prevalence of flags (all plotted together)
     pathPlot = os.path.join(pathPlotFlags, 'flags_0_Overall_%s.png' % (plotTitle))
@@ -1961,11 +1961,11 @@ def MDB_plot_quality_flags_main(MDBfile, options):
         ticks = ax.get_yticks()
         ax.set_yticks(ticks)
         ax.set_yticklabels((N-ticks).astype(int))
-        plt.ylim(0, N)
-        plt.title(plotTitle, fontsize=20)
-        plt.xticks(rotation=90, fontsize=12)
-        plt.savefig(pathPlot, bbox_inches='tight', dpi=fig.dpi)
-        plt.close('all')
+        ax.set_ylim(0, N)
+        ax.set_title(plotTitle, fontsize=20)
+        ax.tick_params(axis='x', rotation=90, labelsize=12)
+        fig.savefig(pathPlot, bbox_inches='tight', dpi=fig.dpi)
+        plt.close(fig); del fig, ax
 
     # Matchup screening: Pie chart
     pathPlot = os.path.join(pathPlotFlags, 'flags_1_macropixel_screening_%s.png' % (plotTitle))
@@ -1986,9 +1986,9 @@ def MDB_plot_quality_flags_main(MDBfile, options):
 
         fig, ax = plt.subplots(figsize=(10, 10), dpi=300)
         ax.pie(sizes, labels=labels, autopct='%1.1f%%', colors=specColors, textprops={'fontsize': 20})
-        plt.title(plotTitle, fontsize=20)
-        plt.savefig(pathPlot, bbox_inches='tight', dpi=fig.dpi)
-        plt.close('all')
+        ax.set_title(plotTitle, fontsize=20)
+        fig.savefig(pathPlot, bbox_inches='tight', dpi=fig.dpi)
+        plt.close(fig); del fig, ax
 
     MDB.close()
 
@@ -2129,6 +2129,8 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
 
         wfc.printSpec('Creating MDB plot: %s' % pathPlot)
 
+        fig, ax = plt.subplots(figsize=(10, 10), dpi=300)
+
         # Iterate inside macropixel
         for row in range(winSize):
             for col in range(winSize):
@@ -2137,23 +2139,23 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
                 pixel_values = Rrs_satellite_window.isel(satellite_rows=row, satellite_columns=col).values
 
                 if not label_added:
-                    plt.plot(bands, pixel_values, marker='o', color='lightblue', label='Satellite Rrs individual pxs')
+                    ax.plot(bands, pixel_values, marker='o', color='lightblue', label='Satellite Rrs individual pxs')
                     label_added = True  # Ensure the label is not added again
                 else:
-                    plt.plot(bands, pixel_values, marker='o', color='lightblue')
+                    ax.plot(bands, pixel_values, marker='o', color='lightblue')
 
-        plt.plot(bands, Rrs_satellite_central_value, marker='o', color='blue', label='Satellite Rrs median')
-        plt.plot(bands_insitu, Rrs_insitu_central_value, marker='o', color='red', label='Insitu Rrs')
+        ax.plot(bands, Rrs_satellite_central_value, marker='o', color='blue', label='Satellite Rrs median')
+        ax.plot(bands_insitu, Rrs_insitu_central_value, marker='o', color='red', label='Insitu Rrs')
 
         # Labeling axes
-        plt.xlabel('Wavelength (nm)', fontsize =12)
-        plt.ylabel('Rrs (sr-1)', fontsize =12)
-        plt.title('Rrs for satellite and in-situ (Station: {}, matchup_id: {})'.format(insitu_station, mu.values), fontsize = 14)
-        plt.tick_params(axis ='both', labelsize = 10)
+        ax.set_xlabel('Wavelength (nm)', fontsize =12)
+        ax.set_ylabel('Rrs (sr-1)', fontsize =12)
+        ax.set_title('Rrs for satellite and in-situ (Station: {}, matchup_id: {})'.format(insitu_station, mu.values), fontsize = 14)
+        ax.tick_params(axis ='both', labelsize = 10)
 
         #If the variable flagged_mpx diff than 0 indicate invalid match-up
         if flagged_mpx != 0:
-            plt.figtext(0.70, 0.40, f"Satellite: {platform}"
+            fig.text(0.70, 0.40, f"Satellite: {platform}"
             f"\nSensor: {sensor}"
             f"\nStation: {insitu_station}"
             f"\nSat Acquisition Date: {formatted_date}"
@@ -2161,17 +2163,17 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
                         ha="left", fontsize=8, color='black',
                         bbox=dict(facecolor='white', alpha=0.7, edgecolor='black'))
         else:
-            plt.figtext(0.70, 0.40, f"Satellite: {platform}"
+            fig.text(0.70, 0.40, f"Satellite: {platform}"
             f"\nSensor: {sensor}"
             f"\nStation: {insitu_station}"
             f"\nSat Acquisition Date: {formatted_date}",
                         ha="left", fontsize=8, color='black',
                         bbox=dict(facecolor='white', alpha=0.7, edgecolor='black'))
         # Adding legend
-        plt.legend()
+        ax.legend()
 
-        plt.savefig(pathPlot, bbox_inches='tight')
-        plt.close('all')
+        fig.savefig(pathPlot, bbox_inches='tight', dpi=fig.dpi)
+        plt.close(fig); del fig, ax
 
         # If RGB plot not supported, continue
         if not RGBplot:
@@ -2264,38 +2266,36 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
         zoomed_rgb_normalized = rgb_normalized[start_row:end_row, start_col:end_col]
 
         # Plotting
-        plt.figure(figsize=(12, 5))
+        fig, axs = plt.subplots(1, 2, figsize=(12, 5))
 
-        plt.subplot(1, 2, 1)
-        plt.imshow(rgb_normalized)
-        plt.scatter(col_centroid, row_centroid, color='red', marker='.', edgecolors='black', s=50)
-        plt.xlabel('Columns (px)',fontsize=12)
-        plt.ylabel('Rows (px)',fontsize=12)
-        plt.title("RGB Image in sensor geometry\n%s" % os.path.basename(PDUfile),fontsize =14)
-        plt.tick_params(axis='both', labelsize=10)
-        plt.figtext(0.30, 0.20, f"Satellite: {platform}"
+        axs[0].imshow(rgb_normalized)
+        axs[0].scatter(col_centroid, row_centroid, color='red', marker='.', edgecolors='black', s=50)
+        axs[0].set_xlabel('Columns (px)',fontsize=12)
+        axs[0].set_ylabel('Rows (px)',fontsize=12)
+        axs[0].set_title("RGB Image in sensor geometry\n%s" % os.path.basename(PDUfile),fontsize =14)
+        axs[0].tick_params(axis='both', labelsize=10)
+        axs[0].figure.text(0.30, 0.20, f"Satellite: {platform}"
         f"\nSensor: {sensor}"
         f"\nStation: {insitu_station}", ha="left", fontsize=10,color='black',
                     bbox=dict(facecolor='white', alpha=0.7, edgecolor='black'))
-        ax = plt.gca()
-        if revertXaxis:
-            ax.invert_xaxis()
-        if revertYaxis:
-            ax.invert_yaxis()
 
-        plt.subplot(1, 2, 2)
-        plt.imshow(zoomed_rgb_normalized)
+        if revertXaxis:
+            axs[0].invert_xaxis()
+        if revertYaxis:
+            axs[0].invert_yaxis()
+
+        axs[1].imshow(zoomed_rgb_normalized)
         if start_row <= row_centroid < end_row and start_col <= col_centroid < end_col:
             adjusted_row_centroid = row_centroid - start_row
             adjusted_col_centroid = col_centroid - start_col
-            plt.scatter(adjusted_col_centroid, adjusted_row_centroid, color='red', marker='.', edgecolors='black',
+            axs[1].scatter(adjusted_col_centroid, adjusted_row_centroid, color='red', marker='.', edgecolors='black',
                         s=10)
         window_start_row = max(int(adjusted_row_centroid) - offset -0.5, 0)
         window_end_row = min(int(adjusted_row_centroid) + offset + 1.5, zoomed_rgb_normalized.shape[0])
         window_start_col = max(int(adjusted_col_centroid) - offset - 0.5 , 0)
         window_end_col = min(int(adjusted_col_centroid) + offset + 1.5, zoomed_rgb_normalized.shape[1])
-        plt.hlines([window_start_row, window_end_row - 1], window_start_col, window_end_col - 1, color='red', lw=2)
-        plt.vlines([window_start_col, window_end_col - 1], window_start_row, window_end_row - 1, color='red', lw=2)
+        axs[1].hlines([window_start_row, window_end_row - 1], window_start_col, window_end_col - 1, color='red', lw=2)
+        axs[1].vlines([window_start_col, window_end_col - 1], window_start_row, window_end_row - 1, color='red', lw=2)
         text_position_x = window_start_col
         text_position_y = window_start_row - 0.5 # Slightly above the window
         # Ensure the text position is within the zoomed-in image
@@ -2306,11 +2306,11 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
         # Convert nanoseconds to minutes
         time_difference_minutes = (time_difference_nanoseconds / 1e9) / 60
         # Add text annotation for the window size
-        plt.text(text_position_x, text_position_y, winSize_text, color='black', fontsize=9)
-        plt.xlabel('Columns (px)', fontsize=12)
-        plt.ylabel('Rows (px)', fontsize =12)
-        plt.tick_params(axis='both', labelsize=10)
-        plt.figtext(0.65, 0.75, f"Satellite: {platform}"
+        axs[1].text(text_position_x, text_position_y, winSize_text, color='black', fontsize=9)
+        axs[1].set_xlabel('Columns (px)', fontsize=12)
+        axs[1].set_ylabel('Rows (px)', fontsize =12)
+        axs[1].tick_params(axis='both', labelsize=10)
+        fig.text(0.65, 0.75, f"Satellite: {platform}"
         f"\nSensor: {sensor}"
         f"\nStation: {insitu_station}"
         f"\nInsitu location: {insitu_lon[0]}, {insitu_lat[0]}"
@@ -2319,15 +2319,15 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
         f"\nmatchup_id: {mu.values}",
         ha="left", fontsize=8,color='black',
         bbox=dict(facecolor='white', alpha=0.7, edgecolor='black'))
-        ax = plt.gca()
-        if revertXaxis:
-            ax.invert_xaxis()
-        if revertYaxis:
-            ax.invert_yaxis()
 
-        plt.tight_layout()
-        plt.savefig(pathPlot2, bbox_inches='tight')
-        plt.close('all')
+        if revertXaxis:
+            axs[1].invert_xaxis()
+        if revertYaxis:
+            axs[1].invert_yaxis()
+
+        axs[1].figure.tight_layout()
+        fig.savefig(pathPlot2, bbox_inches='tight', dpi=fig.dpi)
+        plt.close(fig); del fig, axs
 
     MDB.close()
 

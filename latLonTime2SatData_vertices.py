@@ -119,7 +119,7 @@ def queryInsideVertices(latq,lonq,vertices):
 
     # TEST
     # import matplotlib.pyplot as plt
-    # plt.close('all')
+    # plt.clf(); plt.close()
     # fig = plt.figure()
     #
     # ax = fig.add_subplot(111, projection='3d')
