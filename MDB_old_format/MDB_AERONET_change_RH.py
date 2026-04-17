@@ -1,13 +1,10 @@
-import matplotlib.pyplot as plt
 import xarray as xr
 import numpy as np
 import datetime
 import os
 import cdsapi
 import pandas as pd
-import math
 import configparser
-import decimal
 import glob
 
 import workflow_common as wfc
