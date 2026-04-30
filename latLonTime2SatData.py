@@ -282,6 +282,18 @@ def SatDataDownload(online_dataset, collection_IDs, platform, collection,
 
         wfc.printSpec('')
 
+        # Workaround for lat/lon whose first significant figure is on 10^-4 (very close to Equator or Greenwich...)
+        W0 = float(W)
+        if np.abs(W0)<10**-4:
+            W0 = np.round(W0*(10**4))/10**4
+            W = str(W0)
+            E = W
+        S0 = float(S)
+        if np.abs(S0)<10**-4:
+            S0 = np.round(S0*(10**4))/10**4
+            S = str(S0)
+            N = S
+
         # Perform search (check if NTC, otherwise fall back to NRT)
         got_products = False
         for collection_ID in collection_IDs:
@@ -375,9 +387,9 @@ def latLonTime2SatData_batch(options):
 
         # Dealt with Lat/lon/time ranges - according to how they are defined in satellite_datasets.csv
         if 'path_to_latLonTimeRanges' in setInfo:
-            latLonTimeRanges[s0] = pd.read_csv(setInfo['path_to_latLonTimeRanges'],header=0, dtype=str)
+            latLonTimeRanges[s0] = pd.read_csv(setInfo['path_to_latLonTimeRanges'],header=0)
         elif ('path_to_timeRanges' in setInfo) and ('Lat' in setInfo) and ('Lon' in setInfo):
-            latLonTimeRanges[s0] = pd.read_csv(setInfo['path_to_timeRanges'],header=0, dtype=str)
+            latLonTimeRanges[s0] = pd.read_csv(setInfo['path_to_timeRanges'],header=0)
             latLonTimeRanges[s0]['Lat'] = setInfo['Lat']
             latLonTimeRanges[s0]['Lon'] = setInfo['Lon']
         elif ('time_start' in setInfo) and ('time_stop' in setInfo) and ('Lat' in setInfo) and ('Lon' in setInfo):
@@ -472,16 +484,22 @@ def latLonTime2SatData_batch(options):
             for l0, llt in latLonTimeRanges[s0].iterrows():
                 wfc.printSpec('')
 
-                Lat        = llt['Lat']
-                Lon        = llt['Lon']
+                Lat        = '%.10f' % llt['Lat']
+                if '.' in Lat:
+                    Lat = Lat.rstrip('0')
+
+                Lon        = '%.10f' % llt['Lon']
+                if '.' in Lon:
+                    Lon = Lon.rstrip('0')
+
                 time_start = llt['time_start']
                 time_stop  = llt['time_stop']
 
                 # Determine whether search was already performed, and skip in case True
                 searchFlag = np.any( (searches['platform'] == platform) & \
                                            (searches['collection'] == collection) & \
-                                           (searches['Lat'] == str(Lat)) & \
-                                           (searches['Lon'] == str(Lon)) & \
+                                           (searches['Lat'] == Lat) & \
+                                           (searches['Lon'] == Lon) & \
                                            (searches['time_start'] == time_start) & \
                                            (searches['time_stop'] == time_stop))
                 if searchFlag:
@@ -490,8 +508,8 @@ def latLonTime2SatData_batch(options):
                 else:
                     new_row = {  'platform': platform,
                                  'collection': collection,
-                                 'Lat': str(Lat),
-                                 'Lon': str(Lon),
+                                 'Lat': Lat,
+                                 'Lon': Lon,
                                  'time_start': time_start,
                                  'time_stop': time_stop}
                     # As proposed by https://stackoverflow.com/questions/75956209/error-dataframe-object-has-no-attribute-append
