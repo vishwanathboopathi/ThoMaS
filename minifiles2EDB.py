@@ -6,7 +6,6 @@ import pandas as pd
 import numpy as np
 import argparse
 import xarray as xr
-import time
 import workflow_common as wfc
 import EDB_flagExpressionParser as fep
 import EDB_add_products
@@ -204,7 +203,6 @@ def ApplyBRDF2EDB(EDB,satellite_BRDF):
     extractions = I.extractions.values
     I.coords['extractions'] = np.array(range(len(extractions)))
 
-    start = time.perf_counter()
     if satellite_BRDF == 'M02':
         # Split I in chunks of lenght chunk_size to avoid memory overflow 
         # when interpolating in the M02 initialization
@@ -222,8 +220,6 @@ def ApplyBRDF2EDB(EDB,satellite_BRDF):
     
     else:
         OC_BRDF = oc_brdf.brdf_prototype(I, brdf_model=satellite_BRDF)
-    end = time.perf_counter()
-    print(f"BRDF processing: {end - start:.3f} s")
 
     OC_BRDF = OC_BRDF.rename({'bands': 'Rrs_bands'})
     OC_BRDF.coords['extractions'] = extractions
