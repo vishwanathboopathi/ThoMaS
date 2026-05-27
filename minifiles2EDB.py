@@ -6,13 +6,14 @@ import pandas as pd
 import numpy as np
 import argparse
 import xarray as xr
-
+import time
 import workflow_common as wfc
 import EDB_flagExpressionParser as fep
 import EDB_add_products
 
 import ocbrdf.ocbrdf_main as oc_brdf
 from ocbrdf.brdf_utils import drop_unused_coords
+
 '''
 Extraction Data Base (EDB) file creation from minifiles
 
@@ -203,7 +204,27 @@ def ApplyBRDF2EDB(EDB,satellite_BRDF):
     extractions = I.extractions.values
     I.coords['extractions'] = np.array(range(len(extractions)))
 
-    OC_BRDF = oc_brdf.brdf_prototype(I, brdf_model=satellite_BRDF)
+    start = time.perf_counter()
+    if satellite_BRDF == 'M02':
+        # Split I in chunks of lenght chunk_size to avoid memory overflow 
+        # when interpolating in the M02 initialization
+        chunk_size = 50
+        brdf_chunks = []
+        cc = 0
+        for el in range(0, len(I.extractions), chunk_size):
+                cc+=1
+                print('Processing EDB chunk {} of {}'.format(cc, int(np.ceil(len(I.extractions)/chunk_size))))
+                I_chunk = I.isel(extractions=slice(el, el+chunk_size))
+                OC_BRDF_chunk = oc_brdf.brdf_prototype(I_chunk, brdf_model=satellite_BRDF)
+                brdf_chunks.append(OC_BRDF_chunk)
+        # Ricombine processed chunks into OC_BRDF
+        OC_BRDF = xr.concat(brdf_chunks, dim="extractions")
+    
+    else:
+        OC_BRDF = oc_brdf.brdf_prototype(I, brdf_model=satellite_BRDF)
+    end = time.perf_counter()
+    print(f"BRDF processing: {end - start:.3f} s")
+
     OC_BRDF = OC_BRDF.rename({'bands': 'Rrs_bands'})
     OC_BRDF.coords['extractions'] = extractions
 
