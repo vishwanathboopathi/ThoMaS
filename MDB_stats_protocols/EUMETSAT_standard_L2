@@ -1,19 +1,19 @@
 [MDB_stats_singleBand]
-Rrs_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, MdD, MdAD, MdPD, MdAPD, MCFk1, MCFk2, MCFk3
-aot_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD
-ang_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD
-chl_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD
-tsm_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD
-par_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD
-Kd_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD
-anw_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD
-aphy_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD
-acdm_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD
-acdom_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD
-bbp_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD
-bbp_gamma_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD
-RetDiff_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD
-fluorescence_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD
+Rrs_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, MdD, MdAD, MdPD, MdAPD, MdSA, MCFk1, MCFk2, MCFk3
+aot_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD, MdSA
+ang_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD, MdSA
+chl_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD, MdSA
+tsm_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD, MdSA
+par_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD, MdSA
+Kd_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD, MdSA
+anw_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD, MdSA
+aphy_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD, MdSA
+acdm_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD, MdSA
+acdom_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD, MdSA
+bbp_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD, MdSA
+bbp_gamma_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD, MdSA
+RetDiff_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD, MdSA
+fluorescence_singleBand: N, slope, slope_TS, intercept, intercept_TS, R2, LogMdD, LogMdAD, MdD, MdAD, MdPD, MdAPD, MdSA
 OWC_singleBand: N
 highlight_singleBand: MdPD
 MDB_logscale: tsm, chl, anw, aphy, acdm, acdom, bbp, Kd
