@@ -1,9 +1,12 @@
 [fields]
-fields_exclude: BRDF_correction, data_file_name, delimiter, east_longitude, end_date, end_time, identifier_product_doi, missing, NIR_residual_correction, north_latitude, ogc_fid, original_file_name, profile, rho_correction, row_size, south_latitude, Station, station, station_index, start_date, start_time, system, west_longitude
+fields_exclude: BRDF_correction, data_file_name, delimiter, east_longitude, end_date, end_time, identifier_product_doi, missing, NIR_residual_correction, north_latitude, ogc_fid, original_file_name, profile, rho_correction, row_size, south_latitude, station_index, start_date, start_time, system, west_longitude, HPLC_lab, HPLC_lab_technician, unit_equivalences
 fields_ECMWF: 10m_u_component_of_wind, 10m_u_component_of_wind_unc, 10m_v_component_of_wind, 10m_v_component_of_wind_unc, 10m_windDir, 10m_windDir_unc, 10m_windSpeed, 10m_windSpeed_unc, 2m_temperature, 2m_temperature_unc, D_SunEarth, D_SunEarth_unc, saa_pyephem, saa_pyephem_unc, sza_pyephem, sza_pyephem_unc, black_carbon_aerosol_optical_depth_550nm, dust_aerosol_optical_depth_550nm, mean_sea_level_pressure, mean_sea_level_pressure_unc, mean_wave_direction, mean_wave_direction_unc, mean_wave_period, mean_wave_period_unc, organic_matter_aerosol_optical_depth_550nm, particulate_matter_10um, particulate_matter_1um, particulate_matter_2.5um, sea_salt_aerosol_optical_depth_550nm, sea_surface_temperature, sea_surface_temperature_unc, significant_height_of_combined_wind_waves_and_swell, significant_height_of_combined_wind_waves_and_swell_unc, sulphate_aerosol_optical_depth_550nm, surface_pressure, surface_pressure_unc, total_aerosol_optical_depth_1240nm, total_aerosol_optical_depth_469nm, total_aerosol_optical_depth_550nm, total_aerosol_optical_depth_670nm, total_aerosol_optical_depth_865nm, total_cloud_cover, total_cloud_cover_unc, total_column_carbon_monoxide, total_column_ethane, total_column_formaldehyde, total_column_hydrogen_peroxide, total_column_hydroxyl_radical, total_column_isoprene, total_column_methane, total_column_nitric_acid, total_column_nitrogen_dioxide, total_column_nitrogen_monoxide, total_column_ozone, total_column_peroxyacetyl_nitrate, total_column_propane, total_column_sulphur_dioxide, total_column_water_vapour, total_precipitation, total_precipitation_unc
 fields_body_mandatory: date, lat, lon, time
 fields_header_mandatory: investigators, affiliations, contact, experiment, cruise
 fields_suffixes: _qa, _quality, _unc, _sd
+
+[unit_equivalences]
+unit_equivalences_mg/m^3: ug/l
 
 [suffixes]
 
@@ -98,6 +101,16 @@ ag_convert_units: m-1
 ag_convert_units_factor: 1
 acdom_dtype: float64
 
+[agp]
+agp_long_name: Absorption coefficient of non-water constituents (agp = ag + ad + aph).
+agp_units: 1/m
+agp_description:
+agp_convert_units: m-1
+agp_convert_units_factor: 1
+agp_convert_name: anw
+anw_dtype: float64
+anw_threshMin: 0
+
 [Allo]
 Allo_long_name: HPLC Alloxanthin.
 allo_alias: Allo
@@ -106,6 +119,16 @@ Allo_description:
 Allo_convert_units: mg.m-3
 Allo_convert_units_factor: 1
 Allo_dtype: float64
+
+[Alpha-beta-car]
+Alpha-beta-car_long_name: HPLC Alpha-Beta-Carotene.
+a-beta-car_alias: Alpha-beta-car
+alpha-beta-car_alias: Alpha-beta-car
+Alpha-beta-car_units: mg/m^3
+Alpha-beta-car_description:
+Alpha-beta-car_convert_units: mg.m-3
+Alpha-beta-car_convert_units_factor: 1
+Alpha-beta-car_dtype: float64
 
 [Alpha-car]
 Alpha-car_long_name: HPLC Alpha-Carotene.
@@ -134,16 +157,6 @@ Anth_convert_units: mg.m-3
 Anth_convert_units_factor: 1
 Anth_dtype: float64
 
-[agp]
-agp_long_name: Absorption coefficient of non-water constituents (agp = ag + ad + aph).
-agp_units: 1/m
-agp_description:
-agp_convert_units: m-1
-agp_convert_units_factor: 1
-agp_convert_name: anw
-anw_dtype: float64
-anw_threshMin: 0
-
 [AOT]
 AOT_long_name: Aerosol Optical Thickness.
 AOT_units: unitless
@@ -151,6 +164,15 @@ AOT_description: If given at single wavelength, then assume AOT @ 550 nm.
 AOT_convert_name: aot
 aot_dtype: float64
 aot_threshMin: 0
+
+[ap]
+ap_long_name: Absorption coefficient of particles (ad + aph).
+ap_units: 1/m
+ap_description:
+ap_convert_units: m-1
+ap_convert_units_factor: 1
+ap_dtype: float64
+ap_threshMin: 0
 
 [aph]
 aph_long_name: Absorption coefficient of phytoplankton.
@@ -194,6 +216,17 @@ bbp_gamma_units: unitless
 bbp_gamma_description:
 bbp_gamma_dtype: float64
 
+[Beta-beta-car]
+Beta-beta-car_long_name: HPLC Beta-Beta-Carotene.
+b-beta-car_alias: Beta-beta-car
+beta-beta-car_alias: Beta-beta-car
+beta-beta-Car_alias: Beta-beta-car
+Beta-beta-car_units: mg/m^3
+Beta-beta-car_description:
+Beta-beta-car_convert_units: mg.m-3
+Beta-beta-car_convert_units_factor: 1
+Beta-beta-car_dtype: float64
+
 [Beta-car]
 Beta-car_long_name: HPLC Beta-Carotene.
 b-car_alias: Beta-car
@@ -203,6 +236,14 @@ Beta-car_description:
 Beta-car_convert_units: mg.m-3
 Beta-car_convert_units_factor: 1
 Beta-car_dtype: float64
+
+[bp]
+bp_long_name: Scattering coefficient of particles.
+bp_units: 1/m
+bp_description:
+bp_convert_units: m-1
+bp_convert_units_factor: 1
+bp_dtype: float64
 
 [But-fuco]
 But-fuco_long_name: HPLC 19'-Butanoyloxyfucoxanthin.
@@ -217,7 +258,13 @@ But-fuco_dtype: float64
 bincount_long_name: Number of averaged records.
 bincount_units: none
 bincount_description: Number of records averaged into a bin or reported measurement
-bincount_dtype: int
+bincount_dtype: float64
+
+[bottle]
+bottle_long_name: Bottle number.
+bottle_units: none
+bottle_description: Number used to identify a specific bottle within an array of bottle samples collected
+bottle_dtype: str
 
 [calibration_date]
 calibration_date_long_name: Date of calibration file.
@@ -375,6 +422,14 @@ Chl_a_Crypto_convert_units: mg.m-3
 Chl_a_Crypto_convert_units_factor: 1
 Chl_a_Crypto_dtype: float64
 
+[Chl_lineheight]
+Chl_lineheight_long_name: Chlorophyll a derived using particulate absorption line height method.
+Chl_lineheight_units: mg/m^3
+Chl_lineheight_description:
+Chl_lineheight_convert_units: mg.m-3
+Chl_lineheight_convert_units_factor: 1
+Chl_lineheight_dtype: float64
+
 [Chlide_a]
 Chlide_a_long_name: HPLC Chlorophyllide a.
 chlide_a_alias: Chlide_a
@@ -412,6 +467,14 @@ contact_long_name: Email or phone of contact.
 contact_units: none
 contact_description: An email address for one of the investigator(s) or a point of contact for the data file.
 contact_dtype: str
+
+[cp]
+cp_long_name: Beam attenuation coefficient of particles (ap + bp).
+cp_units: 1/m
+cp_description:
+cp_convert_units: m-1
+cp_convert_units_factor: 1
+cp_dtype: float64
 
 [cruise]
 cruise_long_name: Name of cruise or platform.
@@ -487,8 +550,18 @@ documents_units: none
 documents_description: Comma separated list of documents provided during the submission process, related to the measurements included in the file.
 documents_dtype: str
 
+[DP]
+DP_long_name: Total diagnostic pigments (PSC + Allo + Zea + Tot_Chl_b).
+dp_alias: DP
+DP_units: mg/m^3
+DP_description: Total diagnostic pigments (PSC + Allo + Zea + Tot_Chl_b).
+DP_convert_units: mg.m-3
+DP_convert_units_factor: 1
+DP_dtype: float64
+
 [DV_chl_a]
-DV_chl_a_long_name: HPLC DV Chl-a.
+DV_chl_a_long_name: HPLC Divinyl Chorophyll a.
+DV_Chl_a_alias: DV_chl_a
 dv_chl_a_alias: DV_chl_a
 DV_chl_a_units: mg/m^3
 DV_chl_a_description:
@@ -497,7 +570,8 @@ DV_chl_a_convert_units_factor: 1
 DV_chl_a_dtype: float64
 
 [DV_chl_b]
-DV_chl_b_long_name: HPLC DV Chl-b.
+DV_chl_b_long_name: HPLC Divinyl Chorophyll b.
+DV_Chl_b_alias: DV_chl_b
 dv_chl_b_alias: DV_chl_b
 DV_chl_b_units: mg/m^3
 DV_chl_b_description:
@@ -724,6 +798,7 @@ measurement_detph_threshMin: 0
 [Mg_DVP]
 Mg_DVP_long_name: Mg_DVP.
 mg_dvp_alias: Mg_DVP
+mg_DVP_alias: Mg_DVP
 Mg_DVP_units: mg/m^3
 Mg_DVP_description:
 Mg_DVP_convert_units: mg.m-3
@@ -739,6 +814,26 @@ minute_dtype: str
 month_long_name: Month of acquisition (in UTC).
 month_units: mo
 month_dtype: str
+
+[MV_chl_a]
+MV_chl_a_long_name: HPLC Monovinyl Chorophyll a.
+MV_Chl_a_alias: MV_chl_a
+mv_chl_a_alias: MV_chl_a
+MV_chl_a_units: mg/m^3
+MV_chl_a_description:
+MV_chl_a_convert_units: mg.m-3
+MV_chl_a_convert_units_factor: 1
+MV_chl_a_dtype: float64
+
+[MV_chl_b]
+MV_chl_b_long_name: HPLC Monovinyl Chorophyll b.
+MV_Chl_b_alias: MV_chl_b
+mv_chl_b_alias: MV_chl_b
+MV_chl_b_units: mg/m^3
+MV_chl_b_description:
+MV_chl_b_convert_units: mg.m-3
+MV_chl_b_convert_units_factor: 1
+MV_chl_b_dtype: float64
 
 [Neo]
 Neo_long_name: HPLC Neoxanthin.
@@ -845,6 +940,15 @@ platform_units: none
 platform_description: Platform from where in situ measurements were acquired.
 platform_dtype: str
 
+[PPC]
+PPC_long_name: Photoprotective carotenoids (Allo + Diadino + Diato + Zeo + alpha-beta-Car).
+ppc_alias: PPC
+PPC_units: mg/m^3
+PPC_description:
+PPC_convert_units: mg.m-3
+PPC_convert_units_factor: 1
+PPC_dtype: float64
+
 [Pras]
 Pras_long_name: HPLC Prasinoxanthin.
 pras_alias: Pras
@@ -867,6 +971,24 @@ processed_long_name: Date [UTC] when submission was processed.
 processed_units: yyyymmdd
 processed_description: 
 processed_dtype: str
+
+[PSC]
+PSC_long_name: Photosynthetic carotenoids (But-fuco + Fuco + Hex-fuco + Perid).
+psc_alias: PSC
+PSC_units: mg/m^3
+PSC_description:
+PSC_convert_units: mg.m-3
+PSC_convert_units_factor: 1
+PSC_dtype: float64
+
+[PSP]
+PSP_long_name: Photosynthetic carotenoids (But-fuco + Fuco + Hex-fuco + Perid).
+psp_alias: PSP
+PSP_units: mg/m^3
+PSP_description:
+PSP_convert_units: mg.m-3
+PSP_convert_units_factor: 1
+PSP_dtype: float64
 
 [Pyrophide_a]
 Pyrophide_a_long_name: HPLC Pheopyrophide a.
@@ -1027,6 +1149,12 @@ spm_convert_units_factor: 1
 tsm_dtype: float64
 tsm_threshMin: 0
 
+[station]
+station_long_name: Station name.
+station_units: none
+station_description: Station name.
+station_dtype: str
+
 [status]
 status_long_name: Status of measurement.
 status_units: none
@@ -1048,6 +1176,33 @@ sza_units: degrees
 sza_dtype: float64
 sza_threshMin: 0
 sza_threshMax: 180
+
+[TACC]
+TACC_long_name: Total accessory pigments (PPC + PSC + Tot_Chl_b + Tot_Chl_c)
+tacc_alias: TACC
+TACC_units: mg/m^3
+TACC_description:
+TACC_convert_units: mg.m-3
+TACC_convert_units_factor: 1
+TACC_dtype: float64
+
+[TCar]
+TCar_long_name: Total carotenoids (PPC + PSC)
+tcar_alias: TCar
+TCar_units: mg/m^3
+TCar_description:
+TCar_convert_units: mg.m-3
+TCar_convert_units_factor: 1
+TCar_dtype: float64
+
+[TChl]
+TChl_long_name: Tot_Chl_a + Tot_Chl_b + Tot_Chl_c
+tchl_alias: TChl
+TChl_units: mg/m^3
+TChl_description:
+TChl_convert_units: mg.m-3
+TChl_convert_units_factor: 1
+TChl_dtype: float64
 
 [tilt]
 tilt_long_name: Instrument tilt
@@ -1101,6 +1256,16 @@ total_precipitable_water_description:
 total_precipitable_water_dtype: float64
 total_precipitable_water_threshMin: 0
 
+[TPG]
+TPG_long_name: Total pigment concentration
+Tpg_alias: TPG
+tpg_alias: TPG
+TPG_units: mg/m^3
+TPG_description:
+TPG_convert_units: mg.m-3
+TPG_convert_units_factor: 1
+TPG_dtype: float64
+
 [time]
 time_long_name: Time of acquisition (in UTC).
 time_units: hh:mm:ss
@@ -1131,6 +1296,12 @@ Viola_description:
 Viola_convert_units: mg.m-3
 Viola_convert_units_factor: 1
 Viola_dtype: float64
+
+[volfilt]
+volfilt_long_name: Volume filtered.
+volfilt_units: l
+volfilt_description: Volume filtered.
+volfilt_dtype: float64
 
 [water_column_biogeochemical_feature]
 water_column_biogeochemical_feature_long_name: Water Column Biogeochemical Feature Subcomponent (CMECS Units, entry value should be text that does NOT contain the file's delimiter)
@@ -1203,6 +1374,13 @@ wind_convert_units_factor: 1
 wind_description:
 wind_dtype: float64
 wind_threshMin: 0
+
+[Wt]
+Wt_long_name: Water temperature.
+Wt_units: degreesC
+Wt_description:
+Wt_dtype: float64
+Wt_threshMin: -273.15
 
 [wvot]
 wvot_long_name: Water Vapor Optical Thickness.
