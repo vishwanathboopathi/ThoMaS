@@ -227,7 +227,7 @@ def MDBtemporalInterpolation(MDB,options):
         # case interpMethod = 'insitu2satellite', then
         #   nodes = the available satellite extractions
         # case interpMethod = 'satellite2insitu', then
-        #   nodes = the available insitu stations
+        #   nodes = the available insitu station_IDs
         nodes = sorted(list(set([mu.split('_')[nodeIndex] for mu in MDB['matchup_id'].values])))
         # Only keep the NNs (nearest neighbors).
         NNs = []
@@ -759,7 +759,8 @@ def MDB2CSV(MDBfile):
     df.index.name = 'Matchup ID'
 
     # Store main ancillary/spatial/temporal information
-    df['insitu_stations']         = MDB['insitu_stations'].values
+    df['insitu_station']         = MDB['insitu_station'].values
+    df['insitu_station_ID']      = MDB['insitu_station_IDs'].values
     df['satellite_SatData_name'] = MDB['satellite_SatData_name'].values
 
     df['insitu_acquisition_time'] = MDB['insitu_acquisition_time'].values
@@ -866,7 +867,7 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
         spare = EDB[variable].values
 
     # Get IDB lat/lon/time into array of size (N_IDB,3)
-    IDB_latLonTime = np.zeros((len(IDB.stations),3))
+    IDB_latLonTime = np.zeros((len(IDB.station_IDs),3))
     IDB_latLonTime[:,0] = IDB.lat.values
     IDB_latLonTime[:,1] = IDB.lon.values
     try:
@@ -897,12 +898,17 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     # Define matchup index according to selected IDB (e.g. I0001, I0003,..) and EDB (e.g. S0005, S0005,..) indices
     MU_index = [('I%04d_S%04d' % (MU[mu,0]+1,MU[mu,1]+1)) for mu in range(MU.shape[0])]
 
-    ## Slice IDB according to found matching stations, here isel is used to avoid issues with repeated station names!
-    IDB = IDB.isel({'stations':MU[:,0]})
+    ## Slice IDB according to found matching station_IDs, here isel is used to avoid issues with repeated station names!
+    IDB = IDB.isel({'station_IDs':MU[:,0]})
+    IDB['matchup_id'] = xr.DataArray(MU_index, coords=[IDB.station_IDs], dims=['station_IDs'])
+
+    # Re index by matchup_id while keeping station_IDs
+    IDB = IDB.swap_dims({'station_IDs':'matchup_id'})
+    IDB['station_IDs0'] = IDB.station_IDs
+    IDB = IDB.reset_coords('station_IDs', drop=True)
+    IDB = IDB.rename({'station_IDs0':'station_IDs'})
 
     # Rename IDB variables before merging with EDB to form MDB file
-    IDB['insitu_stations'] = IDB.stations
-    IDB = IDB.rename({'stations':'matchup_id'})
     IDB = IDB.assign_coords(matchup_id=MU_index)
     IDB_rename = {var: 'insitu_' + var for var in IDB.variables if (var != 'matchup_id' and not var.startswith('insitu_'))}
     IDB = IDB.rename(IDB_rename)
@@ -980,9 +986,6 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     if 'SetID' not in MDB:
         MDB['SetID'] = 0 * MDB.matchup_id.astype(object) + [MDB.attrs['satellite_SetID']][0]
 
-    # Decompose MDB by camera... Will only alter the MDB if MDB_decompose_by_camera = True and satellite platform is Sentinel-3
-    # MDB = MDB_decompose_by_camera(MDB,options)
-
     MDB = MDB_statistics_qualityFlags(MDB,options)
 
     # Store into netCDF4
@@ -1024,10 +1027,6 @@ def MDBold_build(MDBfile,options):
               'MDB_time-interpolation is not set to "noTimeInterp".')
         return
 
-    if options['MDB_decompose_by_camera']:
-        wfc.printSpec('!!!WARNING!!! MDB: conversion to old format will be skipped because source MDB is decomposed by camera.')
-        return
-
     level    = MDB.attrs['satellite_Level']
     platform = MDB.attrs['satellite_Platform']
     sensor   = MDB.attrs['satellite_Sensor']
@@ -1065,7 +1064,11 @@ def MDB_batch(options):
         platform = setInfo['Platform']
         sensor = setInfo['Sensor']
 
-        IDBfile = wfc.listxDBfiles(options,'IDB', target_platform=platform, target_sensor=sensor)[0]
+        try:
+            IDBfile = wfc.listxDBfiles(options,'IDB', target_platform=platform, target_sensor=sensor)[0]
+        except:
+            raise ValueError('In situ database file for platform "%s" and sensor "%s" is missing. Cannot process MDB.'
+                             'Please try re-running the insitu step' % (platform, sensor))
         EDBfiles = wfc.listxDBfiles(options,'EDB', target_platform=platform, target_sensor=sensor)
 
         for EDBfile in EDBfiles:
@@ -2093,7 +2096,7 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
             if flagged_tint:
                 continue
 
-        insitu_station = MDB['insitu_stations'].sel({'matchup_id':mu}).values
+        insitu_station = MDB['insitu_station'].sel({'matchup_id':mu}).values
 
         pathPlot = os.path.join(pathMbyM,'matchupID_%s_station_%s_%s_%s_%s_%s_%s_%s_%ix%i_Rrs.png' % (
                                     mu.values,insitu_station,platform,

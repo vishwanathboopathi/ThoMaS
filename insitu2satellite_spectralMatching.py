@@ -896,8 +896,8 @@ def insitu2satellite_spectralMatching_main(DB,platform,sensor,options):
             quantitySatBands = quantitySat + '_bands'
 
             DB[quantitySat] = xr.DataArray(quantityMatched,
-                                           dims = ('stations',quantitySatBands),
-                                           coords = {'stations':DB.stations.values,quantitySatBands:bandsSatNominal})
+                                           dims = ('station_IDs',quantitySatBands),
+                                           coords = {'station_IDs':DB.station_IDs.values,quantitySatBands:bandsSatNominal})
             DB[quantitySat].attrs['units']     = units
             DB[quantitySat].attrs['long_name'] = '%s (%s to %s/%s bands)' % (long_name, desc,platform,sensor)
 
@@ -911,16 +911,16 @@ def insitu2satellite_spectralMatching_main(DB,platform,sensor,options):
                 quantityUncSat = '%s_unc_%s_%s' % (quantity, platform, sensor)
 
                 DB[quantityUncSat] = xr.DataArray(quantityUncMatched,
-                                               dims=('stations', quantitySatBands),
-                                               coords={'stations': DB.stations.values, quantitySatBands: bandsSatNominal})
+                                               dims=('station_IDs', quantitySatBands),
+                                               coords={'station_IDs': DB.station_IDs.values, quantitySatBands: bandsSatNominal})
                 DB[quantityUncSat].attrs['units'] = units
                 DB[quantityUncSat].attrs['long_name'] = '%s (%s to %s/%s bands)' % (long_name_unc, descUnc, platform, sensor)
 
             if specMatch_fail is not None:
                 # Spectral matching fail flag
                 DB['%s_spectralMatchingFail' % quantitySat] = xr.DataArray(specMatch_fail,
-                                                          dims=('stations'),
-                                                          coords={'stations': DB.stations.values}).astype('uint64')
+                                                          dims=('station_IDs'),
+                                                          coords={'station_IDs': DB.station_IDs.values}).astype('uint64')
                 DB['%s_spectralMatchingFail' % quantitySat].attrs['flags_masks'] = specMatch_fail_masks
                 DB['%s_spectralMatchingFail' % quantitySat].attrs['flags_meanings'] = specMatch_fail_meanings
 
@@ -964,8 +964,8 @@ def insitu2satellite_spectralMatching_main(DB,platform,sensor,options):
         Rrs = Rrs[:,validBands]
 
         DB[RrsSat] = xr.DataArray(Rrs,
-                                 dims=('stations', RrsSatBands),
-                                 coords={'stations': DB.stations.values,
+                                 dims=('station_IDs', RrsSatBands),
+                                 coords={'station_IDs': DB.station_IDs.values,
                                          RrsSatBands: RrsSatBands0})
         DB[RrsSat].attrs['units'] = 'sr-1'
         DB[RrsSat].attrs['long_name'] = 'Remote-sensing reflectance (spectrally-matched to %s/%s bands)' % (platform,sensor)
@@ -974,8 +974,8 @@ def insitu2satellite_spectralMatching_main(DB,platform,sensor,options):
             # Rrs: spectral matching flag: all bits that are ON in LwXSat_spectralMatchingFail OR EdSat_spectralMatchingFail
             RrsSpecMatch_fail = DB[LwXSat + '_spectralMatchingFail'].values | DB[LwXSat + '_spectralMatchingFail'].values
             DB['Rrs_spectralMatchingFail'] = xr.DataArray(RrsSpecMatch_fail,
-                                                          dims=('stations'),
-                                                          coords={'stations': DB.stations.values}).astype('uint64')
+                                                          dims=('station_IDs'),
+                                                          coords={'station_IDs': DB.station_IDs.values}).astype('uint64')
             DB['Rrs_spectralMatchingFail'].attrs['flags_masks'] = specMatch_fail_masks
             DB['Rrs_spectralMatchingFail'].attrs['flags_meanings'] = specMatch_fail_meanings
 
@@ -992,8 +992,8 @@ def insitu2satellite_spectralMatching_main(DB,platform,sensor,options):
             RrsUnc = DB[RrsSat].values*np.sqrt((DB[LwXUncSat].values/DB[LwXSat].values)**2 +
                                                   (DB[EdUncSat].values/DB[EdSat].values)**2)
             DB[RrsUncSat] = xr.DataArray(RrsUnc,
-                                          dims=('stations'),
-                                          coords={'stations': DB.stations.values}).astype('uint64')
+                                          dims=('station_IDs'),
+                                          coords={'station_IDs': DB.station_IDs.values}).astype('uint64')
             DB[RrsUncSat].attrs['units'] = 'sr-1'
             DB[RrsUncSat].attrs['long_name'] = 'Accumulated estimate of standard uncertainty (k=1) of Rrs'
 

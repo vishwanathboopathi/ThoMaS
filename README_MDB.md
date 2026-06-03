@@ -194,12 +194,12 @@ An example protocol is the  ```EUMETSAT_standard_L2```, which follows
 
 ```
 [MDB_stats_singleBand]
-Rrs_singleBand: N, slope, intercept, R2, MdD, MdAD, MdPD, MdAPD
-aot_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
-ang_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
-chl_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
-tsm_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
-par_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdPD, MdAPD
+Rrs_singleBand: N, slope, intercept, R2, MdD, MdAD, MdPD, MdAPD, MdSA, SSPB
+aot_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdSA, SSPB, MdPD, MdAPD
+ang_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdSA, SSPB, MdPD, MdAPD
+chl_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdSA, SSPB, MdPD, MdAPD
+tsm_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdSA, SSPB, MdPD, MdAPD
+par_singleBand: N, slope, intercept, R2, LogMdD, LogMdAD, MdSA, SSPB, MdPD, MdAPD
 
 [MDB_stats_spectral]
 Rrs_spectral: N, Nbands, SAM, chi2
@@ -227,6 +227,8 @@ Some definitions:
  | MdAD          | Median Absolute Deviation                             |
  | MdPD          | Median Percentual Deviation                           |
  | MdAPD         | Median Absolute Percentual Deviation                  |
+ | MdSA          | Median Symmetric Accuracy                             |
+ | SSPB          | Symmetric Signed Percentage Bias                      |
  | LogMdD        | Log Median Deviation                                  |
  | LogMdAD       | Log Median Deviation                                  |
  | MCFk1         | Metrologically-Compatible fraction (k=1)              |
