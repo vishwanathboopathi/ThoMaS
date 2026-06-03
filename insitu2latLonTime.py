@@ -92,7 +92,9 @@ def field2RootWaveSuffix(field,IDB_config):
 
     # Identify IDB fields ending with digit to avoid mixing it with wavelength
     fieldsEndedInDigit = [field for field in IDB_fields if field[-1].isdigit()]
-    fieldRootEndDigit = [f for f in fieldsEndedInDigit if fieldRoot.startswith(f)]
+    fieldsEndedInDigitAlias = [k[:-len('_alias')] for k,v in IDB_config.items() if k.endswith('_alias') and v in fieldsEndedInDigit]
+    fieldsEndedInDigit = fieldsEndedInDigit + fieldsEndedInDigitAlias
+    fieldRootEndDigit = [f for f in fieldsEndedInDigit if fieldRoot==f]
 
     # Detect wavelength, fieldWave
     if len(fieldRootEndDigit) == 1:
@@ -326,11 +328,11 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF):
         else:
             wfc.printSpec('SZA not reported in SeaBASS file and required for BRDF correction. Computing it with ephem Python module...')
             I['sza'] = 0 * IDB['lat']
-            for station in I.stations:
-                sel_station = {'stations': station}
-                I['sza'].loc[sel_station], _, _, _ = wfc.solarPosition(IDB['lat'             ].loc[sel_station].values.item(),
-                                                                       IDB['lon'             ].loc[sel_station].values.item(),
-                                                                       IDB['acquisition_time'].loc[sel_station].values.item())
+            for station_ID in I.station_IDs:
+                sel_station_ID = {'station_IDs': station_ID}
+                I['sza'].loc[sel_station_ID], _, _, _ = wfc.solarPosition(IDB['lat'             ].loc[sel_station_ID].values.item(),
+                                                                          IDB['lon'             ].loc[sel_station_ID].values.item(),
+                                                                          IDB['acquisition_time'].loc[sel_station_ID].values.item())
 
         # Relative azimuth angle
         # SeaBASS' relaz [-180;180] convention:
@@ -403,12 +405,12 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF):
         I = I.swap_dims({bandsSensorStr:'bands'})
         I = I.drop(bandsSensorStr)
 
-        stations = I.stations.values
-        I.coords['stations'] = np.array(range(len(stations)))
+        station_IDs = I.station_IDs.values
+        I.coords['station_IDs'] = np.array(range(len(station_IDs)))
 
         OC_BRDF = oc_brdf.brdf_prototype(I, brdf_model=insitu_BRDF)
         OC_BRDF = OC_BRDF.rename({'bands': bandsSensorStr})
-        OC_BRDF.coords['stations'] = stations
+        OC_BRDF.coords['station_IDs'] = station_IDs
 
         nrrs          = drop_unused_coords(OC_BRDF['nrrs'])
         C_brdf        = drop_unused_coords(OC_BRDF['C_brdf'])
@@ -454,7 +456,7 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
     :param insitu_input: a string, /full/path/to/SeaBASS_file.sb
     :param options: dictionary, containing the info of config_file.ini.
     :return:
-    latLonTime: a pd.DataFrame, with lat-lon and time windows associated to each station in insitu_input
+    latLonTime: a pd.DataFrame, with lat-lon and time windows associated to each station_ID in insitu_input
     IDB: Insitu Data Base xr.Dataset, with all the information contained in insitu_input.
         - saves the IDB netCDF file and a latLonTimeRanges_SetID.csv file
     '''
@@ -512,8 +514,13 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
                 units_shouldBe = IDB_config[fieldRoot + '_units'].lower()
             units_are = insitu_data_units[field].lower()
             if units_are != units_shouldBe:
-                raise ValueError('Units of %s are incorrect in the body of submission: %s'
-                              '\nShould be %s, are %s instead.' % (field, insitu_input, units_shouldBe, units_are))
+                # Attempt look for equivalent units
+                equivalent_units = [unit.lower() for unit in wfc.splitS(IDB_config['unit_equivalences_%s' % units_shouldBe])]
+                if units_are in equivalent_units:
+                    insitu_data_units[field] = units_shouldBe
+                else:
+                    raise ValueError('Units of %s are incorrect in the body of submission: %s'
+                                  '\nShould be %s, are %s instead.' % (field, insitu_input, units_shouldBe, units_are))
 
     # Exclude fields if listed in fields_exclude (see IDB_config)
     for field in insitu_data.columns:
@@ -523,18 +530,6 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
     # Replace 'NA' (string) with proper np.nan:
     insitu_data = insitu_data.replace('NA', np.nan)
 
-    ## Define stations
-
-    # Create station if station ID is not defined
-    if 'station' not in insitu_data.columns:
-        if 'station' in insitu_header.keys():
-            insitu_data['station'] = [('%s-%05d' % (insitu_header['station'],st)) for st in range(insitu_data.shape[0])]
-        else:
-            insitu_data['station'] = [('%05d' % st) for st in range(insitu_data.shape[0])]
-
-    # Station prefix comes from 'SetID' (defined in config_file.ini)
-    insitu_data['station'] = SetID + '-' + insitu_data['station'].astype(str)
-    insitu_data = insitu_data.set_index('station')
 
     # Create fields "acquisition_time", "time_start" and "time_stop" from fields "time" and "date" and the tolerance
     # threshold set for insitu-satellite matchups.
@@ -562,6 +557,25 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
         else:
             raise ValueError('If time (hh:mm:ss) column not present in SeaBASS submission, then hour (hh), minute (mn) '
                              'and second (ss) should be defined in three different columns.')
+
+    # Define station ID from lat, lon and time. Lat and Lon precision: 0.000001 degree. Time precision: 1 s
+    # e.g. 2019-04-06T10:34:47_N040717000_E001358000
+    # refers to a station at 40.717N, 13.58E taken at 10:34:47 UTC on April 6th 2019
+    llt_ids = {}
+    for llt in ['latitude', 'longitude', 'datetime']:
+        try:
+            if llt == 'latitude':
+                llt_ids[llt]  = insitu_data['lat'].apply(lambda x: '%s%09d' % (str(int(np.sign(x))).replace('-1','S').replace('1','N'),np.abs(x)*10**6))
+            elif llt == 'longitude':
+                llt_ids[llt] = insitu_data['lon'].apply(lambda x: '%s%09d' % (str(int(np.sign(x))).replace('-1', 'W').replace('1', 'E'),np.abs(x) * 10 ** 6))
+            else:
+                llt_ids[llt] = insitu_data['date'].apply(lambda x: '%s-%s-%s' % (str(x)[:4], str(x)[4:6], str(x)[6:8])) + 'T' + insitu_data['time']
+        except:
+            raise ValueError('Issues with format of %s for at least one station, check insitu input file: %s' % (llt,insitu_input))
+
+
+    insitu_data['station_IDs'] = llt_ids['datetime'] + '_' + llt_ids['latitude'] + '_' + llt_ids['longitude']
+    insitu_data = insitu_data.set_index('station_IDs')
 
     # Check if mandatory headers are there
     for field in IDB_config['fields_header_mandatory']:
@@ -621,7 +635,7 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
         insitu_data_metadata[new_field_name] = {}
         insitu_data_metadata[new_field_name]['units'] = new_field_units
 
-        # Add suffix (e.g. _unc) long_name/description in case present
+        # Add suffiIDB.station_IDsx (e.g. _unc) long_name/description in case present
         # e.g. Rrs_unc long name: "Accumulated estimate of standard uncertainty (k=1) of Remote-sensing reflectance"
         if fieldSuffix:
             suffix_long_name = IDB_config[fieldSuffix + '_long_name']
@@ -644,7 +658,7 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
     # Create latLonTimeRanges_SetID.csv
     latLonTime = insitu_data[['lat','lon','time_start','time_stop']]
     latLonTime = latLonTime.rename({'lat': 'Lat', 'lon': 'Lon'}, axis=1)
-    latLonTime.index.name = 'StationID'
+    latLonTime.index.name = 'station_IDs'
 
     ## Replace by Nan if data exceed thresholds defined in IDB_config
     for field in insitu_data.columns:
@@ -678,7 +692,7 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
 
     # Add global attributes to IDB
     IDB_coordinates = {}
-    IDB_coordinates['stations'] = list(IDB_DF.index)
+    IDB_coordinates['station_IDs'] = list(IDB_DF.index)
 
     # Extract spectral fields
     IDB_DF,IDB_metadata = extractSpectralFields(IDB_DF,IDB_metadata,IDB_config)
@@ -733,7 +747,7 @@ def build_IDB(IDB_pack, platform, sensor, options):
     # IDB: define dimensions
     data_arrays_dims = {}
     for field in IDB_DF:
-        data_arrays_dims[field] = ['stations']
+        data_arrays_dims[field] = ['station_IDs']
         if 'bands' in IDB_metadata[field]:
             fieldRoot,_,_ = field2RootWaveSuffix(field,IDB_config)
             data_arrays_dims[field].append(fieldRoot + '_bands')
@@ -835,10 +849,15 @@ def insitu2latLonTimeRanges_batch(options):
         if IDBfile_exists:
             continue
 
-        latLonFlag = False
+        # latLonFlag = False
 
         # parse insitu_inputs and iterate in SeaBASS files.
         insitu_inputs = wfc.splitS(options['insitu_input'])
+
+        latLonTimes = []
+        IDBs = []
+        merge_attributes = {'creation_time':'','contact':'','investigators':'','affiliations':'','experiment':'','cruise':'',}
+
         for i0, insitu_input0 in enumerate(insitu_inputs):
             # If /full/path not specified, assume the file is (or should be) located under path_output
             if insitu_input0 == os.path.basename(insitu_input0):
@@ -866,48 +885,76 @@ def insitu2latLonTimeRanges_batch(options):
             IDB0 = build_IDB(IDB_packs[i0], platform, sensor, options)
 
 
-            # Initialize IDB and latLonTime
-            if not latLonFlag:
-                latLonTime = latLonTime0.copy()
-                IDB = IDB0.copy()
-                latLonFlag = True
-                continue
+            # Check if duplicate present in submission
+            uniqueIDs, countsIDs = np.unique(IDB0.station_IDs.values, return_counts=True)
+            duplicatesIDs = uniqueIDs[countsIDs > 1]
 
-            # Append latLonTime associated to current SeaBASS submission with previous iterations
-            latLonTime = pd.concat([latLonTime, latLonTime0])
+            if len(duplicatesIDs) > 0:
+                print('Duplicate stations "%s" in SeaBASS submission %s! Removing duplicates' % ('", "'.join(duplicatesIDs), insitu_input))
+                IDB0 = IDB0.drop_duplicates(dim='station_IDs')
+                latLonTime0 = latLonTime0.drop_duplicates(keep='first')
 
-            # Append IDB associated to current SeaBASS submission with previous iterations
-            # Create missing variables and assign missing coordinates on both new and pre-existing IDB and fill with NaN..
-            missing_vars_IDB  = set(IDB0.variables) - set(IDB.variables)  - set(IDB.coords) - set(IDB0.coords)
-            missing_vars_IDB0 = set(IDB.variables)  - set(IDB0.variables) - set(IDB.coords) - set(IDB0.coords)
-            for c in list(IDB.coords) + list(IDB0.coords):
-                if c not in IDB0.coords:
-                    IDB0 = IDB0.assign_coords({c:IDB[c]})
-                if c not in IDB.coords:
-                    IDB = IDB.assign_coords({c:IDB0[c]})
-            for var in missing_vars_IDB:
-                IDB[var] = xr.DataArray(np.nan * np.ones(np.shape(IDB0[var])), coords=IDB0[var].coords)
-            for var in missing_vars_IDB0:
-                IDB0[var] = xr.DataArray(np.nan * np.ones(np.shape(IDB[var])), coords=IDB[var].coords)
+            # Sort
+            latLonTime0 = latLonTime0.sort_index()
+            IDB0 = IDB0.sortby('station_IDs')
 
-            # Combine both with "combine_nested" approach
-            IDB = xr.combine_nested([IDB, IDB0],
-                                    concat_dim="stations",
-                                    fill_value=float('nan'),
-                                    combine_attrs='override')
+            # Check sort
+            if not list(latLonTime0.index) == list(IDB0.station_IDs.values):
+                raise ValueError('Error removing duplicates and sorting latitde/longitude/date/time tuples for insitu input. Please check file: %s' % insitu_input)
+
+            IDBs = IDBs + [IDB0]
+
+            if not latLonTime_saved:
+                latLonTimes = latLonTimes + [latLonTime0]
+
+            # # Initialize IDB and latLonTime
+            # if not latLonFlag:
+            #     latLonTime = latLonTime0.copy()
+            #     IDB = IDB0.copy()
+            #     latLonFlag = True
+            #     continue
+
+            # # Append IDB associated to current SeaBASS submission with previous iterations
+            # # Create missing variables and assign missing coordinates on both new and pre-existing IDB and fill with NaN..
+            # missing_vars_IDB  = set(IDB0.variables) - set(IDB.variables)  - set(IDB.coords) - set(IDB0.coords)
+            # missing_vars_IDB0 = set(IDB.variables)  - set(IDB0.variables) - set(IDB.coords) - set(IDB0.coords)
+            # for c in list(IDB.coords) + list(IDB0.coords):
+            #     if c not in IDB0.coords:
+            #         IDB0 = IDB0.assign_coords({c:IDB[c]})
+            #     if c not in IDB.coords:
+            #         IDB = IDB.assign_coords({c:IDB0[c]})
+            # for var in missing_vars_IDB:
+            #     IDB[var] = xr.DataArray(np.nan * np.ones(np.shape(IDB0[var])), coords=IDB0[var].coords)
+            # for var in missing_vars_IDB0:
+            #     IDB0[var] = xr.DataArray(np.nan * np.ones(np.shape(IDB[var])), coords=IDB[var].coords)
+            #
+            # # Combine both with "combine_nested" approach
+            # IDB = xr.combine_nested([IDB, IDB0],
+            #                         concat_dim="station_IDs",
+            #                         fill_value=float('nan'),
+            #                         combine_attrs='override')
 
             # Update global attributes
-            IDB.attrs['creation_time'] = IDB0.attrs['creation_time']
+            merge_attributes['creation_time'] = IDB0.attrs['creation_time']
             for at in ['contact', 'investigators', 'affiliations', 'experiment', 'cruise']:
-                IDB.attrs[at] = ','.join([IDB.attrs[at],IDB0.attrs[at]])
+                merge_attributes[at] = ', '.join([merge_attributes[at],IDB0.attrs[at]])
 
-        if 'IDB' not in locals():
+        if len(IDBs) == 0:
             raise ValueError('No insitu data could be extracted from the SeaBASS input(s).')
+
+        IDB = xr.merge(IDBs, join='outer', compat='no_conflicts')
+        IDB = IDB.sortby('station_IDs')
+
+        # Write down attributes
+        for attr_name,attr_value in merge_attributes.items():
+            IDB.attrs[attr_name] = attr_value
 
         # Save outputs
         wfc.store_netcdf(IDB, IDBfile)
 
         if not latLonTime_saved:
+            latLonTime = pd.concat(latLonTimes)
+            latLonTime = latLonTime.sort_index()
             latLonTime.to_csv(os.path.join(options['path_output'],'latLonTimeRanges_%s.csv' % SetID))
             latLonTime_saved = True
 
