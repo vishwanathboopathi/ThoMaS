@@ -24,6 +24,9 @@ python doorsZenodo2sb.py --csv-file DOORS_May2023_Chla_HPLC.csv --output-file DO
 python doorsZenodo2sb.py --csv-file DOORS_May2023_AOT.csv --output-file DOORS_May2023_AOT440.test.sb --variable-column AOT_440 --seabass-name AOT --seabass-unit unitless
 python doorsZenodo2sb.py --csv-file DOORS_May2023_Rrs.csv --output-file DOORS_May2023_Rrs.test.sb --variable-column Rrs --seabass-name Rrs --seabass-unit 1/sr
 python doorsZenodo2sb.py --csv-file DOORS_May2023_CDOM.csv --output-file DOORS_May2023_CDOM.sb --variable-column aCDOM --seabass-name ag --seabass-unit 1/m
+python doorsZenodo2sb.py --csv-file DOORS_May2023_CDOM.csv --output-file DOORS_May2023_CDOM.sb --variable-column aCDOM --seabass-name ag --seabass-unit 1/m
+python doorsZenodo2sb.py --csv-file DOORS_May2023_PABS.csv --output-file DOORS_May2023_ap.sb --variable-column ap --seabass-name ap --seabass-unit 1/m
+python doorsZenodo2sb.py --csv-file DOORS_May2023_PABS.csv --output-file DOORS_May2023_ad.sb --variable-column aNAP --seabass-name ad --seabass-unit 1/m
 
 """
 
@@ -60,6 +63,22 @@ def write_seabass(csv_file, output_file, variable_column, seabass_field, seabass
         acdom_fields = [col for col in df.columns if col.startswith('aCDOM')]
         fields = 'station,date,time,lat,lon,depth,' + ','.join(acdom for acdom in acdom_fields)
         fields = fields.replace('aCDOM_', seabass_field)
+        contains_depth = True
+        df = df[df['Sampling_depth[m]'] == 0]
+
+    if 'PABS' in csv_file:
+        if seabass_field == 'ap':
+            pabs_fields = [col for col in df.columns if col.startswith('ap_')]
+            fields = 'station,date,time,lat,lon,depth,' + ','.join(ap for ap in pabs_fields)
+            fields = fields.replace('ap_', seabass_field)
+        if seabass_field == 'ad':
+            pabs_fields = [col for col in df.columns if col.startswith('aNAP')]
+            fields = 'station,date,time,lat,lon,depth,' + ','.join(ad for ad in pabs_fields)
+            fields = fields.replace('aNAP_', seabass_field)
+        if seabass_field == 'aph':
+            pabs_fields = [col for col in df.columns if col.startswith('aph')]
+            fields = 'station,date,time,lat,lon,depth,' + ','.join(aph for aph in pabs_fields)
+            fields = fields.replace('aph_', seabass_field)
         contains_depth = True
         df = df[df['Sampling_depth[m]'] == 0]
 
