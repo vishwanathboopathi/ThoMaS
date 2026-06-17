@@ -376,7 +376,7 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=False
 
     # MOBY: Add calibration status, HARDCODED!...
     if 'MOBY' in MDB_in['SetID'].values:
-        deployments = [m[6:9] if s == 'MOBY' else 'notMOBY' for m,s in zip(MDB_in['insitu_stations'].values.flatten(),MDB_in['SetID'].values.flatten())]
+        deployments = [m[6:9] if s == 'MOBY' else 'notMOBY' for m,s in zip(MDB_in['insitu_station_IDs'].values.flatten(),MDB_in['SetID'].values.flatten())]
         status = np.array([0 if d == '271' else 1 for d in deployments],dtype='uint8')
 
         MDB_in['insitu_process_status'] = xr.DataArray(status,dims=('matchup_id'))
@@ -825,8 +825,8 @@ def MDB2MDB_old_format_main_L1(inputFile,outputFile,platform,timeDiff2Zero=False
     M.attrs['long_name'] = 'Julian day according to the proleptic calendar (1 = January 1 4713 BC) of the corresponding insitu acquisition'
     MDB_out['insitu_JDay'] = M
 
-    #  'insitu_Deploy', MDB_in['insitu_stations']
-    M0 = MDB_in['insitu_stations'].copy(deep=True).load()
+    #  'insitu_Deploy', MDB_in['insitu_station_IDs']
+    M0 = MDB_in['insitu_station_IDs'].copy(deep=True).load()
     M1 = np.zeros(np.shape(M0))
     for m0,m in enumerate(M0.values):
         try:
@@ -952,7 +952,7 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False
 
     # Add calibration status HARDCODED!...
     if 'MOBY' in MDB_in['SetID'].values:
-        deployments = [m[6:9] if s == 'MOBY' else 'notMOBY' for m,s in zip(MDB_in['insitu_stations'].values.flatten(),MDB_in['SetID'].values.flatten())]
+        deployments = [m[6:9] if s == 'MOBY' else 'notMOBY' for m,s in zip(MDB_in['insitu_station_IDs'].values.flatten(),MDB_in['SetID'].values.flatten())]
         status = np.array([0 if d == '271' else 1 for d in deployments],dtype='uint8')
 
         MDB_in['insitu_process_status'] = xr.DataArray(status,dims=('matchup_id'))
@@ -1497,8 +1497,8 @@ def MDB2MDB_old_format_main_L2(inputFile,outputFile,platform,timeDiff2Zero=False
     M.attrs['long_name'] = 'Julian day according to the proleptic calendar (1 = January 1 4713 BC) of the corresponding insitu acquisition'
     MDB_out['insitu_JDay'] = M
 
-    # 29. 'insitu_Deploy', MDB_in['insitu_stations']
-    M0 = MDB_in['insitu_stations'].copy(deep=True).load()
+    # 29. 'insitu_Deploy', MDB_in['insitu_station_IDs']
+    M0 = MDB_in['insitu_station_IDs'].copy(deep=True).load()
     M1 = np.zeros(np.shape(M0))
     for m0,m in enumerate(M0.values):
         try:

@@ -28,7 +28,7 @@ def MDB_adapt_to_group(MDBfile,SetNum,SetID,groupID):
         spare = MDB[variable].values
 
     # Define SetID variable
-    MDB['SetID'] = 0*MDB['insitu_stations'].astype(object) + SetID
+    MDB['SetID'] = 0*MDB['insitu_station_IDs'].astype(object) + SetID
     MDB.attrs['satellite_SetID'] = groupID
 
     # Change matchup ids to contain the SetID tag:
