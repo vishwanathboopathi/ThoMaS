@@ -206,15 +206,15 @@ def ApplyBRDF2EDB(EDB,satellite_BRDF):
     if satellite_BRDF == 'M02':
         # Split I in chunks of lenght chunk_size to avoid memory overflow 
         # when interpolating in the M02 initialization
-        chunk_size = 50
+        chunk_size = 2500 // (EDB.EDB_winSize ** 2)
         brdf_chunks = []
         cc = 0
         for el in range(0, len(I.extractions), chunk_size):
-                cc+=1
-                print('Processing EDB chunk {} of {}'.format(cc, int(np.ceil(len(I.extractions)/chunk_size))))
-                I_chunk = I.isel(extractions=slice(el, el+chunk_size))
-                OC_BRDF_chunk = oc_brdf.brdf_prototype(I_chunk, brdf_model=satellite_BRDF)
-                brdf_chunks.append(OC_BRDF_chunk)
+            cc+=1
+            print('Applying Morel et. al 2002 BRDF to Extraction Database chunk {} of {}'.format(cc, int(np.ceil(len(I.extractions)/chunk_size))))
+            I_chunk = I.isel(extractions=slice(el, el+chunk_size))
+            OC_BRDF_chunk = oc_brdf.brdf_prototype(I_chunk, brdf_model=satellite_BRDF)
+            brdf_chunks.append(OC_BRDF_chunk)
         # Ricombine processed chunks into OC_BRDF
         OC_BRDF = xr.concat(brdf_chunks, dim="extractions")
     
