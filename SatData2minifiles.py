@@ -4,7 +4,6 @@
 from netCDF4 import Dataset
 from scipy.interpolate import interp1d
 import os
-import shutil
 import math
 import numpy as np
 import pandas as pd

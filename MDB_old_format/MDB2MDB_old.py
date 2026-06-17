@@ -17,7 +17,7 @@ Draft script to transform MDB in new format to old format.
 def check_NaN_detectors(test_MDB, test_variable, quality_flags):
     if np.any(np.isnan(test_MDB[test_variable])):
         try:
-            invalid_bit_index = np.where(np.array([flag.lower() for flag in test_MDB[quality_flags].flag_meanings.split(' ')]) == 'invalid')[0].item()
+            invalid_bit_index = wfc.arr2scalar(np.where(np.array([flag.lower() for flag in test_MDB[quality_flags].flag_meanings.split(' ')]) == 'invalid')[0])
         except:
             raise ValueError('INVALID flag missing from flag list!')
         invalid_bit = test_MDB[quality_flags].flag_masks[invalid_bit_index]

@@ -196,7 +196,7 @@ def MDB_merge_main(options_batch):
                 for v in list(MDB.variables.keys()):
                     if MDB[v].dtype == "O":
                         try:
-                            MDB[v].values = np.array([str(d.item() if isinstance(d, np.ndarray) else d) for d in MDB[v].values])
+                            MDB[v].values = np.array([wfc.arr2scalar(d) for d in MDB[v].values])
                         except:
                             pass
 

@@ -870,19 +870,13 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     IDB_latLonTime = np.zeros((len(IDB.station_IDs),3))
     IDB_latLonTime[:,0] = IDB.lat.values
     IDB_latLonTime[:,1] = IDB.lon.values
-    try:
-        IDB_latLonTime[:,2] = np.array([datetime.datetime.strptime(t       , "%Y-%m-%dT%H:%M:%S").timestamp() for t in IDB.acquisition_time.values])
-    except:
-        IDB_latLonTime[:,2] = np.array([datetime.datetime.strptime(t.item(), "%Y-%m-%dT%H:%M:%S").timestamp() for t in IDB.acquisition_time.values])
+    IDB_latLonTime[:,2] = np.array([datetime.datetime.strptime(wfc.arr2scalar(t), "%Y-%m-%dT%H:%M:%S").timestamp() for t in IDB.acquisition_time.values])
 
     # Get EDB lat/lon/time into array of size (N_EDB,3)
     EDB_latLonTime = np.zeros((len(EDB.extractions),3))
     EDB_latLonTime[:,0] = EDB.query_lat.values
     EDB_latLonTime[:,1] = EDB.query_lon.values
-    try:
-        EDB_latLonTime[:, 2] = np.array([datetime.datetime.strptime(t, "%Y-%m-%dT%H:%M:%S").timestamp() for t in EDB.acquisition_time.values])
-    except:
-        EDB_latLonTime[:, 2] = np.array([datetime.datetime.strptime(t.item(), "%Y-%m-%dT%H:%M:%S").timestamp() for t in EDB.acquisition_time.values])
+    EDB_latLonTime[:, 2] = np.array([datetime.datetime.strptime(wfc.arr2scalar(t), "%Y-%m-%dT%H:%M:%S").timestamp() for t in EDB.acquisition_time.values])
 
     # Define lat-lon-time thresholds
     thresholds = np.array([float(options["insitu_satellite_lat_tolerance_degrees"]),float(options["insitu_satellite_lon_tolerance_degrees"]),float(IDB.attrs['insitu_satellite_time_tolerance_seconds'])])
@@ -961,10 +955,7 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     # Compute time difference
     insitu_times    = MDB.insitu_acquisition_time.sel({   'matchup_id_all': MDB['satellite_flags_macropixel'] == 0}).values.flatten()
     satellite_times = MDB.satellite_acquisition_time.sel({'matchup_id_all': MDB['satellite_flags_macropixel'] == 0}).values.flatten()
-    try:
-        time_difference = np.array([pd.Timestamp(t) for t in insitu_times]) - np.array([pd.Timestamp(t) for t in satellite_times])
-    except:
-        time_difference = np.array([pd.Timestamp(t.item()) for t in insitu_times]) - np.array([pd.Timestamp(t.item()) for t in satellite_times])
+    time_difference = np.array([pd.Timestamp(wfc.arr2scalar(t)) for t in insitu_times]) - np.array([pd.Timestamp(wfc.arr2scalar(t)) for t in satellite_times])
 
     time_difference = np.array([t.total_seconds() for t in time_difference])
     MDB['time_difference'] = xr.DataArray(time_difference, dims='matchup_id', coords={'matchup_id':MDB.matchup_id})
@@ -1629,7 +1620,7 @@ def MDB_plot_spectral_main(P, options):
                     for group,color in P['grouping'][group_criterion]['spectra_colors_sets'].items():
                         group_label=P['grouping'][group_criterion]['name2num'].get(group)
                         if group_label:
-                            N_set = prod_v['sets_stats'][group_criterion][group]['spectral']['values_str']['N'].item()
+                            N_set = wfc.arr2scalar(prod_v['sets_stats'][group_criterion][group]['spectral']['values_str']['N'])
                             ax.plot(np.nan, np.nan, '-o',c=color, label='%s (%s)' % (group_label, N_set))
                 ax.legend(fontsize=14)
                 ax.set_title(P['plot_title_suffix'],fontsize=20)
@@ -1656,7 +1647,7 @@ def MDB_plot_spectral_main(P, options):
 
                     # Plot only for a reduced set of bands
                     for band in prod_v['commonBandsReduced']:
-                        b = np.where(prod_v['commonBands'] == band)[0].item()
+                        b = wfc.arr2scalar(np.where(prod_v['commonBands'] == band)[0])
                         ax.errorbar(prod_v['insitu_values'][:,b],
                                      prod_v['satellite_values'][:,b],
                                      xerr=prod_v['insitu_values_unc'][:,b],
@@ -1723,7 +1714,7 @@ def MDB_plot_spectral_main(P, options):
 
                 for s0,set_stat in enumerate(sets_stats):
 
-                    N_set = prod_v['sets_stats'][set_stat[0]][set_stat[1]]['spectral']['values_str']['N'].item()
+                    N_set = wfc.arr2scalar(prod_v['sets_stats'][set_stat[0]][set_stat[1]]['spectral']['values_str']['N'])
                     if set_stat[0] == 'global':
                         col = 'k'
                         lw = 3
@@ -1792,8 +1783,8 @@ def MDB_plot_nonSpectral_main(P,options):
 
                 # Select band (band=0 corresponds to non-spectral products)
                 if band != 0:
-                    b    = np.where(prod_v['commonBands'       ] == band)[0].item()
-                    bRed = np.where(prod_v['commonBandsReduced'] == band)[0].item()
+                    b    = wfc.arr2scalar(np.where(prod_v['commonBands'       ] == band)[0])
+                    bRed = wfc.arr2scalar(np.where(prod_v['commonBandsReduced'] == band)[0])
                     prod_band = '%s_%s' % (prod, float(band))
                 else:
                     b    = 0
@@ -2121,7 +2112,7 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
         bands = MDB['satellite_Rrs_bands'].values.tolist()
         bands_insitu = MDB['insitu_Rrs_%s_%s_bands' % (platform,sensor)].values.tolist()
 
-        date_str =MDB['satellite_acquisition_time'].sel({'matchup_id_all': mu}).values.item()
+        date_str =wfc.arr2scalar(MDB['satellite_acquisition_time'].sel({'matchup_id_all': mu}).values)
         date_obj = datetime.datetime.strptime(date_str, "%Y-%m-%dT%H:%M:%S")
         formatted_date = date_obj.strftime("%Y-%m-%d %H:%M:%S")
 

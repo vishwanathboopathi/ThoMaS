@@ -271,8 +271,8 @@ def MOBYrefnativeExtractData(pathNative, dateStart, dateEnd, wavelengthMin=350, 
 
         # Metadata: into a pd.dataframe, slight format changes, timestamp from year,month,...
         # Keep only Lw and Ed of associated arms, average associated metadata.
-        metadata.loc[MOBYrefscanID,'Lat'] = fileGlobal.lat.values.item()
-        metadata.loc[MOBYrefscanID,'Lon'] = fileGlobal.lon.values.item()
+        metadata.loc[MOBYrefscanID,'Lat'] = wfc.arr2scalar(fileGlobal.lat.values)
+        metadata.loc[MOBYrefscanID,'Lon'] = wfc.arr2scalar(fileGlobal.lon.values)
         metadata.loc[MOBYrefscanID,'X-tilt'] = np.nan # Information currently not required for the processing
         metadata.loc[MOBYrefscanID,'Y-tilt'] = np.nan # Information currently not required for the processing
         metadata.loc[MOBYrefscanID,'ArmDir'] = np.nan # Information currently not required for the processing

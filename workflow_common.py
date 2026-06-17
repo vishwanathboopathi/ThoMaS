@@ -1193,6 +1193,12 @@ def timeStamp2yrMnthDayHrMinSec(timeStamp):
 
     return year, month, day, hour, minute, second
 
+def arr2scalar(x):
+    '''
+    Transform an array of strings or similar into scalar
+    '''
+    return np.asarray(x).item()
+
 def solarPosition(lat,lon,timeStamp):
     '''
     Purpose: Get solar position (local solar zenith and azimuth angles) from latitude, longitude and time in UTC

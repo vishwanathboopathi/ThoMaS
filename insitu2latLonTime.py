@@ -328,11 +328,12 @@ def ApplyBRDF2IDB(IDB,insitu_BRDF):
         else:
             wfc.printSpec('SZA not reported in SeaBASS file and required for BRDF correction. Computing it with ephem Python module...')
             I['sza'] = 0 * IDB['lat']
-            for station_ID in I.station_IDs:
+            for station_ID0 in I.station_IDs:
+                station_ID = wfc.arr2scalar(station_ID0)
                 sel_station_ID = {'station_IDs': station_ID}
-                I['sza'].loc[sel_station_ID], _, _, _ = wfc.solarPosition(IDB['lat'             ].loc[sel_station_ID].values.item(),
-                                                                          IDB['lon'             ].loc[sel_station_ID].values.item(),
-                                                                          IDB['acquisition_time'].loc[sel_station_ID].values.item())
+                I['sza'].loc[sel_station_ID], _, _, _ = wfc.solarPosition(wfc.arr2scalar(IDB['lat'             ].loc[sel_station_ID].values),
+                                                                          wfc.arr2scalar(IDB['lon'             ].loc[sel_station_ID].values),
+                                                                          wfc.arr2scalar(IDB['acquisition_time'].loc[sel_station_ID].values))
 
         # Relative azimuth angle
         # SeaBASS' relaz [-180;180] convention:
