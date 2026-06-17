@@ -578,6 +578,17 @@ def insitu2latLonTimeRanges_IDB(insitu_input,options):
     insitu_data['station_IDs'] = llt_ids['datetime'] + '_' + llt_ids['latitude'] + '_' + llt_ids['longitude']
     insitu_data = insitu_data.set_index('station_IDs')
 
+    # Check if repeated stations, raise error (repeated stations introduce metric biases...)
+    duplicate_llt = insitu_data.index.duplicated(keep=False)
+    if np.any(duplicate_llt):
+        duplicated_rows = np.where(duplicate_llt)[0]
+        duplicated_stations = insitu_data.loc[duplicate_llt, 'station'].values
+        duplicate_str0 = ['station "%s", row %s - starting from \end_header' % (row,station+1) for (row,station) in zip(duplicated_stations,duplicated_rows)]
+        duplicate_str = '\n'.join(duplicate_str0)
+
+        raise ValueError('ThoMaS does not accept duplicated stations (same lat, lon, date, and time) in OCDB/SeaBASS submissions!\n'
+                         'Please check the following stations:\n%s' % duplicate_str)
+
     # Check if mandatory headers are there
     for field in IDB_config['fields_header_mandatory']:
         if field not in insitu_header.keys():
