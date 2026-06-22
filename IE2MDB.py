@@ -1041,9 +1041,11 @@ def MDB_batch(options):
     TODO check function
     MDB batch processing
     :param options: dictionary, containing the info of the config file.
-    :return: (nothing)
+    :return: MDB_outputted_flag, a Boolean (True if at least one MDB is created)
     Executes MDB_build several times... (several MDB created)
     '''
+
+    MDB_outputted_flag = False
 
     pathMDB = os.path.join(options['path_output'],'MDB')
     if not os.path.exists(pathMDB):
@@ -1062,6 +1064,9 @@ def MDB_batch(options):
                              'Please try re-running the insitu step' % (platform, sensor))
         EDBfiles = wfc.listxDBfiles(options,'EDB', target_platform=platform, target_sensor=sensor)
 
+        if len(EDBfiles) > 0:
+            MDB_outputted_flag = True
+
         for EDBfile in EDBfiles:
             MDBfile = os.path.join(pathMDB,os.path.basename(EDBfile).replace('EDB','MDB'))
 
@@ -1075,6 +1080,8 @@ def MDB_batch(options):
             merge_not_requested = options['MDB_merge_path'] is None or options['MDB_merge_group'] is None
             if options['MDB_old_format'] and merge_not_requested and os.path.exists(MDBfile):
                 MDBold_build(MDBfile,options)
+
+    return MDB_outputted_flag
 
 def MDB_plot_specs(MDBfile, options):
     '''
@@ -2487,17 +2494,20 @@ def MDB_main(options):
     :return:(nothing)
     Several MDB netCDF4 and CSV files and plots (PNGs) will be created and stored under path_output/MDB
     '''
-    MDB_batch(options)
+    MDB_outputted_flag = MDB_batch(options)
 
-    # If merging was not requested, run plots and compare_collections
-    # If merging was requested, run plots and compare_collections only if MDB_plots_unmerged_sets = True
-    # (If merging was requested, plots and compare_collections will in any case be run after the MDB_merge step)
-    merge_not_requested = options['MDB_merge_path'] is None or options['MDB_merge_group'] is None
-    if merge_not_requested or options['MDB_plots_unmerged_sets']:
-        MDB_plot_batch(options)
-        if options['compare_collections']:
-            import compare_collections as cc
-            cc.compare_collections_batch(options)
+    if MDB_outputted_flag:
+        # If merging was not requested, run plots and compare_collections
+        # If merging was requested, run plots and compare_collections only if MDB_plots_unmerged_sets = True
+        # (If merging was requested, plots and compare_collections will in any case be run after the MDB_merge step)
+        merge_not_requested = options['MDB_merge_path'] is None or options['MDB_merge_group'] is None
+        if merge_not_requested or options['MDB_plots_unmerged_sets']:
+            MDB_plot_batch(options)
+            if options['compare_collections']:
+                import compare_collections as cc
+                cc.compare_collections_batch(options)
+
+    return MDB_outputted_flag
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Perform step MDB (Matchup Data Base).")
@@ -2514,4 +2524,4 @@ if __name__ == '__main__':
 
     options = wfc.config2options(args.config_file, import_defaults=True, overwrite_options=True)
 
-    MDB_main(options)
+    MDB_outputted_flag = MDB_main(options)

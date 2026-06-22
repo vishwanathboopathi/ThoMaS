@@ -109,7 +109,9 @@ def ThoMaS_main(config_file):
         if 'MDB' in workflow:
             import IE2MDB as IE2M
             wfc.printSpec('\nStep MDB\nCreating MDB (matchup data base) by merging IDB (insitu) and EDB (extraction) data bases')
-            IE2M.MDB_main(options)
+            MDB_outputted_flag = IE2M.MDB_main(options)
+            if not MDB_outputted_flag:
+                wfc.printSpec('No MDB created!')
 
         wfc.printSpec('\nRun "%s" finished\n' % SetID)
 
