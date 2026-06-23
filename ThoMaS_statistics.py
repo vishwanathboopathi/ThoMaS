@@ -300,7 +300,7 @@ def symmSignPercBias(insitu,satell):
     '''
     
     accuracy = satell / insitu
-    stat = 100 * np.sign(np.median(np.log(accuracy)))* np.exp(np.abs(np.median(np.log(accuracy))) - 1)
+    stat = 100 * np.sign(np.nanmedian(np.log(accuracy)))* np.exp(np.abs(np.median(np.log(accuracy))) - 1)
     acronym = 'SSPB'
     
     return stat,acronym
