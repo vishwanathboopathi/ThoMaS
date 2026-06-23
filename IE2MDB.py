@@ -227,7 +227,7 @@ def MDBtemporalInterpolation(MDB,options):
         # case interpMethod = 'insitu2satellite', then
         #   nodes = the available satellite extractions
         # case interpMethod = 'satellite2insitu', then
-        #   nodes = the available insitu stations
+        #   nodes = the available insitu station_IDs
         nodes = sorted(list(set([mu.split('_')[nodeIndex] for mu in MDB['matchup_id'].values])))
         # Only keep the NNs (nearest neighbors).
         NNs = []
@@ -591,7 +591,7 @@ def MDB_statistics_qualityFlags(MDB,options):
             MDB['grouping_SetID'] = xr.DataArray([setID2int[v] for v in prod_val1.values],dims=prod_val1.dims,coords=prod_val1.coords)
             MDB.attrs['grouping_SetID_bins'] = [b for b in setID2int.values()]
             MDB.attrs['grouping_SetID_bins_meanings'] = ' '.join([('SetID=%s' % str(k)) for k in setID2int.keys()])
-            MDB.attrs['grouping_SetID_bins_N'] = len(MDB.attrs['grouping_SetID_bins_meanings'])
+            MDB.attrs['grouping_SetID_bins_N'] = len(MDB.attrs['grouping_SetID_bins'])
         else:
             if group_type == 'ranges':
                 bin_edges = prod_ranges
@@ -759,7 +759,8 @@ def MDB2CSV(MDBfile):
     df.index.name = 'Matchup ID'
 
     # Store main ancillary/spatial/temporal information
-    df['insitu_stations']         = MDB['insitu_stations'].values
+    df['insitu_station']         = MDB['insitu_station'].values
+    df['insitu_station_ID']      = MDB['insitu_station_IDs'].values
     df['satellite_SatData_name'] = MDB['satellite_SatData_name'].values
 
     df['insitu_acquisition_time'] = MDB['insitu_acquisition_time'].values
@@ -866,22 +867,16 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
         spare = EDB[variable].values
 
     # Get IDB lat/lon/time into array of size (N_IDB,3)
-    IDB_latLonTime = np.zeros((len(IDB.stations),3))
+    IDB_latLonTime = np.zeros((len(IDB.station_IDs),3))
     IDB_latLonTime[:,0] = IDB.lat.values
     IDB_latLonTime[:,1] = IDB.lon.values
-    try:
-        IDB_latLonTime[:,2] = np.array([datetime.datetime.strptime(t       , "%Y-%m-%dT%H:%M:%S").timestamp() for t in IDB.acquisition_time.values])
-    except:
-        IDB_latLonTime[:,2] = np.array([datetime.datetime.strptime(t.item(), "%Y-%m-%dT%H:%M:%S").timestamp() for t in IDB.acquisition_time.values])
+    IDB_latLonTime[:,2] = np.array([datetime.datetime.strptime(wfc.arr2scalar(t), "%Y-%m-%dT%H:%M:%S").timestamp() for t in IDB.acquisition_time.values])
 
     # Get EDB lat/lon/time into array of size (N_EDB,3)
     EDB_latLonTime = np.zeros((len(EDB.extractions),3))
     EDB_latLonTime[:,0] = EDB.query_lat.values
     EDB_latLonTime[:,1] = EDB.query_lon.values
-    try:
-        EDB_latLonTime[:, 2] = np.array([datetime.datetime.strptime(t, "%Y-%m-%dT%H:%M:%S").timestamp() for t in EDB.acquisition_time.values])
-    except:
-        EDB_latLonTime[:, 2] = np.array([datetime.datetime.strptime(t.item(), "%Y-%m-%dT%H:%M:%S").timestamp() for t in EDB.acquisition_time.values])
+    EDB_latLonTime[:, 2] = np.array([datetime.datetime.strptime(wfc.arr2scalar(t), "%Y-%m-%dT%H:%M:%S").timestamp() for t in EDB.acquisition_time.values])
 
     # Define lat-lon-time thresholds
     thresholds = np.array([float(options["insitu_satellite_lat_tolerance_degrees"]),float(options["insitu_satellite_lon_tolerance_degrees"]),float(IDB.attrs['insitu_satellite_time_tolerance_seconds'])])
@@ -897,12 +892,17 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     # Define matchup index according to selected IDB (e.g. I0001, I0003,..) and EDB (e.g. S0005, S0005,..) indices
     MU_index = [('I%04d_S%04d' % (MU[mu,0]+1,MU[mu,1]+1)) for mu in range(MU.shape[0])]
 
-    ## Slice IDB according to found matching stations, here isel is used to avoid issues with repeated station names!
-    IDB = IDB.isel({'stations':MU[:,0]})
+    ## Slice IDB according to found matching station_IDs, here isel is used to avoid issues with repeated station names!
+    IDB = IDB.isel({'station_IDs':MU[:,0]})
+    IDB['matchup_id'] = xr.DataArray(MU_index, coords=[IDB.station_IDs], dims=['station_IDs'])
+
+    # Re index by matchup_id while keeping station_IDs
+    IDB = IDB.swap_dims({'station_IDs':'matchup_id'})
+    IDB['station_IDs0'] = IDB.station_IDs
+    IDB = IDB.reset_coords('station_IDs', drop=True)
+    IDB = IDB.rename({'station_IDs0':'station_IDs'})
 
     # Rename IDB variables before merging with EDB to form MDB file
-    IDB['insitu_stations'] = IDB.stations
-    IDB = IDB.rename({'stations':'matchup_id'})
     IDB = IDB.assign_coords(matchup_id=MU_index)
     IDB_rename = {var: 'insitu_' + var for var in IDB.variables if (var != 'matchup_id' and not var.startswith('insitu_'))}
     IDB = IDB.rename(IDB_rename)
@@ -955,10 +955,7 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     # Compute time difference
     insitu_times    = MDB.insitu_acquisition_time.sel({   'matchup_id_all': MDB['satellite_flags_macropixel'] == 0}).values.flatten()
     satellite_times = MDB.satellite_acquisition_time.sel({'matchup_id_all': MDB['satellite_flags_macropixel'] == 0}).values.flatten()
-    try:
-        time_difference = np.array([pd.Timestamp(t) for t in insitu_times]) - np.array([pd.Timestamp(t) for t in satellite_times])
-    except:
-        time_difference = np.array([pd.Timestamp(t.item()) for t in insitu_times]) - np.array([pd.Timestamp(t.item()) for t in satellite_times])
+    time_difference = np.array([pd.Timestamp(wfc.arr2scalar(t)) for t in insitu_times]) - np.array([pd.Timestamp(wfc.arr2scalar(t)) for t in satellite_times])
 
     time_difference = np.array([t.total_seconds() for t in time_difference])
     MDB['time_difference'] = xr.DataArray(time_difference, dims='matchup_id', coords={'matchup_id':MDB.matchup_id})
@@ -979,9 +976,6 @@ def MDB_build(IDBfile,EDBfile,MDBfile,options):
     # Add SetID as variable if missing (not the case for merged MDBs)
     if 'SetID' not in MDB:
         MDB['SetID'] = 0 * MDB.matchup_id.astype(object) + [MDB.attrs['satellite_SetID']][0]
-
-    # Decompose MDB by camera... Will only alter the MDB if MDB_decompose_by_camera = True and satellite platform is Sentinel-3
-    # MDB = MDB_decompose_by_camera(MDB,options)
 
     MDB = MDB_statistics_qualityFlags(MDB,options)
 
@@ -1024,10 +1018,6 @@ def MDBold_build(MDBfile,options):
               'MDB_time-interpolation is not set to "noTimeInterp".')
         return
 
-    if options['MDB_decompose_by_camera']:
-        wfc.printSpec('!!!WARNING!!! MDB: conversion to old format will be skipped because source MDB is decomposed by camera.')
-        return
-
     level    = MDB.attrs['satellite_Level']
     platform = MDB.attrs['satellite_Platform']
     sensor   = MDB.attrs['satellite_Sensor']
@@ -1051,9 +1041,11 @@ def MDB_batch(options):
     TODO check function
     MDB batch processing
     :param options: dictionary, containing the info of the config file.
-    :return: (nothing)
+    :return: MDB_outputted_flag, a Boolean (True if at least one MDB is created)
     Executes MDB_build several times... (several MDB created)
     '''
+
+    MDB_outputted_flag = False
 
     pathMDB = os.path.join(options['path_output'],'MDB')
     if not os.path.exists(pathMDB):
@@ -1065,8 +1057,15 @@ def MDB_batch(options):
         platform = setInfo['Platform']
         sensor = setInfo['Sensor']
 
-        IDBfile = wfc.listxDBfiles(options,'IDB', target_platform=platform, target_sensor=sensor)[0]
+        try:
+            IDBfile = wfc.listxDBfiles(options,'IDB', target_platform=platform, target_sensor=sensor)[0]
+        except:
+            raise ValueError('In situ database file for platform "%s" and sensor "%s" is missing. Cannot process MDB.'
+                             'Please try re-running the insitu step' % (platform, sensor))
         EDBfiles = wfc.listxDBfiles(options,'EDB', target_platform=platform, target_sensor=sensor)
+
+        if len(EDBfiles) > 0:
+            MDB_outputted_flag = True
 
         for EDBfile in EDBfiles:
             MDBfile = os.path.join(pathMDB,os.path.basename(EDBfile).replace('EDB','MDB'))
@@ -1081,6 +1080,8 @@ def MDB_batch(options):
             merge_not_requested = options['MDB_merge_path'] is None or options['MDB_merge_group'] is None
             if options['MDB_old_format'] and merge_not_requested and os.path.exists(MDBfile):
                 MDBold_build(MDBfile,options)
+
+    return MDB_outputted_flag
 
 def MDB_plot_specs(MDBfile, options):
     '''
@@ -1320,16 +1321,13 @@ def MDB_plot_specs(MDBfile, options):
                     grouping_N = MDB.attrs['grouping_%s_bins_N' % group_criterion]
 
                     spectra_colors0 = [tuple(o[:-1]) for o in plt.cm.turbo(np.linspace(0, 1, grouping_N))]
-                    try:
-                        group_colors['spectra_colors_sets'] = {b: m0 for b, m0 in zip(grouping_bins, spectra_colors0)}
-                    except:
-                        print('Wait')
+                    group_colors['spectra_colors_sets'] = {b: m0 for b, m0 in zip(grouping_bins, spectra_colors0)}
                     group_colors['spectra_colors_sets'][-1] = (np.float64(0.5), np.float64(0.5), np.float64(0.5))
                     group_colors['spectra_colors'] = np.array([group_colors['spectra_colors_sets'][g] for g in grouping])
 
 
                     group_colors['name2num'] = {name: num for name, num in zip(grouping_bins, grouping_bins_names)}
-
+                    
                 group_colors['num2name'] = {v: k for k,v in group_colors['name2num'].items()}
 
                 group_colors['color_assigned'] = True
@@ -1626,7 +1624,7 @@ def MDB_plot_spectral_main(P, options):
                     for group,color in P['grouping'][group_criterion]['spectra_colors_sets'].items():
                         group_label=P['grouping'][group_criterion]['name2num'].get(group)
                         if group_label:
-                            N_set = prod_v['sets_stats'][group_criterion][group]['spectral']['values_str']['N'].item()
+                            N_set = wfc.arr2scalar(prod_v['sets_stats'][group_criterion][group]['spectral']['values_str']['N'])
                             ax.plot(np.nan, np.nan, '-o',c=color, label='%s (%s)' % (group_label, N_set))
                 ax.legend(fontsize=14)
                 ax.set_title(P['plot_title_suffix'],fontsize=20)
@@ -1653,7 +1651,7 @@ def MDB_plot_spectral_main(P, options):
 
                     # Plot only for a reduced set of bands
                     for band in prod_v['commonBandsReduced']:
-                        b = np.where(prod_v['commonBands'] == band)[0].item()
+                        b = wfc.arr2scalar(np.where(prod_v['commonBands'] == band)[0])
                         ax.errorbar(prod_v['insitu_values'][:,b],
                                      prod_v['satellite_values'][:,b],
                                      xerr=prod_v['insitu_values_unc'][:,b],
@@ -1720,7 +1718,7 @@ def MDB_plot_spectral_main(P, options):
 
                 for s0,set_stat in enumerate(sets_stats):
 
-                    N_set = prod_v['sets_stats'][set_stat[0]][set_stat[1]]['spectral']['values_str']['N'].item()
+                    N_set = wfc.arr2scalar(prod_v['sets_stats'][set_stat[0]][set_stat[1]]['spectral']['values_str']['N'])
                     if set_stat[0] == 'global':
                         col = 'k'
                         lw = 3
@@ -1789,8 +1787,8 @@ def MDB_plot_nonSpectral_main(P,options):
 
                 # Select band (band=0 corresponds to non-spectral products)
                 if band != 0:
-                    b    = np.where(prod_v['commonBands'       ] == band)[0].item()
-                    bRed = np.where(prod_v['commonBandsReduced'] == band)[0].item()
+                    b    = wfc.arr2scalar(np.where(prod_v['commonBands'       ] == band)[0])
+                    bRed = wfc.arr2scalar(np.where(prod_v['commonBandsReduced'] == band)[0])
                     prod_band = '%s_%s' % (prod, float(band))
                 else:
                     b    = 0
@@ -2093,7 +2091,7 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
             if flagged_tint:
                 continue
 
-        insitu_station = MDB['insitu_stations'].sel({'matchup_id':mu}).values
+        insitu_station = MDB['insitu_station'].sel({'matchup_id':mu}).values
 
         pathPlot = os.path.join(pathMbyM,'matchupID_%s_station_%s_%s_%s_%s_%s_%s_%s_%ix%i_Rrs.png' % (
                                     mu.values,insitu_station,platform,
@@ -2118,7 +2116,7 @@ def MDB_plot_RGB_main(MDBfile, options, RGBplot=True):
         bands = MDB['satellite_Rrs_bands'].values.tolist()
         bands_insitu = MDB['insitu_Rrs_%s_%s_bands' % (platform,sensor)].values.tolist()
 
-        date_str =MDB['satellite_acquisition_time'].sel({'matchup_id_all': mu}).values.item()
+        date_str =wfc.arr2scalar(MDB['satellite_acquisition_time'].sel({'matchup_id_all': mu}).values)
         date_obj = datetime.datetime.strptime(date_str, "%Y-%m-%dT%H:%M:%S")
         formatted_date = date_obj.strftime("%Y-%m-%d %H:%M:%S")
 
@@ -2493,17 +2491,20 @@ def MDB_main(options):
     :return:(nothing)
     Several MDB netCDF4 and CSV files and plots (PNGs) will be created and stored under path_output/MDB
     '''
-    MDB_batch(options)
+    MDB_outputted_flag = MDB_batch(options)
 
-    # If merging was not requested, run plots and compare_collections
-    # If merging was requested, run plots and compare_collections only if MDB_plots_unmerged_sets = True
-    # (If merging was requested, plots and compare_collections will in any case be run after the MDB_merge step)
-    merge_not_requested = options['MDB_merge_path'] is None or options['MDB_merge_group'] is None
-    if merge_not_requested or options['MDB_plots_unmerged_sets']:
-        MDB_plot_batch(options)
-        if options['compare_collections']:
-            import compare_collections as cc
-            cc.compare_collections_batch(options)
+    if MDB_outputted_flag:
+        # If merging was not requested, run plots and compare_collections
+        # If merging was requested, run plots and compare_collections only if MDB_plots_unmerged_sets = True
+        # (If merging was requested, plots and compare_collections will in any case be run after the MDB_merge step)
+        merge_not_requested = options['MDB_merge_path'] is None or options['MDB_merge_group'] is None
+        if merge_not_requested or options['MDB_plots_unmerged_sets']:
+            MDB_plot_batch(options)
+            if options['compare_collections']:
+                import compare_collections as cc
+                cc.compare_collections_batch(options)
+
+    return MDB_outputted_flag
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Perform step MDB (Matchup Data Base).")
@@ -2520,4 +2521,4 @@ if __name__ == '__main__':
 
     options = wfc.config2options(args.config_file, import_defaults=True, overwrite_options=True)
 
-    MDB_main(options)
+    MDB_outputted_flag = MDB_main(options)

@@ -262,9 +262,53 @@ def differenceStat(insitu,satell,central='mean',log10scale=False,absolute=False,
 
     return stat,acronym
 
+
+def medSymmAcc(insitu,satell):
+    '''
+    Purpose: Calculate the following comparison metric:
+        - median symmetric accuracy (MdSA)
+    for insitu vs. satellite. An acronym for the metric is returned too.
+         MdSA = 100*exp(median(|log(insitu/satellite)|))
+
+    :param insitu: np.array, 1D array with the insitu data.
+    :param satell: np.array, 1D array with the satellite data.
+    :return:
+    stat: a float, the value of the requested metric, according to the input parameters
+    acronym: a string, the acronym of the requested metric (see examples above)
+    '''
+    
+    accuracy = satell / insitu
+    stat = 100 * np.exp(np.median(np.log(np.abs(accuracy))) - 1)
+    acronym = 'MdSA'
+    
+    return stat,acronym
+
+
+def symmSignPercBias(insitu,satell):
+    '''
+    Purpose: Calculate the following comparison metric:
+        - symmetric signed percentage bias (SSPB)
+    for insitu vs. satellite. An acronym of the metric is returned too.
+
+        SSPB = 100*sgn(median(log(insitu/satellit)))*exp(|median(log(insitu/satellite)|))
+
+    :param insitu: np.array, 1D array with the insitu data.
+    :param satell: np.array, 1D array with the satellite data.
+    :return:
+    stat: a float, the value of the requested metric, according to the input parameters
+    acronym: a string, the acronym of the requested metric (see examples above)
+    '''
+    
+    accuracy = satell / insitu
+    stat = 100 * np.sign(np.nanmedian(np.log(accuracy)))* np.exp(np.abs(np.median(np.log(accuracy))) - 1)
+    acronym = 'SSPB'
+    
+    return stat,acronym
+
+
 def statsMetrics1D(insitu,satell,insitu_unc,satell_unc,prod,stats_prod_singleBand,MC=1):
     '''
-    Purpose: Compute several comparison metrics, see function: differenceStat
+    Purpose: Compute several comparison metrics, see functions: differenceStat, medSymmAcc, symmSignPercBias
     :param insitu: np.array, 1D array with the insitu data.
     :param satell: np.array, 1D array with the satellite data.
     :param insitu_unc: np.array, 1D array with the insitu uncertainty data (set to 0 if undefined in MDB).
@@ -319,6 +363,8 @@ def statsMetrics1D(insitu,satell,insitu_unc,satell_unc,prod,stats_prod_singleBan
     MdAD_sampled = np.zeros((MC,))
     MdPD_sampled = np.zeros((MC,))
     MdAPD_sampled = np.zeros((MC,))
+    MdSA_sampled = np.zeros((MC,))
+    SSPB_sampled = np.zeros((MC,))
 
     if statistics.loc[prod, 'N'] < 3:
         LinRegressFlag = False
@@ -367,6 +413,8 @@ def statsMetrics1D(insitu,satell,insitu_unc,satell_unc,prod,stats_prod_singleBan
         MdAD_sampled[i],_    = differenceStat(insitu_sampled,satell_sampled,central='median',log10scale=False,absolute=True ,percentual=False)
         MdPD_sampled[i],_    = differenceStat(insitu_sampled,satell_sampled,central='median',log10scale=False,absolute=False,percentual=True )
         MdAPD_sampled[i],_   = differenceStat(insitu_sampled,satell_sampled,central='median',log10scale=False,absolute=True ,percentual=True )
+        MdSA_sampled[i],_    = medSymmAcc(insitu_sampled,satell_sampled)
+        SSPB_sampled[i],_    = symmSignPercBias(insitu_sampled,satell_sampled)
 
 
     statistics.loc[prod,'slope'] = np.nanmean(slope_sampled)
@@ -386,6 +434,8 @@ def statsMetrics1D(insitu,satell,insitu_unc,satell_unc,prod,stats_prod_singleBan
     statistics.loc[prod,'MdAD'] = np.nanmean(MdAD_sampled)
     statistics.loc[prod,'MdPD'] = np.nanmean(MdPD_sampled)
     statistics.loc[prod,'MdAPD'] = np.nanmean(MdAPD_sampled)
+    statistics.loc[prod,'MdSA'] = np.nanmean(MdSA_sampled)
+    statistics.loc[prod,'SSPB'] = np.nanmean(SSPB_sampled)
 
     if MC>1:
         statistics.loc[prod, 'slope_std'] = np.nanstd(slope_sampled)
@@ -405,6 +455,8 @@ def statsMetrics1D(insitu,satell,insitu_unc,satell_unc,prod,stats_prod_singleBan
         statistics.loc[prod, 'MdAD_std'] = np.nanstd(MdAD_sampled)
         statistics.loc[prod, 'MdPD_std'] = np.nanstd(MdPD_sampled)
         statistics.loc[prod, 'MdAPD_std'] = np.nanstd(MdAPD_sampled)
+        statistics.loc[prod, 'MdSA_std'] = np.nanstd(MdSA_sampled)
+        statistics.loc[prod, 'SSPB_std'] = np.nanstd(SSPB_sampled)
 
     # Compute MCF
     for k in range(3):

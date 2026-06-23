@@ -42,22 +42,24 @@ def WHYPERNET2OCDB(pathNative,pathOutput,station,dateStart,dateEnd,NIRsimilarity
     HNfiles = [file for (file,fileDate) in zip(HNfiles, HNfiles_dates) if ((fileDate >= pd.Timestamp(dateStart)) & (fileDate <= pd.Timestamp(dateEnd)))]
 
     WHYPERNET_sensor_type = station.split('_')[-1]
-
     file0 = xr.open_dataset(HNfiles[0], engine='netcdf4')
-    bands = file0.wavelength.values
 
     if WHYPERNET_sensor_type == 'H':
         SetID = file0.attrs['site_id']
+        wavelengthReSample = np.arange(350, 1101, 0.5)
+        wavelengthTolerance = 0.25
     elif WHYPERNET_sensor_type == 'P':
         SetID = file0.attrs['platform_id']
+        wavelengthReSample = np.arange(355, 947.5, 2.5)
+        wavelengthTolerance = 1
 
     stations = ['%s_%04d' % (SetID, i) for i in range(len(HNfiles))]
 
-    RrsColumns = ['Rrs%.1f' % band for band in bands]
-    RrsUncColumns = ['Rrs%.1f_unc' % band for band in bands]
+    RrsColumns = ['Rrs%.1f' % band for band in wavelengthReSample]
+    RrsUncColumns = ['Rrs%.1f_unc' % band for band in wavelengthReSample]
 
-    RrsColumnsUnits = ['1/sr' % band for band in bands]
-    RrsUncColumnsUnits = ['1/sr' % band for band in bands]
+    RrsColumnsUnits = ['1/sr' % band for band in wavelengthReSample]
+    RrsUncColumnsUnits = ['1/sr' % band for band in wavelengthReSample]
 
     outputColumns = ['station', 'date', 'time', 'lat', 'lon', 'SZA', 'RelAz', 'SenZ'] + RrsColumns + RrsUncColumns
     outputColumnsUnits = ['none', 'yyyymmdd', 'hh:mm:ss', 'degrees', 'degrees', 'degrees', 'degrees',
@@ -76,11 +78,12 @@ def WHYPERNET2OCDB(pathNative,pathOutput,station,dateStart,dateEnd,NIRsimilarity
         try:
             dset = xr.open_dataset(file, engine='netcdf4')
         except:
-            print('Issue opening file %s' % fileName)
+            wfc.printSpec('Issue opening file %s' % fileName)
 
-        matching_bands = [band for band in dset.wavelength.values if ('Rrs%.1f' % band) in RrsColumns]
-        RrsColumns_set =    ['Rrs%.1f'     % band for band in matching_bands]
-        RrsUncColumns_set = ['Rrs%.1f_unc' % band for band in matching_bands]
+        bands_input = dset.wavelength.values
+        matching_bands = [band for band in wavelengthReSample if np.min(np.abs(bands_input-band))<wavelengthTolerance]
+        RrsColumns_OOB =    ['Rrs%.1f'     % band for band in wavelengthReSample if band not in matching_bands]
+        RrsUncColumns_OOB = ['Rrs%.1f_unc' % band for band in wavelengthReSample if band not in matching_bands]
 
         date0 = [s for s in fileName.split('_') if re.match('[0-9]{8}[T][0-9]{4}', s) is not None][0]
 
@@ -102,18 +105,24 @@ def WHYPERNET2OCDB(pathNative,pathOutput,station,dateStart,dateEnd,NIRsimilarity
 
         if NIRsimilaritySpectrum:
             if WHYPERNET_sensor_type == 'P':
-                df.loc[station, RrsColumns_set] = dset.reflectance.sel({'wavelength': matching_bands}).values.flatten() / np.pi
-                df.loc[station, RrsUncColumns_set] = dset.reflectance_std.sel({'wavelength': matching_bands}).values.flatten() / np.pi
+                Rrs_input = dset.reflectance.values.flatten() / np.pi
+                RrsUnc_input = dset.reflectance_std.values.flatten() / np.pi
             else:
-                df.loc[station, RrsColumns_set] = dset.reflectance.sel({'wavelength': matching_bands}).values.flatten() / np.pi
-                df.loc[station, RrsUncColumns_set] = dset.std_reflectance.sel({'wavelength': matching_bands}).values.flatten() / np.pi
+                Rrs_input = dset.reflectance.values.flatten() / np.pi
+                RrsUnc_input = dset.std_reflectance.values.flatten() / np.pi
         else:
             if WHYPERNET_sensor_type == 'P':
-                df.loc[station, RrsColumns_set] = dset.reflectance_nosc.sel({'wavelength': matching_bands}).values.flatten() / np.pi
-                df.loc[station, RrsUncColumns_set] = dset.reflectance_nosc_std.sel({'wavelength': matching_bands}).values.flatten() / np.pi
+                Rrs_input = dset.reflectance_nosc.values.flatten() / np.pi
+                RrsUnc_input = dset.reflectance_nosc_std.values.flatten() / np.pi
             else:
-                df.loc[station, RrsColumns_set] = dset.reflectance_nosc.sel({'wavelength': matching_bands}).values.flatten() / np.pi
-                df.loc[station, RrsUncColumns_set] = dset.std_reflectance_nosc.sel({'wavelength': matching_bands}).values.flatten() / np.pi
+                Rrs_input = dset.reflectance_nosc.values.flatten() / np.pi
+                RrsUnc_input = dset.std_reflectance_nosc.values.flatten() / np.pi
+
+        df.loc[station, RrsColumns   ] = np.interp(wavelengthReSample, bands_input, Rrs_input   , left=np.nan, right=np.nan)
+        df.loc[station, RrsUncColumns] = np.interp(wavelengthReSample, bands_input, RrsUnc_input, left=np.nan, right=np.nan)
+
+        df.loc[station, RrsColumns_OOB   ] = np.nan
+        df.loc[station, RrsUncColumns_OOB] = np.nan
 
     if WHYPERNET_sensor_type == 'H':
         headerLines_OCDB = ['/begin_header',

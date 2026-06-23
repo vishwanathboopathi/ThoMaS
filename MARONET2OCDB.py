@@ -314,8 +314,8 @@ def MARONETnativeExtractData(pathNative, dateStart, dateEnd, wavelengthMin=350, 
 
         # Metadata: into a pd.dataframe, slight format changes, timestamp from year,month,...
         # Keep only Lw and Ed of associated arms, average associated metadata.
-        metadata.loc[MARONETscanID,'Lat'] = fileGlobal.lat.values.item()
-        metadata.loc[MARONETscanID,'Lon'] = fileGlobal.lon.values.item()
+        metadata.loc[MARONETscanID,'Lat'] = wfc.arr2scalar(fileGlobal.lat.values)
+        metadata.loc[MARONETscanID,'Lon'] = wfc.arr2scalar(fileGlobal.lon.values)
         metadata.loc[MARONETscanID,'X-tilt'] = np.nan # Information currently not required for the processing
         metadata.loc[MARONETscanID,'Y-tilt'] = np.nan # Information currently not required for the processing
         metadata.loc[MARONETscanID,'ArmDir'] = np.nan # Information currently not required for the processing

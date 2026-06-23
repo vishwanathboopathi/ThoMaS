@@ -755,7 +755,7 @@ def options2batch(options):
         if 'SetID' in options:
             SetIDs = [options['SetID']]
         else:
-            raise ValueError('SetID option must be defined in config. file(General Settings)!')
+            raise ValueError('"SetID" must be defined in your configuration file!')
 
     options_generic = {op:val for op,val in options.items() if ':' not in op}
     options_batch = {}
@@ -1192,6 +1192,12 @@ def timeStamp2yrMnthDayHrMinSec(timeStamp):
     second = '%02d' % timeStamp.second
 
     return year, month, day, hour, minute, second
+
+def arr2scalar(x):
+    '''
+    Transform an array of strings or similar into scalar
+    '''
+    return np.asarray(x).item()
 
 def solarPosition(lat,lon,timeStamp):
     '''
