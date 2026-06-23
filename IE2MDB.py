@@ -591,7 +591,7 @@ def MDB_statistics_qualityFlags(MDB,options):
             MDB['grouping_SetID'] = xr.DataArray([setID2int[v] for v in prod_val1.values],dims=prod_val1.dims,coords=prod_val1.coords)
             MDB.attrs['grouping_SetID_bins'] = [b for b in setID2int.values()]
             MDB.attrs['grouping_SetID_bins_meanings'] = ' '.join([('SetID=%s' % str(k)) for k in setID2int.keys()])
-            MDB.attrs['grouping_SetID_bins_N'] = len(MDB.attrs['grouping_SetID_bins_meanings'])
+            MDB.attrs['grouping_SetID_bins_N'] = len(MDB.attrs['grouping_SetID_bins'])
         else:
             if group_type == 'ranges':
                 bin_edges = prod_ranges
@@ -1321,16 +1321,13 @@ def MDB_plot_specs(MDBfile, options):
                     grouping_N = MDB.attrs['grouping_%s_bins_N' % group_criterion]
 
                     spectra_colors0 = [tuple(o[:-1]) for o in plt.cm.turbo(np.linspace(0, 1, grouping_N))]
-                    try:
-                        group_colors['spectra_colors_sets'] = {b: m0 for b, m0 in zip(grouping_bins, spectra_colors0)}
-                    except:
-                        print('Wait')
+                    group_colors['spectra_colors_sets'] = {b: m0 for b, m0 in zip(grouping_bins, spectra_colors0)}
                     group_colors['spectra_colors_sets'][-1] = (np.float64(0.5), np.float64(0.5), np.float64(0.5))
                     group_colors['spectra_colors'] = np.array([group_colors['spectra_colors_sets'][g] for g in grouping])
 
 
                     group_colors['name2num'] = {name: num for name, num in zip(grouping_bins, grouping_bins_names)}
-
+                    
                 group_colors['num2name'] = {v: k for k,v in group_colors['name2num'].items()}
 
                 group_colors['color_assigned'] = True
