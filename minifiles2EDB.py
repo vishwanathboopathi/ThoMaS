@@ -523,7 +523,7 @@ def minifiles2EDB_main(options):
 
                 # Define extraction set ID:
                 winStr = '%sx%s' % (str(EDB_winSize), str(EDB_winSize))
-                extractions_setID = '_'.join(['EDB',platform,sensor,level,processor,coll,res,EDB_protocol,winStr,setID])
+                extractions_setID = '_'.join(['EDB',platform,collHash,EDB_protocol,winStr,setID])
 
                 # Find all the minifiles associated to this set
                 extractions = EDB_extractions_list(minifilesList, extractions_setID, FS)

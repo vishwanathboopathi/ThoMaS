@@ -682,7 +682,7 @@ def config2options(path_to_config, sections=False, import_defaults=False, overwr
         options_section = Config.options(section)
         for option in options_section:
             if SetID and option.startswith('overwrite'):
-                raise ValueError('overwrite option "%s" must be defined in the global section and not in a specific set section!')
+                raise ValueError('overwrite options must be defined in the global section and not in a specific set section!')
             options[SetID + option] = Config.get(section, option)
 
     if not options:
@@ -985,7 +985,7 @@ def fileStruct(setInfo,options):
 
     return FS
 
-def listxDBfiles(options,xDB, target_platform=None, target_sensor=None):
+def listxDBfiles(options,xDB, target_platform=None, target_sensor=None, target_collection=None):
     '''
     Purpose: List available xDB files according to paths and filenames following what is specified in the options
      options: a dict, with the config options of the ThoMaS run for a given set
@@ -1009,6 +1009,7 @@ def listxDBfiles(options,xDB, target_platform=None, target_sensor=None):
 
         platform = setInfo['Platform']
         sensor = setInfo['Sensor']
+        collection_hash = setInfo['CollectionHash']
 
         # Filter according to target platform and sensor
         if target_platform is not None:
@@ -1017,6 +1018,10 @@ def listxDBfiles(options,xDB, target_platform=None, target_sensor=None):
 
         if target_sensor is not None:
             if sensor != target_sensor:
+                continue
+
+        if target_collection is not None:
+            if collection_hash != target_collection:
                 continue
 
         # List the files according to file name convention
@@ -1029,10 +1034,7 @@ def listxDBfiles(options,xDB, target_platform=None, target_sensor=None):
             protocols = splitS(options['EDB_protocols_%s' % setInfo['Level']])
             for protocol in protocols:
                 for EDB_winSize in EDB_winSizes:
-                    xDBfile = os.path.join(pathxDB, '%s_%s_%s_%s_%s_%s_%s_%s_%sx%s_%s.nc' % (xDB,platform,
-                                                        sensor,setInfo['Level'],setInfo['Processor'],
-                                                        setInfo['Collection'],setInfo['Resolution'],
-                                                        protocol,EDB_winSize,EDB_winSize,SetID))
+                    xDBfile = os.path.join(pathxDB, '%s_%s_%s_%s_%sx%s_%s.nc' % (xDB,platform,setInfo['CollectionHash'],protocol,EDB_winSize,EDB_winSize,SetID))
                     if os.path.exists(xDBfile):
                         xDBfiles += [xDBfile]
         else:
