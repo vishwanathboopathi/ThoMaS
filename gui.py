@@ -683,7 +683,7 @@ class ConfigEditor:
             elif key == 'satellite_collections':
                 var = tk.StringVar(value=str(default_value))
                 ttk.Radiobutton(tab, text='Operational', variable=var, value='operational').grid(column=1, row=row_idx, padx=10, pady=5, sticky ='w')
-                ttk.Radiobutton(tab, text='Reprocessed', variable=var, value='reprocessed', state='disabled').grid(column=2, row=row_idx, padx=10, pady=5, sticky ='w')
+                ttk.Radiobutton(tab, text='Previous operational', variable=var, value='previous_operational').grid(column=2, row=row_idx, padx=10, pady=5, sticky ='w')
                 self.entries[(section, key)] = var
             elif key == 'satellite_levels':
                 levels = ['L1', 'L2']
