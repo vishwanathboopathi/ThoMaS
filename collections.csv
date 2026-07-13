@@ -30,4 +30,4 @@ LOCIS,OL__L2M.004.01.S3VT,test_collection,Standard_products,OLCI,L2,IPF-Coll4,FR
 VIMEN,SYN-SWIR,test_collection,TOA_radiances,OLCI-SLSTR,L1,SYN-SWIR,FR,S3A;S3B,,,
 TOAST,OL__L2M.004.01.dustBelt,test_collection,Standard_products,OLCI,L2,IPF-Coll4,FR,S3A;S3B,,,
 CONGO,OL__L2M.004.01.OCNN,operational_alternative,Neural_network_products,OLCI,L2,IPF-Coll4Alt,FR,S3A;S3B,,,
-GOLDS,OL__L2M.004.01,operational,Standard_products,OLCI,L2,IPF-Coll4,FR,S3A;S3B,,,
+GOLDS,OL__L2M.004.01,operational,Standard_products,OLCI,L2,IPF-Coll4,FR,S3A;S3B,EO:EUM:DAT:0407,,
