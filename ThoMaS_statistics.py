@@ -267,8 +267,9 @@ def medSymmAcc(insitu,satell):
     '''
     Purpose: Calculate the following comparison metric:
         - median symmetric accuracy (MdSA)
+        see https://agupubs.onlinelibrary.wiley.com/doi/full/10.1002/2017SW001669
     for insitu vs. satellite. An acronym for the metric is returned too.
-         MdSA = 100*exp(median(|log(insitu/satellite)|))
+         MdSA = 100*(exp(median(|log(insitu/satellite)|))-1)
 
     :param insitu: np.array, 1D array with the insitu data.
     :param satell: np.array, 1D array with the satellite data.
@@ -277,8 +278,8 @@ def medSymmAcc(insitu,satell):
     acronym: a string, the acronym of the requested metric (see examples above)
     '''
     
-    accuracy = satell / insitu
-    stat = 100 * np.exp(np.median(np.log(np.abs(accuracy))) - 1)
+    accuracy = satell / insitu # if satellite is negative... then NaN
+    stat = 100 * (np.exp(np.nanmedian(np.abs(np.log(accuracy))))-1)
     acronym = 'MdSA'
     
     return stat,acronym
@@ -288,9 +289,10 @@ def symmSignPercBias(insitu,satell):
     '''
     Purpose: Calculate the following comparison metric:
         - symmetric signed percentage bias (SSPB)
+        see https://agupubs.onlinelibrary.wiley.com/doi/full/10.1002/2017SW001669
     for insitu vs. satellite. An acronym of the metric is returned too.
 
-        SSPB = 100*sgn(median(log(insitu/satellit)))*exp(|median(log(insitu/satellite)|))
+        SSPB = 100*sgn(median(log(insitu/satellit)))*(exp(|median(log(insitu/satellite))|)-1)
 
     :param insitu: np.array, 1D array with the insitu data.
     :param satell: np.array, 1D array with the satellite data.
@@ -300,7 +302,7 @@ def symmSignPercBias(insitu,satell):
     '''
     
     accuracy = satell / insitu
-    stat = 100 * np.sign(np.nanmedian(np.log(accuracy)))* np.exp(np.abs(np.median(np.log(accuracy))) - 1)
+    stat = 100 * np.sign(np.nanmedian(np.log(accuracy))) * (np.exp(np.abs(np.median(np.log(accuracy)))) - 1)
     acronym = 'SSPB'
     
     return stat,acronym
