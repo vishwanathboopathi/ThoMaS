@@ -78,7 +78,7 @@ def WHYPERNET2OCDB(pathNative,pathOutput,station,dateStart,dateEnd,NIRsimilarity
         try:
             dset = xr.open_dataset(file, engine='netcdf4')
         except:
-            wfc.printSpec('Issue opening file %s' % fileName)
+            raise ValueError('Issue opening file %s' % fileName)
 
         bands_input = dset.wavelength.values
         matching_bands = [band for band in wavelengthReSample if np.min(np.abs(bands_input-band))<wavelengthTolerance]
@@ -92,7 +92,7 @@ def WHYPERNET2OCDB(pathNative,pathOutput,station,dateStart,dateEnd,NIRsimilarity
         df.loc[station, 'time'] = '%s:%s:00' % (date0.split('T')[1][:2], date0.split('T')[1][2:4])
         if WHYPERNET_sensor_type == 'P':
             df.loc[station, 'lat'] = file0.attrs['latitude_maximum']
-            df.loc[station, 'lon'] = file0.attrs['latitude_maximum']
+            df.loc[station, 'lon'] = file0.attrs['longitude_maximum']
             df.loc[station, 'SZA'] = dset.solar_zenith_angle.values[0]
             df.loc[station, 'RelAz'] = 90  # BUG: SAA is set to NAN report to WHYPERNET
             df.loc[station, 'SenZ'] = 40
@@ -102,6 +102,11 @@ def WHYPERNET2OCDB(pathNative,pathOutput,station,dateStart,dateEnd,NIRsimilarity
             df.loc[station, 'SZA'] = dset.solar_zenith_angle.values[0]
             df.loc[station, 'RelAz'] = (dset.solar_azimuth_angle - dset.pointing_azimuth_angle).values[0]
             df.loc[station, 'SenZ'] = dset.viewing_zenith_angle.values[0]
+
+        # Screen by quality flag
+        if dset.quality_flag.values[0] > 0:
+            print('Quality flag(s) ON, Rrs set to NaN ...')
+            continue
 
         if NIRsimilaritySpectrum:
             if WHYPERNET_sensor_type == 'P':
@@ -155,9 +160,9 @@ def WHYPERNET2OCDB(pathNative,pathOutput,station,dateStart,dateEnd,NIRsimilarity
 
     if WHYPERNET_sensor_type == 'P':
         headerLines_OCDB = ['/begin_header',
-                            '/investigators=unkown (ask Water HYPERNET team)',
-                            '/affiliations=unkown',
-                            '/contact=unkown',
+                            '/investigators=unknown (ask Water HYPERNET team)',
+                            '/affiliations=unknown',
+                            '/contact=unknown',
                             '/experiment=WATER HYPERNETS',
                             '/cruise=' + SetID,
                             '/data_type=above_water',
