@@ -1,5 +1,4 @@
 import numpy as np
-from statsmodels.formula.api import conditional_logit
 
 import workflow_common as wfc
 
@@ -107,6 +106,9 @@ def EDB_add_products_main(EDB, options):
         if prod == 'tsm':
             if 'tsm' in EDB:
                 del EDB['tsm']
+                wfc.printSpec('Replacing "%s" by new algorithm: %s' % (prod, algorithm))
+            else:
+                wfc.printSpec('Adding "%s" following algorithm: %s' % (prod, algorithm))
             EDB = tsm_algorithms.main(EDB, algorithm)
         else:
             raise ValueError('Alternative algorithms for %s not supported' % prod)

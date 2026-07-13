@@ -13,7 +13,7 @@ import datetime
 import IE2MDB
 import buildSatelliteDatasets
 import workflow_common as wfc
-
+import ThoMaS_html
 
 def compare_collections_get_matching_tuples(sets, platforms, options):
     '''
@@ -239,7 +239,7 @@ def compare_collections_flags(D,path_compare, SetID, Resolution, protocol, winSi
 
     # tags to define file names and titles
     output_tag0 = '%s_%s_%s_%sx%s' % (SetID, Resolution, protocol, winSize, winSize)
-    output_tag = '%s__%s__VS__%s' % (output_tag0,D['set00']['setInfo']['collection_tag'],D['set01']['setInfo']['collection_tag'])
+    output_tag = '%s__%s__VS__%s' % (output_tag0,D['set00']['setInfo']['CollectionHash'],D['set01']['setInfo']['CollectionHash'])
 
     # Define paths
     path_compare_flags = os.path.join(path_compare,'compare_flags_and_screening',output_tag0)
@@ -357,15 +357,15 @@ def compare_collections_flags(D,path_compare, SetID, Resolution, protocol, winSi
 
         f.write('\n\nCOLLECTIONS INFO\n\n')
         f.write('%s,%s,%s\n' % ('Collection Nr.', '1 (rows)'                         , '2 (columns)'                      ))
-        f.write('%s,%s,%s\n' % ('Collection Tag', D['set00']['setInfo']['collection_tag'], D['set01']['setInfo']['collection_tag']))
+        f.write('%s,%s,%s\n' % ('Collection Tag', D['set00']['setInfo']['CollectionHash'], D['set01']['setInfo']['CollectionHash']))
         f.write('%s,%s,%s\n' % ('Platform'      , D['set00']['setInfo']['Platform'      ], D['set01']['setInfo']['Platform'      ]))
         f.write('%s,%s,%s\n' % ('Sensor'        , D['set00']['setInfo']['Sensor'        ], D['set01']['setInfo']['Sensor'        ]))
         f.write('%s,%s,%s\n' % ('Level'         , D['set00']['setInfo']['Level'         ], D['set01']['setInfo']['Level'         ]))
         f.write('%s,%s,%s\n' % ('Processor'     , D['set00']['setInfo']['Processor'     ], D['set01']['setInfo']['Processor'     ]))
         f.write('%s,%s,%s\n' % ('Collection'    , D['set00']['setInfo']['Collection'    ], D['set01']['setInfo']['Collection'    ]))
 
-        f.write('\n\nCONFUSION MATRICES\nCollection %s in rows\nCollection %s in columns\n\n' % (D['set00']['setInfo']['collection_tag'],
-                                                                                                 D['set01']['setInfo']['collection_tag']))
+        f.write('\n\nCONFUSION MATRICES\nCollection %s in rows\nCollection %s in columns\n\n' % (D['set00']['setInfo']['CollectionHash'],
+                                                                                                 D['set01']['setInfo']['CollectionHash']))
     f.close()
 
     # Append each confusion matrix to CSV
@@ -409,8 +409,8 @@ def compare_collections_flags(D,path_compare, SetID, Resolution, protocol, winSi
                 elif flag_type  == 'flags_groups':
                     flagStr_A = '%s (N=%s)\n[=%s]' % (flag, N, ' + '.join(D['set00']['flags_groups']['flags_in_group'][flag]))
                     flagStr_B = '%s (N=%s)\n[=%s]' % (flag, N, ' + '.join(D['set01']['flags_groups']['flags_in_group'][flag]))
-                ax_label_A = '%s\n%s' % (D['set00']['setInfo']['collection_tag'], flagStr_A)
-                ax_label_B = '%s\n%s' % (D['set01']['setInfo']['collection_tag'], flagStr_B)
+                ax_label_A = '%s\n%s' % (D['set00']['setInfo']['CollectionHash'], flagStr_A)
+                ax_label_B = '%s\n%s' % (D['set01']['setInfo']['CollectionHash'], flagStr_B)
 
                 # Plot...
                 fig, ax = plt.subplots(figsize=(10, 10), dpi=300)
@@ -457,11 +457,8 @@ def compare_collections_batch(options):
                 # Define a collection tag for each of the two collections, and check whether the required MDBs exist
                 MDBfiles_exist = True
                 for setInfo in setsInfo:
-                    setInfo['collection_tag'] = '%s_%s_%s_%s_%s' % (setInfo['Platform'], setInfo['Sensor'], setInfo['Level'],
-                                                         setInfo['Processor'], setInfo['Collection'])
 
-                    MDBfile = os.path.join(options['path_output'], 'MDB', 'MDB_%s_%s_%s_%sx%s_%s.nc' % (setInfo['collection_tag'],
-                                            setInfo['Resolution'],protocol, winSize, winSize, setInfo['SetID']))
+                    MDBfile = os.path.join(options['path_output'], 'MDB', 'MDB_%s_%s_%s_%sx%s_%s.nc' % (setInfo['Platform'], setInfo['CollectionHash'], protocol, winSize, winSize, setInfo['SetID']))
 
                     if os.path.exists(MDBfile):
                         setInfo['MDBfile'] = MDBfile
@@ -471,7 +468,7 @@ def compare_collections_batch(options):
                 # If source MDB does not exist for any of the two collections, skip comparison
                 if MDBfiles_exist:
 
-                    collections_tag0 = ' vs. '.join([setsInfo[i]['collection_tag'] for i in range(len(setsInfo))])
+                    collections_tag0 = ' vs. '.join([setsInfo[i]['Collection'] for i in range(len(setsInfo))])
                     collections_tag1 = '_VS_'.join(['%s_%s' % (setsInfo[i]['Platform'],setsInfo[i]['CollectionHash']) for i in range(len(setsInfo))])
 
                     print('compare collections: Protocol: %s, Window size: %s. Collections: %s' % (protocol, winSize, collections_tag0))
@@ -485,3 +482,4 @@ def compare_collections_batch(options):
 
                     if (D is not None) and (len(setsInfo) ==  2):
                         compare_collections_flags(D, path_compare, setsInfo[0]['SetID'], setsInfo[0]['Resolution'], protocol, winSize, options)
+                        ThoMaS_html.ThoMaS_html_collection_pair(path_compare, setsInfo, protocol, winSize, options)

@@ -22,13 +22,14 @@ minifiles_centre: basename:_-5
 minifiles_source-attribute-list: absolute_orbit_number, ac_subsampling_factor, al_subsampling_factor, history, netCDF_version, product_name, references, resolution, source, start_time, stop_time
 
 [products]
-products_spectral: Rrs, aot, ang
+products_spectral: Rrs, Kd, aot, ang
 products_nonSpectral: chl, tsm, par
 products_ancillary: lat, lon, alt, sza, oza, saa, oaa, wind, sea_level_pressure, atmospheric_temperature_profile, total_columnar_water_vapour, Oz, humidity, reference_pressure_level, detector_index, lambda0, FWHM, solar_flux, flags
 
 [bands]
 bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0, 673.5, 681.25, 708.75, 753.75, 778.75, 865.0, 885.0, 1020.0
 Rrs_bands: 400.0, 412.5, 442.5, 490.0, 510.0, 560.0, 620.0, 665.0, 673.75, 681.25, 708.75, 753.75, 778.75, 865.0, 885.0, 1020.0
+Kd_bands: 490.0
 aot_bands: 865.0
 ang_bands: 865.0
 
@@ -63,6 +64,12 @@ Rrs_1020.0_name: Oa21_reflectance
 Rrs_gain: 1/pi
 Rrs_units: sr-1
 Rrs_standard-name: Spectral remote-sensing reflectance
+
+[Kd]
+Kd_490.0_name: KD490_M07
+Kd_scale: log-10
+Kd_units: m-1
+Kd_standard-name: Diffuse attenuation coefficient for downwelling plane irradiance (Morel et al. 2007)
 
 [chl]
 chl_name: CHL_OC4ME

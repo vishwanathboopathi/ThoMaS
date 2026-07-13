@@ -19,7 +19,7 @@
   "WHYPERNET_dateEnd": "None",
   "WHYPERNET_updateNative": "False",
   "WHYPERNET_station": "",
-  "WHYPERNET_NIR_similarity_spectrum": "False",
+  "WHYPERNET_NIR_similarity_spectrum": "True",
   "MOBY_URL": "https://www.star.nesdis.noaa.gov/socd/moby/filtered_spec/",
   "MOBY_dateStart": "None",
   "MOBY_dateEnd": "None",
@@ -82,13 +82,9 @@
   "MDB_plots_same_ranges": "True",
   "MDB_plots_Rrs_range": "None",
   "MDB_plots_Rrs_same_range_all_bands": "False",
-  "MDB_plots_Rrs_Absolute_Deviations_range": "None",
   "MDB_plots_Rrs_Metrologically_Compatible_Fraction_range": "-0.05, 1.05",
-  "MDB_plots_anw_range": "None",
-  "MDB_plots_acdm_range": "None",
-  "MDB_plots_aphy_range": "None",
-  "MDB_plots_bbp_range": "None",
-  "MDB_plots_Kd_range": "None",
-  "MDB_plots_chl_range": "None",
-  "MDB_plots_tsm_range": "None"
+  "MDB_plots_Rrs_Percentual_Deviations_range": "None",
+  "MDB_plots_html_dir": "None",
+  "MDB_plots_html_png_path": "None",
+  "MDB_plots_html_specs": "standard"
 }

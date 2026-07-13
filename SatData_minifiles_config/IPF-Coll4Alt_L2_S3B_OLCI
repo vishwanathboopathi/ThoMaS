@@ -36,17 +36,17 @@ acdm_scale: log-10
 acdm_units: m-1
 acdm_standard-name: (Zhang et al modified) CDM absorption coefficient (Neural Network)
 
-[tsm]
-tsm_name: TSM_NN
-tsm_scale: log-10
-tsm_units: g.m-3
-tsm_standard-name: Total suspended matter mass-to-volume concentration
-
 [chl]
 chl_name: CHL_NN
 chl_scale: log-10
 chl_units: mg.m-3
 chl_standard-name: Chlorophyll-a mass-to-volume concentration (Neural Network)
+
+[tsm]
+tsm_name: TSM_NN
+tsm_scale: log-10
+tsm_units: g.m-3
+tsm_standard-name: Total suspended matter mass-to-volume concentration
 
 [lat]
 lat_name: latitude

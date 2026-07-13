@@ -1056,13 +1056,14 @@ def MDB_batch(options):
     for s0, setInfo in satellite_datasets.iterrows():
         platform = setInfo['Platform']
         sensor = setInfo['Sensor']
+        collection_hash = setInfo['CollectionHash']
 
         try:
             IDBfile = wfc.listxDBfiles(options,'IDB', target_platform=platform, target_sensor=sensor)[0]
         except:
             raise ValueError('In situ database file for platform "%s" and sensor "%s" is missing. Cannot process MDB.'
                              'Please try re-running the insitu step' % (platform, sensor))
-        EDBfiles = wfc.listxDBfiles(options,'EDB', target_platform=platform, target_sensor=sensor)
+        EDBfiles = wfc.listxDBfiles(options,'EDB', target_platform=platform, target_sensor=sensor, target_collection=collection_hash)
 
         if len(EDBfiles) > 0:
             MDB_outputted_flag = True
@@ -1102,7 +1103,8 @@ def MDB_plot_specs(MDBfile, options):
 
     # Extract attributes
     P['setInfo'] = {'Platform': MDB.attrs['satellite_Platform'], 'Sensor': MDB.attrs['satellite_Sensor'],
-                    'Processor': MDB.attrs['satellite_Processor'], 'Level': MDB.attrs['satellite_Level']}
+                    'Processor': MDB.attrs['satellite_Processor'], 'Collection': MDB.attrs['satellite_Collection'],
+                    'Level': MDB.attrs['satellite_Level'], 'Resolution': MDB.attrs['satellite_Resolution']}
     P['setInfo']['CollectionHash'] = MDB.attrs.get('satellite_CollectionHash')
 
     # Update attributes with fileStruct with the attrs_dict and options
@@ -1134,10 +1136,8 @@ def MDB_plot_specs(MDBfile, options):
     P['stats_spectral_plots']['Absolute_Deviations'] = (['MD', 'MAD', 'LogMD', 'LogMAD', 'MdD', 'MdAD', 'LogMdD', 'LogMdAD'], 'prodUnits')
     P['stats_spectral_plots']['Percentual_Deviations'] = (['MPD', 'MAPD', 'MdPD', 'MdAPD'], 'unitless')
     P['stats_spectral_plots']['Metrologically_Compatible_Fraction'] = (['MCFk1', 'MCFk2', 'MCFk3'], 'unitless')
-    P['stats_spectral_plots']['Slope'] = (['slope'], 'unitless')
-    P['stats_spectral_plots']['Intercept'] = (['intercept'], 'prodUnits')
-    P['stats_spectral_plots']['Slope_TS'] = (['slope_TS'], 'unitless')
-    P['stats_spectral_plots']['Intercept_TS'] = (['intercept_TS'], 'prodUnits')
+    P['stats_spectral_plots']['Slope'] = (['slope', 'slope_TS'], 'unitless')
+    P['stats_spectral_plots']['Intercept'] = (['intercept', 'intercept_TS'], 'prodUnits')
     P['stats_spectral_plots']['R2'] = (['R2'], 'unitless')
 
     P['lineStyles'] = [
@@ -1399,7 +1399,6 @@ def MDB_plot_specs(MDBfile, options):
         # Statistics per set (if only one set, only keep general statistics...)
         for group_criterion, group_colors in P['grouping'].items():
 
-
             if group_criterion == 'global':
                 prod_v['sets_stats'][group_criterion] = OrderedDict([('set', {})])
             else:
@@ -1460,13 +1459,13 @@ def MDB_plot_specs(MDBfile, options):
                             prod_v['sets_stats'][group_criterion][stat_set_name][stat_type]['values_std'][stat] = values0_std
 
                             values0_std = np.atleast_1d(values0_std)
-                            values0_std_format = ['%.2g' % v for v in values0_std]
+                            values0_std_format = [np.format_float_positional(v, precision=2, unique=False, fractional=False, trim='-') for v in values0_std]
                             values0_decimal_places = [len(v.split('.')[1]) if '.' in  v else 0 for v in values0_std_format]
                             values0_format = ['{:.{}f}'.format(v, dp) for v, dp in zip(values0,values0_decimal_places)]
                             values0_std_format = ['{:.{}f}'.format(v, dp) for v, dp in zip(values0_std,values0_decimal_places)]
-                            prod_v['sets_stats'][group_criterion][stat_set_name][stat_type]['values_str'][stat] = ['%s=%s%s%s' % (stat, v, r'$\pm$', vstd) for v,vstd in zip(values0_format,values0_std_format)]
+                            prod_v['sets_stats'][group_criterion][stat_set_name][stat_type]['values_str'][stat] = ['%s=%s%s%s' % (stat, v, r'$\pm$', vstd) if v!='nan' else ('%s=%s' % (stat,'NA')) for v,vstd in zip(values0_format,values0_std_format)]
                         else:
-                            prod_v['sets_stats'][group_criterion][stat_set_name][stat_type]['values_str'][stat] = ['%s=%s' % (stat, float('%.2g' % v)) for v in values0]
+                            prod_v['sets_stats'][group_criterion][stat_set_name][stat_type]['values_str'][stat] = ['%s=%s' % (stat, float('%.2g' % v)) if v!='nan' else ('%s=%s' % (stat,'NA')) for v in values0]
 
                         # Store numeric values
                         prod_v['sets_stats'][group_criterion][stat_set_name][stat_type]['values'][stat] = values0
@@ -1476,17 +1475,18 @@ def MDB_plot_specs(MDBfile, options):
 
                         # Position and bolding stored to dataframe
                         prod_v['sets_stats'][group_criterion][stat_set_name][stat_type]['pos_x'][stat] = 1
-                        prod_v['sets_stats'][group_criterion][stat_set_name][stat_type]['pos_y'][stat] = 0.95 - 0.04 * stat_num - dsHL
+                        prod_v['sets_stats'][group_criterion][stat_set_name][stat_type]['pos_y'][stat] = 0.71 - 0.04 * stat_num - dsHL
                         prod_v['sets_stats'][group_criterion][stat_set_name][stat_type]['fontWeight'][stat] = weightHL
 
         # Establish plot ranges for the stat groups
         if prod_v['plot_flag_spectral']:
             for stat_plot,stat_plot_specs in P['stats_spectral_plots'].items():
 
-                stat_values = []
-                stat_values_unc = []
-
                 for group_criterion in P['grouping'].keys():
+
+                    stat_values = []
+                    stat_values_unc = []
+
                     for stat_set_name in prod_v['sets_stats'][group_criterion].keys():
                         stat_set_values     = prod_v['sets_stats'][group_criterion][stat_set_name]['singleBand']['values'    ]
                         stat_set_values_unc = prod_v['sets_stats'][group_criterion][stat_set_name]['singleBand']['values_std']
@@ -1499,12 +1499,14 @@ def MDB_plot_specs(MDBfile, options):
                         stat_values     = stat_values     + [stat_set_values[    column_select].values.flatten()]
                         stat_values_unc = stat_values_unc + [stat_set_values_unc[column_select].values.flatten()]
 
-                stat_values = np.concatenate(stat_values)
-                stat_values_unc = np.concatenate(stat_values_unc)
+                    stat_values = np.concatenate(stat_values)
+                    stat_values_unc = np.concatenate(stat_values_unc)
 
-                prod_v['plotRangeMin_%s' % stat_plot], prod_v['plotRangeMax_%s' % stat_plot] = MDBplotRange('%s_%s' % (prod, stat_plot), options,
-                                                                                                          prod_values     = stat_values,
-                                                                                                          prod_values_unc = stat_values_unc)
+                    rm, rM = MDBplotRange('%s_%s' % (prod, stat_plot), options,prod_values = stat_values,prod_values_unc = stat_values_unc)
+
+                    spg = '%s_%s' % (stat_plot, group_criterion)
+                    prod_v['plotRangeMin_%s' % spg] = rm
+                    prod_v['plotRangeMax_%s' % spg] = rM
 
         # Compose the names and full paths of the MDB plots (spectral plots)
         if prod_v['plot_flag_spectral']:
@@ -1609,6 +1611,10 @@ def MDB_plot_spectral_main(P, options):
                 ax.plot(prod_v['commonBands'][notNansBands], prod_v['%s_median' % source][notNansBands]+prod_v['%s_std' % source][notNansBands],'--k',label=source_label + ': Median '+r'$\pm$'+' Std',lw=2)
                 ax.plot(prod_v['commonBands'][notNansBands], prod_v['%s_median' % source][notNansBands]-prod_v['%s_std' % source][notNansBands],'--k',lw=2)
 
+                # Collection info
+                for atr0,atr in enumerate(['Platform','Sensor','Level','Resolution','Processor','Collection']):
+                    ax.text(1, 0.99-0.04 * atr0, '%s=%s' % (atr,P['setInfo'][atr]), ha='left', va='top', fontsize=20, transform=ax.transAxes)
+
                 # Print spectral statistics to a side
                 for stat in  list(stats_spectral['values'].columns):
                     pos_x = stats_spectral['pos_x'][stat].values[0]
@@ -1661,6 +1667,10 @@ def MDB_plot_spectral_main(P, options):
                                      color=np.array(wave2rgb(band)),
                                      label=str(band))
 
+                    # Collection info
+                    for atr0, atr in enumerate(['Platform','Sensor','Level','Resolution','Processor','Collection']):
+                        ax.text(1, 0.99 - 0.04 * atr0, '%s=%s' % (atr, P['setInfo'][atr]), ha='left', va='top',fontsize=20, transform=ax.transAxes)
+
                     # Print spectral statistics to a side
                     for stat in list(stats_spectral['values'].columns):
                         pos_x = stats_spectral['pos_x'][stat].values[0]
@@ -1692,9 +1702,9 @@ def MDB_plot_spectral_main(P, options):
 
             # Plot sets: single band statistics (e.g. RMSE) plotted spectrally across common bands
             for p0, (stat_plot, stat_plot_units) in enumerate(P['stats_spectral_plots'].items()):
-
                 # If stat_plot was skipped for whatever reason in MDB_plot_specs, then skip plot
-                if prod_v.get('plotRangeMin_%s' % stat_plot) is None:
+                spg = '%s_%s' % (stat_plot, group_criterion)
+                if prod_v.get('plotRangeMin_%s' % spg) is None:
                     continue
 
                 # Get path, check whether file exists (remove old if requested)
@@ -1737,8 +1747,9 @@ def MDB_plot_spectral_main(P, options):
                         ax.fill_between(prod_v['commonBands'], y - y_unc, y + y_unc, color=col, edgecolor=None, alpha=0.2, zorder=2*s0+1)
 
                 # Legend and title, labels, plot range, etc
-                xMin = prod_v['plotRangeMin_%s' % stat_plot]; xMin = None if np.isnan(xMin) else xMin
-                xMax = prod_v['plotRangeMax_%s' % stat_plot]; xMax = None if np.isnan(xMax) else xMax
+                spg = '%s_%s' % (stat_plot, group_criterion)
+                xMin = prod_v['plotRangeMin_%s' % spg]; xMin = None if np.isnan(xMin) else xMin
+                xMax = prod_v['plotRangeMax_%s' % spg]; xMax = None if np.isnan(xMax) else xMax
                 ax.set_ylim(xMin, xMax)
                 if 'Deviations' in stat_plot:
                     ax.plot(ax.set_xlim(),np.array([0,0]),'--k')
@@ -1833,6 +1844,10 @@ def MDB_plot_nonSpectral_main(P,options):
                 intercept_TS = stats_singleBand['values'].loc[band,'intercept_TS']
                 ax.plot(linearFitGrid, slope_TS * linearFitGrid + intercept_TS, '-.k', linewidth=1,label='Linear fit (Theil-Sen)')
 
+                # Collection info
+                for atr0,atr in enumerate(['Platform','Sensor','Level','Resolution','Processor','Collection']):
+                    ax.text(1, 0.99-0.04 * atr0, '%s=%s' % (atr,P['setInfo'][atr]), ha='left', va='top', fontsize=20, transform=ax.transAxes)
+
                 # Print spectral statistics to a side
                 for stat in list(stats_singleBand['values'].columns):
                     pos_x = stats_singleBand['pos_x'].loc[band,stat]
@@ -1884,6 +1899,8 @@ def MDB_plot_quality_flags_main(MDBfile, options):
 
     # Open MDB file
     MDB = xr.open_dataset(MDBfile, engine='netcdf4', decode_times=False, decode_timedelta=False)
+
+    subtitle = '%s = %s' % (MDB.attrs['satellite_CollectionHash'], ', '.join([MDB.attrs['satellite_%s' % atr] for atr in ['Sensor', 'Processor', 'Level', 'Resolution', 'Collection']]))
 
     # Extract necessary specs from MDB
     winSize = MDB.attrs['satellite_winSize']
@@ -1960,7 +1977,7 @@ def MDB_plot_quality_flags_main(MDBfile, options):
         ax.set_yticks(ticks)
         ax.set_yticklabels((N-ticks).astype(int))
         ax.set_ylim(0, N)
-        ax.set_title(plotTitle, fontsize=20)
+        ax.set_title('%s\n%s' % (plotTitle,subtitle), fontsize=20)
         ax.tick_params(axis='x', rotation=90, labelsize=12)
         fig.savefig(pathPlot, bbox_inches='tight', dpi=fig.dpi)
         plt.close(fig); del fig, ax
@@ -1984,7 +2001,7 @@ def MDB_plot_quality_flags_main(MDBfile, options):
 
         fig, ax = plt.subplots(figsize=(10, 10), dpi=300)
         ax.pie(sizes, labels=labels, autopct='%1.1f%%', colors=specColors, textprops={'fontsize': 20})
-        ax.set_title(plotTitle, fontsize=20)
+        ax.set_title('%s\n%s' % (plotTitle,subtitle), fontsize=20)
         fig.savefig(pathPlot, bbox_inches='tight', dpi=fig.dpi)
         plt.close(fig); del fig, ax
 
@@ -2407,8 +2424,10 @@ def MDB_plot_batch(options, MDBfiles=None, paths_output=None):
                         common_ranges[prod]['plotRangeMin_spectral'] = np.nan
                         common_ranges[prod]['plotRangeMax_spectral'] = np.nan
                         for stat_plot in P['stats_spectral_plots']:
-                            common_ranges[prod]['plotRangeMin_%s' % stat_plot] = np.nan
-                            common_ranges[prod]['plotRangeMax_%s' % stat_plot] = np.nan
+                            for group_criterion in P['grouping'].keys():
+                                spg = '%s_%s' % (stat_plot,group_criterion)
+                                common_ranges[prod]['plotRangeMin_%s' % spg] = np.nan
+                                common_ranges[prod]['plotRangeMax_%s' % spg] = np.nan
 
                     # Initialise plot range for all "bands" (for non-spectral a dummy single band 'nonSpectral' is given)
                     common_ranges[prod]['plotRangeMin'] = pd.Series(index=P['prods'][prod]['commonBands'])
@@ -2426,9 +2445,16 @@ def MDB_plot_batch(options, MDBfiles=None, paths_output=None):
 
                         # Ranges for spectral plots of statistics
                         for stat_plot in P['stats_spectral_plots']:
-                            if 'plotRangeMin_%s' % stat_plot in P['prods'][prod]:
-                                common_ranges[prod]['plotRangeMin_%s' % stat_plot] = np.nanmin([common_ranges[prod]['plotRangeMin_%s' % stat_plot],P['prods'][prod]['plotRangeMin_%s' % stat_plot]])
-                                common_ranges[prod]['plotRangeMax_%s' % stat_plot] = np.nanmax([common_ranges[prod]['plotRangeMax_%s' % stat_plot],P['prods'][prod]['plotRangeMax_%s' % stat_plot]])
+                            for group_criterion in P['grouping'].keys():
+                                spg = '%s_%s' % (stat_plot, group_criterion)
+                                if 'plotRangeMin_%s' % spg in P['prods'][prod]:
+                                    # this could happen if a given grouping (e.g. OWC) is defined in one MDB and not in the other...
+                                    if ('plotRangeMin_%s' % spg) not in common_ranges[prod]:
+                                        common_ranges[prod]['plotRangeMin_%s' % spg] = np.nan
+                                        common_ranges[prod]['plotRangeMax_%s' % spg] = np.nan
+
+                                    common_ranges[prod]['plotRangeMin_%s' % spg] = np.nanmin([common_ranges[prod]['plotRangeMin_%s' % spg],P['prods'][prod]['plotRangeMin_%s' % spg]])
+                                    common_ranges[prod]['plotRangeMax_%s' % spg] = np.nanmax([common_ranges[prod]['plotRangeMax_%s' % spg],P['prods'][prod]['plotRangeMax_%s' % spg]])
 
                     # Band-by-band, prod-by-prod ranges
                     for b0,band in enumerate(P['prods'][prod]['commonBands']):
@@ -2457,9 +2483,11 @@ def MDB_plot_batch(options, MDBfiles=None, paths_output=None):
 
                         # Ranges for spectral plots of statistics
                         for stat_plot in P['stats_spectral_plots']:
-                            if 'plotRangeMin_%s' % stat_plot in P['prods'][prod]:
-                                P['prods'][prod]['plotRangeMin_%s' % stat_plot] = common_ranges[prod]['plotRangeMin_%s' % stat_plot]
-                                P['prods'][prod]['plotRangeMax_%s' % stat_plot] = common_ranges[prod]['plotRangeMax_%s' % stat_plot]
+                            for group_criterion in P['grouping'].keys():
+                                spg = '%s_%s' % (stat_plot,group_criterion)
+                                if 'plotRangeMin_%s' % spg in P['prods'][prod]:
+                                    P['prods'][prod]['plotRangeMin_%s' % spg] = common_ranges[prod]['plotRangeMin_%s' % spg]
+                                    P['prods'][prod]['plotRangeMax_%s' % spg] = common_ranges[prod]['plotRangeMax_%s' % spg]
 
                     # Band-by-band, prod-by-prod ranges
                     for b0,band in enumerate(P['prods'][prod]['commonBands']):
