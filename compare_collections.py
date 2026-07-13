@@ -13,6 +13,7 @@ import datetime
 import IE2MDB
 import buildSatelliteDatasets
 import workflow_common as wfc
+import ThoMaS_html
 
 def compare_collections_get_matching_tuples(sets, platforms, options):
     '''
@@ -481,3 +482,4 @@ def compare_collections_batch(options):
 
                     if (D is not None) and (len(setsInfo) ==  2):
                         compare_collections_flags(D, path_compare, setsInfo[0]['SetID'], setsInfo[0]['Resolution'], protocol, winSize, options)
+                        ThoMaS_html.ThoMaS_html_collection_pair(path_compare, setsInfo, protocol, winSize, options)
