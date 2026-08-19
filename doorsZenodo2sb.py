@@ -150,7 +150,9 @@ if __name__ == "__main__":
     parser.add_argument("--seabass-unit", required=True, help="SeaBASS unit (e.g. mg m^-3)")
 
     args = parser.parse_args()
-
+    
+    print('Converting {} to {}'.format(args.csv_file, args.output_file))
+    
     write_seabass(
         	csv_file=args.csv_file,
         	output_file=Path(args.output_file),
@@ -158,3 +160,4 @@ if __name__ == "__main__":
         	seabass_field=args.seabass_name,
         	seabass_unit=args.seabass_unit,
     		)		    
+    print("Finished.")
